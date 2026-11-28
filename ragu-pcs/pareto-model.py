@@ -132,13 +132,6 @@ class Modulus(enum.Enum):
     GOLDILOCKS = "goldilocks"
 
 
-class RingProfile(enum.Enum):
-    """A modulus profile of the 165-bit level's planned catalog (LEVEL3_INNER_RING_DIMENSION)."""
-
-    Q64 = "q64"
-    FP128 = "fp128"
-
-
 class RankMapping(enum.Enum):
     """A mapping of the catalog's instances to module ranks (MODULE_RANK_SUMS_147)."""
 
@@ -165,7 +158,7 @@ class TranscriptHash(enum.Enum):
     SHA3_384 = "sha3_384"
 
 
-class Hash(enum.Enum):
+class ApplicationHash(enum.Enum):
     """A hash that an application circuit computes (HASH_UNITS, HASH_PIOPS)."""
 
     BLAKE3 = "blake3"
@@ -1021,7 +1014,7 @@ LEVEL3_CLAIM_NUMERATOR = 4 * 31 + 1
 # degree below 2 d. The others are small: a sum-check round's degree, a point's number of
 # coordinates, a batch's number of claims. The dimensions are the largest dA among the
 # policies of the level's planned catalog, for the 64-bit and the 128-bit modulus.
-LEVEL3_INNER_RING_DIMENSION = {RingProfile.Q64: 2048, RingProfile.FP128: 1024}
+LEVEL3_INNER_RING_DIMENSION = {Modulus.Q64: 2048, Modulus.Q128: 1024}
 LEVEL3_RING_SWITCH_LOSS = {k: 2 * d - 1 for k, d in LEVEL3_INNER_RING_DIMENSION.items()}
 # A chained or sponge transcript hash with a state of c bits is provable for work T while the
 # proofs' lost term, about T^2/2^c, is within the level's T/2^165: up to 2^(c - 165) work, and
@@ -1078,7 +1071,7 @@ def conventional_hash_gates(bytes_, hp):
     return {
         TranscriptHash.BLAKE3: lambda: transcript_compressions(bytes_) * BLAKE3_GATES,
         TranscriptHash.SHA3_384: lambda: (
-            sha3_384_permutations(bytes_) * HASH_UNITS[Hash.KECCAK][HashUnit.GATES]
+            sha3_384_permutations(bytes_) * HASH_UNITS[ApplicationHash.KECCAK][HashUnit.GATES]
         ),
     }[TRANSCRIPT_HASH[hp]]()
 
@@ -1805,7 +1798,11 @@ KECCAK_PIOP = piop_sum((KECCAK_BITS, XOR_RELATION_PIOP))
 # hardware-wallet benchmark, for the grinding's time there.
 # In increasing order of cost in a digit arithmetization. BLAKE3's block and output sizes are
 # BLAKE2s's, so its call count is the same.
-LEANSPHINCS_VERIFY = {Hash.BLAKE3: 298, Hash.BLAKE2S: 298, Hash.KECCAK: 262}
+LEANSPHINCS_VERIFY = {
+    ApplicationHash.BLAKE3: 298,
+    ApplicationHash.BLAKE2S: 298,
+    ApplicationHash.KECCAK: 262,
+}
 LEANSPHINCS_SIG_BYTES = 4276
 # CAPSS (ePrint 2025/061), typed from its Tables 2, 3, and 6, over a 256-bit field at 128 bits
 # unless said: signature bytes and the verifier's R1CS constraints of the instances the CAPSS
@@ -1857,30 +1854,34 @@ LEANSPHINCS_KEYGEN_COMPRESSIONS = {
 LEANSPHINCS_SECURITY_BITS = 127
 
 
-LEANSPHINCS_LAYERED_VERIFY = {Hash.KECCAK: 408, Hash.BLAKE2S: 462}
+LEANSPHINCS_LAYERED_VERIFY = {ApplicationHash.KECCAK: 408, ApplicationHash.BLAKE2S: 462}
 LEANSPHINCS_LAYERED_SIG_BYTES = 6332
 LEANSPHINCS_ETHEREUM_PERMS = 515
 LEANSPHINCS_ETHEREUM_BYTES = 7740
-LEDGER_HASH_PER_S = {Hash.KECCAK: 5800, Hash.BLAKE2S: 32600}
+LEDGER_HASH_PER_S = {ApplicationHash.KECCAK: 5800, ApplicationHash.BLAKE2S: 32600}
 # One call of each hash as prime-field gates, AND gates, and bits or digits.
 HASH_UNITS = {
-    Hash.BLAKE3: {
+    ApplicationHash.BLAKE3: {
         HashUnit.GATES: BLAKE3_GATES,
         HashUnit.BOOLEAN: BLAKE3_ANDS,
         HashUnit.BITS: BLAKE3_BITS,
     },
-    Hash.BLAKE2S: {
+    ApplicationHash.BLAKE2S: {
         HashUnit.GATES: BLAKE2S_BITS,
         HashUnit.BOOLEAN: BLAKE2S_ANDS,
         HashUnit.BITS: BLAKE2S_BITS,
     },
-    Hash.KECCAK: {
+    ApplicationHash.KECCAK: {
         HashUnit.GATES: KECCAK_BITS,
         HashUnit.BOOLEAN: KECCAK_ANDS,
         HashUnit.BITS: KECCAK_BITS,
     },
 }
-HASH_PIOPS = {Hash.BLAKE3: BLAKE3_PIOP, Hash.BLAKE2S: BLAKE2S_PIOP, Hash.KECCAK: KECCAK_PIOP}
+HASH_PIOPS = {
+    ApplicationHash.BLAKE3: BLAKE3_PIOP,
+    ApplicationHash.BLAKE2S: BLAKE2S_PIOP,
+    ApplicationHash.KECCAK: KECCAK_PIOP,
+}
 # The wallet's own share of the device statement when the host proves the handoff. The
 # handoff merge's witness is simulatable: the hiding commitment, the mask's commitment, the
 # challenge, the claims and the obligation transcripts (the zero-knowledge note's §4.2). So the
@@ -2386,7 +2387,7 @@ assert (SLHDSA_192S_SIG_BYTES, SLHDSA_192F_SIG_BYTES) == (16_224, 35_664)
 SIGNATURE_AUTHS = {
     f"leansphincs_{h.value}": (h, calls, LEANSPHINCS_SIG_BYTES)
     for h, calls in LEANSPHINCS_VERIFY.items()
-} | {"slhdsa192s": (Hash.KECCAK, SLHDSA_192S_VERIFY, SLHDSA_192S_SIG_BYTES)}
+} | {"slhdsa192s": (ApplicationHash.KECCAK, SLHDSA_192S_VERIFY, SLHDSA_192S_SIG_BYTES)}
 # The spend authorizations: the preimage check, a leanSPHINCS signature with each hash, and
 # the illustrative SLH-DSA one.
 ZOODLES_AUTHS = ("preimage", *SIGNATURE_AUTHS)
@@ -2491,7 +2492,7 @@ def zoodles_node_cost(field, hp, node, auth):
         if node == "FeeFuse":
             blake3 += ZOODLES_SIGHASH_COMPRESSIONS
     return (
-        hash_app_cost(field, Hash.BLAKE3, blake3)
+        hash_app_cost(field, ApplicationHash.BLAKE3, blake3)
         + roots * zoodles_root_cost(field)
         + openings * zoodles_opening_cost(field, hp)
         + sum(range_digits(field, bits) for bits in widths)
@@ -2529,17 +2530,19 @@ def zoodles_merkle_cost(field, hp, auth):
     total = range_digits(field, ZOODLES_SUM_BITS)
     spend = (
         path_cost(field, hp)
-        + hash_app_cost(field, Hash.BLAKE3, ZOODLES_NOTE_COMPRESSIONS + 2)
+        + hash_app_cost(field, ApplicationHash.BLAKE3, ZOODLES_NOTE_COMPRESSIONS + 2)
         + amount
     )
     # The authorization, once for each spending key.
     sighash = 0
-    authorization = hash_app_cost(field, Hash.BLAKE3, 1) if auth == "preimage" else 0
+    authorization = hash_app_cost(field, ApplicationHash.BLAKE3, 1) if auth == "preimage" else 0
     if auth in SIGNATURE_AUTHS:
         authorization = hash_app_cost(field, *SIGNATURE_AUTHS[auth])
-        sighash = hash_app_cost(field, Hash.BLAKE3, ZOODLES_MERKLE_SIGHASH_COMPRESSIONS)
-    output = hash_app_cost(field, Hash.BLAKE3, ZOODLES_NOTE_COMPRESSIONS) + amount
-    fee = hash_app_cost(field, Hash.BLAKE3, ZOODLES_NOTE_COMPRESSIONS) + 3 * amount + total
+        sighash = hash_app_cost(field, ApplicationHash.BLAKE3, ZOODLES_MERKLE_SIGHASH_COMPRESSIONS)
+    output = hash_app_cost(field, ApplicationHash.BLAKE3, ZOODLES_NOTE_COMPRESSIONS) + amount
+    fee = (
+        hash_app_cost(field, ApplicationHash.BLAKE3, ZOODLES_NOTE_COMPRESSIONS) + 3 * amount + total
+    )
     sums = (ZOODLES_INPUTS + ZOODLES_OUTPUTS - 1) * total
     return (
         ZOODLES_INPUTS * spend
@@ -2649,7 +2652,7 @@ def bucket_tag_bits(log_m, B, lam):
 def zoodles_epoch_cost(field, hp):
     """The lineage step in the unit of `field`'s arithmetization."""
     return (
-        hash_app_cost(field, Hash.BLAKE3, 1)
+        hash_app_cost(field, ApplicationHash.BLAKE3, 1)
         + tree_path_cost(field, hp, ZOODLES_EPOCH_LOG)
         + 2 * range_digits(field, ZOODLES_TACHYGRAM_BITS)
         + range_digits(field, ZOODLES_EPOCH_BITS)
@@ -2736,7 +2739,7 @@ def poseidon_pallas_cost(field):
 def tachyon_recovery_cost(field, hp):
     """One Tachyon recovery spend in the unit of `field`'s arithmetization."""
     return (
-        hash_app_cost(field, Hash.BLAKE3, 1)
+        hash_app_cost(field, ApplicationHash.BLAKE3, 1)
         + TACHYON_RECOVERY_PERMUTATIONS * poseidon_pallas_cost(field)
         + 2 * tree_path_cost(field, hp, MIGRATION_TREE_LEVELS)
         + sum(range_digits(field, bits) for bits in TACHYON_RECOVERY_RANGES)
@@ -2790,7 +2793,8 @@ APPLICATIONS = {  # the page's transaction applications, in each arithmetization
     # leanSPHINCS verifier with each of the three hashes; their hash is the scheme's under
     # either policy.
     "qk": {
-        a: {hp: round(hash_app_cost(a, Hash.BLAKE3, 1)) for hp in HASH_POLICIES} for a in ARITHS
+        a: {hp: round(hash_app_cost(a, ApplicationHash.BLAKE3, 1)) for hp in HASH_POLICIES}
+        for a in ARITHS
     },
     **{
         f"leansphincs_{h.value}": {
@@ -2853,7 +2857,9 @@ APPLICATIONS = {  # the page's transaction applications, in each arithmetization
 PIOP_WORK = {
     "recovery": {a: round(piop_word_mults(recovery_piop(kishu_route(a)))) for a in KISHU_ARITHS},
     "path": {a: round(piop_word_mults(path_piop())) for a in KISHU_ARITHS},
-    "qk": {a: round(piop_word_mults(hash_app_piop(Hash.BLAKE3, 1))) for a in KISHU_ARITHS},
+    "qk": {
+        a: round(piop_word_mults(hash_app_piop(ApplicationHash.BLAKE3, 1))) for a in KISHU_ARITHS
+    },
     **{
         f"leansphincs_{h.value}": {
             a: round(piop_word_mults(hash_app_piop(h, n, LEANSPHINCS_SIG_BYTES)))
@@ -3571,7 +3577,7 @@ def hv(variant, hp):
         # SHA3-384 trees: a Keccak permutation a node, and the leaf's bytes at the sponge's rate.
         return dict(
             v,
-            gates=HASH_UNITS[Hash.KECCAK][HashUnit.GATES],
+            gates=HASH_UNITS[ApplicationHash.KECCAK][HashUnit.GATES],
             leaf_perms=v["leaf_bytes"] / SHA3_384_RATE,
         )
     return dict(
@@ -6241,9 +6247,9 @@ def define_figures():
     fig("app_qk_gates", sig(APP["qk"][Arithmetization.PASTA][HashPolicy.BLAKE3], 3))
     fig("app_qk_boolean", sig(APP["qk"][Arithmetization.BOOLEAN][HashPolicy.BLAKE3], 3))
     fig("app_qk_bits", fmt(round(APP["qk"][KISHU_ARITHS[0]][HashPolicy.BLAKE3])))
-    fig("leansphincs_keccak_calls", LEANSPHINCS_VERIFY[Hash.KECCAK])
-    fig("leansphincs_blake2s_calls", LEANSPHINCS_VERIFY[Hash.BLAKE2S])
-    fig("leansphincs_blake3_calls", LEANSPHINCS_VERIFY[Hash.BLAKE3])
+    fig("leansphincs_keccak_calls", LEANSPHINCS_VERIFY[ApplicationHash.KECCAK])
+    fig("leansphincs_blake2s_calls", LEANSPHINCS_VERIFY[ApplicationHash.BLAKE2S])
+    fig("leansphincs_blake3_calls", LEANSPHINCS_VERIFY[ApplicationHash.BLAKE3])
     fig("leansphincs_sig_bytes", fmt(LEANSPHINCS_SIG_BYTES))
     fig("leansphincs_ethereum_perms", LEANSPHINCS_ETHEREUM_PERMS)
     # The CAPSS page: the paper's figures, and the Kishu estimates at the model's rates.
@@ -6505,13 +6511,19 @@ def define_figures():
         min(z_floor_bytes, succinct) >= 3 * LEANSPHINCS_ETHEREUM_BYTES,
     )
     fig("leansphincs_layered_sig_bytes", fmt(LEANSPHINCS_LAYERED_SIG_BYTES))
-    fig("leansphincs_layered_keccak_calls", LEANSPHINCS_LAYERED_VERIFY[Hash.KECCAK])
-    fig("leansphincs_layered_blake2s_calls", LEANSPHINCS_LAYERED_VERIFY[Hash.BLAKE2S])
+    fig("leansphincs_layered_keccak_calls", LEANSPHINCS_LAYERED_VERIFY[ApplicationHash.KECCAK])
+    fig("leansphincs_layered_blake2s_calls", LEANSPHINCS_LAYERED_VERIFY[ApplicationHash.BLAKE2S])
     fig("leansphincs_ethereum_bytes", fmt(LEANSPHINCS_ETHEREUM_BYTES))
     fig("leansphincs_grind", fmt(LEANSPHINCS_GRIND))
     fig("leansphincs_lifetime", fmt(LEANSPHINCS_LIFETIME))
-    fig("leansphincs_grind_keccak_s", sig(LEANSPHINCS_GRIND / LEDGER_HASH_PER_S[Hash.KECCAK]))
-    fig("leansphincs_grind_blake2s_s", sig(LEANSPHINCS_GRIND / LEDGER_HASH_PER_S[Hash.BLAKE2S]))
+    fig(
+        "leansphincs_grind_keccak_s",
+        sig(LEANSPHINCS_GRIND / LEDGER_HASH_PER_S[ApplicationHash.KECCAK]),
+    )
+    fig(
+        "leansphincs_grind_blake2s_s",
+        sig(LEANSPHINCS_GRIND / LEDGER_HASH_PER_S[ApplicationHash.BLAKE2S]),
+    )
     # The table of the pruned key's choices in the hardware-wallets note.
     fig("leansphincs_security_bits", LEANSPHINCS_SECURITY_BITS)
     fig("leansphincs_tree_height", LEANSPHINCS_TREE_HEIGHT)
@@ -6522,11 +6534,11 @@ def define_figures():
         keygen = LEANSPHINCS_KEYGEN_COMPRESSIONS[b]
         fig(
             f"leansphincs_b{b}_keygen",
-            f"{large_count(keygen)}\u00a0compressions<br>({duration(keygen / LEDGER_HASH_PER_S[Hash.BLAKE2S])})",
+            f"{large_count(keygen)}\u00a0compressions<br>({duration(keygen / LEDGER_HASH_PER_S[ApplicationHash.BLAKE2S])})",
         )
         fig(
             f"leansphincs_b{b}_grind",
-            f"{fmt(grind)}\u00a0compressions<br>({sig(grind / LEDGER_HASH_PER_S[Hash.BLAKE2S])}\u00a0s)"
+            f"{fmt(grind)}\u00a0compressions<br>({sig(grind / LEDGER_HASH_PER_S[ApplicationHash.BLAKE2S])}\u00a0s)"
             if grind > 1
             else "none",
         )
@@ -6560,7 +6572,7 @@ def define_figures():
     claim(
         "zoodles_sighash_small",
         "the transaction digest's hashing is under a tenth of one step at the step rank Kishu's signature transaction favours",
-        hash_app_cost(p_sig["arith"], Hash.BLAKE3, ZOODLES_SIGHASH_COMPRESSIONS)
+        hash_app_cost(p_sig["arith"], ApplicationHash.BLAKE3, ZOODLES_SIGHASH_COMPRESSIONS)
         < 0.1 * 2 ** p_sig["step_rank"],
     )
     fig(
@@ -7627,7 +7639,10 @@ def define_figures():
     fig("slhdsa_192_chain_steps", 2 ** SLHDSA_192S["lg_w"] - 1)
     fig("slhdsa_192f_layers", SLHDSA_192F["d"])
     fig("slhdsa_192f_over_s_perms", sig(SLHDSA_192F_VERIFY / SLHDSA_192S_VERIFY))
-    fig("slhdsa_192s_over_leansphincs", sig(SLHDSA_192S_VERIFY / LEANSPHINCS_VERIFY[Hash.KECCAK]))
+    fig(
+        "slhdsa_192s_over_leansphincs",
+        sig(SLHDSA_192S_VERIFY / LEANSPHINCS_VERIFY[ApplicationHash.KECCAK]),
+    )
     # The two signatures' transactions under Kishu's BLAKE3 variant with zero knowledge, at the
     # default floor and at the 165-bit level with each transcript hash: the least
     # transaction work over the step ranks, in seconds on one core, and against the first.
@@ -7664,7 +7679,7 @@ def define_figures():
         "SLH-DSA-SHAKE-192s takes fewer Keccak permutations to verify and a smaller signature than SLH-DSA-SHAKE-192f, and more than ten times leanSPHINCS's permutations",
         SLHDSA_192S_VERIFY < SLHDSA_192F_VERIFY
         and SLHDSA_192S_SIG_BYTES < SLHDSA_192F_SIG_BYTES
-        and SLHDSA_192S_VERIFY > 10 * LEANSPHINCS_VERIFY[Hash.KECCAK],
+        and SLHDSA_192S_VERIFY > 10 * LEANSPHINCS_VERIFY[ApplicationHash.KECCAK],
     )
     fig("level3_challenge_weight", challenge_l1(LEVEL3_FLOOR))
     # The compression chain at the level, and the shipped one's two figures.
@@ -7795,17 +7810,17 @@ def define_figures():
     fig("level3_claim_numerator", LEVEL3_CLAIM_NUMERATOR)
     # The level's field is set by the largest loss factor of any one challenge, which is the
     # ring-switch challenge's for the 64-bit modulus.
-    lost = math.log2(LEVEL3_RING_SWITCH_LOSS[RingProfile.Q64])
-    lost_fp128 = math.log2(LEVEL3_RING_SWITCH_LOSS[RingProfile.FP128])
-    fig("level3_ring_dimension", fmt(LEVEL3_INNER_RING_DIMENSION[RingProfile.Q64]))
-    fig("level3_ring_switch_loss", fmt(LEVEL3_RING_SWITCH_LOSS[RingProfile.Q64]))
+    lost = math.log2(LEVEL3_RING_SWITCH_LOSS[Modulus.Q64])
+    lost_fp128 = math.log2(LEVEL3_RING_SWITCH_LOSS[Modulus.Q128])
+    fig("level3_ring_dimension", fmt(LEVEL3_INNER_RING_DIMENSION[Modulus.Q64]))
+    fig("level3_ring_switch_loss", fmt(LEVEL3_RING_SWITCH_LOSS[Modulus.Q64]))
     fig("level3_claim_bits_needed", LEVEL3_FLOOR + math.ceil(lost))
     fig("level3_claim_error_128", tex_pow2(-math.floor(128 - lost)))
     fig("level3_claim_error_cubic", tex_pow2(-math.floor(3 * Q64_BITS - lost)))
     claim(
         "level3_claim_field_reaches_level",
         "the largest loss factor of a challenge at the level is the ring-switch challenge's, above the numerator of Kishu's claim reduction; its error is below 2^-165 in the cubic extension of the 64-bit field and in the quadratic extension of the 128-bit field, and above 2^-165 in a 128-bit field; and the level's claims are in those extensions",
-        LEVEL3_RING_SWITCH_LOSS[RingProfile.Q64] > LEVEL3_CLAIM_NUMERATOR
+        LEVEL3_RING_SWITCH_LOSS[Modulus.Q64] > LEVEL3_CLAIM_NUMERATOR
         and 3 * Q64_BITS - lost >= LEVEL3_FLOOR > 128 - lost
         and 2 * 128 - lost_fp128 >= LEVEL3_FLOOR
         and LEVEL3_CLAIM_BYTES
@@ -7897,7 +7912,10 @@ def define_figures():
     fig("whir_16_blake3_circuits", fmt(w147))
     fig("level3_whir_16_circuits", fmt(w165))
     fig("level3_whir_circuits_x", sig(w165 / w147))
-    fig("keccak_over_blake3_gates", sig(HASH_UNITS[Hash.KECCAK][HashUnit.GATES] / BLAKE3_GATES))
+    fig(
+        "keccak_over_blake3_gates",
+        sig(HASH_UNITS[ApplicationHash.KECCAK][HashUnit.GATES] / BLAKE3_GATES),
+    )
     f2_147 = f2_merge("1/8", DEFAULT_FLOOR, GRIND_DEFAULT, 256)[1]
     f2_165 = f2_merge("1/8", LEVEL3_FLOOR, GRIND_DEFAULT, 256, block=KECCAK_FLOCK_BLOCK)[1]
     fig("level3_f2_merge_mbits", mil(f2_165))
