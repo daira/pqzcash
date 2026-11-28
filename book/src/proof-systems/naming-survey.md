@@ -25,7 +25,8 @@ The roles are those of the model that the study works to:
   code's ambient space (the set of possible codewords).
 - When a message is a vector over a ring, that ring is the **commitment ring**. Only a subset of the
   ring's elements may appear in a message. That subset is the **commitment alphabet**, and a member
-  of it is a **digit**. For a lattice-based scheme the commitment space is over the same ring.
+  of it is a **digit**. For a lattice-based scheme the message space and the commitment space are
+  both over the commitment ring: a message is a vector of its elements, and so is a commitment.
 - The polynomial identities that the proof system checks are checked in a field, the **checking
   field**. The native ring maps into it by a ring homomorphism. The checking field may be any
   field: prime or not, and of any characteristic. An argument by the Schwartz–Zippel lemma needs
@@ -249,7 +250,7 @@ No source has a general term. The nearest usages are:
 - **Message space** for what a commitment scheme commits to, as definitions of one have it.
 - **Commitment alphabet** for the set of ring elements that may appear in a message. Akita's
   "alphabet" supports it, and the qualifier keeps it apart from a code's alphabet in the hash-based
-  families. A member of it is a **digit**, as the pages already say.
+  families. A member of it is a **digit**.
 - **Checking field** for the field in which the proof system checks its polynomial identities,
   whatever field the native ring maps into. It says
   what happens there, and it sits beside prose that readers of Akita already know: Akita's book has
@@ -336,10 +337,11 @@ Papers:
 - BitZ — <https://eprint.iacr.org/2026/2141>
 - Dao, Kominers, and Thaler, Reed–Solomon Codes Beyond Johnson — <https://eprint.iacr.org/2026/2056>
 
-Definitions of a commitment scheme with a commitment space, found by a search and not read in full:
+A definition of a commitment scheme with a message space, a randomness space, and a commitment
+space:
 
-- 1-out-of-n Oblivious Signatures: Security Revisited — <https://arxiv.org/abs/2404.00602>
-- Verifiable Weighted Secret Sharing — <https://arxiv.org/abs/2505.24289>
+- 1-out-of-n Oblivious Signatures: Security Revisited and a Generic Construction with an Efficient
+  Communication Cost — <https://arxiv.org/abs/2404.00602>
 
 CompElliptic's naming survey
 — <https://github.com/daira/CompElliptic/blob/main/design/naming-survey.md>
