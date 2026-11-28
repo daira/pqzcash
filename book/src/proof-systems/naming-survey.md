@@ -20,9 +20,10 @@ The roles are those of the model that the study works to:
 - The arithmetization's polynomial constraints are over a particular ring. The circuit is defined
   over that ring, which is the **native ring** of the arithmetization.
 - The proof system commits the instance and the witness with a commitment scheme that is based on
-  some algebraic structure, which may or may not be the native ring. When it is a ring, it is the
-  **commitment ring**. The subset of its elements that may be committed is the **commitment
-  alphabet**.
+  some algebraic structure, the **commitment domain**, which may or may not be the native ring. It
+  is a curve group for a Pedersen commitment, a ring for a lattice-based one, and a code's field
+  for a hash-based one. When it is known to be a ring, it is the **commitment ring**. The subset
+  of its elements that may be committed is the **commitment alphabet**.
 - The polynomial identities that the proof system checks are checked in a field, the **checking
   field**. The native ring maps into it by a ring homomorphism. The checking field may be any
   field: prime or not, and of any characteristic. An argument by the Schwartz–Zippel lemma needs
@@ -64,7 +65,7 @@ reference code of LaBRADOR, Greyhound, and Hachi, and what Jolt calls its challe
 | Native ring | **native field** in the circuit frameworks; **base field** in the small-field proof systems |
 | Arithmetic outside the native ring | **non-native** (nearly universal); also **emulated**, **foreign field**, **wrong field** |
 | Checking field | **extension field**, as a description; no shared name for the role |
-| Commitment ring | **the ring** $R_q$ and its **modulus** $q$ in the lattice papers; **commitment ring** in Akita |
+| Commitment domain | no general term; **the ring** $R_q$ and its **modulus** $q$ in the lattice papers, and **commitment ring** in Akita; a **commitment curve** in Ragu; a code's **alphabet** in the hash-based systems |
 | Commitment alphabet | **short** or **low-norm** vectors under a **norm bound**; **digits** from a **gadget** or base-$b$ **decomposition**; **alphabet** in Akita |
 
 Two cautions stand out:
@@ -174,7 +175,7 @@ field within one document. "Challenge field" has the most support. It collides w
 papers' "challenge space" and "challenge set", which are a set of short ring elements for the fold's
 challenges, and with Akita's "challenge subring".
 
-### The commitment ring and its alphabet
+### The commitment domain and its alphabet
 
 - **LaBRADOR:** an "arbitrary modulo $q$", unrelated to the statement's "R1CS mod $2^{64} + 1$";
   witnesses "decomposed into … parts" in a "small base", with "centered representatives" and a
@@ -196,7 +197,8 @@ challenges, and with Akita's "challenge subring".
   "the alphabet of the Reed–Solomon code", against "the coefficient field of the polynomials
   committed".
 
-"Commitment ring" is Akita's own term, in the sense wanted here. For the set of committed values
+No source has a term that covers a ring, a curve group, and a code's field together. "Commitment
+ring" is Akita's own term for the first, in the sense wanted here. For the set of committed values
 the lattice papers describe a property (short, low norm) or a construction (gadget decomposition,
 digits), and only Akita names the set, as an alphabet.
 
@@ -234,7 +236,11 @@ No source has a general term. The nearest usages are:
   ring dimension, so a page that quotes Akita has to say which is meant.
 - **Non-native** for arithmetic outside the native ring, as CompElliptic has it. "Foreign field" is
   acceptable when quoting BitZ.
-- **Commitment ring**, with its **modulus**. It is Akita's term in this sense.
+- **Commitment domain** for the structure that a commitment scheme is based on, whatever it is: a
+  ring, a curve group, or a code's field. It is a coinage; no source has a general term.
+  **Commitment ring**, with its **modulus**, where the domain is known to be a ring. That is
+  Akita's term in this sense. Not "commitment group": a code's words are not group elements in any
+  way that matters to the scheme.
 - **Commitment alphabet** for the set of values that may be committed. Akita's "alphabet" supports
   it, and the qualifier keeps it apart from a code's alphabet in the hash-based families. A member
   of it is a **digit**, as the pages already say.
