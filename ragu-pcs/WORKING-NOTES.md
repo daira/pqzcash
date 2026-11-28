@@ -5760,3 +5760,64 @@ Kishu, which the user accepted: about 147 table selections with a Jubjub additio
 for the position), about 4,300 multiplications in Jubjub's base field (3,300 of them the
 variable-base [ivk] g_d), two BLAKE2s compressions, and the path. Every family emulates that
 field, Pasta included.
+
+## 2026-11-28, 11:30 UTC: PR #9 merged; what its last stretch found
+
+PR #9 merged (main 7cdeaf7). The branch `migration-and-cleanups` starts from it. This entry
+records what the entry of 01:00 does not have.
+
+**The range check, as the arithmetization page now has it.** No selectors. The balanced
+alphabets are nested, so a narrower digit passes a wider digit's check. Positions are ordered
+tribits, bits, dibits, with thresholds θ1 and θ2 (not t, which clashed with t_j). Akita's
+basis-8 sum-check runs unchanged over the first 2^j positions and its basis-4 one over the
+last 2^k; bits may share either block, and their zero range image costs the block's check
+nothing. One term in the constraint sum-check is the bits' Booleanity and binds both range
+images, with the equality points extended by zeros and by ones. The blocks differ in their top
+index bit unless j = n or k = n (the user's way of seeing it); the tribits must lie outside
+the dibit block, and a circuit that cannot arrange that splits some longer digits into shorter
+ones (the user's sentence). Errors are Akita's: 6j/|E| and 4k/|E|. STILL OWED: Theorem B
+restated for a mixed witness.
+
+**The 165-bit level's claim field.** Akita's planner gives each challenge its own loss factor
+(akita-params, transcript_grinding/plan.rs). The largest is the ring-switch challenge's,
+2d - 1 for an inner ring of dimension d: 4,095 at d = 2,048, the largest in the level's plan
+for the 64-bit modulus (the dA of the planned catalog's policies; 1,024 for the 128-bit one).
+So the level needs at least 177 bits, not 172, and the cubic extension leaves 15 bits. Powers
+batches are small (at most 8 claims), so the worry recorded earlier does not arise. The other
+factors are from the planner's formulas; the plan's own list was not printed.
+
+**Akita's 64-bit field is 2^64 - 59, never Goldilocks.** Akita's fold needs short challenge
+differences to be invertible, which its paper gets from a ring that barely splits
+(q ≡ 5 mod 8, Lyubashevsky–Seiler); modulo Goldilocks the ring splits completely. The paper's
+Table 16 has the verifier at 3.9 ms for p64 and 4.2 ms for p128. The row's label is "Akita,
+64-bit field". STILL TO DO: the estimator patch and the tracked estimates still carry a
+Goldilocks modulus (the user: leave the patches for now); the model's key for the variant is
+still the string "goldilocks", which also names the arithmetization that the 64-bit Akita
+rows share with WHIR over Goldilocks and Plonky3. A stash on `security-192` renames the
+variant's key to fp64 and passes the model's checks; the user wants the two meanings sorted
+out properly ("a general hazard of using strings rather than typesafe enums").
+
+**The page was hiding rows.** The step-rank control matched a row's step rank to a ticked box
+exactly, so Kishu's rows between doublings were never shown, and nothing at step rank 25. A
+box now covers [2^r, 2^(r+1)), and the model fails if a row has no box. The model's
+self-check of transaction figures could not see this, since it compares values row by row.
+
+**The text's Kishu figures are at the page's default hashes** (BLAKE3; `kishu_best` no longer
+takes the better of the two transcript variants). **The recovery path** is in a tree of 27
+levels (the user's assumption for each pool at the freeze; a node at height 3,619,230 has
+about 1.4 million Ironwood commitments, 50.5 million Orchard, 74.0 million Sapling), with the
+static cap in every arithmetization's rows: 14 levels for Kishu, 9 or 14 over Pasta. Kishu's
+recovery transaction with zero knowledge is 0.119 s. The rehash keys each node by its
+position; the tree's hash still has to be collision-resistant (the user). Arity above two
+does not help with BLAKE3 (a compression is two children); it would with Poseidon.
+
+**Also in #9:** labels without "Pasta claims" for Kishu and BitZ; every lattice row's
+description names its claim field; floor labels name their unit only; step counts in the
+hover text and the table; the SLH-DSA entries without "(for illustration only)".
+
+NEXT, in the user's order: the key naming and whether to use enumerations; an online
+transaction-prover measure (the total less the mask's sampling and commitments); Sapling
+recovery as a transaction type (a reduced Spend statement: no value commitment integrity; the
+tree rehashed with a cap; a public RedJubjub signature and a revealed nullifier for each
+note, and the total value); Akita's fields (Goldilocks out of the patch; rows for 2^32 - 99);
+the page's controls.
