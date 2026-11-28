@@ -20,10 +20,10 @@ The roles are those of the model that the study works to:
 - The arithmetization's polynomial constraints are over a particular ring. The circuit is defined
   over that ring, which is the **native ring** of the arithmetization.
 - The proof system commits the instance and the witness with a commitment scheme that is based on
-  some algebraic structure, the **commitment domain**, which may or may not be the native ring. It
-  is a curve group for a Pedersen commitment, a ring for a lattice-based one, and a code's field
-  for a hash-based one. When it is known to be a ring, it is the **commitment ring**. The subset
-  of its elements that may be committed is the **commitment alphabet**.
+  some algebraic structure, which may or may not be the native ring. The scheme's output space is
+  the **commitment space**: typically a ring, a curve group, or a code's ambient space (the set of
+  possible codewords). When it is a ring, it is the **commitment ring**. The subset of its elements
+  that may be committed is the **commitment alphabet**.
 - The polynomial identities that the proof system checks are checked in a field, the **checking
   field**. The native ring maps into it by a ring homomorphism. The checking field may be any
   field: prime or not, and of any characteristic. An argument by the Schwartz–Zippel lemma needs
@@ -65,7 +65,7 @@ reference code of LaBRADOR, Greyhound, and Hachi, and what Jolt calls its challe
 | Native ring | **native field** in the circuit frameworks; **base field** in the small-field proof systems |
 | Arithmetic outside the native ring | **non-native** (nearly universal); also **emulated**, **foreign field**, **wrong field** |
 | Checking field | **extension field**, as a description; no shared name for the role |
-| Commitment domain | no general term; **the ring** $R_q$ and its **modulus** $q$ in the lattice papers, and **commitment ring** in Akita; a **commitment curve** in Ragu; a code's **alphabet** in the hash-based systems |
+| Commitment space | **commitment space** in some definitions of a commitment scheme; no surveyed proof system names it in general; **the ring** $R_q$ and its **modulus** $q$ in the lattice papers, and **commitment ring** in Akita; a **commitment curve** in Ragu; a code's **ambient space** in the hash-based systems |
 | Commitment alphabet | **short** or **low-norm** vectors under a **norm bound**; **digits** from a **gadget** or base-$b$ **decomposition**; **alphabet** in Akita |
 
 Two cautions stand out:
@@ -175,7 +175,7 @@ field within one document. "Challenge field" has the most support. It collides w
 papers' "challenge space" and "challenge set", which are a set of short ring elements for the fold's
 challenges, and with Akita's "challenge subring".
 
-### The commitment domain and its alphabet
+### The commitment space and its alphabet
 
 - **LaBRADOR:** an "arbitrary modulo $q$", unrelated to the statement's "R1CS mod $2^{64} + 1$";
   witnesses "decomposed into … parts" in a "small base", with "centered representatives" and a
@@ -236,11 +236,13 @@ No source has a general term. The nearest usages are:
   ring dimension, so a page that quotes Akita has to say which is meant.
 - **Non-native** for arithmetic outside the native ring, as CompElliptic has it. "Foreign field" is
   acceptable when quoting BitZ.
-- **Commitment domain** for the structure that a commitment scheme is based on, whatever it is: a
-  ring, a curve group, or a code's field. It is a coinage; no source has a general term.
-  **Commitment ring**, with its **modulus**, where the domain is known to be a ring. That is
-  Akita's term in this sense. Not "commitment group": a code's words are not group elements in any
-  way that matters to the scheme.
+- **Commitment space** for the output space of a commitment scheme: typically a ring, a curve group,
+  or a code's ambient space (set of possible codewords). Some recent papers and course notes define
+  a commitment scheme by a message space, a randomness space, and a commitment space. The early
+  papers, such as Brassard, Chaum, and Crépeau's, do not have the term, and no surveyed proof system
+  uses it. **Commitment ring**, with its **modulus**, where the space is a ring. That is Akita's
+  term in this sense. Not "commitment group": a code's words are not group elements in any way that
+  matters to the scheme.
 - **Commitment alphabet** for the set of values that may be committed. Akita's "alphabet" supports
   it, and the qualifier keeps it apart from a code's alphabet in the hash-based families. A member
   of it is a **digit**, as the pages already say.
@@ -329,6 +331,11 @@ Papers:
 - Zinc — <https://eprint.iacr.org/2025/316>; Zinc+ — <https://eprint.iacr.org/2026/855>
 - BitZ — <https://eprint.iacr.org/2026/2141>
 - Dao, Kominers, and Thaler, Reed–Solomon Codes Beyond Johnson — <https://eprint.iacr.org/2026/2056>
+
+Definitions of a commitment scheme with a commitment space, found by a search and not read in full:
+
+- 1-out-of-n Oblivious Signatures: Security Revisited — <https://arxiv.org/abs/2404.00602>
+- Verifiable Weighted Secret Sharing — <https://arxiv.org/abs/2505.24289>
 
 CompElliptic's naming survey
 — <https://github.com/daira/CompElliptic/blob/main/design/naming-survey.md>
