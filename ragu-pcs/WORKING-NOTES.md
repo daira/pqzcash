@@ -5821,3 +5821,112 @@ recovery as a transaction type (a reduced Spend statement: no value commitment i
 tree rehashed with a cap; a public RedJubjub signature and a revealed nullifier for each
 note, and the total value); Akita's fields (Goldilocks out of the patch; rows for 2^32 - 99);
 the page's controls.
+
+## 2026-11-28, 21:30 UTC: the naming survey, and the names made consistent with it
+
+Branch `naming-consistency` (renamed from `migration-and-cleanups`; the migration transactions
+are a later branch). Local, unpushed. The user changed the plan when the cleanup turned out far
+larger than expected: this branch makes the book and the model use one vocabulary.
+
+**The vocabulary** is on a new page of the book, 1.6, "Names for the Structures of a Proof
+System" (`book/src/proof-systems/naming-survey.md`), in the form of CompElliptic's naming
+survey. It states the user's model of the roles and what papers and libraries call each. The
+terms, with the user's rulings:
+
+- **native ring** or **native field**: what an arithmetization's constraints are over. Not
+  "base field": in Zcash's specifications a curve's base field is the field its equation is
+  over, and "the native field is the base field of Pallas" relates two different things. Uses
+  of "base field" are right or wrong by context.
+- **non-native** for arithmetic outside it.
+- **message space** and **commitment space** for a commitment scheme's two ends; the
+  commitment space is the output (the user: the codomain, so not "commitment domain"; not
+  "commitment group", since a code's words are not group elements in a way that matters).
+  **Commitment ring**, with its **modulus**, when it is a ring; a lattice scheme's messages and
+  commitments are both over it. **Commitment alphabet** for the ring elements that may appear
+  in a message, whose members are **digits**. A code's alphabet is on the commitment space's
+  side and is a different thing.
+- **checking field** (the user's choice, a coinage) for the field in which the polynomial
+  identities are checked. The native ring maps into it by a ring homomorphism into an arbitrary
+  field: the identity, an inclusion into an extension, a reduction modulo each of a set of
+  random primes (Zinc's projection; BitZ; Kishu's fingerprint route), or a composite. So the
+  native ring need not be a field. Rejected: extension field (names no role), challenge field
+  (names where challenges are drawn from), opening and evaluation field, claim field, secure
+  and soundness field, internal ring (a ring object in a category; the model's first term).
+- **challenge space** for what a challenge is drawn from ("challenge set" can be read as the
+  challenges of one run, or as a set of bad challenges).
+- **evaluation claim** for a point and a value, and **claimed evaluation** for the value. A
+  bare **claim** is what a statement makes. "Claim field" had TWO meanings on the pages, the
+  native field and the checking field, which is what had confused the user.
+
+**The model's keys are enumerations** (5d65374 and three commits after): Family,
+LatticeVariant, Arithmetization, CostUnit, HashUnit, PastaArithmetic, WhirField, Modulus,
+RankMapping, HashPolicy, TranscriptHash, ApplicationHash, KishuMulRoute, HashVariant. Plain
+enumerations, so a table indexed by the wrong kind of key fails. Where two kinds met there is
+now a named mapping. An agent did the conversion and two rename passes, each checked by me: the
+model passes without a fill, and a script shows the page's data equal to a saved baseline under
+the substitution of names (`work/rename-check.py`, `work/rename2-check.py`).
+
+**Families are named by one pattern** (ce9f83b; the user's names): the scheme, "over" its native
+field, the commitments in parentheses where they are over something else, and "with ARC" or
+"with recursion". Keys: ragu_pedersen, akita_fp128, akita_fp64, akita_pasta_q64,
+akita_pasta_sis, akita_pasta, kishu_fp64_blake3, kishu_fp64_poseidon, flock_akita_q128,
+whir_pasta_arc, whir_gold_arc, whir_pasta_gold_arc, plonky3_gold_arc, flock_arc, bitz_arc, and
+six `_rec`. Labels write a field as 𝔽_{2⁶⁴ − 59} and Pasta's as "Pasta 𝔽_qℙ" (the user's
+notation). Kishu keeps a family for each transcript hash, where every other family has the hash
+as a row setting, because it is useful to see which points are which (the user; a comment in
+the source says so). akita_pasta_sis and akita_pasta are two estimates of one scheme, both kept.
+
+**fp names a native field and q a commitment modulus** (9803fb3), as Akita's presets and tables
+do. The lattice variant is fp64; the arithmetization and cost unit shared with the rows over
+Goldilocks are field64, and the 128-bit ones field128; Kishu's arithmetizations are kishu_limbs
+and kishu_fingerprint; q64 in a figure's name is now only a modulus.
+
+**Done on the pages:** "claim field" and "challenge field" replaced by native field or checking
+field as each sentence meant (4afa952, 509e20b); a row's description says "a 128-bit checking
+field".
+
+**STILL TO DO on this branch**, in rough order:
+
+1. The sweep of bare "claim" (about 190 uses) to evaluation claim and claimed evaluation. Three
+   decisions are the user's: what to call a linear form's value proved in a sum-check ("linear
+   claim"?); whether the model's guarded statements, which the tooling calls claims, are
+   renamed; and the titles and prose that say "Pasta claims" or "Pasta-claims variant" (the
+   families' labels are done, the prose and one page title are not).
+2. "Base field" to "native field" where it means that (about 12 of 27 uses, mostly on the Pasta
+   proof-size page); "challenge set" to "challenge space" (13 uses); a check of "alphabet".
+3. The `CLAIM_…` identifiers in the model, once the prose term is settled.
+4. Literal figure names that still carry old family words (tx_recovery_pedersen_*, whir13_*),
+   and app_recovery_goldilocks_* and its two siblings, which name field64 and now sit beside
+   field128 names. Comments and guarded statements' texts that still say Goldilocks for Akita's
+   64-bit variant. Twelve comment lines say F_q where the native field is meant.
+5. Labels show their underscores literally; they reach the page through innerHTML and Plotly's
+   trace names, which would render subscripts.
+6. The page's script keeps its own copies of the family keys in four tables and two
+   comparisons, unchecked against the data's families.
+7. A `--check` option for the model that writes nothing (the user's request). The plain run
+   already rewrites no tracked file, but writes the page's generated files.
+
+**Things the agent found in the model that look wrong, NOT changed and not yet checked:**
+Kishu reads three variants' tables (its own for claims, pasta_q64's for commitment cost and
+digits, fp64's for opening bytes and the decider), so one length uses 22 digits a coefficient
+where the commitments use 85; RECOVERY_BITS for committed bits is never read, so BitZ's
+recovery circuit is counted as a Boolean circuit; the verifier time takes fp128's measurement
+times four for any variant but two; ZOODLES_ROOT_MULTS defaults to 3 silently for three
+arithmetizations; two hashes' gates are priced at their bit counts; CAPSS's estimates use the
+fp64 constants for Goldilocks, which is numerically harmless.
+
+**For the migration branch, after this one:** transactions for Sapling, Orchard, Sprout (which
+is post-quantum as it stands, being hashes only), and transparent P2PKH (zcash/zips#1302), each
+with a tree of 27 levels and a cap. The user accepted my statements for Sapling, Orchard, and
+Sprout. Counts of SHA-256 (15,592 digits, 22,712 terms) and RIPEMD-160 (13,962 and 8,517) in
+Kishu's arithmetization are drafted in `work/migration-hash-counts.md`, unreviewed. Also queued:
+an online transaction-prover measure; Akita's fields (Goldilocks out of the estimator patch,
+rows for 2^32 - 99); the page's controls; Theorem B for a mixed witness.
+
+**Other state.** A stash on `security-192` renames the old goldilocks key by hand; the
+enumerations supersede it, and it is the user's to drop. Drafts under `work/`: the families'
+table by role (`families-table.md`), the pairing write-up (`paired-booleanity.md`, for Quang
+Dao and Justin Thaler), and the mixed-alphabet draft that the arithmetization page superseded.
+The Akita clone has `packed-range-check` with the Stage 1 timing harness. A rule learnt today:
+a commit goes in a tool call of its own, after the result of the edit and build before it has
+been read; twice a commit sent beside a failed edit went through with the old text.
