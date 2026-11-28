@@ -60,9 +60,9 @@ class Family(enum.Enum):
     BITS_AKITA = "bits_akita"
 
 
-class Variant(enum.Enum):
-    """An Akita commitment variant, or another scheme where it shares a variant's table
-    (CLAIM_BYTES, STAGE_VALUE_COEFFICIENTS and the like)."""
+class LatticeVariant(enum.Enum):
+    """An Akita commitment variant, or another lattice-based scheme where it shares a
+    variant's table (CLAIM_BYTES, STAGE_VALUE_COEFFICIENTS and the like)."""
 
     FP128 = "fp128"
     GOLDILOCKS = "goldilocks"
@@ -70,7 +70,6 @@ class Variant(enum.Enum):
     PASTA_SIS = "pasta_sis"
     PASTA = "pasta"
     KISHU = "kishu"
-    BITZ = "bitz"
     BITS_AKITA = "bits_akita"
 
 
@@ -105,12 +104,22 @@ class HashUnit(enum.Enum):
     BITS = "bits"
 
 
-class WhirField(enum.Enum):
-    """The field of a WHIR measurement (WHIR_FIELDS)."""
+class PastaArithmetic(enum.Enum):
+    """How a family realises the Pasta arithmetic that the Ironwood recovery circuit needs
+    (PASTA_ARITH)."""
 
-    PASTA = "pasta"
-    GOLD = "gold"
-    GOLD2 = "gold2"
+    NATIVE = "native"
+    RELATION = "relation"
+    LIMBS = "limbs"
+    BITS = "bits"
+
+
+class WhirField(enum.Enum):
+    """The field of a WHIR measurement, by its name in the sweep files."""
+
+    FIELD256 = "Field256"
+    GOLDILOCKS3 = "Goldilocks3"
+    GOLDILOCKS2 = "Goldilocks2"
 
 
 class Modulus(enum.Enum):
@@ -186,11 +195,11 @@ class HashVariant(enum.Enum):
 
 # The page's family of each Akita variant's rows.
 AKITA_FAMILY = {
-    Variant.FP128: Family.FP128,
-    Variant.GOLDILOCKS: Family.GOLDILOCKS,
-    Variant.PASTA_Q64: Family.PASTA_Q64,
-    Variant.PASTA_SIS: Family.PASTA_SIS,
-    Variant.PASTA: Family.PASTA,
+    LatticeVariant.FP128: Family.FP128,
+    LatticeVariant.GOLDILOCKS: Family.GOLDILOCKS,
+    LatticeVariant.PASTA_Q64: Family.PASTA_Q64,
+    LatticeVariant.PASTA_SIS: Family.PASTA_SIS,
+    LatticeVariant.PASTA: Family.PASTA,
 }
 
 
@@ -260,19 +269,21 @@ BITZ_STEP_RANKS = tuple(range(12, 25))
 FRONTEND_STEP_RANKS = tuple(range(12, 24))
 AKITA_K = [0, 1, 2, 4, 8, 12]
 AKITA_128 = {
-    Variant.FP128: [65074, 69044, 71066, 69492, 68485, 70404],
-    Variant.GOLDILOCKS: None,  # fp64 geometry: 61,050 at K=0; scaled below by fp128's growth
-    Variant.PASTA_Q64: [70725, 74212, 75562, 76804, 77445, 78580],
-    Variant.PASTA_SIS: [83234, 87844, 90090, 89924, 89669, 91700],
-    Variant.PASTA: [101441, 115108, 119146, 116164, 114117, 117940],
+    LatticeVariant.FP128: [65074, 69044, 71066, 69492, 68485, 70404],
+    LatticeVariant.GOLDILOCKS: None,  # fp64 geometry: 61,050 at K=0; scaled below by fp128's growth
+    LatticeVariant.PASTA_Q64: [70725, 74212, 75562, 76804, 77445, 78580],
+    LatticeVariant.PASTA_SIS: [83234, 87844, 90090, 89924, 89669, 91700],
+    LatticeVariant.PASTA: [101441, 115108, 119146, 116164, 114117, 117940],
 }
-AKITA_128[Variant.GOLDILOCKS] = [round(61050 * v / 65074) for v in AKITA_128[Variant.FP128]]
+AKITA_128[LatticeVariant.GOLDILOCKS] = [
+    round(61050 * v / 65074) for v in AKITA_128[LatticeVariant.FP128]
+]
 AKITA_147 = {
-    Variant.FP128: [72443, 76559, 76972, 80721, 76019, 82521],
-    Variant.GOLDILOCKS: [65669, 68584, 68734, 69530, 69646, 69810],
-    Variant.PASTA_Q64: [77227, 78863, 82236, 83233, 83859, 86697],
-    Variant.PASTA_SIS: [91755, 95439, 97916, 100961, 98515, 104425],
-    Variant.PASTA: [110106, 128591, 129276, 136417, 127827, 139881],
+    LatticeVariant.FP128: [72443, 76559, 76972, 80721, 76019, 82521],
+    LatticeVariant.GOLDILOCKS: [65669, 68584, 68734, 69530, 69646, 69810],
+    LatticeVariant.PASTA_Q64: [77227, 78863, 82236, 83233, 83859, 86697],
+    LatticeVariant.PASTA_SIS: [91755, 95439, 97916, 100961, 98515, 104425],
+    LatticeVariant.PASTA: [110106, 128591, 129276, 136417, 127827, 139881],
 }
 AKITA = {128: AKITA_128, 147: AKITA_147}
 
@@ -307,7 +318,7 @@ def opening_challenge_atoms(name, total):
 
 
 OPENING_CHALLENGE_ATOMS, GOLDILOCKS_EOR_BYTES = opening_challenge_atoms(
-    "reprice-replan-base.tsv", AKITA_128[Variant.FP128][0]
+    "reprice-replan-base.tsv", AKITA_128[LatticeVariant.FP128][0]
 )
 # The opening at the 165-bit level, planned by Akita's planner at a 165-bit floor with the
 # level's three-map compression chain (scripts/akita-165-pipeline.sh, on the worktree that
@@ -315,22 +326,23 @@ OPENING_CHALLENGE_ATOMS, GOLDILOCKS_EOR_BYTES = opening_challenge_atoms(
 # the run's output). The planner keeps each profile's own challenge field, so the level's wider
 # challenge-field atoms are added to it.
 AKITA_165_PLANNED = {
-    Variant.FP128: [73450, 76842, 81629, 76928, 80632, 81380],
-    Variant.GOLDILOCKS: [68642, 72234, 72384, 73215, 75391, 76082],
-    Variant.PASTA_Q64: [77724, 81994, 83517, 84144, 86472, 87924],
-    Variant.PASTA_SIS: [95210, 97674, 101757, 99312, 103176, 104628],
-    Variant.PASTA: [111215, 129034, 138237, 129648, 136584, 138036],
+    LatticeVariant.FP128: [73450, 76842, 81629, 76928, 80632, 81380],
+    LatticeVariant.GOLDILOCKS: [68642, 72234, 72384, 73215, 75391, 76082],
+    LatticeVariant.PASTA_Q64: [77724, 81994, 83517, 84144, 86472, 87924],
+    LatticeVariant.PASTA_SIS: [95210, 97674, 101757, 99312, 103176, 104628],
+    LatticeVariant.PASTA: [111215, 129034, 138237, 129648, 136584, 138036],
 }
 # The planner keeps each profile's own challenge field. So the level's plan is counted in the
 # same way, and its challenge-field atoms are widened to the level's claim field: 16 bytes more
 # each where the 128-bit field's claims move to its quadratic extension, and 8 more where the
 # 64-bit profile's move to the cubic one, whose extension-opening reduction grows by half.
 LEVEL3_OPENING_CHALLENGE_ATOMS, LEVEL3_GOLDILOCKS_EOR_BYTES = opening_challenge_atoms(
-    "reprice-replan-base-165.tsv", AKITA_165_PLANNED[Variant.FP128][0]
+    "reprice-replan-base-165.tsv", AKITA_165_PLANNED[LatticeVariant.FP128][0]
 )
 LEVEL3_OPENING_EXTRA = {
-    Variant.FP128: 16 * LEVEL3_OPENING_CHALLENGE_ATOMS,
-    Variant.GOLDILOCKS: 8 * LEVEL3_OPENING_CHALLENGE_ATOMS + LEVEL3_GOLDILOCKS_EOR_BYTES // 2,
+    LatticeVariant.FP128: 16 * LEVEL3_OPENING_CHALLENGE_ATOMS,
+    LatticeVariant.GOLDILOCKS: 8 * LEVEL3_OPENING_CHALLENGE_ATOMS
+    + LEVEL3_GOLDILOCKS_EOR_BYTES // 2,
 }
 AKITA[LEVEL3_FLOOR] = {
     v: [planned + LEVEL3_OPENING_EXTRA.get(v, 0) for planned in AKITA_165_PLANNED[v]]
@@ -351,33 +363,33 @@ AKITA_165_EXTRAPOLATED = {
 # are from the level's plan.
 SLOPE = {
     128: {
-        Variant.FP128: 592,
-        Variant.GOLDILOCKS: 555,
-        Variant.PASTA_Q64: 953,
-        Variant.PASTA_SIS: 1112,
-        Variant.PASTA: 1371,
+        LatticeVariant.FP128: 592,
+        LatticeVariant.GOLDILOCKS: 555,
+        LatticeVariant.PASTA_Q64: 953,
+        LatticeVariant.PASTA_SIS: 1112,
+        LatticeVariant.PASTA: 1371,
     },
     147: {
-        Variant.FP128: 584,
-        Variant.GOLDILOCKS: 662,
-        Variant.PASTA_Q64: 1104,
-        Variant.PASTA_SIS: 1118,
-        Variant.PASTA: 1175,
+        LatticeVariant.FP128: 584,
+        LatticeVariant.GOLDILOCKS: 662,
+        LatticeVariant.PASTA_Q64: 1104,
+        LatticeVariant.PASTA_SIS: 1118,
+        LatticeVariant.PASTA: 1175,
     },
 }
 SLOPE[LEVEL3_FLOOR] = {
-    Variant.FP128: 656,
-    Variant.GOLDILOCKS: 870,
-    Variant.PASTA_Q64: 1209,
-    Variant.PASTA_SIS: 990,
-    Variant.PASTA: 1318,
+    LatticeVariant.FP128: 656,
+    LatticeVariant.GOLDILOCKS: 870,
+    LatticeVariant.PASTA_Q64: 1209,
+    LatticeVariant.PASTA_SIS: 990,
+    LatticeVariant.PASTA: 1318,
 }
 DIGITS = {
-    Variant.FP128: 43,
-    Variant.GOLDILOCKS: 22,
-    Variant.PASTA_Q64: 85,
-    Variant.PASTA_SIS: 85,
-    Variant.PASTA: 85,
+    LatticeVariant.FP128: 43,
+    LatticeVariant.GOLDILOCKS: 22,
+    LatticeVariant.PASTA_Q64: 85,
+    LatticeVariant.PASTA_SIS: 85,
+    LatticeVariant.PASTA: 85,
 }
 
 # Prover commitment work in native 64-bit word multiplications, for the commitments of one step.
@@ -408,25 +420,25 @@ DIGITS = {
 # note's §5.5, 143, 284 and 567 scalar rows at the 2^27 bound, stays as ROWS for the note's
 # own figures.
 WORD_MULTS = {
-    Variant.FP128: 8,
-    Variant.GOLDILOCKS: 1.5,
-    Variant.PASTA_SIS: 32,
-    Variant.PASTA_Q64: 2,
-    Variant.PASTA: 32,
+    LatticeVariant.FP128: 8,
+    LatticeVariant.GOLDILOCKS: 1.5,
+    LatticeVariant.PASTA_SIS: 32,
+    LatticeVariant.PASTA_Q64: 2,
+    LatticeVariant.PASTA: 32,
 }
 ROWS = {
-    Variant.FP128: 284,
-    Variant.GOLDILOCKS: 567,
-    Variant.PASTA_Q64: 567,
-    Variant.PASTA_SIS: 143,
-    Variant.PASTA: 143,
+    LatticeVariant.FP128: 284,
+    LatticeVariant.GOLDILOCKS: 567,
+    LatticeVariant.PASTA_Q64: 567,
+    LatticeVariant.PASTA_SIS: 143,
+    LatticeVariant.PASTA: 143,
 }
 MODULUS = {
-    Variant.FP128: Modulus.Q128,
-    Variant.GOLDILOCKS: Modulus.Q64,
-    Variant.PASTA_Q64: Modulus.Q64,
-    Variant.PASTA_SIS: Modulus.PALLAS,
-    Variant.PASTA: Modulus.PALLAS,
+    LatticeVariant.FP128: Modulus.Q128,
+    LatticeVariant.GOLDILOCKS: Modulus.Q64,
+    LatticeVariant.PASTA_Q64: Modulus.Q64,
+    LatticeVariant.PASTA_SIS: Modulus.PALLAS,
+    LatticeVariant.PASTA: Modulus.PALLAS,
 }
 ACCUMULATION_DEGREES = (512, 1024)
 ACCUMULATION_MAX_MODULE_RANK = 6
@@ -555,7 +567,7 @@ MASK_ALPHA = 48
 MASK_CHALLENGE_L1 = 20
 MASK_TAIL = 14
 MASK_LOG_N = 22
-DIGIT_MAX = {v: 4 for v in DIGITS} | {Variant.KISHU: 4}
+DIGIT_MAX = {v: 4 for v in DIGITS} | {LatticeVariant.KISHU: 4}
 EXTRACTION_SLACK = 2 * (2 * MASK_CHALLENGE_L1) * 2
 CHALLENGE_DEGREE = 512  # the ring degree that the challenge set's size is counted in
 
@@ -773,11 +785,11 @@ FOLD_FIELD_MULTS_PER_DIGIT = 1
 # 64-bit commitment modulus; Kishu's claims are in the 64-bit field itself (its Pasta values
 # come from 32-bit limbs), so it passes the commitment field's rate.
 CLAIM_WORD_MULTS = {
-    Variant.FP128: 8,
-    Variant.GOLDILOCKS: 1.5,
-    Variant.PASTA_SIS: 32,
-    Variant.PASTA_Q64: 32,
-    Variant.PASTA: 32,
+    LatticeVariant.FP128: 8,
+    LatticeVariant.GOLDILOCKS: 1.5,
+    LatticeVariant.PASTA_SIS: 32,
+    LatticeVariant.PASTA_Q64: 32,
+    LatticeVariant.PASTA: 32,
 }
 
 
@@ -795,12 +807,12 @@ def accumulation_sumchecks(variant, coefficients, digits=None, word_mults=None):
 # Kishu is not an Akita variant (VARIANTS lists those) but shares the tables where its claim
 # field, the quadratic extension of the 64-bit field at 16 bytes an element, sets the figure.
 ATOMS_PER_COMMITMENT = {
-    Variant.FP128: 8,
-    Variant.GOLDILOCKS: 16,
-    Variant.PASTA_Q64: 6,
-    Variant.PASTA_SIS: 4,
-    Variant.PASTA: 4,
-    Variant.KISHU: 8,
+    LatticeVariant.FP128: 8,
+    LatticeVariant.GOLDILOCKS: 16,
+    LatticeVariant.PASTA_Q64: 6,
+    LatticeVariant.PASTA_SIS: 4,
+    LatticeVariant.PASTA: 4,
+    LatticeVariant.KISHU: 8,
 }
 SUMCHECK_ATOMS = 120  # two range/norm sum-checks of about 20 rounds and 3 elements, per merge
 
@@ -894,14 +906,14 @@ SUMCHECK_GATES = 400
 # step rank's budget holds per circuit, and then no number of circuits suffices: the merge needs a
 # larger step rank, or the claims aggregated before absorption, which is a design change.
 CLAIM_BYTES = {
-    Variant.FP128: 16,
-    Variant.GOLDILOCKS: 16,
-    Variant.PASTA_Q64: 32,
-    Variant.PASTA_SIS: 32,
-    Variant.PASTA: 32,
-    Variant.KISHU: 16,
-    Variant.BITZ: 16,  # an element of BitZ's 128-bit binary field
+    LatticeVariant.FP128: 16,
+    LatticeVariant.GOLDILOCKS: 16,
+    LatticeVariant.PASTA_Q64: 32,
+    LatticeVariant.PASTA_SIS: 32,
+    LatticeVariant.PASTA: 32,
+    LatticeVariant.KISHU: 16,
 }
+BITZ_CLAIM_BYTES = 16  # an element of BitZ's 128-bit binary field
 CLAIM_GATES = 4
 
 # The accumulator's length. Its K = STAGES + 1 groups are the fuse's stage polynomials and one
@@ -938,13 +950,13 @@ STAGE_VALUES = {
 assert len(STAGE_VALUES) == STAGES
 STAGE_VALUES_TOTAL = sum(STAGE_VALUES.values())
 STAGE_VALUE_COEFFICIENTS = {
-    Variant.FP128: 1,
-    Variant.GOLDILOCKS: 2,
-    Variant.PASTA_Q64: 1,
-    Variant.PASTA_SIS: 1,
-    Variant.PASTA: 1,
-    Variant.KISHU: None,  # a claim-field element as tribits, set below E_MULT_DIGITS
-    Variant.BITS_AKITA: CLAIM_BYTES[Variant.FP128] * 8,
+    LatticeVariant.FP128: 1,
+    LatticeVariant.GOLDILOCKS: 2,
+    LatticeVariant.PASTA_Q64: 1,
+    LatticeVariant.PASTA_SIS: 1,
+    LatticeVariant.PASTA: 1,
+    LatticeVariant.KISHU: None,  # a claim-field element as tribits, set below E_MULT_DIGITS
+    LatticeVariant.BITS_AKITA: CLAIM_BYTES[LatticeVariant.FP128] * 8,
 }
 
 
@@ -995,7 +1007,11 @@ LEVEL3_COMPRESSION_CHAIN = ((65536, 2304, 171.72), (2304, 1152, 170.66), (1152, 
 LEVEL3_COMPRESSION_CELLS = ((9, 2, 38558, 32768), (9, 1, 2662, 2304), (1, 8, 184, 144))
 LEVEL3_COMPRESSION_FOURTH = (1024, 960, 165.36)
 SHIPPED_COMPRESSION_CHAIN = ((65536, 2048, 147.34), (2048, 1024, 153.17))
-LEVEL3_CLAIM_BYTES = {Variant.FP128: 32, Variant.GOLDILOCKS: 24, Variant.KISHU: 24}
+LEVEL3_CLAIM_BYTES = {
+    LatticeVariant.FP128: 32,
+    LatticeVariant.GOLDILOCKS: 24,
+    LatticeVariant.KISHU: 24,
+}
 # The numerator of the error of Kishu's claim reduction over a field E: at most (4m + 1)/|E|
 # for m variables (kishu-soundness.md, Theorem B), with m at most 31 (its Lemma B3).
 LEVEL3_CLAIM_NUMERATOR = 4 * 31 + 1
@@ -1189,15 +1205,18 @@ def akita_bytes(variant, K, log_len, floor=DEFAULT_FLOOR):
 # 2.07 times the hashes. 𝔽₂: Flock's Ligerito verifier, 1.3 ms in the same table.
 WORD_MULTS_PER_MS = 3e6
 SCALAR_MULT_WORD_MULTS = 255 * 2 * 11 * 32
-AKITA_VERIFY_MS = {Variant.FP128: (4.2, 0.45, 20), Variant.GOLDILOCKS: (3.9, 0.35, 21)}
+AKITA_VERIFY_MS = {
+    LatticeVariant.FP128: (4.2, 0.45, 20),
+    LatticeVariant.GOLDILOCKS: (3.9, 0.35, 21),
+}
 
 
 def akita_verify(variant, log_len, zk, module_rank_scale=1.0):
     base, slope, ref = AKITA_VERIFY_MS[
-        Variant.GOLDILOCKS if variant == Variant.GOLDILOCKS else Variant.FP128
+        LatticeVariant.GOLDILOCKS if variant == LatticeVariant.GOLDILOCKS else LatticeVariant.FP128
     ]
     ms = base + slope * (max(log_len, AKITA_MIN_LOG_LEN) - ref)
-    if variant not in (Variant.FP128, Variant.GOLDILOCKS):
+    if variant not in (LatticeVariant.FP128, LatticeVariant.GOLDILOCKS):
         ms *= 4
     # With zero knowledge the final accumulator is at the ordinary length, so the sum-checks
     # are unchanged; the masked rank arrives in module_rank_scale, composed by the caller.
@@ -1402,8 +1421,8 @@ BLAKE2B_BITS_KISHU = blake2or3_bits(12, 64, 66, 68, BLAKE2_CHAIN_WORDS)
 # products and its two coordinates' constraints (SINSEMILLA_CHUNK_PIOP below); the reductions
 # and linking one term each.
 CONSTRAINT_TERM_WORD_MULTS = 437.7 / 2**27 * WORD_MULTS_PER_MS  # BOOL_CHECK's rate, asserted there
-NONZERO_SMALL_WORD_MULTS = WORD_MULTS[Variant.PASTA_Q64]
-NONZERO_FIELD_WORD_MULTS = 2 * WORD_MULTS[Variant.PASTA_Q64]
+NONZERO_SMALL_WORD_MULTS = WORD_MULTS[LatticeVariant.PASTA_Q64]
+NONZERO_FIELD_WORD_MULTS = 2 * WORD_MULTS[LatticeVariant.PASTA_Q64]
 XOR_BIT_PIOP = (1, 4, 0)
 XOR_RELATION_PIOP = (
     2,
@@ -1682,9 +1701,13 @@ def gate_cap_selection(levels):
 
 KISHU_CAP_DIGIT_WORD_MULTS = (
     ajtai_per_coefficient(
-        Variant.PASTA_Q64, True, DEFAULT_FLOOR, log_n=22, digit_max=DIGIT_MAX[Variant.KISHU]
+        LatticeVariant.PASTA_Q64,
+        True,
+        DEFAULT_FLOOR,
+        log_n=22,
+        digit_max=DIGIT_MAX[LatticeVariant.KISHU],
     )
-    / DIGITS[Variant.PASTA_Q64]
+    / DIGITS[LatticeVariant.PASTA_Q64]
     + CONSTRAINT_TERM_WORD_MULTS
 )
 KISHU_COMPRESSION_WORD_MULTS = BLAKE3_BITS * KISHU_CAP_DIGIT_WORD_MULTS + piop_word_mults(
@@ -2001,7 +2024,7 @@ def hash_app_piop(hash_, calls, input_bytes=0):
 Q64_BITS = 64
 Q64_DIGITS = word_digits(Q64_BITS)  # an F_q value as digits: 21 tribits and a bit
 E_MULT_DIGITS = 2 * Q64_DIGITS  # a multiplication in E: its output, two F_q values, as digits
-STAGE_VALUE_COEFFICIENTS[Variant.KISHU] = (
+STAGE_VALUE_COEFFICIENTS[LatticeVariant.KISHU] = (
     E_MULT_DIGITS  # a stage value, a claim-field element, as tribits
 )
 Q64_POSEIDON_RATE_BYTES = 8 * 8  # width 12, rate 8, 8-byte words
@@ -2035,7 +2058,11 @@ E3_MULT_PIOP = piop_sum((1, (6, 24, 0)), (3, word_range_piop(Q64_BITS)))
 # The same scaling for the sum-checks of each row whose claim field grows at the level: the
 # 128-bit field's claims move to its quadratic extension, three products where there was
 # one, and the 64-bit profiles' from the quadratic extension to the cubic.
-LEVEL3_SUMCHECK_FACTOR = {Variant.FP128: 3, Variant.GOLDILOCKS: 2, Variant.KISHU: 2}
+LEVEL3_SUMCHECK_FACTOR = {
+    LatticeVariant.FP128: 3,
+    LatticeVariant.GOLDILOCKS: 2,
+    LatticeVariant.KISHU: 2,
+}
 
 
 def sumcheck_factor(variant, hp):
@@ -2424,9 +2451,9 @@ def zoodles_root_cost(field):
 
 # The Akita variant whose claim's bytes a prime-field arithmetization's opening absorbs.
 CLAIM_VARIANT = {
-    Arithmetization.PASTA: Variant.PASTA,
-    Arithmetization.GOLDILOCKS: Variant.GOLDILOCKS,
-    Arithmetization.FP128: Variant.FP128,
+    Arithmetization.PASTA: LatticeVariant.PASTA,
+    Arithmetization.GOLDILOCKS: LatticeVariant.GOLDILOCKS,
+    Arithmetization.FP128: LatticeVariant.FP128,
 }
 
 
@@ -2436,13 +2463,15 @@ def zoodles_opening_cost(field, hp):
     it."""
     fold = CLAIM_GATES * claim_mult_cost(field)
     if field == Arithmetization.BITZ:
-        return transcript_compressions(CLAIM_BYTES[Variant.BITZ], False) * BLAKE3_ANDS + fold
+        return transcript_compressions(BITZ_CLAIM_BYTES, False) * BLAKE3_ANDS + fold
     if field in KISHU_ARITHS:
-        bytes_ = CLAIM_BYTES[Variant.KISHU]
+        bytes_ = CLAIM_BYTES[LatticeVariant.KISHU]
         checked = bytes_ // 8 if hp == HashPolicy.BLAKE3 else 0
         return absorb_digits(bytes_, hp, checked) + fold
     if field == Arithmetization.BOOLEAN:
-        return transcript_compressions(CLAIM_BYTES[Variant.FP128], False) * BLAKE3_ANDS + fold
+        return (
+            transcript_compressions(CLAIM_BYTES[LatticeVariant.FP128], False) * BLAKE3_ANDS + fold
+        )
     if hp == HashPolicy.POSEIDON:
         return RECOVERY_PATH_POSEIDON[field] / 33 + fold
     return transcript_compressions(CLAIM_BYTES[CLAIM_VARIANT[field]], False) * BLAKE3_GATES + fold
@@ -2480,7 +2509,7 @@ def zoodles_node_piop(node, auth):
             parts.append((1, hash_app_piop(*SIGNATURE_AUTHS[auth])))
         if node == "FeeFuse":
             blake3 += ZOODLES_SIGHASH_COMPRESSIONS
-    claim_bytes = CLAIM_BYTES[Variant.KISHU]
+    claim_bytes = CLAIM_BYTES[LatticeVariant.KISHU]
     return piop_sum(
         *parts,
         (blake3, BLAKE3_PIOP),
@@ -2728,7 +2757,7 @@ def migration_node_piop(route, node):
     if node not in MIGRATION_RECOVERY_NODES.values():
         return zoodles_node_piop(node, "preimage")
     _, roots, openings, _ = ZOODLES_NODES["SpendAction"]
-    claim_bytes = CLAIM_BYTES[Variant.KISHU]
+    claim_bytes = CLAIM_BYTES[LatticeVariant.KISHU]
     join = (
         (3 * roots + CLAIM_GATES * openings, E_MULT_PIOP),
         (openings, absorb_piop(claim_bytes, HashPolicy.BLAKE3, claim_bytes // 8)),
@@ -3053,22 +3082,22 @@ MODULE_RANK_SUMS_147 = {
     RankMapping.PALLAS: (117, 118, 1),
 }
 MODULE_RANK_MAPPING = {
-    Variant.FP128: RankMapping.OWN,
-    Variant.GOLDILOCKS: RankMapping.Q64,
-    Variant.PASTA_Q64: RankMapping.Q64,
-    Variant.PASTA_SIS: RankMapping.PALLAS,
-    Variant.PASTA: RankMapping.PALLAS,
+    LatticeVariant.FP128: RankMapping.OWN,
+    LatticeVariant.GOLDILOCKS: RankMapping.Q64,
+    LatticeVariant.PASTA_Q64: RankMapping.Q64,
+    LatticeVariant.PASTA_SIS: RankMapping.PALLAS,
+    LatticeVariant.PASTA: RankMapping.PALLAS,
 }
 MODULE_RANK_SCALE_147 = {
     v: round(MODULE_RANK_SUMS_147[m][1] / MODULE_RANK_SUMS_147[m][0], 2)
     for v, m in MODULE_RANK_MAPPING.items()
 }
 assert MODULE_RANK_SCALE_147 == {
-    Variant.FP128: 1.24,
-    Variant.GOLDILOCKS: 1.14,
-    Variant.PASTA_Q64: 1.14,
-    Variant.PASTA_SIS: 1.01,
-    Variant.PASTA: 1.01,
+    LatticeVariant.FP128: 1.24,
+    LatticeVariant.GOLDILOCKS: 1.14,
+    LatticeVariant.PASTA_Q64: 1.14,
+    LatticeVariant.PASTA_SIS: 1.01,
+    LatticeVariant.PASTA: 1.01,
 }
 MODULE_RANK_SCALE = {128: {v: 1.0 for v in MODULE_RANK_SCALE_147}, 147: MODULE_RANK_SCALE_147}
 # At the 165-bit level the catalog's own mapping is computed as at 147 bits, from the
@@ -3180,11 +3209,11 @@ BLOCK_SIZES = {128: 484, 147: 556, LEVEL3_FLOOR: 623}
 # with Pasta for everything.
 IMAGE_COORDS = 1344
 IMAGE_COORD_BYTES = {
-    Variant.FP128: 16,
-    Variant.GOLDILOCKS: 16,
-    Variant.PASTA_Q64: 16,
-    Variant.PASTA_SIS: 16,
-    Variant.PASTA: 32,
+    LatticeVariant.FP128: 16,
+    LatticeVariant.GOLDILOCKS: 16,
+    LatticeVariant.PASTA_Q64: 16,
+    LatticeVariant.PASTA_SIS: 16,
+    LatticeVariant.PASTA: 32,
 }
 IMAGE_SHARE = {v: IMAGE_COORDS * IMAGE_COORD_BYTES[v] / AKITA[128][v][0] for v in IMAGE_COORD_BYTES}
 
@@ -3241,7 +3270,13 @@ def handoff_merge_cost(variant, K, circuits, step_rank, hp, floor, log_n):
 # stages plus one batch of every step circuit's witness; the number of step circuits follows
 # from the merge circuit's gate estimate and the step rank's budget.
 for variant, hp in itertools.product(
-    (Variant.FP128, Variant.GOLDILOCKS, Variant.PASTA_Q64, Variant.PASTA_SIS, Variant.PASTA),
+    (
+        LatticeVariant.FP128,
+        LatticeVariant.GOLDILOCKS,
+        LatticeVariant.PASTA_Q64,
+        LatticeVariant.PASTA_SIS,
+        LatticeVariant.PASTA,
+    ),
     (*HASH_POLICIES, *LEVEL3_POLICIES),
 ):
     K = STAGES + 1
@@ -3278,7 +3313,11 @@ for variant, hp in itertools.product(
                 # The 128-bit and Goldilocks variants are Akita's published parameter sets;
                 # the Pasta variants need a modulus profile Akita lacks, and the 64-bit
                 # commitment variant a decoupled commitment modulus.
-                change = "none" if variant in (Variant.FP128, Variant.GOLDILOCKS) else "design"
+                change = (
+                    "none"
+                    if variant in (LatticeVariant.FP128, LatticeVariant.GOLDILOCKS)
+                    else "design"
+                )
                 points.append(
                     dict(
                         family=AKITA_FAMILY[variant],
@@ -3369,17 +3408,12 @@ WHIR_MEAS = {}
 # 5.3). The reference implementation's own proximity-gap term is about 87 bits in that field,
 # and it would grind for the rest. Its other terms stay and cost 7 to 21 bits of proof of
 # work. The query counts are those of the cubic extension.
-WHIR_FIELDS = {
-    "Field256": WhirField.PASTA,
-    "Goldilocks3": WhirField.GOLD,
-    "Goldilocks2": WhirField.GOLD2,
-}
 for table in ("whir-sweep-grind.tsv", "whir-sweep-beep.tsv"):
     rows = (HERE / "estimates" / table).read_text().rstrip("\n").split("\n")
     header = rows[0].split("\t")
     for line in rows[1:]:
         row = dict(zip(header, line.split("\t")))
-        key = (WHIR_FIELDS[row["field"]], int(row["pow_max"]), row["rate"])
+        key = (WhirField(row["field"]), int(row["pow_max"]), row["rate"])
         WHIR_MEAS.setdefault(key, {})[int(row["log2_size"])] = dict(
             bytes=float(row["proof_KiB"]) * 1024,
             hashes=float(row["verifier_khashes"]) * 1000,
@@ -3396,7 +3430,7 @@ GRINDS = tuple(
             if 17 in m and 20 in m
             if all(
                 (s2, g, r2) in WHIR_MEAS and 20 in WHIR_MEAS[(s2, g, r2)]
-                for s2 in (WhirField.PASTA, WhirField.GOLD)
+                for s2 in (WhirField.FIELD256, WhirField.GOLDILOCKS3)
                 for r2 in RATES
             )
         }
@@ -3435,7 +3469,7 @@ BEEP_SAMPLES = 5  # DEEP samples a fold without an MCA bound (BEEP's Table 1: 4 
 BEEP_FLOOR = 128  # the floor of the rows derived from BEEP
 HASH_VARIANTS = {
     HashVariant.WHIR: dict(
-        sizes=WhirField.PASTA,
+        sizes=WhirField.FIELD256,
         gates=288,
         native=35000,
         leaf_perms=4,
@@ -3445,7 +3479,7 @@ HASH_VARIANTS = {
         size_factor=1,
     ),
     HashVariant.WHIR_GOLD: dict(
-        sizes=WhirField.GOLD,
+        sizes=WhirField.GOLDILOCKS3,
         gates=480,
         native=7200,
         leaf_perms=2,
@@ -3455,7 +3489,7 @@ HASH_VARIANTS = {
         size_factor=1,
     ),
     HashVariant.WHIR_HYBRID: dict(
-        sizes=WhirField.GOLD,
+        sizes=WhirField.GOLDILOCKS3,
         gates=288,
         native=35000,
         leaf_perms=2,
@@ -3465,7 +3499,7 @@ HASH_VARIANTS = {
         size_factor=1,
     ),
     HashVariant.PLONKY3: dict(
-        sizes=WhirField.GOLD,
+        sizes=WhirField.GOLDILOCKS3,
         gates=480,
         native=7200,
         leaf_perms=2,
@@ -3490,7 +3524,7 @@ BEEP_VARIANT = {  # a Goldilocks variant's counterpart under BEEP
 for name, beep in BEEP_VARIANT.items():
     HASH_VARIANTS[beep] = dict(
         HASH_VARIANTS[name],
-        sizes=WhirField.GOLD2,
+        sizes=WhirField.GOLDILOCKS2,
         family=name,
         profile="beep",
         floors=(BEEP_FLOOR,),
@@ -3689,9 +3723,9 @@ ARC_DECIDER_TREES = (
 )
 WHIR_FOLD = 16  # the reference implementation's folding factor: elements per first-round leaf
 ELEM_BYTES = {
-    WhirField.PASTA: 32,
-    WhirField.GOLD: 24,
-    WhirField.GOLD2: 16,
+    WhirField.FIELD256: 32,
+    WhirField.GOLDILOCKS3: 24,
+    WhirField.GOLDILOCKS2: 16,
 }  # a committed element: the 255-bit field; Goldilocks's cubic extension; its quadratic one
 
 
@@ -4765,7 +4799,7 @@ for mode in ("arc", "rec"):
 # gate is one digit, a BLAKE3 compression of the transcript is 15,072 digits and the images'
 # reductions one per bit; the sum-check's arithmetic is 400 multiplications in E, each
 # circuit's claim four and the Booleanity sum-check's verifier about 3,000, at 128 digits each.
-# The transcript's elements and the claims are E values of 16 bytes (CLAIM_BYTES[Variant.KISHU]),
+# The transcript's elements and the claims are E values of 16 bytes (CLAIM_BYTES[LatticeVariant.KISHU]),
 # the Booleanity sum-check's own transcript is absorbed with them, and under BLAKE3 every
 # prover-supplied word is range-checked before hashing (RANGE_CHECK_DIGITS).
 # Under the Poseidon option the transcript is hashed by Poseidon over F_q at width 12 and rate
@@ -4829,9 +4863,9 @@ def frontend_merge(K, circuits, step_rank, hp, bool_mults, bool_bits, bool_bytes
     merge's 18 more sum-check elements, as for the lattice rows."""
     rounds = piop_rounds(circuits * 2**step_rank)
     absorbed = (
-        akita_absorbed_bytes(Variant.KISHU, K, circuits, zk, hp)
+        akita_absorbed_bytes(LatticeVariant.KISHU, K, circuits, zk, hp)
         + bool_bytes
-        + rounds * PIOP_ROUND_ELEMENTS * claim_bytes(Variant.KISHU, hp)
+        + rounds * PIOP_ROUND_ELEMENTS * claim_bytes(LatticeVariant.KISHU, hp)
     )
     checked = 0 if hp == HashPolicy.POSEIDON else ceil_div(absorbed - K * image_bytes(hp), 8)
     mults = SUMCHECK_GATES + CLAIM_GATES * circuits + bool_mults + rounds * PIOP_ROUND_MULTS
@@ -4859,7 +4893,7 @@ def kishu_step_overhead_digits(log_len, hp):
     either route: its PIOP transcript over the 64-bit field, absorbed and verified in the
     merge above."""
     rounds = piop_rounds(2**log_len)
-    transcript = rounds * PIOP_ROUND_ELEMENTS * claim_bytes(Variant.KISHU, hp)
+    transcript = rounds * PIOP_ROUND_ELEMENTS * claim_bytes(LatticeVariant.KISHU, hp)
     checked = 0 if hp == HashPolicy.POSEIDON else ceil_div(transcript, 8)
     return absorb_digits(transcript, hp, checked) + rounds * PIOP_ROUND_MULTS * e_mult_digits(hp)
 
@@ -4915,9 +4949,11 @@ def handoff_merge_digits(K, circuits, hp):
     """Kishu's handoff merge under the note's §5.8 deferral (handoff_merge_gates for the lattice
     rows): its digits and its PIOP's word multiplications, for the mask's K images and claim
     evaluations absorbed, the images' reductions, and the claims' fold."""
-    absorbed = K * image_bytes(hp) + circuits * claim_bytes(Variant.KISHU, hp)
+    absorbed = K * image_bytes(hp) + circuits * claim_bytes(LatticeVariant.KISHU, hp)
     checked = (
-        0 if hp == HashPolicy.POSEIDON else ceil_div(circuits * claim_bytes(Variant.KISHU, hp), 8)
+        0
+        if hp == HashPolicy.POSEIDON
+        else ceil_div(circuits * claim_bytes(LatticeVariant.KISHU, hp), 8)
     )
     mults = CLAIM_GATES * circuits
     digits = (
@@ -4973,29 +5009,29 @@ def kishu_costs(
     a fuse (LEAF_HANDOFF). `alpha` and `sample` stand in for the mask's Gaussian width and the
     sampler's cost, for the page's sweep of the two."""
     bool_per_bit, bool_bytes, _, bool_mults, bool_bits = BOOL_CHECK[check]
-    in_field = sumcheck_factor(Variant.KISHU, hp)  # the sum-checks at the row's claim field
+    in_field = sumcheck_factor(LatticeVariant.KISHU, hp)  # the sum-checks at the row's claim field
     bool_per_bit *= in_field
     digits, merge_piop = frontend_merge(
         K, circuits, step_rank, hp, bool_mults, bool_bits, bool_bytes, zk
     )
     merge_piop *= in_field
-    accumulator = accumulator_coefficients(Variant.KISHU, step_rank, circuits)
+    accumulator = accumulator_coefficients(LatticeVariant.KISHU, step_rank, circuits)
     log_n = math.log2(accumulator)  # the bounds' N: this row's accumulator in digits
-    bits = DIGIT_MAX[Variant.KISHU]
+    bits = DIGIT_MAX[LatticeVariant.KISHU]
     per_digit = (
-        ajtai_per_coefficient(Variant.PASTA_Q64, zk, floor, alpha, log_n, bits)
-        / DIGITS[Variant.PASTA_Q64]
+        ajtai_per_coefficient(LatticeVariant.PASTA_Q64, zk, floor, alpha, log_n, bits)
+        / DIGITS[LatticeVariant.PASTA_Q64]
     )
     masked_digit = (
-        ajtai_per_coefficient(Variant.PASTA_Q64, True, floor, alpha, log_n, bits)
-        / DIGITS[Variant.PASTA_Q64]
+        ajtai_per_coefficient(LatticeVariant.PASTA_Q64, True, floor, alpha, log_n, bits)
+        / DIGITS[LatticeVariant.PASTA_Q64]
     )
     # A bare leaf's mask has the leaf's own σ and bound.
     leaf_masked_digit = (
         ajtai_per_coefficient(
-            Variant.PASTA_Q64, True, floor, alpha, math.log2(KISHU_LEAF_DIGITS), bits
+            LatticeVariant.PASTA_Q64, True, floor, alpha, math.log2(KISHU_LEAF_DIGITS), bits
         )
-        / DIGITS[Variant.PASTA_Q64]
+        / DIGITS[LatticeVariant.PASTA_Q64]
     )
     per_step_digit = per_digit + bool_per_bit
     step_log = step_rank + math.log2(circuits)  # the whole step's length, for its own transcript
@@ -5015,7 +5051,7 @@ def kishu_costs(
         merge=handoff if zk else 0,
     )
     acc_rate = in_field * accumulation_sumchecks(
-        Variant.PASTA_Q64, 1, digits=1, word_mults=WORD_MULTS[Variant.PASTA_Q64]
+        LatticeVariant.PASTA_Q64, 1, digits=1, word_mults=WORD_MULTS[LatticeVariant.PASTA_Q64]
     )
     fields = dict(
         prover=round(commitments),
@@ -5076,18 +5112,23 @@ for (check, (_, bool_bytes, bool_verify_ms, bool_mults, bool_bits)), hp in itert
                 )
                 if not KISHU_APPLICATION_SHARE[0] <= room / length <= KISHU_APPLICATION_SHARE[1]:
                     continue  # the application's share of the step is outside the range
-                atoms = akita_atoms(Variant.KISHU, K, circuits, zk)
+                atoms = akita_atoms(LatticeVariant.KISHU, K, circuits, zk)
                 # Kishu's claims are at the 64-bit profile in a small extension, as the Goldilocks
                 # variant's are, so its opening and decider follow that variant's plan and
                 # measurement at Kishu's digit count; the Pasta-claims plan's extra bytes are
                 # Pasta-width elements that Kishu does not have.
-                log_len = step_rank + math.log2(circuits) - math.log2(DIGITS[Variant.GOLDILOCKS])
-                module_rank_scale = MODULE_RANK_SCALE[floor][Variant.GOLDILOCKS]
-                opening = akita_bytes(Variant.GOLDILOCKS, K - 1, log_len, floor)
-                instance = (
-                    K * image_bytes(hp) + 2 * K * 32 + 4 + circuits * claim_bytes(Variant.KISHU, hp)
+                log_len = (
+                    step_rank + math.log2(circuits) - math.log2(DIGITS[LatticeVariant.GOLDILOCKS])
                 )
-                accumulator = accumulator_coefficients(Variant.KISHU, step_rank, circuits)
+                module_rank_scale = MODULE_RANK_SCALE[floor][LatticeVariant.GOLDILOCKS]
+                opening = akita_bytes(LatticeVariant.GOLDILOCKS, K - 1, log_len, floor)
+                instance = (
+                    K * image_bytes(hp)
+                    + 2 * K * 32
+                    + 4
+                    + circuits * claim_bytes(LatticeVariant.KISHU, hp)
+                )
+                accumulator = accumulator_coefficients(LatticeVariant.KISHU, step_rank, circuits)
                 for route in MULT_ROUTES:
                     fields, _ = kishu_costs(K, circuits, step_rank, hp, check, floor, zk, route)
                     points.append(
@@ -5110,30 +5151,36 @@ for (check, (_, bool_bytes, bool_verify_ms, bool_mults, bool_bits)), hp in itert
                             route=route,
                             arith=KISHU_ARITH[route],
                             bytes=round(opening + instance + bool_bytes),
-                            memory=accumulator_bytes(Variant.PASTA_Q64, accumulator, digits=1),
+                            memory=accumulator_bytes(
+                                LatticeVariant.PASTA_Q64, accumulator, digits=1
+                            ),
                             peak_memory=round(
                                 peak_fuse_bytes(
-                                    accumulator_bytes(Variant.PASTA_Q64, accumulator, digits=1),
+                                    accumulator_bytes(
+                                        LatticeVariant.PASTA_Q64, accumulator, digits=1
+                                    ),
                                     accumulator,
-                                    CLAIM_BYTES[Variant.KISHU],
+                                    CLAIM_BYTES[LatticeVariant.KISHU],
                                     zk,
                                     mask_coordinate_bits(
                                         log_n=math.log2(accumulator),
-                                        digit_max=DIGIT_MAX[Variant.KISHU],
+                                        digit_max=DIGIT_MAX[LatticeVariant.KISHU],
                                     ),
                                 )
                             ),
                             accumulation=atoms,
                             verify=akita_verify(
-                                Variant.GOLDILOCKS,
+                                LatticeVariant.GOLDILOCKS,
                                 log_len,
                                 zk,
-                                module_rank_factor_share(Variant.GOLDILOCKS, module_rank_scale),
+                                module_rank_factor_share(
+                                    LatticeVariant.GOLDILOCKS, module_rank_scale
+                                ),
                             )
                             + round(bool_verify_ms * WORD_MULTS_PER_MS),
                             folded=K,
                             label=f"step of {step_label(length)} digits, {fields['gates'] / 1e6:.1f}M of them the merge, {K} groups, Booleanity by {check}, multiplication by {route.value}"
-                            + claim_field_label(Variant.KISHU, hp)
+                            + claim_field_label(LatticeVariant.KISHU, hp)
                             + HASH_LABEL[hp]
                             + (", ZK" if zk else "")
                             + floor_label(floor),
@@ -5184,7 +5231,7 @@ BINARY_MEASURED = dict(
 BINARY_THREADS = (
     10  # the measurements ran with the `parallel` feature; one thread is taken as ten times slower
 )
-BINARY_VERIFY_SLOPE = AKITA_VERIFY_MS[Variant.FP128][1]
+BINARY_VERIFY_SLOPE = AKITA_VERIFY_MS[LatticeVariant.FP128][1]
 
 
 def reduce_ands(n):
@@ -5200,7 +5247,9 @@ def bits_akita_merge_parts(K, circuits, field):
     the claims, and the two inputs' Flock PIOP verifiers at the merge's own size, as the 𝔽₂
     family's merge counts them, at a fixed point."""
     parts = dict(
-        hashing=transcript_compressions(akita_absorbed_bytes(Variant.FP128, K, circuits, False))
+        hashing=transcript_compressions(
+            akita_absorbed_bytes(LatticeVariant.FP128, K, circuits, False)
+        )
         * BLAKE3_ANDS_PADDED,
         fold=2 * K * FOLD_GATES_PER_IMAGE * (MASK_CHALLENGE_L1 + 2),
         sumcheck=SUMCHECK_ATOMS * (mult_ands(field) + reduce_ands(field)),
@@ -5225,16 +5274,18 @@ def bits_akita_merge_ands(K, circuits, field):
 def binary_open_bytes(log_bits, K):
     """The measured binary-source opening at the merge's bits, extrapolated at the 128-bit
     field's slope, with K - 1 further groups at that field's growth."""
-    opening = BINARY_MEASURED["bytes"] - SLOPE[128][Variant.FP128] * (
+    opening = BINARY_MEASURED["bytes"] - SLOPE[128][LatticeVariant.FP128] * (
         BINARY_MEASURED["log_bits"] - log_bits
     )
-    return opening * akita_bytes(Variant.FP128, K - 1, 14) / AKITA[128][Variant.FP128][0]
+    return (
+        opening * akita_bytes(LatticeVariant.FP128, K - 1, 14) / AKITA[128][LatticeVariant.FP128][0]
+    )
 
 
 K = STAGES + 1
 bits_akita_ands = bits_akita_merge_ands(K, 1, BINARY_MEASURED["field"])
 bits_akita_log = math.log2(bits_akita_ands)
-bits_akita_accumulator = accumulator_coefficients(Variant.BITS_AKITA, bits_akita_log, 1)
+bits_akita_accumulator = accumulator_coefficients(LatticeVariant.BITS_AKITA, bits_akita_log, 1)
 bits_akita_per_bit = (
     BINARY_MEASURED["commit_ms"]
     * BINARY_THREADS
@@ -5243,7 +5294,10 @@ bits_akita_per_bit = (
 )
 bits_akita_prover = bits_akita_ands * bits_akita_per_bit + f2_piop(bits_akita_ands, 128)
 bits_akita_accumulation = bits_akita_prover + accumulation_sumchecks(
-    Variant.FP128, bits_akita_accumulator, digits=1, word_mults=CLMULS[128] * CLMUL_WORD_MULTS
+    LatticeVariant.FP128,
+    bits_akita_accumulator,
+    digits=1,
+    word_mults=CLMULS[128] * CLMUL_WORD_MULTS,
 )
 points.append(
     dict(
@@ -5264,14 +5318,14 @@ points.append(
             + K * 128
             + 2 * K * 32
             + 4
-            + CLAIM_BYTES[Variant.FP128]
+            + CLAIM_BYTES[LatticeVariant.FP128]
         ),
         memory=round(bits_akita_accumulator / 8),  # the accumulator's bits, packed
         peak_memory=round(
             peak_fuse_bytes(
                 bits_akita_accumulator / 8,
                 bits_akita_accumulator,
-                CLAIM_BYTES[Variant.FP128],
+                CLAIM_BYTES[LatticeVariant.FP128],
                 False,
                 0,
             )
@@ -5280,7 +5334,7 @@ points.append(
         accumulation_prover=round(bits_akita_accumulation),
         step_prover=round(BOOL_STEP_BITS * bits_akita_prover / bits_akita_ands),
         fold=0,
-        accumulation=akita_atoms(Variant.FP128, K, 1, False),
+        accumulation=akita_atoms(LatticeVariant.FP128, K, 1, False),
         gates=round(bits_akita_ands),
         verify=round(
             (
@@ -5335,29 +5389,34 @@ points = deduped
 # two enter the dominance test as a requirement: such a configuration is dominated only by
 # another such, while a limbs or bits configuration can be dominated by any.
 PASTA_ARITH = {
-    Family.PEDERSEN: "native",
-    Family.FP128: "limbs",
-    Family.GOLDILOCKS: "limbs",
-    Family.PASTA_Q64: "native",
-    Family.PASTA_SIS: "native",
-    Family.PASTA: "native",
-    Family.WHIR: "native",
-    Family.WHIR_GOLD: "limbs",
-    Family.WHIR_HYBRID: "native",
-    Family.PLONKY3: "limbs",
-    Family.FLOCK: "bits",
-    Family.WHIR_REC: "native",
-    Family.WHIR_GOLD_REC: "limbs",
-    Family.WHIR_HYBRID_REC: "native",
-    Family.PLONKY3_REC: "limbs",
-    Family.FLOCK_REC: "bits",
-    Family.BITZ: "relation, fingerprint",
-    Family.BITZ_REC: "relation, fingerprint",
-    Family.BITS_Q64: "relation",
-    Family.BITS_Q64_POSEIDON: "relation",
-    Family.BITS_AKITA: "bits",
+    Family.PEDERSEN: PastaArithmetic.NATIVE,
+    Family.FP128: PastaArithmetic.LIMBS,
+    Family.GOLDILOCKS: PastaArithmetic.LIMBS,
+    Family.PASTA_Q64: PastaArithmetic.NATIVE,
+    Family.PASTA_SIS: PastaArithmetic.NATIVE,
+    Family.PASTA: PastaArithmetic.NATIVE,
+    Family.WHIR: PastaArithmetic.NATIVE,
+    Family.WHIR_GOLD: PastaArithmetic.LIMBS,
+    Family.WHIR_HYBRID: PastaArithmetic.NATIVE,
+    Family.PLONKY3: PastaArithmetic.LIMBS,
+    Family.FLOCK: PastaArithmetic.BITS,
+    Family.WHIR_REC: PastaArithmetic.NATIVE,
+    Family.WHIR_GOLD_REC: PastaArithmetic.LIMBS,
+    Family.WHIR_HYBRID_REC: PastaArithmetic.NATIVE,
+    Family.PLONKY3_REC: PastaArithmetic.LIMBS,
+    Family.FLOCK_REC: PastaArithmetic.BITS,
+    Family.BITZ: PastaArithmetic.RELATION,
+    Family.BITZ_REC: PastaArithmetic.RELATION,
+    Family.BITS_Q64: PastaArithmetic.RELATION,
+    Family.BITS_Q64_POSEIDON: PastaArithmetic.RELATION,
+    Family.BITS_AKITA: PastaArithmetic.BITS,
 }
-PASTA_COUNTS = ("native", "relation")
+# BitZ checks its relations by fingerprint always; a Kishu row carries its own route.
+FIXED_MUL_ROUTE = {
+    Family.BITZ: KishuMulRoute.FINGERPRINT,
+    Family.BITZ_REC: KishuMulRoute.FINGERPRINT,
+}
+PASTA_COUNTS = (PastaArithmetic.NATIVE, PastaArithmetic.RELATION)
 # The security assumption is the dominance test's second requirement: a configuration is
 # dominated only by one that assumes no more. The hash-based families rest on a random oracle
 # alone; Akita's and Kishu's on Module-SIS as well; the Boolean-over-Akita row's security
@@ -5384,10 +5443,11 @@ ASSUMPTION_LEVEL = {
 CHANGE_LEVEL = {"none": 0, "code": 1, "design": 2}
 
 for p in points:
-    p["pasta_arith"] = PASTA_ARITH[p["family"]] + (
-        f", {p['route'].value}" if p.get("route") else ""
+    mul_route = p.get("route") or FIXED_MUL_ROUTE.get(p["family"])
+    p["pasta_arith"] = PASTA_ARITH[p["family"]].value + (
+        f", {mul_route.value}" if mul_route else ""
     )
-    p["pasta"] = p["pasta_arith"].split(",")[0] in PASTA_COUNTS
+    p["pasta"] = PASTA_ARITH[p["family"]] in PASTA_COUNTS
     # A row derived from an analysis that no implementation certifies (BitZ under BEEP) is ranked
     # with the strongest assumption, so that it removes no certified row from the frontier.
     # Rows that no implementation or plan backs are ranked with the strongest assumption: the
@@ -5551,7 +5611,10 @@ for p in points:
     p.setdefault("fold_leaf", p["fold"])  # only the lattice rows' masks scale with the accumulator
     p.setdefault("peak_memory", 2 * p["memory"])  # two accumulators, the output over one of them
 assert (
-    abs(BOOL_CHECK["sumcheck"][0] / WORD_MULTS[Variant.PASTA_Q64] - SUMCHECK_FIELD_MULTS_PER_DIGIT)
+    abs(
+        BOOL_CHECK["sumcheck"][0] / WORD_MULTS[LatticeVariant.PASTA_Q64]
+        - SUMCHECK_FIELD_MULTS_PER_DIGIT
+    )
     < 0.2
 )
 
@@ -5830,8 +5893,8 @@ def kishu_zk_costs(p, alpha=MASK_ALPHA, sample=MASK_SAMPLE_WORD_MULTS):
     rounded log of the mask's length, which is 3 for 6 to 11 slices a coordinate. None where
     the width and the step's length together take the mask past that, at the widest masks on
     the longest steps: the merge would grow there, and the sweep leaves the row out."""
-    log_n = math.log2(accumulator_coefficients(Variant.KISHU, p["step_rank"], p["circuits"]))
-    slices = mask_length(alpha, log_n=log_n, digit_max=DIGIT_MAX[Variant.KISHU])
+    log_n = math.log2(accumulator_coefficients(LatticeVariant.KISHU, p["step_rank"], p["circuits"]))
+    slices = mask_length(alpha, log_n=log_n, digit_max=DIGIT_MAX[LatticeVariant.KISHU])
     if round(math.log2(slices)) != MASK_SUMCHECK_ATOMS // 6:
         return None
     return kishu_costs(
@@ -6065,7 +6128,7 @@ def define_figures():
     fig("recovery_mult_fp128", fmt(RECOVERY_MULT[Arithmetization.FP128]))
     fig("bitz_gate_bits", BITZ_GATE_BITS)
     fig("bits_per_value", BITS_PER_VALUE)
-    fig("digits_q64", DIGITS[Variant.PASTA_Q64])
+    fig("digits_q64", DIGITS[LatticeVariant.PASTA_Q64])
     fig("poseidon_ragu_gates", POSEIDON_RAGU_GATES)
     fig("mask_attempts", sig(MASK_ATTEMPTS))
     fig("mask_sample_word_mults", MASK_SAMPLE_WORD_MULTS)
@@ -6109,11 +6172,11 @@ def define_figures():
     fig("nonzero_field_mults", NONZERO_FIELD_WORD_MULTS)
     per_digit_default = (
         ajtai_per_coefficient(
-            Variant.PASTA_Q64,
-            log_n=math.log2(accumulator_coefficients(Variant.KISHU, 21, 1)),
-            digit_max=DIGIT_MAX[Variant.KISHU],
+            LatticeVariant.PASTA_Q64,
+            log_n=math.log2(accumulator_coefficients(LatticeVariant.KISHU, 21, 1)),
+            digit_max=DIGIT_MAX[LatticeVariant.KISHU],
         )
-        / DIGITS[Variant.PASTA_Q64]
+        / DIGITS[LatticeVariant.PASTA_Q64]
         + BOOL_CHECK["sumcheck"][0]
     )
     blake3_64b = (BLAKE3_BITS + 8 * RANGE_CHECK_DIGITS) * per_digit_default + piop_word_mults(
@@ -6286,7 +6349,7 @@ def define_figures():
             digits = leaf + pad + mask_elements * element_digits
             log_l2 = math.log2(leaf + pad + mask_elements * element_digits * bound**2) / 2
             cost, rank_, degree_, _ = accumulation_matrix(
-                Variant.PASTA_Q64, floor, masked_log_beta_inf_l2(log_l2), math.log2(digits)
+                LatticeVariant.PASTA_Q64, floor, masked_log_beta_inf_l2(log_l2), math.log2(digits)
             )
             if rank_ * degree_ == HIDING_PADDING_SWEEP_ROWS[floor]:
                 return digits, log_l2, element_digits, digit_bits, cost, rank_ * degree_
@@ -6300,7 +6363,7 @@ def define_figures():
     device_rows = {floor: device_vector(floor)[5] for floor in HIDING_PADDING_SWEEP_ROWS}
     element_bits_by_floor = {floor: device_vector(floor)[3] for floor in FLOORS}
     # The leaf is committed under the masked matrix for the device's own vector.
-    masked_digit = matrix_cost * WORD_MULTS[Variant.PASTA_Q64]
+    masked_digit = matrix_cost * WORD_MULTS[LatticeVariant.PASTA_Q64]
     element_range = mask_elements * element_digits * (RANGE_PRODUCTS[element_bits] - 1)
     device_online = (
         device_digits * (masked_digit + BOOL_CHECK["sumcheck"][0])
@@ -6415,12 +6478,14 @@ def define_figures():
     groups = STAGES + 1
     succinct = (
         akita_bytes(
-            Variant.GOLDILOCKS, groups - 1, min_step_rank - math.log2(DIGITS[Variant.GOLDILOCKS])
+            LatticeVariant.GOLDILOCKS,
+            groups - 1,
+            min_step_rank - math.log2(DIGITS[LatticeVariant.GOLDILOCKS]),
         )
         + groups * 128
         + 2 * groups * 32
         + 4
-        + CLAIM_BYTES[Variant.KISHU]
+        + CLAIM_BYTES[LatticeVariant.KISHU]
         + BOOL_CHECK["sumcheck"][1]
     )
     fig("qk_z_floor_kbytes", kb(z_floor_bytes))
@@ -6756,7 +6821,7 @@ def define_figures():
     _, parts = kishu_zk_costs(p)
     # The masked bound's N at this row, for the per-digit rates the text quotes.
     recovery_log_n = math.log2(
-        accumulator_coefficients(Variant.KISHU, p["step_rank"], p["circuits"])
+        accumulator_coefficients(LatticeVariant.KISHU, p["step_rank"], p["circuits"])
     )
     fig("tx_recovery_kishu_zk_sampling_s", secs(parts["sampling"]))
     fig("mask_sample_ns", sig(MASK_SAMPLE_NS, 2))
@@ -6785,12 +6850,16 @@ def define_figures():
     plain_steps = tx_steps(plain, "recovery", HashPolicy.POSEIDON)
     plain_per_step = plain["step_prover"] + plain["accumulation_prover"] + plain["route_step"]
     fig("tx_recovery_kishu_steps_s", secs(plain_steps * plain_per_step))
-    kishu_bits = DIGIT_MAX[Variant.KISHU]
+    kishu_bits = DIGIT_MAX[LatticeVariant.KISHU]
     digit_mults = (
         ajtai_per_coefficient(
-            Variant.PASTA_Q64, False, DEFAULT_FLOOR, log_n=recovery_log_n, digit_max=kishu_bits
+            LatticeVariant.PASTA_Q64,
+            False,
+            DEFAULT_FLOOR,
+            log_n=recovery_log_n,
+            digit_max=kishu_bits,
         )
-        / DIGITS[Variant.PASTA_Q64]
+        / DIGITS[LatticeVariant.PASTA_Q64]
     )
     fig("kishu_digit_mults", sig(digit_mults, 3))
     fig("kishu_value_commit_mults", sig(VALUE_DIGITS * digit_mults, 3))
@@ -6798,9 +6867,13 @@ def define_figures():
         "kishu_digit_mults_masked",
         sig(
             ajtai_per_coefficient(
-                Variant.PASTA_Q64, True, DEFAULT_FLOOR, log_n=recovery_log_n, digit_max=kishu_bits
+                LatticeVariant.PASTA_Q64,
+                True,
+                DEFAULT_FLOOR,
+                log_n=recovery_log_n,
+                digit_max=kishu_bits,
             )
-            / DIGITS[Variant.PASTA_Q64],
+            / DIGITS[LatticeVariant.PASTA_Q64],
             3,
         ),
     )
@@ -6808,9 +6881,13 @@ def define_figures():
     # saves at the recovery transaction's own masked rate, against a path hashed all the way.
     masked_digit = (
         ajtai_per_coefficient(
-            Variant.PASTA_Q64, True, DEFAULT_FLOOR, log_n=recovery_log_n, digit_max=kishu_bits
+            LatticeVariant.PASTA_Q64,
+            True,
+            DEFAULT_FLOOR,
+            log_n=recovery_log_n,
+            digit_max=kishu_bits,
         )
-        / DIGITS[Variant.PASTA_Q64]
+        / DIGITS[LatticeVariant.PASTA_Q64]
     )
     cap_digit = masked_digit + CONSTRAINT_TERM_WORD_MULTS
     cap_compression = BLAKE3_BITS * cap_digit + piop_word_mults(BLAKE3_PIOP)
@@ -6881,12 +6958,14 @@ def define_figures():
     for a in MASK_ALPHAS:
         q, wa = kishu_zk_best("recovery", a)
         sweep[a] = wa
-        q_log_n = math.log2(accumulator_coefficients(Variant.KISHU, q["step_rank"], q["circuits"]))
+        q_log_n = math.log2(
+            accumulator_coefficients(LatticeVariant.KISHU, q["step_rank"], q["circuits"])
+        )
         fig(f"mask_attempts_alpha{a}", sig(mask_attempts(a)))
         log_beta = masked_log_beta_inf(a, log_n=q_log_n, digit_max=kishu_bits)
         fig(f"mask_log_beta_alpha{a}", sig(log_beta, 3))
         _, m_module_rank, m_degree, _ = accumulation_matrix(
-            Variant.PASTA_Q64, DEFAULT_FLOOR, log_beta, q_log_n
+            LatticeVariant.PASTA_Q64, DEFAULT_FLOOR, log_beta, q_log_n
         )
         fig(f"mask_matrix_alpha{a}", f"{m_module_rank} × {fmt(m_degree)}")
         fig(f"mask_bits_alpha{a}", mask_coordinate_bits(a, log_n=q_log_n, digit_max=kishu_bits))
@@ -6895,9 +6974,9 @@ def define_figures():
             f"kishu_digit_mults_alpha{a}",
             sig(
                 ajtai_per_coefficient(
-                    Variant.PASTA_Q64, True, DEFAULT_FLOOR, a, q_log_n, kishu_bits
+                    LatticeVariant.PASTA_Q64, True, DEFAULT_FLOOR, a, q_log_n, kishu_bits
                 )
-                / DIGITS[Variant.PASTA_Q64],
+                / DIGITS[LatticeVariant.PASTA_Q64],
                 3,
             ),
         )
@@ -6913,7 +6992,7 @@ def define_figures():
     # The widest and the narrowest masks the table's rows take, and the slices' thresholds on
     # the sweep's grid at the recovery row (the width paragraph).
     recovery_log_n = math.log2(
-        accumulator_coefficients(Variant.KISHU, p["step_rank"], p["circuits"])
+        accumulator_coefficients(LatticeVariant.KISHU, p["step_rank"], p["circuits"])
     )
     fig(
         "mask_bits_alpha1024",
@@ -7212,7 +7291,10 @@ def define_figures():
     # The stage groups' support (the accumulation prover paragraph): Ragu's native stages'
     # values, and the bits they are in Kishu.
     fig("stage_values", fmt(STAGE_VALUES_TOTAL))
-    fig("kishu_stage_digits", sig(STAGE_VALUES_TOTAL * STAGE_VALUE_COEFFICIENTS[Variant.KISHU], 2))
+    fig(
+        "kishu_stage_digits",
+        sig(STAGE_VALUES_TOTAL * STAGE_VALUE_COEFFICIENTS[LatticeVariant.KISHU], 2),
+    )
     # Kishu's accumulation prover against its step's length: the fold's sum-checks run over the
     # accumulator, which is the step.
     zk_rows = sorted(
@@ -7378,7 +7460,12 @@ def define_figures():
     fig("pedersen13_decider_ms", sig(ch["verify"] / WORD_MULTS_PER_MS, 3))
     fig("pedersen_per_coeff_13", sig(pedersen_per_coefficient(13)))
     fig("pedersen_per_coeff_14", sig(pedersen_per_coefficient(14)))
-    for v in (Variant.PASTA, Variant.PASTA_Q64, Variant.FP128, Variant.GOLDILOCKS):
+    for v in (
+        LatticeVariant.PASTA,
+        LatticeVariant.PASTA_Q64,
+        LatticeVariant.FP128,
+        LatticeVariant.GOLDILOCKS,
+    ):
         fig(f"ajtai_per_coeff_{v.value}", sig(ajtai_per_coefficient(v)))
     fig("min_binders_14", min_binders(14))
     claim(
@@ -7400,7 +7487,7 @@ def define_figures():
     # Akita at step rank 16 under the two hash policies (the Hashes paragraph), and step rank 17 under
     # BLAKE3 (the Rank paragraph).
     VARIANTS = tuple(DIGITS)
-    PASTA_VARIANTS = (Variant.PASTA_Q64, Variant.PASTA_SIS, Variant.PASTA)
+    PASTA_VARIANTS = (LatticeVariant.PASTA_Q64, LatticeVariant.PASTA_SIS, LatticeVariant.PASTA)
     a16 = {
         (v, hp): pick(AKITA_FAMILY[v], step_rank=16, hashes=hp)
         for v in VARIANTS
@@ -7420,16 +7507,21 @@ def define_figures():
     atoms = [a16[(v, HashPolicy.POSEIDON)]["accumulation"] for v in VARIANTS]
     fig("akita16_atoms_min", min(atoms))
     fig("akita16_atoms_max", max(atoms))
-    fig("fp128_16_poseidon_gates", millions(a16[(Variant.FP128, HashPolicy.POSEIDON)]["gates"]))
-    fig("fp128_16_blake3_gates", millions(a16[(Variant.FP128, HashPolicy.BLAKE3)]["gates"]))
-    fig("q64_16_blake3_gates", millions(a16[(Variant.PASTA_Q64, HashPolicy.BLAKE3)]["gates"]))
+    fig(
+        "fp128_16_poseidon_gates",
+        millions(a16[(LatticeVariant.FP128, HashPolicy.POSEIDON)]["gates"]),
+    )
+    fig("fp128_16_blake3_gates", millions(a16[(LatticeVariant.FP128, HashPolicy.BLAKE3)]["gates"]))
+    fig(
+        "q64_16_blake3_gates", millions(a16[(LatticeVariant.PASTA_Q64, HashPolicy.BLAKE3)]["gates"])
+    )
     claim(
         "blake3_rank16_small_fields_same",
         "Akita's 64-bit field and the 128-bit field have the same merge gates and circuits under BLAKE3 at step rank 16",
-        a16[(Variant.GOLDILOCKS, HashPolicy.BLAKE3)]["gates"]
-        == a16[(Variant.FP128, HashPolicy.BLAKE3)]["gates"]
-        and a16[(Variant.GOLDILOCKS, HashPolicy.BLAKE3)]["circuits"]
-        == a16[(Variant.FP128, HashPolicy.BLAKE3)]["circuits"],
+        a16[(LatticeVariant.GOLDILOCKS, HashPolicy.BLAKE3)]["gates"]
+        == a16[(LatticeVariant.FP128, HashPolicy.BLAKE3)]["gates"]
+        and a16[(LatticeVariant.GOLDILOCKS, HashPolicy.BLAKE3)]["circuits"]
+        == a16[(LatticeVariant.FP128, HashPolicy.BLAKE3)]["circuits"],
     )
     claim(
         "blake3_rank16_pasta_same",
@@ -7438,29 +7530,34 @@ def define_figures():
         < 1.05 * min(a16[(v, HashPolicy.BLAKE3)]["gates"] for v in PASTA_VARIANTS)
         and len({a16[(v, HashPolicy.BLAKE3)]["circuits"] for v in PASTA_VARIANTS}) == 1,
     )
-    fig("fp128_16_blake3_circuits", a16[(Variant.FP128, HashPolicy.BLAKE3)]["circuits"])
-    fig("q64_16_blake3_circuits", a16[(Variant.PASTA_Q64, HashPolicy.BLAKE3)]["circuits"])
-    fig("fp128_16_poseidon_circuits", a16[(Variant.FP128, HashPolicy.POSEIDON)]["circuits"])
+    fig("fp128_16_blake3_circuits", a16[(LatticeVariant.FP128, HashPolicy.BLAKE3)]["circuits"])
+    fig("q64_16_blake3_circuits", a16[(LatticeVariant.PASTA_Q64, HashPolicy.BLAKE3)]["circuits"])
+    fig("fp128_16_poseidon_circuits", a16[(LatticeVariant.FP128, HashPolicy.POSEIDON)]["circuits"])
     claim(
         "poseidon_rank16_two_circuits",
         "Akita's merge takes two circuits with Poseidon at step rank 16",
         all(a16[(v, HashPolicy.POSEIDON)]["circuits"] == 2 for v in VARIANTS),
     )
-    for v in (Variant.FP128, Variant.GOLDILOCKS):
+    for v in (LatticeVariant.FP128, LatticeVariant.GOLDILOCKS):
         fig(f"{v.value}_16_blake3_prover", sci(a16[(v, HashPolicy.BLAKE3)]["prover"]))
         fig(f"{v.value}_16_poseidon_prover", sci(a16[(v, HashPolicy.POSEIDON)]["prover"]))
     ratio = {
         v: a16[(v, HashPolicy.BLAKE3)]["prover"] / a16[(v, HashPolicy.POSEIDON)]["prover"]
         for v in VARIANTS
     }
-    for v in (Variant.FP128, Variant.GOLDILOCKS, Variant.PASTA, Variant.PASTA_Q64):
+    for v in (
+        LatticeVariant.FP128,
+        LatticeVariant.GOLDILOCKS,
+        LatticeVariant.PASTA,
+        LatticeVariant.PASTA_Q64,
+    ):
         fig(f"{v.value}_16_prover_ratio", sig(ratio[v]))
     claim(
         "blake3_prover_ratios",
         "the two Pasta-modulus variants have the same BLAKE3-to-Poseidon merge prover ratio; the 64-bit field's is above the 128-bit field's and the 64-bit-commitment variant's above the Pasta-modulus ones', since at the 64-bit modulus the wider BLAKE3 accumulator takes the matrix to degree 1,024",
-        ratio[Variant.GOLDILOCKS] > 1.05 * ratio[Variant.FP128]
-        and sig(ratio[Variant.PASTA_SIS]) == sig(ratio[Variant.PASTA])
-        and ratio[Variant.PASTA_Q64] > 1.05 * ratio[Variant.PASTA],
+        ratio[LatticeVariant.GOLDILOCKS] > 1.05 * ratio[LatticeVariant.FP128]
+        and sig(ratio[LatticeVariant.PASTA_SIS]) == sig(ratio[LatticeVariant.PASTA])
+        and ratio[LatticeVariant.PASTA_Q64] > 1.05 * ratio[LatticeVariant.PASTA],
     )
     more_bytes = {
         v: a16[(v, HashPolicy.BLAKE3)]["bytes"] - a16[(v, HashPolicy.POSEIDON)]["bytes"]
@@ -7468,11 +7565,11 @@ def define_figures():
     }
     fig(
         "akita16_more_kb_small_min",
-        round(min(more_bytes[v] for v in (Variant.FP128, Variant.GOLDILOCKS)) / 1000),
+        round(min(more_bytes[v] for v in (LatticeVariant.FP128, LatticeVariant.GOLDILOCKS)) / 1000),
     )
     fig(
         "akita16_more_kb_small_max",
-        round(max(more_bytes[v] for v in (Variant.FP128, Variant.GOLDILOCKS)) / 1000),
+        round(max(more_bytes[v] for v in (LatticeVariant.FP128, LatticeVariant.GOLDILOCKS)) / 1000),
     )
     fig("akita16_more_kb_pasta_min", round(min(more_bytes[v] for v in PASTA_VARIANTS) / 1000))
     fig("akita16_more_kb_pasta_max", round(max(more_bytes[v] for v in PASTA_VARIANTS) / 1000))
@@ -7497,12 +7594,12 @@ def define_figures():
     }
     fig(
         "akita17_blake3_less_kb_small",
-        kb(max(less[v] for v in (Variant.FP128, Variant.GOLDILOCKS)), 1),
+        kb(max(less[v] for v in (LatticeVariant.FP128, LatticeVariant.GOLDILOCKS)), 1),
     )
     fig("akita17_blake3_less_kb_pasta", kb(max(less[v] for v in PASTA_VARIANTS), 1))
     akita_ms = sorted(
         p["verify"] / WORD_MULTS_PER_MS
-        for v in (Variant.FP128, Variant.GOLDILOCKS)
+        for v in (LatticeVariant.FP128, LatticeVariant.GOLDILOCKS)
         for p in shown(AKITA_FAMILY[v], HashPolicy.POSEIDON, hashes=HashPolicy.POSEIDON)
     )
     fig("akita_decider_ms_min", sig(akita_ms[0], 3))
@@ -7607,7 +7704,7 @@ def define_figures():
     def over_147(table, v):
         return 100 * (sum(table[v]) / sum(AKITA_147[v]) - 1)
 
-    for v in (Variant.FP128, Variant.GOLDILOCKS):
+    for v in (LatticeVariant.FP128, LatticeVariant.GOLDILOCKS):
         fig(f"level3_plan_{v.value}_pct", sig(over_147(AKITA_165_PLANNED, v)))
         fig(f"level3_line_{v.value}_pct", sig(over_147(AKITA_165_EXTRAPOLATED, v)))
     claim(
@@ -7616,11 +7713,11 @@ def define_figures():
         all(
             over_147(AKITA_165_PLANNED, v) < over_147(AKITA_165_EXTRAPOLATED, v)
             for v in AKITA_147
-            if v != Variant.GOLDILOCKS
+            if v != LatticeVariant.GOLDILOCKS
         )
         and abs(
-            over_147(AKITA_165_PLANNED, Variant.GOLDILOCKS)
-            - over_147(AKITA_165_EXTRAPOLATED, Variant.GOLDILOCKS)
+            over_147(AKITA_165_PLANNED, LatticeVariant.GOLDILOCKS)
+            - over_147(AKITA_165_EXTRAPOLATED, LatticeVariant.GOLDILOCKS)
         )
         < 1,
     )
@@ -7645,9 +7742,9 @@ def define_figures():
         and [128 * needed * d for _, d, _, needed in LEVEL3_COMPRESSION_CELLS]
         == [128 * inp for inp, _, _ in LEVEL3_COMPRESSION_CHAIN],
     )
-    fig("level3_rank_scale_own", MODULE_RANK_SCALE[LEVEL3_FLOOR][Variant.FP128])
-    fig("level3_rank_scale_q64", MODULE_RANK_SCALE[LEVEL3_FLOOR][Variant.GOLDILOCKS])
-    fig("level3_rank_scale_pallas", MODULE_RANK_SCALE[LEVEL3_FLOOR][Variant.PASTA])
+    fig("level3_rank_scale_own", MODULE_RANK_SCALE[LEVEL3_FLOOR][LatticeVariant.FP128])
+    fig("level3_rank_scale_q64", MODULE_RANK_SCALE[LEVEL3_FLOOR][LatticeVariant.GOLDILOCKS])
+    fig("level3_rank_scale_pallas", MODULE_RANK_SCALE[LEVEL3_FLOOR][LatticeVariant.PASTA])
     fig("level3_opening_challenge_atoms", fmt(LEVEL3_OPENING_CHALLENGE_ATOMS))
     fig("projection_error", tex_pow2(-PROJECTION_ERROR_BITS))
     fig("transcript_security_bits", TRANSCRIPT_SECURITY_BITS)
@@ -7711,7 +7808,8 @@ def define_figures():
         LEVEL3_RING_SWITCH_LOSS[RingProfile.Q64] > LEVEL3_CLAIM_NUMERATOR
         and 3 * Q64_BITS - lost >= LEVEL3_FLOOR > 128 - lost
         and 2 * 128 - lost_fp128 >= LEVEL3_FLOOR
-        and LEVEL3_CLAIM_BYTES == {Variant.FP128: 32, Variant.GOLDILOCKS: 24, Variant.KISHU: 24},
+        and LEVEL3_CLAIM_BYTES
+        == {LatticeVariant.FP128: 32, LatticeVariant.GOLDILOCKS: 24, LatticeVariant.KISHU: 24},
     )
     fig("level3_state_bits_needed", 2 * LEVEL3_FLOOR)
     fig("level3_blake3_provable_work", tex_pow2(BLAKE3_STATE_BITS - LEVEL3_FLOOR))
@@ -7767,11 +7865,11 @@ def define_figures():
         and all(k165[k] > k147[k] for k in ("gates", "prover", "bytes")),
     )
     lattice_variants = (
-        Variant.FP128,
-        Variant.GOLDILOCKS,
-        Variant.PASTA_Q64,
-        Variant.PASTA_SIS,
-        Variant.PASTA,
+        LatticeVariant.FP128,
+        LatticeVariant.GOLDILOCKS,
+        LatticeVariant.PASTA_Q64,
+        LatticeVariant.PASTA_SIS,
+        LatticeVariant.PASTA,
     )
     sha3_384_circuits = {
         step_rank: [
@@ -7876,7 +7974,7 @@ def define_figures():
     fig("whir_poseidon_gates_min", mil(min(p["gates"] for p in arc_pos)))
     fig("whir_poseidon_gates_max", mil(max(p["gates"] for p in arc_pos)))
     over_akita = sorted(
-        p["gates"] / a16[(Variant.FP128, HashPolicy.POSEIDON)]["gates"] for p in arc_pos
+        p["gates"] / a16[(LatticeVariant.FP128, HashPolicy.POSEIDON)]["gates"] for p in arc_pos
     )
     fig("whir_poseidon_over_akita_min", sig(over_akita[0]))
     fig("whir_poseidon_over_akita_max", sig(over_akita[-1]))
@@ -8061,10 +8159,10 @@ def define_figures():
         < 10000,
     )
     for g in (0, 16, 20, 24):
-        fig(f"whir_meas_1_8_g{g}_kb", kb(WHIR_MEAS[(WhirField.PASTA, g, "1/8")][17]["bytes"]))
-        fig(f"whir_meas_1_32_g{g}_kb", kb(WHIR_MEAS[(WhirField.PASTA, g, "1/32")][17]["bytes"]))
+        fig(f"whir_meas_1_8_g{g}_kb", kb(WHIR_MEAS[(WhirField.FIELD256, g, "1/8")][17]["bytes"]))
+        fig(f"whir_meas_1_32_g{g}_kb", kb(WHIR_MEAS[(WhirField.FIELD256, g, "1/32")][17]["bytes"]))
     for rate in ("1/2", "1/4", "1/8"):
-        m = WHIR_MEAS[(WhirField.PASTA, 20, rate)][17]
+        m = WHIR_MEAS[(WhirField.FIELD256, 20, rate)][17]
         fig(f"whir_sweep_{rate.replace('/', '_')}_kb", kb(m["bytes"]))
         fig(f"whir_sweep_{rate.replace('/', '_')}_khashes", sig(m["hashes"] / 1000) + "k")
     for g in (17, 20):
@@ -8087,7 +8185,7 @@ def define_figures():
         "whir13_over_akita_poseidon",
         sig(
             min(p["gates"] for p in whir_rates)
-            / a16[(Variant.FP128, HashPolicy.POSEIDON)]["gates"],
+            / a16[(LatticeVariant.FP128, HashPolicy.POSEIDON)]["gates"],
             1,
         ),
     )
@@ -8258,27 +8356,30 @@ def define_figures():
     )
     fig(
         "f2_over_gold_poseidon",
-        sig(f_least["prover"] / a16[(Variant.GOLDILOCKS, HashPolicy.POSEIDON)]["prover"], 1),
+        sig(f_least["prover"] / a16[(LatticeVariant.GOLDILOCKS, HashPolicy.POSEIDON)]["prover"], 1),
     )
     fig(
         "f2_over_gold_blake3",
-        sig(f_least["prover"] / a16[(Variant.GOLDILOCKS, HashPolicy.BLAKE3)]["prover"]),
+        sig(f_least["prover"] / a16[(LatticeVariant.GOLDILOCKS, HashPolicy.BLAKE3)]["prover"]),
     )
     claim(
         "f2_prover_more_than_gold_blake3",
         "the 𝔽₂ family's least prover is more than Akita over its 64-bit field's with BLAKE3, and less than twice it",
-        1 < f_least["prover"] / a16[(Variant.GOLDILOCKS, HashPolicy.BLAKE3)]["prover"] < 2,
+        1 < f_least["prover"] / a16[(LatticeVariant.GOLDILOCKS, HashPolicy.BLAKE3)]["prover"] < 2,
     )
     fig("f2_1_8_prover", sci(f8["prover"]))
     fig("f2_1_8_kb", kb(f8["bytes"]))
     fig("f2_1_8_gates", mil(f8["gates"]))
-    fig("goldilocks_16_blake3_kb", kb(a16[(Variant.GOLDILOCKS, HashPolicy.BLAKE3)]["bytes"]))
-    fig("goldilocks_16_poseidon_kb", kb(a16[(Variant.GOLDILOCKS, HashPolicy.POSEIDON)]["bytes"]))
+    fig("goldilocks_16_blake3_kb", kb(a16[(LatticeVariant.GOLDILOCKS, HashPolicy.BLAKE3)]["bytes"]))
+    fig(
+        "goldilocks_16_poseidon_kb",
+        kb(a16[(LatticeVariant.GOLDILOCKS, HashPolicy.POSEIDON)]["bytes"]),
+    )
     claim(
         "gold_poseidon_dominates_f2_rate8",
         "Akita over its 64-bit field with Poseidon dominates the 𝔽₂ family's rate-1/8 row on bytes and prover",
-        a16[(Variant.GOLDILOCKS, HashPolicy.POSEIDON)]["bytes"] < f8["bytes"]
-        and a16[(Variant.GOLDILOCKS, HashPolicy.POSEIDON)]["prover"] < f8["prover"],
+        a16[(LatticeVariant.GOLDILOCKS, HashPolicy.POSEIDON)]["bytes"] < f8["bytes"]
+        and a16[(LatticeVariant.GOLDILOCKS, HashPolicy.POSEIDON)]["prover"] < f8["prover"],
     )
     frec8 = {
         fld: pick(Family.FLOCK_REC, rate="1/8", field=fld, zkv=None) for fld in (192, 191, 256)
@@ -8484,7 +8585,10 @@ def define_figures():
     fig("bits_akita_prover", sci(ba["prover"]))
     # The Boolean-over-Akita merge's parts (the family's merge paragraph).
     parts = bits_akita_merge_parts(K, 1, BINARY_MEASURED["field"])
-    fig("bits_akita_transcript_kb", sig(akita_absorbed_bytes(Variant.FP128, K, 1, False) / 1000, 2))
+    fig(
+        "bits_akita_transcript_kb",
+        sig(akita_absorbed_bytes(LatticeVariant.FP128, K, 1, False) / 1000, 2),
+    )
     for part in ("hashing", "fold", "sumcheck", "verifier"):
         fig(f"bits_akita_{part}_mands", sig(parts[part] / 1e6, 2))
     fig("bits_akita_merge_mands", sig(bits_akita_ands / 1e6, 2))
@@ -8508,7 +8612,7 @@ def define_figures():
             / APP["recovery"][Arithmetization.PASTA][HashPolicy.BLAKE3]
         ),
     )
-    fig("q64_mults_per_pasta_gate", sig(4 * ajtai_per_coefficient(Variant.PASTA_Q64)))
+    fig("q64_mults_per_pasta_gate", sig(4 * ajtai_per_coefficient(LatticeVariant.PASTA_Q64)))
     k_b = pick(
         Family.BITS_Q64,
         step_rank=21,
@@ -8580,7 +8684,7 @@ def define_figures():
     fig("q64_digits", Q64_DIGITS)
     fig("e_mult_digits", E_MULT_DIGITS)
     fig("q64_poseidon_mults", Q64_POSEIDON_MULTS)
-    fig("kishu_claim_bytes", CLAIM_BYTES[Variant.KISHU])
+    fig("kishu_claim_bytes", CLAIM_BYTES[LatticeVariant.KISHU])
     fig("range_check_digits", RANGE_CHECK_DIGITS)
     poseidon_of_blake3 = (
         Q64_POSEIDON_MULTS * Q64_DIGITS / Q64_POSEIDON_RATE_BYTES / (BLAKE3_BITS / BLAKE3_BLOCK)
@@ -8609,7 +8713,7 @@ def define_figures():
         )
         and all(
             shown(AKITA_FAMILY[v], step_rank=14, hashes=HashPolicy.BLAKE3)
-            for v in (Variant.FP128, Variant.GOLDILOCKS)
+            for v in (LatticeVariant.FP128, LatticeVariant.GOLDILOCKS)
         )
         and all(
             shown(AKITA_FAMILY[v], step_rank=15, hashes=HashPolicy.BLAKE3) for v in PASTA_VARIANTS
@@ -8636,7 +8740,7 @@ def define_figures():
         )
         == 1,
     )
-    for v, width in ((Variant.FP128, 16), (Variant.PASTA_Q64, 32)):
+    for v, width in ((LatticeVariant.FP128, 16), (LatticeVariant.PASTA_Q64, 32)):
         fig(
             f"claim_gates_blake3_{width}",
             sig(circuit_slope(lambda c: akita_merge_gates(v, Kg, c, False, HashPolicy.BLAKE3))),
@@ -8687,9 +8791,12 @@ def define_figures():
     claim(
         "pasta_native_list",
         "the 𝔽₂ family and the binary-groups row realise Pasta arithmetic in bits, Akita's 128-bit and 64-bit rows, WHIR over Goldilocks, and Plonky3 in limbs, BitZ and Kishu as relations, and the dominance rule counts native and relation",
-        all(PASTA_ARITH[f] == "bits" for f in (Family.FLOCK, Family.FLOCK_REC, Family.BITS_AKITA))
+        all(
+            PASTA_ARITH[f] == PastaArithmetic.BITS
+            for f in (Family.FLOCK, Family.FLOCK_REC, Family.BITS_AKITA)
+        )
         and all(
-            PASTA_ARITH[f] == "limbs"
+            PASTA_ARITH[f] == PastaArithmetic.LIMBS
             for f in (
                 Family.FP128,
                 Family.GOLDILOCKS,
@@ -8700,9 +8807,10 @@ def define_figures():
             )
         )
         and all(
-            PASTA_ARITH[f].startswith("relation") for f in (Family.BITZ, Family.BITZ_REC, *KISHU)
+            PASTA_ARITH[f] == PastaArithmetic.RELATION
+            for f in (Family.BITZ, Family.BITZ_REC, *KISHU)
         )
-        and PASTA_COUNTS == ("native", "relation"),
+        and PASTA_COUNTS == (PastaArithmetic.NATIVE, PastaArithmetic.RELATION),
     )
 
     # The zero-knowledge mask's parameters (the zero-knowledge paragraph): the note's slices
@@ -8734,10 +8842,18 @@ def define_figures():
         for f in KISHU:
             for zk in (False, True):
                 for p in shown(f, HashPolicy.POSEIDON, zk=zk, floor=floor):
-                    n = accumulator_coefficients(Variant.KISHU, p["step_rank"], p["circuits"])
+                    n = accumulator_coefficients(
+                        LatticeVariant.KISHU, p["step_rank"], p["circuits"]
+                    )
                     key = (f, p["check"], p["route"], zk, p["step_rank"])
                     rows.append(
-                        (key, Variant.PASTA_Q64, math.log2(n), DIGIT_MAX[Variant.KISHU], zk)
+                        (
+                            key,
+                            LatticeVariant.PASTA_Q64,
+                            math.log2(n),
+                            DIGIT_MAX[LatticeVariant.KISHU],
+                            zk,
+                        )
                     )
         return rows
 
@@ -8863,14 +8979,14 @@ def define_figures():
     note_beta_inf = masked_log_beta_inf()
     fig("note_linf_masked_beta", tex_pow2(sig(note_beta_inf, 3)))
     fig("note_linf_unmasked_beta", tex_pow2(sig(unmasked_log_beta_inf(), 3)))
-    u, m = matrices(Variant.PASTA_SIS, 128, MASK_LOG_N, 4)
+    u, m = matrices(LatticeVariant.PASTA_SIS, 128, MASK_LOG_N, 4)
     fig("note_linf_pasta_masked", f"module rank {m[1]} at degree {fmt(m[2])}")
     claim(
         "note_linf_pasta_unchanged",
         "on the ℓ∞ route the note's example over the Pasta modulus has the same accumulation matrix masked and unmasked",
         shape(u) == shape(m),
     )
-    u, m = matrices(Variant.PASTA_Q64, 128, MASK_LOG_N, 4)
+    u, m = matrices(LatticeVariant.PASTA_Q64, 128, MASK_LOG_N, 4)
     fig("note_linf_q64_plain", f"module rank {u[1]} at degree {fmt(u[2])}")
     fig("note_linf_q64_masked", f"module rank {m[1]} at degree {fmt(m[2])}")
     fig("note_linf_q64_factor", sig(m[0] / u[0], 3))
@@ -8888,7 +9004,7 @@ def define_figures():
     # mask, N/d NTTs of size d and rows · N/d pointwise products, and draws N samples; the
     # alternatives are α = 12 and 6 at the same challenges, and Karney's sampler.
     note_c_l1, note_d = MASK_CHALLENGE_L1, 512
-    assert abs(NOTE_MASKED_ROWS / (ROWS[Variant.PASTA_SIS] * MASK_RANK) - 1) < 0.01
+    assert abs(NOTE_MASKED_ROWS / (ROWS[LatticeVariant.PASTA_SIS] * MASK_RANK) - 1) < 0.01
     fig("note_cs_bound", tex_pow2(sig(math.log2(note_c_l1) + MASK_LOG_S, 3)))
     fig("note_sigma", tex_pow2(sig(mask_log_sigma(), 3)))
     fig("note_z2", tex_pow2(sig(1 + mask_log_sigma() + MASK_LOG_N / 2, 3)))
@@ -8897,7 +9013,7 @@ def define_figures():
     note_rows = NOTE_MASKED_ROWS
     fig("note_masked_rows", note_rows)
     fig("note_masked_kb", sig(note_rows * 32 / 1000, 3))
-    fig("note_unmasked_kb", sig(ROWS[Variant.PASTA_SIS] * 32 / 1000, 2))
+    fig("note_unmasked_kb", sig(ROWS[LatticeVariant.PASTA_SIS] * 32 / 1000, 2))
     fig("note_padding_kdigits", sig((note_rows * 255 + 256) / 3 / 1000, 2))
     fig("note_rank_factor", sig(MASK_RANK, 3))
     fig("note_zinf_bits", math.ceil(math.log2(MASK_TAIL) + mask_log_sigma()))
@@ -8905,9 +9021,13 @@ def define_figures():
 
     def note_attempt(alpha, c_l1=note_c_l1, d=note_d, sample=MASK_SAMPLE_WORD_MULTS):
         rows = (
-            note_rows if alpha == MASK_ALPHA else ROWS[Variant.PASTA_SIS] * mask_rank(alpha, c_l1)
+            note_rows
+            if alpha == MASK_ALPHA
+            else ROWS[LatticeVariant.PASTA_SIS] * mask_rank(alpha, c_l1)
         )
-        commit = 2**MASK_LOG_N * (rows / d + math.log2(d) / 2) * WORD_MULTS[Variant.PASTA_SIS]
+        commit = (
+            2**MASK_LOG_N * (rows / d + math.log2(d) / 2) * WORD_MULTS[LatticeVariant.PASTA_SIS]
+        )
         return commit, 2**MASK_LOG_N * sample
 
     fig("note_ntts", tex_pow2(sig(MASK_LOG_N + math.log2(math.log2(note_d) / 2), 3)))
