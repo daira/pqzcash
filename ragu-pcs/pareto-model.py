@@ -288,11 +288,11 @@ def extrapolate_floor(at128, at147, floor=LEVEL3_FLOOR):
 
 
 def opening_challenge_atoms(name, total):
-    """The challenge-field atoms in the non-terminal levels of a planned schedule's opening,
+    """The checking-field atoms in the non-terminal levels of a planned schedule's opening,
     and the bytes of the 64-bit profile's extension-opening reduction, from the planner's
     re-pricing of that schedule: the file `name` under estimates/, and in it the row with no
     separately committed group whose total is `total`. The re-pricings give the non-terminal
-    bytes with base-field and challenge-field atoms both at 16 bytes, both at 32, and at 8 and
+    bytes with native-field and checking-field atoms both at 16 bytes, both at 32, and at 8 and
     32, which three sums determine the two counts and the bytes that do not scale."""
     with (HERE / "estimates" / name).open() as f:
         row = next(
@@ -316,8 +316,8 @@ OPENING_CHALLENGE_ATOMS, GOLDILOCKS_EOR_BYTES = opening_challenge_atoms(
 # The opening at the 165-bit level, planned by Akita's planner at a 165-bit floor with the
 # level's three-map compression chain (scripts/akita-165-pipeline.sh, on the worktree that
 # scripts/patches/akita/0003-* makes; scripts/akita-150-page-inputs.py prints the table from
-# the run's output). The planner keeps each profile's own challenge field, so the level's wider
-# challenge-field atoms are added to it.
+# the run's output). The planner keeps each profile's own checking field, so the level's wider
+# checking-field atoms are added to it.
 AKITA_165_PLANNED = {
     LatticeVariant.FP128: [73450, 76842, 81629, 76928, 80632, 81380],
     LatticeVariant.GOLDILOCKS: [68642, 72234, 72384, 73215, 75391, 76082],
@@ -325,8 +325,8 @@ AKITA_165_PLANNED = {
     LatticeVariant.PASTA_SIS: [95210, 97674, 101757, 99312, 103176, 104628],
     LatticeVariant.PASTA: [111215, 129034, 138237, 129648, 136584, 138036],
 }
-# The planner keeps each profile's own challenge field. So the level's plan is counted in the
-# same way, and its challenge-field atoms are widened to the level's claim field: 16 bytes more
+# The planner keeps each profile's own checking field. So the level's plan is counted in the
+# same way, and its checking-field atoms are widened to the level's checking field: 16 bytes more
 # each where the 128-bit field's claims move to its quadratic extension, and 8 more where the
 # 64-bit profile's move to the cubic one, whose extension-opening reduction grows by half.
 LEVEL3_OPENING_CHALLENGE_ATOMS, LEVEL3_GOLDILOCKS_EOR_BYTES = opening_challenge_atoms(
@@ -663,7 +663,7 @@ MASK_COORDINATE_BITS = mask_coordinate_bits()
 # The peak fuse memory measure: what a fuse holds at its peak, in bytes. For the lattice rows
 # it is the two children's accumulators, with the output overwriting one of them as the linear
 # combination is computed; the fold's second-round sum-check table, half the accumulator's
-# digits as claim-field elements, since the first round can stream over the packed digits; and
+# digits as checking-field elements, since the first round can stream over the packed digits; and
 # under zero knowledge the mask, the accumulator's digits at the row's coordinate width
 # (mask_coordinate_bits) each. The new step's witness and the commitment's working set are
 # small beside these. The other rows hold two accumulators (the default below the points).
@@ -773,7 +773,7 @@ ACCUMULATION_SUMCHECKS = 2
 SUMCHECK_FIELD_MULTS_PER_DIGIT = 5
 FOLD_FIELD_MULTS_PER_DIGIT = 1
 
-# The sum-checks run in the CLAIM field, which for the decoupled Pasta-claims variant is
+# The sum-checks run in the checking field, which for the decoupled Pasta-claims variant is
 # Pasta's field (pasta-proof-size.md §6.3: every sum-check message is an F_p value), not the
 # 64-bit commitment modulus; Kishu's claims are in the 64-bit field itself (its Pasta values
 # come from 32-bit limbs), so it passes the commitment field's rate.
@@ -789,7 +789,7 @@ CLAIM_WORD_MULTS = {
 def accumulation_sumchecks(variant, coefficients, digits=None, word_mults=None):
     """Word multiplications of the fold's sum-checks and linear combination over an
     accumulator of `coefficients` coefficients of `digits` digits each (the variant's, or one
-    per bit), at the claim field's multiplication cost unless given."""
+    per bit), at the checking field's multiplication cost unless given."""
     digits = DIGITS[variant] if digits is None else digits
     word_mults = CLAIM_WORD_MULTS[variant] if word_mults is None else word_mults
     per_digit = ACCUMULATION_SUMCHECKS * SUMCHECK_FIELD_MULTS_PER_DIGIT + FOLD_FIELD_MULTS_PER_DIGIT
@@ -892,7 +892,7 @@ HASH_GATES_PER_ATOM = 72
 FOLD_GATES_PER_IMAGE = 1024
 SUMCHECK_GATES = 400
 
-# Each step circuit's polynomial carries its own evaluation claim: one claim-field element
+# Each step circuit's polynomial carries its own evaluation claim: one checking-field element
 # in the proof, one atom absorbed per merge, and a few gates to fold it. This is what makes
 # a larger step rank, and so fewer circuits, cheaper for Akita. Under BLAKE3 the claim's hashing,
 # about 3,700 gates for a 16-byte claim and 7,500 for a 32-byte one, can exceed what a small
@@ -922,8 +922,8 @@ CLAIM_GATES = 4
 # The preamble holds, for each of the two children, three values an entry of the header, the
 # six online openings twice, a circuit id and the 39 unified wires; it alone depends on the
 # header, taken at STAGE_HEADER entries, the largest the page offers. A lattice fuse's stages,
-# an estimate, carry the same kinds of values, each a claim-field element: one coefficient
-# where a coefficient is a claim-field element, two over Goldilocks, whose claims are in a
+# an estimate, carry the same kinds of values, each a checking-field element: one coefficient
+# where a coefficient is a checking-field element, two over Goldilocks, whose claims are in a
 # quadratic extension, and the element's bits where the witness is bits (Kishu and the binary
 # groups). Akita's grouped opening admits groups of different sizes: every group uses the fold
 # level's opening method "though the groups' dimensions and points may differ" (the paper's
@@ -948,14 +948,14 @@ STAGE_VALUE_COEFFICIENTS = {
     LatticeVariant.PASTA_Q64: 1,
     LatticeVariant.PASTA_SIS: 1,
     LatticeVariant.PASTA: 1,
-    LatticeVariant.KISHU: None,  # a claim-field element as tribits, set below E_MULT_DIGITS
+    LatticeVariant.KISHU: None,  # a checking-field element as tribits, set below E_MULT_DIGITS
     LatticeVariant.BITS_AKITA: CLAIM_BYTES[LatticeVariant.FP128] * 8,
 }
 
 
 def accumulator_coefficients(variant, step_rank, circuits):
     """The accumulator's coefficients: the batch group's circuits × 2^(step rank) and the stage
-    groups' values, each as the variant commits a claim-field element."""
+    groups' values, each as the variant commits a checking-field element."""
     return circuits * 2**step_rank + STAGE_VALUES_TOTAL * STAGE_VALUE_COEFFICIENTS[variant]
 
 
@@ -969,7 +969,7 @@ def akita_atoms(variant, K, circuits, zk):
 
 
 # What the 165-bit level changes in a lattice row's merge, beside its hash:
-#   - A claim is an element of a challenge field large enough for the sum-checks' error. A
+#   - The checking field has to be large enough for the sum-checks' error. A
 #     challenge's error is a loss factor over the field's size, and the largest factor is the
 #     ring-switch challenge's (LEVEL3_RING_SWITCH_LOSS), so the field needs some bits more
 #     than the level's 165. The 128-bit field's and Goldilocks's quadratic extension's 128 bits
@@ -1041,10 +1041,10 @@ def claim_bytes(variant, hp):
 
 
 def claim_field_label(variant, hp):
-    """The part of a lattice row's label that names its claim field."""
+    """The part of a lattice row's label that names its checking field."""
     if CLAIM_BYTES[variant] == 32:
-        return ", claims in Pasta's field"
-    return f", claims in a {8 * claim_bytes(variant, hp)}‑bit field"
+        return ", Pasta's field as the checking field"
+    return f", a {8 * claim_bytes(variant, hp)}‑bit checking field"
 
 
 def image_bytes(hp):
@@ -1192,7 +1192,7 @@ def akita_bytes(variant, K, log_len, floor=DEFAULT_FLOOR):
 # 64-bit field, growing 0.45 and 0.35 ms per doubling of the
 # witness (2^27 to 2^29 bits); the Pasta variants are taken at four times the 128-bit figure,
 # the ratio of word multiplications per field multiplication, since the verifier's work is
-# sum-check arithmetic in the claim field; the masked witness adds three rounds to each
+# sum-check arithmetic in the checking field; the masked witness adds three rounds to each
 # sum-check of about twenty. Hash-based: the WHIR verifier's hashes at the witness size, at
 # the variant's native permutation cost, plus about a million for the arithmetic; FRI has
 # 2.07 times the hashes. 𝔽₂: Flock's Ligerito verifier, 1.3 ms in the same table.
@@ -1321,7 +1321,7 @@ def mult_ands(n):
 BITZ_GATE_BITS = 510  # a Pasta gate as committed bits in BitZ's arithmetization: a 255-bit value and a 255-bit quotient
 # Kishu's witness carries bits where the circuit needs bits as factors, in the hashes, and
 # wider digits for integer-word data, which enters constraints only through linear forms:
-# limbs, quotients, carries, claim-field values, amounts, hash inputs. A word of `bits` bits is
+# limbs, quotients, carries, checking-field values, amounts, hash inputs. A word of `bits` bits is
 # floor(bits / 3) tribits, digits of three bits in Akita's own balanced base-8 alphabet
 # (DIGIT_MAX 4), and a bit or a dibit, a digit of two bits, for the remainder if needed, so
 # that its range is exact. The commitment and the fold cost the
@@ -2018,7 +2018,7 @@ def hash_app_piop(hash_, calls, input_bytes=0):
     return piop_sum((calls, HASH_PIOPS[hash_]), (1, word_range_piop(8 * input_bytes)))
 
 
-# Kishu's claim field and transcript: an F_q value as one-bit digits, a multiplication in E,
+# Kishu's checking field and transcript: an F_q value as one-bit digits, a multiplication in E,
 # the Poseidon variant's rate and cost, the range check before BLAKE3 hashes a prover-supplied
 # word, and the digits and constraints of absorbing transcript bytes. Here, before the
 # applications, since Zoodles prices its set openings with them.
@@ -2026,7 +2026,7 @@ Q64_BITS = 64
 Q64_DIGITS = word_digits(Q64_BITS)  # an F_q value as digits: 21 tribits and a bit
 E_MULT_DIGITS = 2 * Q64_DIGITS  # a multiplication in E: its output, two F_q values, as digits
 STAGE_VALUE_COEFFICIENTS[LatticeVariant.KISHU] = (
-    E_MULT_DIGITS  # a stage value, a claim-field element, as tribits
+    E_MULT_DIGITS  # a stage value, a checking-field element, as tribits
 )
 Q64_POSEIDON_RATE_BYTES = 8 * 8  # width 12, rate 8, 8-byte words
 assert BLAKE3_BLOCK % Q64_POSEIDON_RATE_BYTES == 0  # circuit_slope spans whole blocks of either
@@ -2056,7 +2056,7 @@ E_MULT_PIOP = piop_sum((1, (3, 12, 0)), (2, word_range_piop(Q64_BITS)))
 # first round its table is of extension elements, and folding it is their multiplications.
 E3_MULT_DIGITS = 3 * Q64_DIGITS
 E3_MULT_PIOP = piop_sum((1, (6, 24, 0)), (3, word_range_piop(Q64_BITS)))
-# The same scaling for the sum-checks of each row whose claim field grows at the level: the
+# The same scaling for the sum-checks of each row whose checking field grows at the level: the
 # 128-bit field's claims move to its quadratic extension, three products where there was
 # one, and the 64-bit profiles' from the quadratic extension to the cubic.
 LEVEL3_SUMCHECK_FACTOR = {
@@ -2067,7 +2067,7 @@ LEVEL3_SUMCHECK_FACTOR = {
 
 
 def sumcheck_factor(variant, hp):
-    """The multiplier on a row's sum-check prover for its claim field under policy `hp`."""
+    """The multiplier on a row's sum-check prover for its checking field under policy `hp`."""
     return LEVEL3_SUMCHECK_FACTOR.get(variant, 1) if level3(hp) else 1
 
 
@@ -2289,7 +2289,7 @@ CLMUL_ANDS = {
 # the set polynomials are Pedersen vector commitments and the bridge hash a Pedersen hash onto
 # Pallas; here they are the proof system's own committed vectors with evaluation claims, and
 # the bridge hash a BLAKE3 hash of the commitment, computed natively. A tachygram is an element
-# of a 256-bit extension of the claim field (Pasta's own field; a quadratic extension of a
+# of a 256-bit extension of the checking field (Pasta's own field; a quadratic extension of a
 # 128-bit field or of Kishu's E; a quartic one of Goldilocks), so a root costs one
 # multiplication there by Karatsuba, and an opening one more evaluation claim, absorbed by the
 # merge above and folded by CLAIM_GATES multiplications. The curve goes. Amounts are
@@ -2414,7 +2414,7 @@ ZOODLES_NODES = {  # compressions, roots, openings, and the widths of the range 
     "ActionMerge": (0, 1, 3, (ZOODLES_SUM_BITS,)),
     "FeeFuse": (ZOODLES_NOTE_COMPRESSIONS, 1, 2, 3 * (ZOODLES_AMOUNT_BITS,) + (ZOODLES_SUM_BITS,)),
 }
-# Multiplications in the claim field for one in its 256-bit extension, where the field is not
+# Multiplications in the checking field for one in its 256-bit extension, where the field is not
 # itself 256 bits wide; three elsewhere.
 ZOODLES_ROOT_MULTS = {
     Arithmetization.PASTA: 1,
@@ -2434,7 +2434,7 @@ BITZ_CLAIM_MULT_BITS = 128  # a product in BitZ's 128-bit field as committed bit
 
 
 def claim_mult_cost(field):
-    """One multiplication in a 128-bit claim field in the unit of `field`'s arithmetization: a
+    """One multiplication in a 128-bit checking field in the unit of `field`'s arithmetization: a
     native gate in a prime field, a carry-less Karatsuba product in a Boolean circuit, the
     product's two F_q values as tribits in Kishu, and its bits in BitZ."""
     if field == Arithmetization.BOOLEAN:
@@ -3852,11 +3852,11 @@ for variant, hp in itertools.product(HASH_VARIANTS, HASH_POLICIES):
 # design changes that the paper does not write down. Under the correlated-agreement bound a
 # 128-bit field cannot reach 128 bits at these sizes; under BEEP it can, which is the fourth
 # design (F2_DESIGNS). The first-round oracle has the same bytes under any packing,
-# so a query opens 32 bytes per 256 witness bits there and the challenge field's bytes per
+# so a query opens 32 bytes per 256 witness bits there and the checking field's bytes per
 # element after it. The prover is counted in word multiplications, a 64-bit carry-less
 # multiplication as one: Flock's measured 82,100 BLAKE3 compressions per second on one core
 # for the PIOP (its Table 5: witness generation 5%, zero-check and lincheck 46%, which run
-# over 𝔽₂^128 and are scaled by half the challenge field's multiplication cost over 𝔽₂^128's);
+# over 𝔽₂^128 and are scaled by half the checking field's multiplication cost over 𝔽₂^128's);
 # and for the commitment the additive NTT, the first tree, the ring-switching products, the
 # folds, the folded trees, and the sum-checks, counted in carry-less multiplications, hashes,
 # and word XORs, and scaled to the FRI-Binius paper's single-threaded 144 ms commitment and
@@ -3879,7 +3879,7 @@ for variant, hp in itertools.product(HASH_VARIANTS, HASH_POLICIES):
 # proof, not to the oracles, so the ARC decider's three trees do not multiply them. The
 # ring-switching mask is this page's design, not the paper's; the ARC merge is left unchanged,
 # as for WHIR.
-# The designs, keyed by the challenge field's bits: the packing degree over 𝔽₂ (what the ring
+# The designs, keyed by the checking field's bits: the packing degree over 𝔽₂ (what the ring
 # switching handles, in one step or two), the NTT twiddle's cost in carry-less
 # multiplications (a 32-bit subfield twiddle in the tower fields, one per 64-bit limb; a
 # full-field twiddle in GF(2^191), which has no subfield to hold the evaluation domain), and
@@ -3985,7 +3985,7 @@ def f2_ops(bits, rate_bits, chal, pack, rounds, twiddle):
     """Operation counts of the FRI-Binius prover on `bits` witness bits, in word
     multiplications: the additive NTT of the first oracle, at `twiddle` carry-less
     multiplications per butterfly; its tree; the ring switching (two passes of a
-    challenge-field element by each bit, the tensor expansion and its sum-check over the
+    checking-field element by each bit, the tensor expansion and its sum-check over the
     packed coefficients); and the folds (the first step of the first round over the packing
     field), the folded trees, and the BaseFold sum-check."""
     first_bytes = bits * 2**rate_bits / 8
@@ -4020,7 +4020,7 @@ F2_SCALE = (
 
 def f2_piop(bits, chal):
     """Flock's measured prover less its commitment, per witness bit (one per AND gate), with
-    the zero-check and lincheck scaled by half the challenge field's multiplication cost over
+    the zero-check and lincheck scaled by half the checking field's multiplication cost over
     𝔽₂^128's."""
     per_gate = WORD_MULTS_PER_SECOND / BLAKE3_PER_SECOND / BLAKE3_ANDS_PADDED
     gen, check = FLOCK_PIOP_SHARE
@@ -4029,7 +4029,7 @@ def f2_piop(bits, chal):
 
 @functools.lru_cache(maxsize=None)
 def frib_at(w, rate_bits, floor, grind, chal, trees, zk):
-    """The optimizer's proof of 2^w witness bits in the design with the challenge field
+    """The optimizer's proof of 2^w witness bits in the design with the checking field
     `chal`, opening `trees` oracles in its first round, with the full mask if `zk`, with the
     largest list that its agreement check admits: compressed bytes, queries, the list's log,
     authentication hashes, opened bytes, the verifier's field multiplications (the ring
@@ -4146,7 +4146,7 @@ def f2_verify(p, grind, chal, zk=None):
 # that reduces the matrix's evaluation to a committed one for the accumulation to take, in
 # place of the native verifier's own evaluation of the small matrices, which a circuit should
 # not do. For BitZ it is Zinc+'s PIOP, the same shape, and the grand-product GKR, a layer per
-# variable. A round costs four multiplications in the challenge field: a degree-three
+# variable. A round costs four multiplications in the checking field: a degree-three
 # univariate at the challenge and the running eq factor. The Boolean merge multiplies by
 # Karatsuba or Toom-3 (CLMUL_ANDS); BitZ's hybrid merge commits each product as a 128-bit element.
 PIOP_ROUND_MULTS = 4
@@ -4171,7 +4171,7 @@ KECCAK_FLOCK_BLOCK = 2**16  # Flock's block for one Keccak permutation (K_LOG in
 def f2_merge(rate, floor, grind=GRIND_DEFAULT, chal=128, block=BLAKE3_ANDS_PADDED):
     """(hashes, AND gates) of a merge: two inputs, ARC's openings, paths through the tree of
     the 𝔽₂^128-packed witness divided by the rate, at its fixed point, plus the grinding
-    check per input and the inputs' PIOP verifiers in the challenge field `chal`."""
+    check per input and the inputs' PIOP verifiers in the checking field `chal`."""
     inv = int(rate.split("/")[1])
     t = arc_openings(rate, floor, grind)
     hashes = 2 * t * 30
@@ -4845,7 +4845,7 @@ PROJECTION_ERROR_BITS = 136
 # akita-params crate, at the pinned revision). The 147-bit and 165-bit patches leave the target
 # at 128. So at the 128- and 147-bit floors the transcript's soundness is 128 bits, and the
 # 147-bit floor is the lattice assumption's alone. At the 165-bit level the model enlarges the
-# claim field instead (LEVEL3_CLAIM_BYTES), which needs no grinding.
+# checking field instead (LEVEL3_CLAIM_BYTES), which needs no grinding.
 TRANSCRIPT_SECURITY_BITS = 128
 BOOL_CHECK = {  # (word multiplications per bit, payload bytes, verifier ms, merge multiplications, merge bit gates)
     "projection": (113 / 2**27 * WORD_MULTS_PER_MS, 2592, 0.85, 0, 3_109_760),
@@ -5015,7 +5015,9 @@ def kishu_costs(
     a fuse (LEAF_HANDOFF). `alpha` and `sample` stand in for the mask's Gaussian width and the
     sampler's cost, for the page's sweep of the two."""
     bool_per_bit, bool_bytes, _, bool_mults, bool_bits = BOOL_CHECK[check]
-    in_field = sumcheck_factor(LatticeVariant.KISHU, hp)  # the sum-checks at the row's claim field
+    in_field = sumcheck_factor(
+        LatticeVariant.KISHU, hp
+    )  # the sum-checks at the row's checking field
     bool_per_bit *= in_field
     digits, merge_piop = frontend_merge(
         K, circuits, step_rank, hp, bool_mults, bool_bits, bool_bytes, zk
@@ -7785,7 +7787,7 @@ def define_figures():
     derived, certified = "linf-accumulation-widths-derived.tsv", "linf-accumulation-widths-165.tsv"
     claim(
         "level3_sources",
-        "at the 165-bit level the opening and its slope are the plan's for every variant, with the level's own count of challenge-field atoms; the accumulation widths are the estimator's for the 64-bit and 128-bit moduli and derived for Pallas alone; the module-rank growth is computed for the catalog's own moduli and extrapolated for the others; and no row uses the Booleanity check by projection, whose error is short of the level and within the transcript's 128-bit target at the lower floors",
+        "at the 165-bit level the opening and its slope are the plan's for every variant, with the level's own count of checking-field atoms; the accumulation widths are the estimator's for the 64-bit and 128-bit moduli and derived for Pallas alone; the module-rank growth is computed for the catalog's own moduli and extrapolated for the others; and no row uses the Booleanity check by projection, whose error is short of the level and within the transcript's 128-bit target at the lower floors",
         all(
             AKITA[LEVEL3_FLOOR][v]
             == [x + LEVEL3_OPENING_EXTRA.get(v, 0) for x in AKITA_165_PLANNED[v]]
@@ -7805,7 +7807,7 @@ def define_figures():
         and not any(p["floor"] == LEVEL3_FLOOR and p.get("check") == "projection" for p in points)
         and any(p["floor"] == 147 and p.get("check") == "projection" for p in points),
     )
-    # The claim field and the transcript hash that the level needs.
+    # The checking field and the transcript hash that the level needs.
     lost = math.log2(LEVEL3_CLAIM_NUMERATOR)
     fig("level3_claim_numerator", LEVEL3_CLAIM_NUMERATOR)
     # The level's field is set by the largest loss factor of any one challenge, which is the
