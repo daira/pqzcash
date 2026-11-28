@@ -337,11 +337,11 @@ Papers:
 - BitZ — <https://eprint.iacr.org/2026/2141>
 - Dao, Kominers, and Thaler, Reed–Solomon Codes Beyond Johnson — <https://eprint.iacr.org/2026/2056>
 
-A definition of a commitment scheme with a message space, a randomness space, and a commitment
-space:
+A definition of a commitment scheme whose key "defines a message space, randomness space, and
+commitment space":
 
-- 1-out-of-n Oblivious Signatures: Security Revisited and a Generic Construction with an Efficient
-  Communication Cost — <https://arxiv.org/abs/2404.00602>
+- Masayuki Tezuka and Keisuke Tanaka, 1-out-of-n Oblivious Signatures: Security Revisited and a
+  Generic Construction with an Efficient Communication Cost — <https://arxiv.org/abs/2404.00602>
 
 CompElliptic's naming survey
 — <https://github.com/daira/CompElliptic/blob/main/design/naming-survey.md>
