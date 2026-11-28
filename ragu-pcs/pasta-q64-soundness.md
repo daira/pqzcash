@@ -2,23 +2,23 @@
 
 Statement drafted 2026-11-14, to be reviewed before any proof is attempted. Sources: [§6.3 of the
 Akita proof sizes at a Pasta
-modulus](pasta-proof-size.md#63-decoupling-the-commitment-modulus-from-the-claim-field) page (the
+modulus](pasta-proof-size.md#63-decoupling-the-commitment-modulus-from-the-native-field) page (the
 decoupled commitment modulus), and LaBinius (ePrint 2026/2103). Kishu's obligations are different
 ones, the subject of [The soundness obligations behind Kishu](kishu-soundness.md).
 
 ## 1. The design and its obligation
 
-**Akita with Pasta claims over the 64-bit commitment (`pasta_q64`).** The claim field is
+**Akita with Pasta claims over the 64-bit commitment (`pasta_q64`).** The native field is
 Pallas's field $\mathbb{F}_p$. The witness is the balanced base-8 digit vector of the
 $\mathbb{F}_p$ coefficients, 85 digits each, committed under Akita's Ajtai matrix over
 $R_{q_c} = \mathbb{Z}_{q_c}[X]/(X^{64}+1)$ with $q_c = 2^{64}-59$. The sum-checks, the partials
 and the claim values are $\mathbb{F}_p$ values. The ring relations modulo $q_c$ are checked
 over $\mathbb{F}_p$ with explicit quotient witnesses: $Az - \sum_i c_i t_i = q_c k$ over the
 integers, $k$ carried as digits. This is the decoupling of
-[§6.3](pasta-proof-size.md#63-decoupling-the-commitment-modulus-from-the-claim-field), a
+[§6.3](pasta-proof-size.md#63-decoupling-the-commitment-modulus-from-the-native-field), a
 protocol change whose knowledge-soundness proof has to be redone with the no-wrap step.
 
-Kishu does not use this decoupling: its claim field is the commitment modulus itself, so its
+Kishu does not use this decoupling: its native field is the commitment modulus's own, so its
 obligations are Akita's own at the 64-bit profile, a Booleanity check, and a limb lemma, stated
 on its own page. Theorem A below is the obligation of Kishu's fallback, the variant that keeps
 its claims in $\mathbb{F}_p$, not of Kishu.
@@ -36,7 +36,7 @@ $r = p \approx 2^{254}$.
 
 **Theorem A (knowledge soundness of the decoupled Akita), to be stated precisely once the
 protocol is written.** The protocol is Akita's at the fp128-style profile, with these changes:
-the claim field is $\mathbb{F}_p$; every relation the verifier checks is an $\mathbb{F}_p$
+the native field is $\mathbb{F}_p$; every relation the verifier checks is an $\mathbb{F}_p$
 identity; the ring relations $Az = \sum_i c_i t_i$ modulo $q_c$ are replaced by
 $Az - \sum_i c_i t_i = q_c k$ with $k$ a committed digit witness; the digit range and norm
 checks are $\mathbb{F}_p$ identities on the digits. The claim is: if Module-SIS over $R_{q_c}$
@@ -53,7 +53,7 @@ hold modulo $q_c$. The magnitudes to pin:
   $N$ digit columns, so with $N = 2^{22}$ and the accumulated $\lVert z \rVert_\infty \le 2^{27}$
   that is $2^{113} < p/2 \approx 2^{253}$: fine. But the quotient $k$ is then up to
   $N \cdot \lVert z \rVert_\infty = 2^{49}$, 17 base-8 digits, where
-  [§6.3](pasta-proof-size.md#63-decoupling-the-commitment-modulus-from-the-claim-field) says
+  [§6.3](pasta-proof-size.md#63-decoupling-the-commitment-modulus-from-the-native-field) says
   "eleven base-8 digits per relation coordinate" with "$\lvert k \rvert$ around $2^{31}$". The
   count depends on where in the tree the relation is checked: a fresh witness has digits at
   most 4, an accumulated one entries near the norm bound. The proof must fix the quotient's
@@ -68,7 +68,7 @@ hold modulo $q_c$. The magnitudes to pin:
   $\mathbb{F}_p$ reductions of the recomposed digits.
 
 LaBinius (ePrint 2026/2103) proves the analogous decoupling with extraction over the number
-field, avoiding reduction modulo the commitment modulus; its claim field is binary. Its
+field, avoiding reduction modulo the commitment modulus; its native field is binary. Its
 argument is the one to adapt, and the two bullets above are where the adaptation is not
 mechanical.
 
@@ -76,10 +76,10 @@ mechanical.
 
 In this design the fold's norm and range sum-checks run over $\mathbb{F}_p$, since every
 sum-check message is an $\mathbb{F}_p$ value
-([§6.3](pasta-proof-size.md#63-decoupling-the-commitment-modulus-from-the-claim-field)). A
-linear-time sum-check prover pays about one full claim-field multiplication per digit per pass
+([§6.3](pasta-proof-size.md#63-decoupling-the-commitment-modulus-from-the-native-field)). A
+linear-time sum-check prover pays about one full checking-field multiplication per digit per pass
 after the first fold: 32 word multiplications in $\mathbb{F}_p$, against 2 at the 64-bit
-commitment modulus. The page's accumulation prover prices the sum-checks at the claim field's
+commitment modulus. The page's accumulation prover prices the sum-checks at the checking field's
 rate, since the same commit of 2026-11-14. Before it the `pasta_q64` rows were charged the
 commitment modulus's rate, so their accumulation term was low by a factor of three to four.
 Kishu is unaffected: its sum-checks are over $E$ at 64 bits, which is what the draft measured.

@@ -526,7 +526,7 @@ code { font-family: var(--mono); font-size: 0.92em; }
   <h3 id="accumulation-prover">Accumulation prover</h3>
   <p>The prover commitment work below plus the fold's own sum-checks, and for Kishu the merge's own
   constraint PIOP. Akita's two norm and range sum-checks run over the accumulator in digits, at
-  about five multiplications in the claim field per digit a pass (Pasta's field for the Pasta-claims
+  about five multiplications in the checking field per digit a pass (Pasta's field for the Pasta-claims
   variant, the 64‑bit field for Kishu). The accumulator is the batch group and the five stage
   groups. For the Akita variants the batch is every step circuit's witness in one committed vector
   of circuits × $2^{\text{step rank}}$ coefficients, since the merge absorbs one image for it and the
@@ -534,7 +534,7 @@ code { font-family: var(--mono); font-size: 0.92em; }
   values at the wires of its reserved gates and is zero elsewhere. Those zeros are structural and
   public, so what is committed and folded is the stage's
   support: <!--fig:stage_values-->584<!--/fig--> values in Ragu's native fuse at a header of 9. A
-  lattice fuse's stages are taken to hold the same, a claim-field element each, which in Kishu
+  lattice fuse's stages are taken to hold the same, a checking-field element each, which in Kishu
   is <!--fig:kishu_stage_digits-->26,000<!--/fig--> committed digits. Akita's grouped opening admits
   groups of different dimensions <a href="#ref-dbk26">[DBK+26, §5]</a>. Kishu adds its range check:
   the measured Booleanity sum-check for its bits (<!--fig:bool_sumcheck_prover_ms-->438<!--/fig--> ms for $2^{27}$ bits on one core, <!--fig:bool_sumcheck_per_bit-->9.8<!--/fig--> word
@@ -582,8 +582,8 @@ code { font-family: var(--mono); font-size: 0.92em; }
   <p>What a fuse holds at its peak, in bytes. For the lattice rows it is three things. First, the
   two children's accumulators, with the output written over one of them as the linear combination is
   computed. Second, the fold's second-round sum-check table. The first round can stream over the
-  packed digits, expanding each to a claim-field element as it goes, so the first table stored is
-  the second round's: half the accumulator's digits at the claim field's width, 16 bytes for Kishu's
+  packed digits, expanding each to a checking-field element as it goes, so the first table stored is
+  the second round's: half the accumulator's digits at the checking field's width, 16 bytes for Kishu's
   extension, the 128‑bit field, and the 64‑bit field's extension, 32 at Pasta's modulus. Third, under zero
   knowledge, the mask: the accumulator's digits at the row's own coordinate
   width, <!--fig:mask_bits_min-->26<!--/fig--> to <!--fig:mask_bits_max-->32<!--/fig--> bits across
@@ -673,7 +673,7 @@ code { font-family: var(--mono); font-size: 0.92em; }
   so <!--fig:akita_decider_ms_min-->2.59<!--/fig-->
   to <!--fig:akita_decider_ms_max-->3.08<!--/fig--> ms at this witness size. The Pasta variants are
   taken at four times the 128‑bit figure, the ratio of word multiplications per field
-  multiplication, since the verifier's work is sum-check arithmetic in the claim field:
+  multiplication, since the verifier's work is sum-check arithmetic in the checking field:
   about <!--fig:akita_pasta_decider_ms_max-->11.9<!--/fig--> ms. <!--claim:akita_zk_decider_small:f19651-->With zero knowledge the final accumulator is at the
   ordinary length and the terminal's bounds are unchanged, so the verification is unchanged but for
   the few percent that one more step circuit's claim can cost.<!--/claim--></p>
@@ -735,7 +735,7 @@ code { font-family: var(--mono); font-size: 0.92em; }
   <p>Akita <a href="#ref-dbk26">[DBK+26]</a> is the lattice polynomial commitment scheme that these
   rows price. Its merge circuit is estimated, not measured. Its transcript hashing is priced at the
   selected hash: BLAKE3 at 14,900 gates per 64 bytes absorbed, the sum-check elements and the claims
-  at the claim field's width and the six commitment images at 128 bytes each, or Poseidon absorbing
+  at the checking field's width and the six commitment images at 128 bytes each, or Poseidon absorbing
   four elements per 288-gate permutation, 72 gates per accumulation atom. Folding each child's
   128-byte commitment image needs a modular reduction, taken as one gate per bit. The sum-check
   verifier's arithmetic is about 400 gates.</p>
@@ -1011,7 +1011,7 @@ code { font-family: var(--mono); font-size: 0.92em; }
   <p>BEEP <a href="#ref-bg26">[BG26]</a> replaces the correlated-agreement bound,
   as <a href="#bitz">the BitZ section</a> describes. With affine folding challenges its folding
   error is $2/|\mathbb{F}|$ at any list size, so FRI-Binius's own $\mathbb{F}_{2^{128}}$ serves at
-  the 128‑bit floor, with no second field: the witness is packed into the challenge field itself and
+  the 128‑bit floor, with no second field: the witness is packed into the checking field itself and
   ring-switched as the paper has it, where the 192‑bit design restates the ring switching over two
   fields. The rows marked "128‑bit field, Johnson bound with BEEP (derived)" are the optimizer's
   proof in that field, with a list of <!--fig:f2_beep_list_bits-->$2^{8}$<!--/fig--> and
@@ -1051,7 +1051,7 @@ code { font-family: var(--mono); font-size: 0.92em; }
   core less its commitment (its Table 5: witness
   generation <!--fig:flock_witness_pct-->5.0<!--/fig-->%, zero-check and
   lincheck <!--fig:flock_check_pct-->46<!--/fig-->%). The zero-check and
-  lincheck, which run over $\mathbb{F}_{2^{128}}$, are scaled by half the challenge field's
+  lincheck, which run over $\mathbb{F}_{2^{128}}$, are scaled by half the checking field's
   multiplication cost over $\mathbb{F}_{2^{128}}$'s: <!--fig:clmuls_128-->4<!--/fig-->,
   <!--fig:clmuls_192-->8<!--/fig-->, and <!--fig:clmuls_256-->11<!--/fig--> carry-less
   multiplications per product in 128, 192, and 256 bits, Karatsuba over the 64‑bit limbs with the
@@ -1060,7 +1060,7 @@ code { font-family: var(--mono); font-size: 0.92em; }
   <p>The commitment is counted operation by operation. The additive NTT of the first oracle, with a
   32‑bit subfield twiddle per limb in the tower fields and a full-field twiddle in
   $\mathbb{F}_{2^{191}}$, which has no subfield to hold the evaluation domain, and its tree; the
-  ring switching, two passes of a challenge-field element by each witness bit and a sum-check over
+  ring switching, two passes of a checking-field element by each witness bit and a sum-check over
   the packed coefficients; and the folds, the folded trees and the BaseFold sum-check. These are
   counted in carry-less multiplications, BLAKE3 compressions and word XORs at an eighth each, and
   scaled to the FRI-Binius paper's single-threaded <!--fig:frib_commit_ms-->144<!--/fig--> ms
@@ -1226,7 +1226,7 @@ code { font-family: var(--mono); font-size: 0.92em; }
     <li><strong>Akita:</strong> step rank, and the field and modulus variant. The committed groups are
     five stages plus one batch of every step circuit's witness, and the number of step circuits
     follows from the merge circuit's gate estimate. Each step circuit's polynomial carries its own
-    evaluation claim: one claim-field element in the proof, one atom per merge, and a few gates,
+    evaluation claim: one checking-field element in the proof, one atom per merge, and a few gates,
     which is why fewer, larger circuits help a little. The step rank itself is set by the largest
     application step, not by the merge, which is spread over as many step circuits of that size as
     it needs. The opening sizes come from the planner's runs with groups of $2^{14}$ coefficients,
@@ -1623,7 +1623,7 @@ code { font-family: var(--mono); font-size: 0.92em; }
     to <!--fig:compression_level3_spare_max_pct-->27<!--/fig-->% of input width to
     spare.<!--/claim--> The chain exists in the planner only: the prover and the verifier are not
     adapted to it.</li>
-    <li><!--claim:level3_claim_field_reaches_level:f1f4c1-->A claim is in a larger challenge field.
+    <li><!--claim:level3_claim_field_reaches_level:f1f4c1-->The checking field is larger.
     Each challenge has an error of its own, a loss factor over the field's size. The largest factor
     in Akita's plan is the ring-switch challenge's, $2d - 1$ for an inner ring of dimension $d$.
     At the level's largest dimension, <!--fig:level3_ring_dimension-->2,048<!--/fig--> for the
@@ -1666,8 +1666,8 @@ code { font-family: var(--mono); font-size: 0.92em; }
     128‑bit field's opening is <!--fig:level3_plan_fp128_pct-->1.2<!--/fig-->% larger than at 147 bits where the line gives <!--fig:level3_line_fp128_pct-->11<!--/fig-->%, and Goldilocks's
     is <!--fig:level3_plan_goldilocks_pct-->6.3<!--/fig-->% larger where the line
     gives <!--fig:level3_line_goldilocks_pct-->5.5<!--/fig-->%.<!--/claim--> The planner keeps
-    each profile's own challenge field, so the
-    opening's <!--fig:level3_opening_challenge_atoms-->976<!--/fig--> challenge-field elements,
+    each profile's own checking field, so the
+    opening's <!--fig:level3_opening_challenge_atoms-->976<!--/fig--> checking-field elements,
     counted from the level's plan, are then widened to the level's.</li>
     <li>The accumulation matrix is looked up in the estimator's width table, regenerated at 165 bits, for the 64‑bit and 128‑bit moduli. The estimator has not been run at the level for the
     Pallas modulus, whose table is extrapolated from the 147‑bit one, by a rule that reproduces the
@@ -1731,7 +1731,7 @@ code { font-family: var(--mono); font-size: 0.92em; }
   be <!--fig:level3_f2_merge_mbits-->323<!--/fig--> million bits
   against <!--fig:f2_256_merge_mbits-->68<!--/fig--> million in its 256‑bit
   design, <!--fig:level3_f2_merge_x-->4.7<!--/fig--> times.<!--/claim--> The Goldilocks variants
-  would also need a challenge field beyond the cubic extension. BitZ's proof of concept is fixed to
+  would also need a checking field beyond the cubic extension. BitZ's proof of concept is fixed to
   a 128‑bit field and cannot reach the level, and Pedersen-IPA and the binary-groups row stop at 128 bits as they do at the default floor.</p>
   <p>A signature scheme at the 192‑bit level compounds its cost with the proof system's. For
   illustration only, the transaction list has a Zoodles transaction whose two spends are authorized by one SLH-DSA-SHAKE-192s signature, which
@@ -1943,7 +1943,7 @@ code { font-family: var(--mono); font-size: 0.92em; }
   Tachyon the set polynomials are Pedersen vector commitments and the bridge hash is a Pedersen hash
   onto Pallas. Here they are the proof system's own committed vectors with evaluation claims, and
   the bridge hash is a BLAKE3 hash of the commitment, computed natively. A root then costs one
-  multiplication in a 256-bit extension of the claim field, and an opening one more claim, absorbed
+  multiplication in a 256-bit extension of the checking field, and an opening one more claim, absorbed
   by the merge above and folded by a few
   multiplications: <!--fig:zoodles_opening_kishu_digits-->3,020<!--/fig--> Kishu digits. The curve
   goes. Amounts are range-checked and summed in the PCD headers in place of value commitments and

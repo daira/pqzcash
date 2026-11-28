@@ -57,9 +57,9 @@ spend.
 The arithmetic inside the nodes also changes. In Tachyon the set polynomials are Pedersen vector
 commitments and the bridge hash is a Pedersen hash onto Pallas. In Zoodles the set polynomials are
 the proof system's own committed vectors with evaluation claims. A root then costs one
-multiplication in a 256-bit extension of the claim field, and an opening one more claim, absorbed by
-the merge above. The bridge hash is a BLAKE3 hash of the commitment, computed natively. The tree's
-nodes hash <!--fig:zoodles_blake3-->16<!--/fig--> BLAKE3 compressions in all,
+multiplication in a 256-bit extension of the checking field, and an opening one more claim, absorbed
+by the merge above. The bridge hash is a BLAKE3 hash of the commitment, computed natively. The
+tree's nodes hash <!--fig:zoodles_blake3-->16<!--/fig--> BLAKE3 compressions in all,
 with <!--fig:zoodles_roots-->12<!--/fig--> roots and <!--fig:zoodles_openings-->15<!--/fig-->
 openings. The curve goes.
 

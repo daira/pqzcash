@@ -23,7 +23,7 @@ self-contained:
   them the canonical role cells of the checked-in profiles as explicit origins. A small example,
   `pasta_rank`, binary-searches the least row count for a Euclidean bound at each modulus.
 - `akita-params`: `NonterminalLevelLayout::with_field_widths`, which re-prices a level's atoms at
-  other base-field and challenge-field widths without changing their counts.
+  other native-field and checking-field widths without changing their counts.
 - `akita-schedules`: `expanded_schedule_proof_breakdown`, which splits a schedule's proof estimate
   into non-terminal payloads, offloaded setup sum-checks, the terminal extension-opening reduction,
   the terminal response, and grinding nonces, at the schedule's own widths or at a
@@ -36,7 +36,7 @@ self-contained:
   ([§3.1](#31-letting-the-planner-re-plan-at-pasta-widths)).
 - `akita-planner`: the example `catalog_reprice`, which loads every shipped schedule artifact, or
   those in a directory given by `--artifacts`, and prints the breakdown three times. Once at the
-  schedule's own modulus, once at Pallas widths (255-bit base and challenge field, no extension),
+  schedule's own modulus, once at Pallas widths (255-bit native and checking field, no extension),
   and once at Goldilocks widths (64-bit base field, degree-2 challenge extension, as the fp64
   presets use).
 - [`scripts/akita-pasta-estimates.sh`](scripts/akita-pasta-estimates.sh): builds, runs the
@@ -55,13 +55,13 @@ RUSTUP_TOOLCHAIN=1.96.0 cargo run --release -p akita-planner --features catalog-
 The planner's proof estimate is a byte formula over a schedule's geometry
 (`crates/akita-params/src/proof_size.rs` and `crates/akita-schedules/src/runtime.rs`). Per
 non-terminal level it sums opening payloads and compressed images in base-field atoms, the
-range-tree, norm, and fused sum-checks in challenge-field atoms, and the next level's compressed
+range-tree, norm, and fused sum-checks in checking-field atoms, and the next level's compressed
 payload. The terminal adds the clear partials in base-field atoms and the digit-valued folded
 response at a variable width, and grinding nonces are priced separately.
 
 Re-pricing keeps everything about the schedule fixed: fold levels, witness lengths, digit bases,
 sum-check shapes, terminal shape, nonces. It changes only the width of a base-field atom and of a
-challenge-field atom, and the claim extension degree used for the extension-opening reduction. So it
+checking-field atom, and the claim extension degree used for the extension-opening reduction. So it
 prices "this schedule, serialized over that field". It is not the schedule that the planner would
 choose for that field. Two effects go the other way:
 
@@ -106,7 +106,7 @@ Where the bytes go, dense $2^{14}$:
 So the terminal response is most of every shipped proof, and most of the terminal is clear partials
 in base-field atoms: about 1,800 of them, which is 28.7 kbytes at 16 bytes and 57.4 kbytes at 32.
 The digit-valued folded response, about 22 kbytes, does not change with the field. The non-terminal
-levels double because every sum-check message is a challenge-field element.
+levels double because every sum-check message is a checking-field element.
 
 ### 3.1 Letting the planner re-plan at Pasta widths
 
@@ -182,10 +182,10 @@ row at 255 bits already carries most of the bits that a cell needs. Three readi
   get finer steps.
 
 The same run also re-planned all seventeen fp128 families under the decoupled pricing of
-[§6.3](#63-decoupling-the-commitment-modulus-from-the-claim-field): across the 79 rows the planner
+[§6.3](#63-decoupling-the-commitment-modulus-from-the-native-field): across the 79 rows the planner
 improves 49 and leaves the rest, saving 0 to 1.7 kbytes per row and 0.7 kbytes on average. The
 shipped schedules are already close to the planner's choice under that pricing, so the
-[§6.3](#63-decoupling-the-commitment-modulus-from-the-claim-field) figures stand. The shipped
+[§6.3](#63-decoupling-the-commitment-modulus-from-the-native-field) figures stand. The shipped
 catalog's own security check passed as the last step.
 
 ## 5. What this does not tell us
@@ -241,7 +241,7 @@ That is the better estimate for a plain Pasta profile: about 83 to 87 kbytes at
 Re-planning under this pricing (`AKITA_PRICING_WIDTHS=255:255:1:128`) keeps the shipped geometry:
 with inner images at their SIS size, the fp128 schedules are already the planner's choice.
 
-### 6.3 Decoupling the commitment modulus from the claim field
+### 6.3 Decoupling the commitment modulus from the native field
 
 The same observation goes further. Nothing in the commitments needs the modulus to be the claim
 field. Binding needs Module-SIS modulo some $q_c$, and the ring relations modulo $q_c$ can be
@@ -287,7 +287,7 @@ This is a protocol change, not a parameter: the relation rows gain the quotient 
 knowledge-soundness proof has to be redone with the no-wrap step. LaBinius (ePrint 2026/2103) is an
 implemented lattice commitment built on exactly this decoupling, a composite NTT-friendly commitment
 modulus under claims in another field, with an extraction that avoids reduction modulo the
-commitment modulus by working over the number field; its claim field is binary rather than Pasta,
+commitment modulus by working over the number field; its native field is binary rather than Pasta,
 but its soundness argument is the one to adapt. But it is a far smaller change than a 255-bit
 profile, since every lattice object reuses the 64-bit profile, and it keeps Tachyon's circuits on
 Pasta. It gets most of what the consensus-layer two-field split would get, without the second proof
@@ -296,14 +296,14 @@ system.
 ### 6.4 What a tail redesign would still have to beat
 
 Within this structure the only tail quantities are $t$, $e$, and $z$. Decoupling makes $t$ cheap.
-The partials cost $d_A$ claim-field elements per block, so a smaller terminal ring dimension cuts
+The partials cost $d_A$ checking-field elements per block, so a smaller terminal ring dimension cuts
 them directly, at the cost of a larger challenge-coefficient range for the same soundness. The
 response is digit-valued already. A LaBRADOR-style change that commits to the partials and folds
 once more would trade $d_A \cdot 32$ bytes per block for the partials' digits folded into the
 response, plus a range check. At 85 digits per partial coordinate that trade does not pay. A
-genuinely smaller tail at a 255-bit claim field would need a way to reveal the block evaluations in
-fewer than $d_A$ coordinates, which is a question about the opening representation rather than about
-folding.
+genuinely smaller tail at a 255-bit checking field would need a way to reveal the block evaluations
+in fewer than $d_A$ coordinates, which is a question about the opening representation rather than
+about folding.
 
 ## 7. What a real Pasta profile needs
 
@@ -312,7 +312,7 @@ In order of effort, from the survey of the code:
 1. A modulus profile in `akita-params`. `SisModulusProfileId::modulus()` returns `u128`, and
    `field_bits()` is derived from it, so a 255-bit modulus needs the representation widened first.
    That touches about fifteen call sites, among them the trivial collision bound in
-   `sis/coverage.rs`, the physical-$\ell_2$ norm route, the challenge-field order used by transcript
+   `sis/coverage.rs`, the physical-$\ell_2$ norm route, the checking-field order used by transcript
    grinding, and the NTT cache. The enum itself is matched in about fifty non-test files across the
    workspace, most of them one-line arms.
 2. Generated tables: the CSVs in [`estimates/`](estimates/), converted to the `rust-split` module
@@ -321,7 +321,7 @@ In order of effort, from the survey of the code:
    that an 8192-byte image compresses to 256 bytes and then 128, matching the pattern 64/32, 32/16,
    16/8 of the shipped profiles.
 4. A preset in `akita-config`, modeled on `proof_optimized/fp128.rs`, with the base field as its own
-   challenge field, a 255-bit field type for the offline path, and ring-challenge configurations for
+   checking field, a 255-bit field type for the offline path, and ring-challenge configurations for
    each ring dimension. The challenge families and their operator-norm certificates have to be
    redone for a fully splitting prime.
 5. Response-model calibration for the optimized later-fold schedules needs an implementation to
@@ -375,7 +375,7 @@ produces for a third party. At $2^{14}$ to $2^{16}$ coefficients:
 | commitment modulus | opening proof |
 |---|---|
 | 128-bit field, or the 64‑bit field for both field and commitments | 65 to 67 kbytes |
-| Pasta claims, 64-bit commitments ([§6.3](#63-decoupling-the-commitment-modulus-from-the-claim-field)) | 71 to 74 kbytes |
+| Pasta claims, 64-bit commitments ([§6.3](#63-decoupling-the-commitment-modulus-from-the-native-field)) | 71 to 74 kbytes |
 | Pasta for everything ([§6.2](#62-inner-images-are-sis-sized-not-field-sized)) | 83 to 87 kbytes |
 
 Today's compressed proof, counted from the structs at step rank 13,
@@ -423,7 +423,7 @@ today's.
 
 **Reading the table.** The decider proof is 9 to 11 times today's, and the field width moves it by a
 quarter at most. The per-edge material is about twice today's. So the decoupled commitment modulus
-of [§6.3](#63-decoupling-the-commitment-modulus-from-the-claim-field) matters more for the per-edge
+of [§6.3](#63-decoupling-the-commitment-modulus-from-the-native-field) matters more for the per-edge
 objects, where it halves the width of every commitment coordinate that the merge circuit absorbs,
 than for the decider, where it saves 12 kbytes. How often each object is produced is the
 application's business.
@@ -569,9 +569,9 @@ merge. <!--claim:gold_poseidon_dominates_f2_rate8:90a77a-->Akita over its 64‑b
 still dominates it on both, at <!--fig:goldilocks_16_poseidon_kb-->73 kbytes<!--/fig-->
 and <!--fig:goldilocks_16_poseidon_prover-->2.4e7<!--/fig-->.<!--/claim--> The merge's Boolean size,
 about <!--fig:f2_1_8_gates-->67<!--/fig--> million AND gates, is not comparable with Pasta gates.
-LaBinius (ePrint 2026/2103) is a lattice scheme over a binary claim field. It reaches proofs under
+LaBinius (ePrint 2026/2103) is a lattice scheme over a binary native field. It reaches proofs under
 103 kbytes with LaBRADOR compression and a prover within twice the hash-based ones, and
-[§6.3](#63-decoupling-the-commitment-modulus-from-the-claim-field) says why it matters here.
+[§6.3](#63-decoupling-the-commitment-modulus-from-the-native-field) says why it matters here.
 
 **Each scheme's own recursion, and BitZ.** At Quang Dao's suggestion the page also prices every
 hash-based scheme with full recursion in place of ARC: the merge circuit verifies its two input
@@ -671,7 +671,7 @@ which the page's transaction measure uses.
 accumulation step's exact message count, for which the fold-level proxy stands in. And of the two
 native-planning effects of [§2](#2-what-re-pricing-means), the planner's own reaction is measured
 ([§3.1](#31-letting-the-planner-re-plan-at-pasta-widths),
-[§6.3](#63-decoupling-the-commitment-modulus-from-the-claim-field)) and the doubled digit count is
+[§6.3](#63-decoupling-the-commitment-modulus-from-the-native-field)) and the doubled digit count is
 not.
 
 ## 9. How much to trust the Module-SIS parameters
@@ -713,7 +713,7 @@ sit between its levels 2 and 3 on the same model.
   2 against module rank 1 at the 64-bit modulus on the $\ell_\infty$ route [the frontier
   page](pareto-template.html#security-floor) takes. But the knowledge-soundness proof in the quantum
   random-oracle model is still in progress. And the decoupled commitment modulus of
-  [§6.3](#63-decoupling-the-commitment-modulus-from-the-claim-field) has no soundness argument yet
+  [§6.3](#63-decoupling-the-commitment-modulus-from-the-native-field) has no soundness argument yet
   beyond the LaBinius analogue. A gap of that kind moves parameters by a lot, not by twenty bits.
 - *The instantiation is unusual.* Ring dimension 64 with 128-bit or 255-bit moduli, compression
   rings of dimension 8 and 4, and norm bounds up to $2^{48}$ are far from the regime of the

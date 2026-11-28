@@ -545,7 +545,7 @@ Tachyon's circuits fits. Kishu differs in these ways:
   with no Pasta arithmetic, suits it. Kishu is not specialized to Pasta at all. Given that, it does
   well on Pasta in prover time, as the frontier page's transaction measure shows, and it would do as
   well on any large-field arithmetic.
-- **The claim field is small.** Ragu's claims are Pallas elements; Kishu's are elements of the
+- **The checking field is small.** Ragu's claims are Pallas elements; Kishu's are elements of the
   64-bit field's quadratic extension, <!--fig:kishu_claim_bytes-->16<!--/fig--> bytes, so a Pasta
   value is proved through limbs or a fingerprint.
 - **The step is larger and its size is a knob.** Ragu's step is fixed at $2^{13}$ coefficients;

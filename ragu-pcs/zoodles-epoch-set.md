@@ -31,7 +31,7 @@ for <!--fig:zoodles_bucket_coeffs-->8,192<!--/fig--> tachygrams, against the
 tree's <!--fig:app_zoodles_epoch_kishu-->250,000<!--/fig-->.
 
 The extension could be avoided by shortening the tachygrams, to 128 bits say, so that the
-polynomials live in Kishu's claim field. Secrecy does not protect a compression: a tachygram is
+polynomials live in Kishu's checking field. Secrecy does not protect a compression: a tachygram is
 public in the mempool before it is final, and an attacker who sees it there can grind a colliding
 image into an output or a nullifier of their own and have it mined first, a roadblock. Against one
 target that costs $2^{128}$ classically and a Grover search of depth $2^{64}$, which the usual depth
