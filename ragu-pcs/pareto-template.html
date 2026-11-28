@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <title>Ragu PCS Pareto</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,500;8..60,600&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,500;8..60,600&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&family=Noto+Sans+Math&display=swap">
 <script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.11/katex.min.js" integrity="sha512-UPFOadao2nEorjtjl0xUTtN3w20Ja143UPEU6EyJ1mi5MB2bDtMkiWmqGDqi47xNLB5z1dy31GKJDEWhjUJFiQ==" crossorigin="anonymous"></script>
 <script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.11/contrib/auto-render.min.js" integrity="sha512-YJVxTjqttjsU3cSvaTRqsSl0wbRgZUNF+NGGCgto/MUbIvaLdXQzGTCQu4CvyJZbZctgflVB0PXw9LLmTWm5/w==" crossorigin="anonymous" onload="renderMathInElement(document.body, { delimiters: [{ left: '$$', right: '$$', display: true }, { left: '$', right: '$', display: false }], output: 'mathml', throwOnError: false });"></script>
 <style>
@@ -77,6 +77,8 @@ a { color: var(--accent-ink); }
 .group hr.sep { width: 100%; border: 0; border-top: 1px solid var(--rule); margin: 3px 0; }
 .group label { display: flex; align-items: flex-start; gap: 6px; font-size: 14px; line-height: 1.35; }
 .group label input { margin-top: 3px; flex: none; }
+/* A subscript or superscript in a family's label does not make its line taller. */
+.group label sub, .group label sup, #table td sub, #table td sup { line-height: 0; }
 .group label .swatch { margin-top: 5px; flex: none; }
 .swatch { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
 .swatch.square { border-radius: 0; }
@@ -2445,7 +2447,7 @@ GROUPS.forEach(([heading, href, group], i) => {
     // The WHIR-type families and Plonky3 start unticked: Akita beats them on every measure,
     // and their many rows crowd the picture; the families list turns them on.
     const on = OFF_BY_DEFAULT.includes(f) ? '' : 'checked';
-    l.innerHTML = `<input type="checkbox" class="fam" value="${f}" id="fam-${f}" ${on}><span class="swatches">${swatches}</span>${DATA.labels[f]}`;
+    l.innerHTML = `<input type="checkbox" class="fam" value="${f}" id="fam-${f}" ${on}><span class="swatches">${swatches}</span><span>${DATA.labels[f]}</span>`;
     famBox.appendChild(l);
   }
 });
@@ -2697,7 +2699,7 @@ function wrapLabel(label, width = 60) {
 // The steps a row takes for a side's selected transaction, as text after its prover time.
 const stepsText = (p, side) => { const n = p[`steps_${side}`]; return n == null ? '' : `${n} step${n === 1 ? '' : 's'}`; };
 function hover(p) {
-  return `${DATA.labels[p.family]}<br>${wrapLabel(p.label)}<br>bytes ${fmt(p.bytes)}<br>prover commitments ${fmtWork(val(p, 'prover'))} ${unitName()}<br>accumulation prover ${fmtWork(val(p, 'accumulation_prover'))} ${unitName()}<br>decider ${fmtWork(val(p, 'verify'))} ${unitName()}<br>accumulation atoms ${p.accumulation}<br>merge gates ${fmt(p.gates)}<br>accumulator bytes ${fmt(p.memory)}<br>peak fuse bytes ${fmt(p.peak_memory)}${txSides().map(side => p[`transaction_${side}`] === null ? '' : `<br>transaction prover, ${side} measure (${txName(side)}): ${fmtWork(val(p, `transaction_${side}`))} ${unitName()} in ${stepsText(p, side)}`).join('')}<br>${CHANGE[p.change]}`;
+  return `<span style="font-size:125%">${DATA.labels[p.family]}</span><br>${wrapLabel(p.label)}<br>bytes ${fmt(p.bytes)}<br>prover commitments ${fmtWork(val(p, 'prover'))} ${unitName()}<br>accumulation prover ${fmtWork(val(p, 'accumulation_prover'))} ${unitName()}<br>decider ${fmtWork(val(p, 'verify'))} ${unitName()}<br>accumulation atoms ${p.accumulation}<br>merge gates ${fmt(p.gates)}<br>accumulator bytes ${fmt(p.memory)}<br>peak fuse bytes ${fmt(p.peak_memory)}${txSides().map(side => p[`transaction_${side}`] === null ? '' : `<br>transaction prover, ${side} measure (${txName(side)}): ${fmtWork(val(p, `transaction_${side}`))} ${unitName()} in ${stepsText(p, side)}`).join('')}<br>${CHANGE[p.change]}`;
 }
 function render() {
   // The transcript's hash is a choice at the 165-bit level alone.

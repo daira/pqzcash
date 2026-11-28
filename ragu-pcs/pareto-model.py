@@ -1133,27 +1133,43 @@ def akita_circuits(variant, K, step_rank, zk, hp):
 
 
 LABEL = {
-    Family.RAGU_PEDERSEN: "Ragu over Pasta 𝔽_qℙ (Pedersen-IPA)",
-    Family.AKITA_FP128: "Akita over 𝔽_{2¹²⁸ − 2³² + 22537}",
-    Family.AKITA_FP64: "Akita over 𝔽_{2⁶⁴ − 59}",
-    Family.AKITA_PASTA_Q64: "Akita over Pasta 𝔽_qℙ (commitments over 𝔽_{2⁶⁴ − 59})",
-    Family.AKITA_PASTA_SIS: "Akita over Pasta 𝔽_qℙ (commitments over Pasta 𝔽_qℙ at SIS size)",
-    Family.AKITA_PASTA: "Akita over Pasta 𝔽_qℙ (commitments over Pasta 𝔽_qℙ)",
-    Family.WHIR_PASTA_ARC: "WHIR over Pasta 𝔽_qℙ with ARC",
+    Family.RAGU_PEDERSEN: "Ragu over Pasta 𝔽<sub>q<sub>ℙ</sub></sub> (Pedersen-IPA)",
+    Family.AKITA_FP128: "Akita over 𝔽<sub>2<sup>128</sup> − 2<sup>32</sup> + 22537</sub>",
+    Family.AKITA_FP64: "Akita over 𝔽<sub>2<sup>64</sup> − 59</sub>",
+    Family.AKITA_PASTA_Q64: "Akita over Pasta 𝔽<sub>q<sub>ℙ</sub></sub> (commitments over 𝔽<sub>2<sup>64</sup> − 59</sub>)",
+    Family.AKITA_PASTA_SIS: "Akita over Pasta 𝔽<sub>q<sub>ℙ</sub></sub> (commitments over Pasta 𝔽<sub>q<sub>ℙ</sub></sub> at SIS size)",
+    Family.AKITA_PASTA: "Akita over Pasta 𝔽<sub>q<sub>ℙ</sub></sub> (commitments over Pasta 𝔽<sub>q<sub>ℙ</sub></sub>)",
+    Family.WHIR_PASTA_ARC: "WHIR over Pasta 𝔽<sub>q<sub>ℙ</sub></sub> with ARC",
     Family.WHIR_GOLD_ARC: "WHIR over Goldilocks with ARC",
-    Family.WHIR_PASTA_GOLD_ARC: "WHIR over Pasta 𝔽_qℙ (commitments over Goldilocks) with ARC",
+    Family.WHIR_PASTA_GOLD_ARC: "WHIR over Pasta 𝔽<sub>q<sub>ℙ</sub></sub> (commitments over Goldilocks) with ARC",
     Family.PLONKY3_GOLD_ARC: "Plonky3 over Goldilocks (FRI commitments) with ARC",
-    Family.FLOCK_ARC: "Flock over 𝔽₂ with ARC",
-    Family.WHIR_PASTA_REC: "WHIR over Pasta 𝔽_qℙ with recursion",
+    Family.FLOCK_ARC: "Flock over 𝔽<sub>2</sub> with ARC",
+    Family.WHIR_PASTA_REC: "WHIR over Pasta 𝔽<sub>q<sub>ℙ</sub></sub> with recursion",
     Family.WHIR_GOLD_REC: "WHIR over Goldilocks with recursion",
-    Family.WHIR_PASTA_GOLD_REC: "WHIR over Pasta 𝔽_qℙ (commitments over Goldilocks) with recursion",
+    Family.WHIR_PASTA_GOLD_REC: "WHIR over Pasta 𝔽<sub>q<sub>ℙ</sub></sub> (commitments over Goldilocks) with recursion",
     Family.PLONKY3_GOLD_REC: "Plonky3 over Goldilocks (FRI commitments) with recursion",
-    Family.FLOCK_REC: "Flock over 𝔽₂ with recursion",
+    Family.FLOCK_REC: "Flock over 𝔽<sub>2</sub> with recursion",
     Family.BITZ_ARC: "BitZ over ℤ with ARC",
     Family.BITZ_REC: "BitZ over ℤ with recursion",
-    Family.KISHU_FP64_BLAKE3: "Kishu over 𝔽_{2⁶⁴ − 59}, BLAKE3 hashes (draft)",
-    Family.KISHU_FP64_POSEIDON: "Kishu over 𝔽_{2⁶⁴ − 59}, Poseidon hashes (draft)",
-    Family.FLOCK_AKITA_Q128: "Flock-Akita experiment over 𝔽₂ (Akita commitments over 𝔽_{2¹²⁸ − 2³² + 22537})",
+    Family.KISHU_FP64_BLAKE3: "Kishu over 𝔽<sub>2<sup>64</sup> − 59</sub>, BLAKE3 hashes (draft)",
+    Family.KISHU_FP64_POSEIDON: "Kishu over 𝔽<sub>2<sup>64</sup> − 59</sub>, Poseidon hashes (draft)",
+    Family.FLOCK_AKITA_Q128: "Flock-Akita experiment over 𝔽<sub>2</sub> (Akita commitments over 𝔽<sub>2<sup>128</sup> − 2<sup>32</sup> + 22537</sub>)",
+}
+
+# The page's fonts lack the double-struck letters, so a browser takes each from whichever
+# system font has it, and they come out at different sizes. A label names one font for them,
+# which the page loads.
+DOUBLE_STRUCK_FONT = "Noto Sans Math"
+DOUBLE_STRUCK_SIZE = "110%"  # the font's capitals are a little small beside the page's
+LABEL = {
+    family: re.sub(
+        "[𝔽ℤℙ]",
+        lambda m: (
+            f'<span style="font-family:{DOUBLE_STRUCK_FONT};font-size:{DOUBLE_STRUCK_SIZE}">{m.group(0)}</span>'
+        ),
+        label,
+    )
+    for family, label in LABEL.items()
 }
 
 
@@ -9513,6 +9529,9 @@ def write_book_files(page, data_json):
     lines = [ln for ln in body.split("\n") if ln.strip() and not ln.strip().startswith("<h1>")]
     html = (
         '<link rel="stylesheet" href="pareto.css">\n'
+        + '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family='
+        + DOUBLE_STRUCK_FONT.replace(" ", "+")
+        + '&display=swap">\n'
         + "\n".join(lines)
         + "\n"
         + plotly.strip()
