@@ -446,7 +446,7 @@ code { font-family: var(--mono); font-size: 0.92em; }
   <p>Kishu's rows are not indexed by a step rank, and the step-rank filter does not apply to them. A Kishu
   step is one committed witness of a chosen length in digits, with one evaluation claim, since its
   constraints are a sum-check over the whole table. The rows are at lengths
-  from <!--fig:bits_q64_min_step-->$1.5 \times 2^{20}$<!--/fig--> to <!--fig:kishu_max_step-->$1.875 \times 2^{25}$<!--/fig--> digits, eight to each doubling, where the
+  from <!--fig:kishu_fp64_blake3_min_step-->$1.5 \times 2^{20}$<!--/fig--> to <!--fig:kishu_max_step-->$1.875 \times 2^{25}$<!--/fig--> digits, eight to each doubling, where the
   application's room is at least a sixteenth of the step. The step's merge is nearly a fixed cost,
   and the rest of the step is the application's. <!--claim:bitz_rank12_slightly_smaller:09dcf4-->Step rank 12 gives BitZ a slightly smaller proof
   and merge prover.<!--/claim--></p>
@@ -619,7 +619,7 @@ code { font-family: var(--mono); font-size: 0.92em; }
   about <!--fig:ajtai_per_coeff_pasta-->15,000<!--/fig--> per coefficient when the commitment
   modulus is Pasta, <!--fig:ajtai_per_coeff_pasta_q64-->940<!--/fig--> when it is
   64‑bit, <!--fig:ajtai_per_coeff_fp128-->1,900<!--/fig--> at a 128‑bit field,
-  and <!--fig:ajtai_per_coeff_goldilocks-->180<!--/fig--> at its 64‑bit field, over every step circuit's
+  and <!--fig:ajtai_per_coeff_fp64-->180<!--/fig--> at its 64‑bit field, over every step circuit's
   witness. The cycle's endoscaling and binder polynomials do not exist in the lattice design.
   Folding and sum-check work is not included.</p>
   <p><!--claim:whir_blake3_prover_per_coeff:e75c3c-->For WHIR with ARC it is the Reed–Solomon
@@ -680,10 +680,10 @@ code { font-family: var(--mono); font-size: 0.92em; }
   <p>The hash-based deciders are the WHIR verifier's hashes at the witness size, measured, at the
   variant's native permutation cost, plus about a million for the arithmetic, and in the ARC rows
   the decider's two extra first-round trees. <!--claim:blake3_whir_deciders_ms:bb95ff-->At rate 1/8
-  and step rank 13 that is <!--fig:whir_gold13_poseidon_decider_ms-->13.7<!--/fig--> ms on Goldilocks
-  and <!--fig:whir13_poseidon_decider_ms-->65.6<!--/fig--> ms with Poseidon over Pasta under ARC,
+  and step rank 13 that is <!--fig:whir_gold_arc13_poseidon_decider_ms-->13.7<!--/fig--> ms on Goldilocks
+  and <!--fig:whir_pasta_arc13_poseidon_decider_ms-->65.6<!--/fig--> ms with Poseidon over Pasta under ARC,
   and <!--fig:whir_gold_rec13_poseidon_decider_ms-->7.68<!--/fig-->
-  and <!--fig:whir_rec13_poseidon_decider_ms-->34.5<!--/fig--> ms under recursion, and about a
+  and <!--fig:whir_pasta_rec13_poseidon_decider_ms-->34.5<!--/fig--> ms under recursion, and about a
   millisecond in every case with BLAKE3 trees; FRI has 2.07 times the hashes.<!--/claim--></p>
   <p>The $\mathbb{F}_2$ family's decider is the FRI-Binius verifier: the proof's authentication
   hashes over pruned paths and its leaf hashes at BLAKE3's native cost plus its field
@@ -767,7 +767,7 @@ code { font-family: var(--mono); font-size: 0.92em; }
   takes <!--fig:kishu21_blake3_decider_ms-->2.48<!--/fig--> ms in the sum-check form. With Poseidon the merge
   is <!--fig:kishu21_poseidon_digits-->0.72 million<!--/fig--> digits, the proof <!--fig:kishu21_poseidon_kb-->74 kbytes<!--/fig-->, and the
   commitments <!--fig:kishu21_poseidon_prover-->1.8e7<!--/fig-->. The shortest step with a row
-  is <!--fig:bits_q64_min_step-->$1.5 \times 2^{20}$<!--/fig--> digits under BLAKE3 and <!--fig:bits_q64_poseidon_min_step-->$1.75 \times 2^{19}$<!--/fig--> under
+  is <!--fig:kishu_fp64_blake3_min_step-->$1.5 \times 2^{20}$<!--/fig--> digits under BLAKE3 and <!--fig:kishu_fp64_poseidon_min_step-->$1.75 \times 2^{19}$<!--/fig--> under
   Poseidon: a step has to hold its own merge.</p>
   <p><!--claim:kishu_poseidon_merge_prover_smaller,kishu_blake3_dominates_q64,kishu_poseidon_proof_smaller:a16af8-->Against
   the 64‑bit Akita variant, which commits every wire of a hash gate as a 255‑bit value, the merge
@@ -852,7 +852,7 @@ code { font-family: var(--mono); font-size: 0.92em; }
   prover does not count for the lattice rows either. That
   is <!--fig:bits_akita_prover-->4.9e7<!--/fig--> for the merge's commitments,
   against <!--fig:f2_1_8_prover-->1.0e9<!--/fig--> for the $\mathbb{F}_2$ family's ARC step at rate
-  1/8, and against <!--fig:goldilocks_16_blake3_prover-->6.6e8<!--/fig--> for Akita over its 64‑bit field
+  1/8, and against <!--fig:fp64_16_blake3_prover-->6.6e8<!--/fig--> for Akita over its 64‑bit field
   at step rank 16 under BLAKE3. There the transcript's hashing in a Pasta circuit is what
   makes <!--fig:fp128_16_blake3_circuits-->51<!--/fig--> circuits. So with conventional hashes a
   Boolean merge circuit over the lattice commitment is the cheapest merge prover on the page, since
@@ -1098,8 +1098,8 @@ code { font-family: var(--mono); font-size: 0.92em; }
   higher: <!--fig:f2_192_prover_least-->924<!--/fig--> million word
   multiplications, <!--fig:f2_over_gold_poseidon-->40<!--/fig--> times Akita over its 64‑bit field's with
   Poseidon and <!--fig:f2_over_gold_blake3-->1.4<!--/fig--> times it with BLAKE3, whose proof
-  is <!--fig:goldilocks_16_poseidon_kb-->73 kbytes<!--/fig-->
-  to <!--fig:goldilocks_16_blake3_kb-->77 kbytes<!--/fig-->. The merge
+  is <!--fig:fp64_16_poseidon_kb-->73 kbytes<!--/fig-->
+  to <!--fig:fp64_16_blake3_kb-->77 kbytes<!--/fig-->. The merge
   is <!--fig:f2_gates_min-->37<!--/fig--> to <!--fig:f2_gates_max-->188<!--/fig--> million AND gates
   against Akita's <!--fig:fp128_16_poseidon_gates-->25 thousand<!--/fig--> Pasta gates with
   Poseidon, or <!--fig:fp128_16_blake3_gates-->0.83 million<!--/fig--> with BLAKE3.<!--/claim--></p>
@@ -1574,7 +1574,7 @@ code { font-family: var(--mono); font-size: 0.92em; }
   says. That share is the terminal's clear inner images at the shipped geometry, 1,344 coordinates
   whose bytes Module-SIS sets independently of the modulus. They
   are <!--fig:image_share_pct_fp128-->33<!--/fig--> percent of the opening at the 128-bit
-  field, <!--fig:image_share_pct_goldilocks-->35<!--/fig--> at the
+  field, <!--fig:image_share_pct_fp64-->35<!--/fig--> at the
   64‑bit field, <!--fig:image_share_pct_pasta_q64-->30<!--/fig--> with 64-bit
   commitments, <!--fig:image_share_pct_pasta_sis-->26<!--/fig--> with Pasta images at SIS size,
   and <!--fig:image_share_pct_pasta-->42<!--/fig--> with Pasta for everything, where they are
@@ -1664,8 +1664,8 @@ code { font-family: var(--mono); font-size: 0.92em; }
     witness are planned: Akita's planner was run at a 165‑bit floor with the three-map chain. The
     plan is below the line through the 128‑ and 147‑bit plans. Summed over the group counts, the
     128‑bit field's opening is <!--fig:level3_plan_fp128_pct-->1.2<!--/fig-->% larger than at 147 bits where the line gives <!--fig:level3_line_fp128_pct-->11<!--/fig-->%, and Goldilocks's
-    is <!--fig:level3_plan_goldilocks_pct-->6.3<!--/fig-->% larger where the line
-    gives <!--fig:level3_line_goldilocks_pct-->5.5<!--/fig-->%.<!--/claim--> The planner keeps
+    is <!--fig:level3_plan_fp64_pct-->6.3<!--/fig-->% larger where the line
+    gives <!--fig:level3_line_fp64_pct-->5.5<!--/fig-->%.<!--/claim--> The planner keeps
     each profile's own checking field, so the
     opening's <!--fig:level3_opening_challenge_atoms-->976<!--/fig--> checking-field elements,
     counted from the level's plan, are then widened to the level's.</li>
@@ -1698,9 +1698,9 @@ code { font-family: var(--mono); font-size: 0.92em; }
   </ul>
   <p><!--claim:level3_lattice_rows_dearer:e141ed-->With a BLAKE3 transcript and zero knowledge,
   Akita over its 64‑bit field in circuits of $2^{16}$ gates takes a step
-  of <!--fig:level3_goldilocks_16_step-->$1.41 \times 2^{22}$<!--/fig--> gates
-  against <!--fig:goldilocks_16_zk_step-->$1.78 \times 2^{21}$<!--/fig--> at 147 bits, <!--fig:level3_goldilocks_16_accumulation_x-->2.6<!--/fig--> times the accumulation prover,
-  and <!--fig:level3_goldilocks_16_bytes_pct-->20<!--/fig-->% more bytes. Kishu's merge with zero
+  of <!--fig:level3_fp64_16_step-->$1.41 \times 2^{22}$<!--/fig--> gates
+  against <!--fig:fp64_16_zk_step-->$1.78 \times 2^{21}$<!--/fig--> at 147 bits, <!--fig:level3_fp64_16_accumulation_x-->2.6<!--/fig--> times the accumulation prover,
+  and <!--fig:level3_fp64_16_bytes_pct-->20<!--/fig-->% more bytes. Kishu's merge with zero
   knowledge is <!--fig:level3_kishu_merge_digits_m-->1.7<!--/fig--> million digits,
   against <!--fig:kishu_merge_digits_m-->1.3<!--/fig--> million at 147 bits, so its shortest step
   is <!--fig:level3_kishu_shortest_step-->$1.125 \times 2^{21}$<!--/fig--> digits
@@ -1813,9 +1813,9 @@ code { font-family: var(--mono); font-size: 0.92em; }
   prover is <!--fig:fp128_16_prover_ratio-->26<!--/fig--> times the Poseidon one at the 128‑bit
   field (<!--fig:fp128_16_blake3_prover-->6.3e9<!--/fig-->
   against <!--fig:fp128_16_poseidon_prover-->2.5e8<!--/fig-->)
-  and <!--fig:goldilocks_16_prover_ratio-->28<!--/fig--> times at the 64‑bit field
-  (<!--fig:goldilocks_16_blake3_prover-->6.6e8<!--/fig-->
-  against <!--fig:goldilocks_16_poseidon_prover-->2.4e7<!--/fig-->), whose wider BLAKE3 accumulator
+  and <!--fig:fp64_16_prover_ratio-->28<!--/fig--> times at the 64‑bit field
+  (<!--fig:fp64_16_blake3_prover-->6.6e8<!--/fig-->
+  against <!--fig:fp64_16_poseidon_prover-->2.4e7<!--/fig-->), whose wider BLAKE3 accumulator
   at the 64‑bit modulus takes the matrix to degree 1,024 at this
   floor; <!--fig:pasta_16_prover_ratio-->61<!--/fig--> times for the Pasta variants,
   and <!--fig:pasta_q64_16_prover_ratio-->67<!--/fig--> with 64‑bit commitments, for the same
@@ -1847,8 +1847,8 @@ code { font-family: var(--mono); font-size: 0.92em; }
   change, so under the default their comparison with Akita is like for like. At rate 1/8 the
   $\mathbb{F}_2$ family's ARC row proves a merge in <!--fig:f2_1_8_prover-->1.0e9<!--/fig--> word
   multiplications for a proof of <!--fig:f2_1_8_kb-->240 kbytes<!--/fig-->, against Akita over its
-  64‑bit field at step rank 16 with <!--fig:goldilocks_16_blake3_prover-->6.6e8<!--/fig-->
-  and <!--fig:goldilocks_16_blake3_kb-->77 kbytes<!--/fig-->. Its merge
+  64‑bit field at step rank 16 with <!--fig:fp64_16_blake3_prover-->6.6e8<!--/fig-->
+  and <!--fig:fp64_16_blake3_kb-->77 kbytes<!--/fig-->. Its merge
   is <!--fig:f2_gates_min-->37<!--/fig--> to <!--fig:f2_gates_max-->188<!--/fig--> million AND gates
   against Akita's <!--fig:fp128_16_blake3_gates-->0.83 million<!--/fig--> Pasta gates, which are not
   the same unit.<!--/claim--></p>
@@ -1983,8 +1983,8 @@ code { font-family: var(--mono); font-size: 0.92em; }
   and <!--fig:tx_zoodles_leansphincs_blake3_bits_akita_s-->0.0794<!--/fig--> s at its 128‑bit floor;
   Flock <!--fig:tx_zoodles_preimage_flock_s-->0.322<!--/fig-->
   and <!--fig:tx_zoodles_leansphincs_blake3_flock_s-->0.322<!--/fig--> s; and Akita over its 64‑bit field
-  with a Poseidon tree <!--fig:tx_zoodles_preimage_goldilocks_s-->0.287<!--/fig-->
-  and <!--fig:tx_zoodles_leansphincs_blake3_goldilocks_s-->4.68<!--/fig--> s. <!--claim:zoodles_preimage_beats_tachyon:db8cb2-->Tachyon's own four tachyactions, with their
+  with a Poseidon tree <!--fig:tx_zoodles_preimage_fp64_s-->0.287<!--/fig-->
+  and <!--fig:tx_zoodles_leansphincs_blake3_fp64_s-->4.68<!--/fig--> s. <!--claim:zoodles_preimage_beats_tachyon:db8cb2-->Tachyon's own four tachyactions, with their
   curve arithmetic, take <!--fig:tx_tachyon4_kishu_zk_s-->0.125<!--/fig--> s in Kishu with zero
   knowledge and <!--fig:tx_tachyon4_kishu_s-->0.0849<!--/fig--> without,
   and <!--fig:tx_tachyon4_bitz_zk_s-->1.23<!--/fig--> s in BitZ, so Zoodles by preimage costs less
@@ -2028,7 +2028,7 @@ code { font-family: var(--mono); font-size: 0.92em; }
   takes <!--fig:tx_zoodles_epoch_kishu_s-->0.00248<!--/fig--> s a note an epoch on one core in a step of <!--fig:tx_zoodles_epoch_kishu_rank-->$1.625 \times 2^{22}$<!--/fig--> digits, without zero knowledge, since the
   lineage never leaves the wallet. BitZ takes <!--fig:tx_zoodles_epoch_bitz_s-->0.385<!--/fig--> s,
   Flock <!--fig:tx_zoodles_epoch_flock_s-->0.322<!--/fig--> s, Akita over its
-  64‑bit field <!--fig:tx_zoodles_epoch_goldilocks_s-->0.0319<!--/fig--> s, and
+  64‑bit field <!--fig:tx_zoodles_epoch_fp64_s-->0.0319<!--/fig--> s, and
   Pedersen-IPA <!--fig:tx_zoodles_epoch_pedersen_s-->6.33<!--/fig--> s at its 128‑bit
   floor. <!--claim:zoodles_lineage_own_length:bfe19f-->The lineage step's length is set
   apart from the spend's, since the two would not choose the same one. The spend's own best step
@@ -2074,7 +2074,7 @@ code { font-family: var(--mono); font-size: 0.92em; }
   sum-checks over the accumulator's <!--fig:digits_q64-->85<!--/fig--> digits per coefficient in
   Pasta's field, and <!--fig:tx_recovery_q64_blake3_s-->1,430<!--/fig--> s at
   step rank <!--fig:tx_recovery_q64_blake3_rank-->17<!--/fig--> under the default BLAKE3 trees; Akita
-  over its 64‑bit field <!--fig:tx_recovery_goldilocks_s-->16.1<!--/fig--> s with Poseidon; and
+  over its 64‑bit field <!--fig:tx_recovery_fp64_s-->16.1<!--/fig--> s with Poseidon; and
   Pedersen-IPA, at its 128‑bit floor and the checked-in configuration,
   about <!--fig:tx_recovery_pedersen_minutes-->6.72<!--/fig--> minutes,
   in <!--fig:tx_recovery_pedersen_steps-->276<!--/fig--> steps of step rank 13,
@@ -2146,8 +2146,8 @@ code { font-family: var(--mono); font-size: 0.92em; }
   Kishu <!--fig:tx_tachyon2_kishu_s-->0.0726<!--/fig--> s in a step of <!--fig:tx_tachyon2_kishu_rank-->$1.75 \times 2^{20}$<!--/fig--> digits
   with <!--fig:tx_tachyon2_kishu_hash-->BLAKE3<!--/fig--> by
   the <!--fig:tx_tachyon2_kishu_route-->limbs<!--/fig--> route; Akita over its
-  64‑bit field <!--fig:tx_tachyon2_goldilocks_s-->1.15<!--/fig--> s
-  in <!--fig:tx_tachyon2_goldilocks_steps-->36<!--/fig--> steps with Poseidon; and the
+  64‑bit field <!--fig:tx_tachyon2_fp64_s-->1.15<!--/fig--> s
+  in <!--fig:tx_tachyon2_fp64_steps-->36<!--/fig--> steps with Poseidon; and the
   $\mathbb{F}_2$ family <!--fig:tx_tachyon2_f2_s-->9.97<!--/fig--> s
   in <!--fig:tx_tachyon2_f2_steps-->31<!--/fig-->. <!--claim:bitz_tachyon2_zk_unchanged:9728d1-->With
   zero knowledge Akita with Pasta claims takes <!--fig:tx_tachyon2_q64_zk_s-->4.33<!--/fig--> s and
@@ -2159,7 +2159,7 @@ code { font-family: var(--mono); font-size: 0.92em; }
   claims <!--fig:tx_tachyon16_q64_s-->5.58<!--/fig--> s;
   BitZ <!--fig:tx_tachyon16_bitz_s-->1.32<!--/fig--> s;
   Kishu <!--fig:tx_tachyon16_kishu_s-->0.130<!--/fig--> s;
-  Akita over its 64‑bit field <!--fig:tx_tachyon16_goldilocks_s-->7.17<!--/fig--> s.</p>
+  Akita over its 64‑bit field <!--fig:tx_tachyon16_fp64_s-->7.17<!--/fig--> s.</p>
   <p>For scale, Orchard's Halo 2 prover, measured on the same machine with assembly,
   takes <!--fig:halo2_2_s-->1.88<!--/fig--> s for two actions and
   about <!--fig:halo2_16_s-->14<!--/fig--> s for sixteen on one thread. So Tachyon on Pedersen-IPA
@@ -2412,18 +2412,18 @@ code { font-family: var(--mono); font-size: 0.92em; }
 <script src="https://cdnjs.cloudflare.com/ajax/libs/plotly.js/2.27.0/plotly.min.js" integrity="sha512-2yjH2FQFIKp1XQ8nSWes+7/zWAPc9qfDolxFGJV1BUO7/+YIAPh1jICUN6TaA+VVlfabERCqo1Hji0yYTFtDew==" crossorigin="anonymous"></script>
 <script>
 const DATA = /*DATA*/;
-const COLORS = { pedersen: 'var(--c-pedersen)', fp128: 'var(--c-fp128)', goldilocks: 'var(--c-gold)', pasta_q64: 'var(--c-q64)', pasta_sis: 'var(--c-sis)', pasta: 'var(--c-pasta)', whir: 'var(--c-whir)', whir_gold: 'var(--c-whirgold)', whir_hybrid: 'var(--c-whirhybrid)', plonky3: 'var(--c-plonky3)', flock: 'var(--c-flock)',
-  whir_rec: 'var(--c-whirrec)', whir_gold_rec: 'var(--c-whirgoldrec)', whir_hybrid_rec: 'var(--c-whirhybridrec)', plonky3_rec: 'var(--c-plonky3rec)', flock_rec: 'var(--c-flockrec)', bitz: 'var(--c-bitz)', bitz_rec: 'var(--c-bitzrec)', bits_q64: 'var(--c-bitsq64)', bits_q64_poseidon: 'var(--c-bitsq64pos)', bits_akita: 'var(--c-bitsakita)' };
+const COLORS = { ragu_pedersen: 'var(--c-pedersen)', akita_fp128: 'var(--c-fp128)', akita_fp64: 'var(--c-gold)', akita_pasta_q64: 'var(--c-q64)', akita_pasta_sis: 'var(--c-sis)', akita_pasta: 'var(--c-pasta)', whir_pasta_arc: 'var(--c-whir)', whir_gold_arc: 'var(--c-whirgold)', whir_pasta_gold_arc: 'var(--c-whirhybrid)', plonky3_gold_arc: 'var(--c-plonky3)', flock_arc: 'var(--c-flock)',
+  whir_pasta_rec: 'var(--c-whirrec)', whir_gold_rec: 'var(--c-whirgoldrec)', whir_pasta_gold_rec: 'var(--c-whirhybridrec)', plonky3_gold_rec: 'var(--c-plonky3rec)', flock_rec: 'var(--c-flockrec)', bitz_arc: 'var(--c-bitz)', bitz_rec: 'var(--c-bitzrec)', kishu_fp64_blake3: 'var(--c-bitsq64)', kishu_fp64_poseidon: 'var(--c-bitsq64pos)', flock_akita_q128: 'var(--c-bitsakita)' };
 const css = getComputedStyle(document.querySelector('#pareto .top'));  // the plot's theme, live; in the book the plot and controls keep the dark one
 const color = f => css.getPropertyValue(COLORS[f].slice(4, -1)).trim();
 let plotResizer = null;
-const OFF_BY_DEFAULT = ['whir', 'whir_gold', 'whir_hybrid', 'plonky3', 'whir_rec', 'whir_gold_rec', 'whir_hybrid_rec', 'plonky3_rec'];
+const OFF_BY_DEFAULT = ['whir_pasta_arc', 'whir_gold_arc', 'whir_pasta_gold_arc', 'plonky3_gold_arc', 'whir_pasta_rec', 'whir_gold_rec', 'whir_pasta_gold_rec', 'plonky3_gold_rec'];
 // The family list's sections, each under its heading: the pre-quantum scheme; the lattice-based
 // schemes; the hash-based ones.
 const GROUPS = [  // heading, the section it links to, families
-  ['Pre-quantum', '#pedersen-ipa', ['pedersen']],
-  ['Lattice-based', '#lattice-based-families', ['fp128', 'goldilocks', 'pasta_q64', 'pasta_sis', 'pasta', 'bits_q64', 'bits_q64_poseidon', 'bits_akita']],
-  ['Hash-based', '#hash-based-families', ['bitz', 'bitz_rec', 'flock', 'flock_rec', 'whir', 'whir_rec', 'whir_gold', 'whir_gold_rec', 'whir_hybrid', 'whir_hybrid_rec', 'plonky3', 'plonky3_rec']],
+  ['Pre-quantum', '#pedersen-ipa', ['ragu_pedersen']],
+  ['Lattice-based', '#lattice-based-families', ['akita_fp128', 'akita_fp64', 'akita_pasta_q64', 'akita_pasta_sis', 'akita_pasta', 'kishu_fp64_blake3', 'kishu_fp64_poseidon', 'flock_akita_q128']],
+  ['Hash-based', '#hash-based-families', ['bitz_arc', 'bitz_rec', 'flock_arc', 'flock_rec', 'whir_pasta_arc', 'whir_pasta_rec', 'whir_gold_arc', 'whir_gold_rec', 'whir_pasta_gold_arc', 'whir_pasta_gold_rec', 'plonky3_gold_arc', 'plonky3_gold_rec']],
 ];
 const order = GROUPS.flatMap(([, , fams]) => fams);
 const famBox = document.getElementById('families');
@@ -2492,9 +2492,9 @@ function selected() {
     && (p.hashes === 'any' || p.hashes === 'blake3' || p.hashes === transcript || (hashes === 'poseidon' && p.hashes === 'poseidon'))  // the option adds the Poseidon-priced rows to the BLAKE3 ones; the 165-bit level's rows are under its transcript hash alone
     && (p.grind === undefined || p.grind === null || String(p.grind) === grind));
 }
-const ASSUMPTION = { pedersen: 'discrete log on Pasta', fp128: 'Module-SIS, random oracle', goldilocks: 'Module-SIS, random oracle', pasta_q64: 'Module-SIS, random oracle', pasta_sis: 'Module-SIS, random oracle', pasta: 'Module-SIS, random oracle', bits_q64: 'Module-SIS, random oracle', bits_q64_poseidon: 'Module-SIS, random oracle', bits_akita: 'Module-SIS, random oracle; security ledger open',
-  whir: 'random oracle', whir_gold: 'random oracle', whir_hybrid: 'random oracle', plonky3: 'random oracle', flock: 'random oracle', bitz: 'random oracle',
-  whir_rec: 'random oracle', whir_gold_rec: 'random oracle', whir_hybrid_rec: 'random oracle', plonky3_rec: 'random oracle', flock_rec: 'random oracle', bitz_rec: 'random oracle' };
+const ASSUMPTION = { ragu_pedersen: 'discrete log on Pallas and Vesta', akita_fp128: 'Module-SIS, random oracle', akita_fp64: 'Module-SIS, random oracle', akita_pasta_q64: 'Module-SIS, random oracle', akita_pasta_sis: 'Module-SIS, random oracle', akita_pasta: 'Module-SIS, random oracle', kishu_fp64_blake3: 'Module-SIS, random oracle', kishu_fp64_poseidon: 'Module-SIS, random oracle', flock_akita_q128: 'Module-SIS, random oracle; security ledger open',
+  whir_pasta_arc: 'random oracle', whir_gold_arc: 'random oracle', whir_pasta_gold_arc: 'random oracle', plonky3_gold_arc: 'random oracle', flock_arc: 'random oracle', bitz_arc: 'random oracle',
+  whir_pasta_rec: 'random oracle', whir_gold_rec: 'random oracle', whir_pasta_gold_rec: 'random oracle', plonky3_gold_rec: 'random oracle', flock_rec: 'random oracle', bitz_rec: 'random oracle' };
 const SYMBOL = { none: 'circle', code: 'square', design: 'square' };
 const CHANGE = { none: 'parameters only', code: 'code changes', design: 'design changes' };
 // Pareto dominance on six axes: bytes, the chosen second and third measures, native support for
@@ -2802,7 +2802,7 @@ function render() {
   }
   for (const f of order) {
     const sub = pts.filter(p => p.family === f);
-    const base = { name: DATA.labels[f], text: sub.map(hover), hoverinfo: 'text', marker: { color: color(f), opacity: f === 'pedersen' ? 0.55 : 0.9 } };
+    const base = { name: DATA.labels[f], text: sub.map(hover), hoverinfo: 'text', marker: { color: color(f), opacity: f === 'ragu_pedersen' ? 0.55 : 0.9 } };
     if (view === '2d') {
       traces.push({ ...base, type: 'scatter', mode: 'markers', x: sub.map(p => p.bytes), y: sub.map(p => val(p, s)),
         marker: { ...base.marker, symbol: sub.map(p => SYMBOL[p.change]), size: sub.map(markerSize), line: { width: sub.map(p => front.has(p) ? 2 : 0), color: css.getPropertyValue('--accent').trim() } } });
@@ -2817,7 +2817,7 @@ function render() {
   if (view === '2d') {
     const big = pts.filter(p => markerSize(p) > 16);
     if (big.length) {
-      const crossColor = big.map(p => p.family === 'plonky3' ? surface : '#000');
+      const crossColor = big.map(p => p.family === 'plonky3_gold_arc' ? surface : '#000');
       traces.push({ type: 'scatter', mode: 'markers', x: big.map(p => p.bytes), y: big.map(p => val(p, s)), hoverinfo: 'skip', showlegend: false,
         marker: { symbol: 'cross-thin', size: 5, color: crossColor, line: { width: 0.8, color: crossColor } } });
     }

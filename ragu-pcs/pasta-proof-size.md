@@ -471,7 +471,7 @@ multiplications per coefficient, dense polynomials assumed:
 | Ajtai, Pasta modulus | <!--fig:ajtai_per_coeff_pasta-->15,000<!--/fig--> | 85 digits, rows/64 + 3 multiplications per digit by NTT, 32 word multiplications each |
 | Ajtai, 128-bit field | <!--fig:ajtai_per_coeff_fp128-->1,900<!--/fig--> | 43 digits, 8 word multiplications each |
 | Ajtai, Pasta claims with 64-bit commitments | <!--fig:ajtai_per_coeff_pasta_q64-->940<!--/fig--> | 85 digits, 2 word multiplications each |
-| Ajtai, 64‑bit field | <!--fig:ajtai_per_coeff_goldilocks-->180<!--/fig--> | 22 digits, 1.5 word multiplications each |
+| Ajtai, 64‑bit field | <!--fig:ajtai_per_coeff_fp64-->180<!--/fig--> | 22 digits, 1.5 word multiplications each |
 
 So at a 255-bit commitment modulus the Ajtai prover does more wide multiplications per coefficient
 than Pedersen, because the digit count outweighs the per-point cost. The decoupled modulus is what
@@ -566,8 +566,8 @@ witness size and Flock's measured throughput as prover time. At rate 1/8 it come
 to <!--fig:f2_1_8_kb-->240 kbytes<!--/fig--> and the time
 of <!--fig:f2_1_8_prover-->1.0e9<!--/fig--> word multiplications per
 merge. <!--claim:gold_poseidon_dominates_f2_rate8:90a77a-->Akita over its 64‑bit field with Poseidon
-still dominates it on both, at <!--fig:goldilocks_16_poseidon_kb-->73 kbytes<!--/fig-->
-and <!--fig:goldilocks_16_poseidon_prover-->2.4e7<!--/fig-->.<!--/claim--> The merge's Boolean size,
+still dominates it on both, at <!--fig:fp64_16_poseidon_kb-->73 kbytes<!--/fig-->
+and <!--fig:fp64_16_poseidon_prover-->2.4e7<!--/fig-->.<!--/claim--> The merge's Boolean size,
 about <!--fig:f2_1_8_gates-->67<!--/fig--> million AND gates, is not comparable with Pasta gates.
 LaBinius (ePrint 2026/2103) is a lattice scheme over a binary native field. It reaches proofs under
 103 kbytes with LaBRADOR compression and a prover within twice the hash-based ones, and
