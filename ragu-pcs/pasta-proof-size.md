@@ -645,21 +645,21 @@ cannot afford. So against BitZ at step rank 17 its proof
 is <!--fig:kishu_vs_bitz_bytes-->7.3<!--/fig--> times smaller and its merge
 prover <!--fig:kishu_vs_bitz_prover_min-->38<!--/fig-->
 to <!--fig:kishu_vs_bitz_prover_max-->64<!--/fig-->
-times. <!--claim:kishu_blake3_dominates_q64:c39183-->Against the 64-bit Akita variant, which commits
-every wire of a hash gate as a 255-bit value, its merge prover under BLAKE3
-is <!--fig:kishu_vs_q64_blake3_prover-->190<!--/fig--> times smaller, so under conventional hashes
-it dominates that variant on every measure but the merge's count, whose units differ.<!--/claim-->
-Quang Dao thinks the prover is likely overestimated here: the commitment rows are sized by the loose
-security analysis, with its grinding, and a tighter analysis would cut them, so the figure is an
-upper bound. The page's measures are the recursion's, the step's commitments, the accumulator's
-opening and the merge circuit, which every design pays and which can be estimated, whereas which
-application circuit to benchmark is hard to agree on, since it depends on the application; so the
-application enters only through the step rank. The recovery circuit itself is hash-heavy: its
-expensive parts are seven BLAKE2b-512 compressions by ZIP 2005's cost section, beside two Sinsemilla
-commitments, two full-width Pallas scalar multiplications, a Merkle path, and a BLAKE3 compression
-in the quantum-key signature. In Kishu a Boolean hash costs one bit per wire, and the integer
-arithmetic simulates $\mathbb{F}_p$ without a bit decomposition per operation, with range checks
-free. Costed component by component in this arithmetization, the recovery circuit
+times. <!--claim:kishu_blake3_dominates_pasta_q64:c39183-->Against the 64-bit Akita variant, which
+commits every wire of a hash gate as a 255-bit value, its merge prover under BLAKE3
+is <!--fig:kishu_vs_pasta_q64_blake3_prover-->190<!--/fig--> times smaller, so under conventional
+hashes it dominates that variant on every measure but the merge's count, whose units
+differ.<!--/claim--> Quang Dao thinks the prover is likely overestimated here: the commitment rows
+are sized by the loose security analysis, with its grinding, and a tighter analysis would cut them,
+so the figure is an upper bound. The page's measures are the recursion's, the step's commitments,
+the accumulator's opening and the merge circuit, which every design pays and which can be estimated,
+whereas which application circuit to benchmark is hard to agree on, since it depends on the
+application; so the application enters only through the step rank. The recovery circuit itself is
+hash-heavy: its expensive parts are seven BLAKE2b-512 compressions by ZIP 2005's cost section,
+beside two Sinsemilla commitments, two full-width Pallas scalar multiplications, a Merkle path, and
+a BLAKE3 compression in the quantum-key signature. In Kishu a Boolean hash costs one bit per wire,
+and the integer arithmetic simulates $\mathbb{F}_p$ without a bit decomposition per operation, with
+range checks free. Costed component by component in this arithmetization, the recovery circuit
 is <!--fig:app_recovery_kishu_limbs-->5.9 million<!--/fig--> digits by the limb route
 or <!--fig:app_recovery_kishu_fingerprint-->2.9 million<!--/fig--> by the fingerprint route, since a
 Pasta multiplication cannot be checked modulo one fixed field alone, so either its limbs' carries

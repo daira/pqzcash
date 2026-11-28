@@ -48,9 +48,9 @@ A SNARK-friendly signature's advantage is in a prime-field arithmetization: ther
 is tens of thousands of multiplication gates, where a leanSPHINCS
 verifier's <!--fig:leansphincs_blake3_calls-->298<!--/fig--> BLAKE3 or BLAKE2s compressions are
 millions. Kishu commits bits, which is what suits BLAKE2s to it, and a field wire costs
-it <!--fig:q64_digits-->22<!--/fig--> digits, so the comparison has to be made in Kishu's own units.
-The permutation that is cheap in Kishu is Poseidon over its 64-bit field, which the model already
-prices at <!--fig:q64_poseidon_mults-->276<!--/fig--> multiplications a permutation, each a
+it <!--fig:fp64_digits-->22<!--/fig--> digits, so the comparison has to be made in Kishu's own
+units. The permutation that is cheap in Kishu is Poseidon over its 64-bit field, which the model
+already prices at <!--fig:fp64_poseidon_mults-->276<!--/fig--> multiplications a permutation, each a
 committed wire. Taking the paper's Poseidon call counts and its factor
 of <!--fig:capss_field_factor-->4<!--/fig--> for the 64-bit field, a verifier is
 about <!--fig:capss_kishu_poseidon_digits_est-->3.47 million<!--/fig--> digits,

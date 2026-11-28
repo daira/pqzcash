@@ -236,8 +236,8 @@ four products. So a tribit holds three bits for a little over a third of their c
 
 A word of $\ell < 64$ bits is a linear combination of its digits, which costs nothing to form. Bit
 vectors of any fixed length can be represented directly, as can elements of $\mathbb{F}_q$
-(non-canonically, in <!--fig:q64_digits-->22<!--/fig--> digits). A range check is free: a value held
-in digits of $\ell$ bits in all is below $2^\ell$ by construction.
+(non-canonically, in <!--fig:fp64_digits-->22<!--/fig--> digits). A range check is free: a value
+held in digits of $\ell$ bits in all is below $2^\ell$ by construction.
 
 Since a word is a linear combination in certified digits, a relation holds over the integers
 whenever it holds in $\mathbb{F}_q$, provided that its two sides, as integers, both lie in a range
@@ -433,7 +433,7 @@ is canonical only there, about <!--fig:range_check_digits-->22<!--/fig--> digit
 The merge's arithmetic is over the 64-bit field and its quadratic extension, which is the PIOP's own
 field. As in BitZ, the constraint PIOP runs over the ring itself, and only the final linear claim is
 proved on the bits. So a multiplication there is one constraint, with no bit decomposition and no
-quotient. But every wire is committed as tribits: <!--fig:q64_digits-->22<!--/fig--> digits for a
+quotient. But every wire is committed as tribits: <!--fig:fp64_digits-->22<!--/fig--> digits for a
 field element and <!--fig:e_mult_digits-->44<!--/fig--> for a product in the extension. So the
 sum-check's arithmetic is <!--fig:sumcheck_gates-->400<!--/fig--> such products, each circuit's
 claim <!--fig:claim_gates-->4<!--/fig--> and the Booleanity sum-check's verifier
@@ -444,13 +444,13 @@ extension, <!--fig:kishu_claim_bytes-->16<!--/fig--> bytes, and the Booleanity 
 transcript is absorbed with them.
 
 Under the Poseidon option the transcript is hashed by Poseidon over the 64-bit field at width 12 and
-rate 8 with the $x^3$ S-box: <!--fig:q64_poseidon_mults-->276<!--/fig--> multiplications a
-permutation at <!--fig:q64_digits-->22<!--/fig--> digits
+rate 8 with the $x^3$ S-box: <!--fig:fp64_poseidon_mults-->276<!--/fig--> multiplications a
+permutation at <!--fig:fp64_digits-->22<!--/fig--> digits
 each. <!--claim:poseidon_fewer_digits_than_blake3:82eb62-->That
 is <!--fig:poseidon_of_blake3_digits_pct-->54<!--/fig-->% of BLAKE3's committed digits per absorbed
 byte, fewer because Poseidon's wires are tribits where BLAKE3's are bits.<!--/claim--> A permutation
-is <!--fig:q64_poseidon_mults-->276<!--/fig--> constraints
-with <!--fig:poseidon_q64_piop_nonzeros-->13,800<!--/fig--> nonzeros of field constants, where a
+is <!--fig:fp64_poseidon_mults-->276<!--/fig--> constraints
+with <!--fig:poseidon_fp64_piop_nonzeros-->13,800<!--/fig--> nonzeros of field constants, where a
 BLAKE3 compression is <!--fig:blake3_piop_terms-->11,120<!--/fig-->
 with <!--fig:blake3_piop_nonzeros-->37,760<!--/fig--> of small ones, and these are charged at the
 rates above. <!--claim:hash_within_quarter:de8249-->Per 64 bytes absorbed, commitments and
@@ -497,9 +497,9 @@ multiplications are native 64-bit ones on the prover.
 | an XOR of two 32-bit words, committed | 32 | 32, or 64 when the next XOR's word is left uncommitted | |
 | an XOR of two 32-bit words, uncommitted | 0 | 32, inside the constraint that consumes it | |
 | a 32-bit addition | 33, or 34 with three addends | 1 | |
-| a field element of $\mathbb{F}_q$; a product in $E$ | <!--fig:q64_digits-->22<!--/fig-->; <!--fig:e_mult_digits-->44<!--/fig--> | 1 | |
+| a field element of $\mathbb{F}_q$; a product in $E$ | <!--fig:fp64_digits-->22<!--/fig-->; <!--fig:e_mult_digits-->44<!--/fig--> | 1 | |
 | a BLAKE3 compression | <!--fig:blake3_bits-->11,344<!--/fig--> | <!--fig:blake3_piop_terms-->11,120<!--/fig--> | |
-| a Poseidon permutation over $\mathbb{F}_q$ | <!--fig:q64_poseidon_mults-->276<!--/fig--> × <!--fig:q64_digits-->22<!--/fig--> | <!--fig:q64_poseidon_mults-->276<!--/fig--> | |
+| a Poseidon permutation over $\mathbb{F}_q$ | <!--fig:fp64_poseidon_mults-->276<!--/fig--> × <!--fig:fp64_digits-->22<!--/fig--> | <!--fig:fp64_poseidon_mults-->276<!--/fig--> | |
 | a Pasta multiplication | <!--fig:mult_fingerprint_digits-->170<!--/fig--> by fingerprint, <!--fig:mult_limbs_digits-->374<!--/fig--> by limbs | 3 or <!--fig:mult_limbs_terms-->98<!--/fig--> | the fingerprint route's column sums per step besides |
 | a step | its length, chosen | | its digits' commitment and its constraints' PIOP |
 | the merge of one step | <!--fig:kishu21_blake3_digits-->1.2 million<!--/fig--> in a step of $2^{21}$ digits | | as a step's |
