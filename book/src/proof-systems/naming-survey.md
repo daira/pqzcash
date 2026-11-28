@@ -19,11 +19,13 @@ The roles are those of the model that the study works to:
   knowing a witness for the statement.
 - The arithmetization's polynomial constraints are over a particular ring. The circuit is defined
   over that ring, which is the **native ring** of the arithmetization.
-- The proof system commits the instance and the witness with a commitment scheme that is based on
-  some algebraic structure, which may or may not be the native ring. The scheme's output space is
-  the **commitment space**: typically a ring, a curve group, or a code's ambient space (the set of
-  possible codewords). When it is a ring, it is the **commitment ring**. The subset of its elements
-  that may be committed is the **commitment alphabet**.
+- The proof system commits the instance and the witness with a commitment scheme, which need not
+  be based on the native ring. The scheme takes a message from its **message space** and gives a
+  commitment in its **commitment space**, its output space: typically a ring, a curve group, or a
+  code's ambient space (the set of possible codewords).
+- When a message is a vector over a ring, that ring is the **commitment ring**. Only a subset of the
+  ring's elements may appear in a message. That subset is the **commitment alphabet**, and a member
+  of it is a **digit**. For a lattice-based scheme the commitment space is over the same ring.
 - The polynomial identities that the proof system checks are checked in a field, the **checking
   field**. The native ring maps into it by a ring homomorphism. The checking field may be any
   field: prime or not, and of any characteristic. An argument by the Schwartz–Zippel lemma needs
@@ -175,7 +177,7 @@ field within one document. "Challenge field" has the most support. It collides w
 papers' "challenge space" and "challenge set", which are a set of short ring elements for the fold's
 challenges, and with Akita's "challenge subring".
 
-### The commitment space and its alphabet
+### The commitment scheme's spaces, its ring, and its alphabet
 
 - **LaBRADOR:** an "arbitrary modulo $q$", unrelated to the statement's "R1CS mod $2^{64} + 1$";
   witnesses "decomposed into … parts" in a "small base", with "centered representatives" and a
@@ -195,7 +197,8 @@ challenges, and with Akita's "challenge subring".
   the committed values' size.
 - **Binius:** `FEncode`, "the Reed–Solomon alphabet used for FRI encoding". **Diamond and Posen:**
   "the alphabet of the Reed–Solomon code", against "the coefficient field of the polynomials
-  committed".
+  committed". These are a code's alphabet, the symbols of a codeword, which is on the side of the
+  commitment space. It is not the commitment alphabet of the roles above, which restricts a message.
 
 No source has a term that covers a ring, a curve group, and a code's field together. "Commitment
 ring" is Akita's own term for the first, in the sense wanted here. For the set of committed values
@@ -240,12 +243,13 @@ No source has a general term. The nearest usages are:
   or a code's ambient space (set of possible codewords). Some recent papers and course notes define
   a commitment scheme by a message space, a randomness space, and a commitment space. The early
   papers, such as Brassard, Chaum, and Crépeau's, do not have the term, and no surveyed proof system
-  uses it. **Commitment ring**, with its **modulus**, where the space is a ring. That is Akita's
-  term in this sense. Not "commitment group": a code's words are not group elements in any way that
-  matters to the scheme.
-- **Commitment alphabet** for the set of values that may be committed. Akita's "alphabet" supports
-  it, and the qualifier keeps it apart from a code's alphabet in the hash-based families. A member
-  of it is a **digit**, as the pages already say.
+  uses it. **Commitment ring**, with its **modulus**, for the ring that a lattice-based scheme's
+  messages and commitments are over. That is Akita's term in this sense. Not "commitment group": a
+  code's words are not group elements in any way that matters to the scheme.
+- **Message space** for what a commitment scheme commits to, as definitions of one have it.
+- **Commitment alphabet** for the set of ring elements that may appear in a message. Akita's
+  "alphabet" supports it, and the qualifier keeps it apart from a code's alphabet in the hash-based
+  families. A member of it is a **digit**, as the pages already say.
 - **Checking field** for the field in which the proof system checks its polynomial identities,
   whatever field the native ring maps into. It says
   what happens there, and it sits beside prose that readers of Akita already know: Akita's book has
