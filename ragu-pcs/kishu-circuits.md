@@ -198,8 +198,7 @@ The modelling assumptions:
 
 - <!--guard:curve_operations_match_recovery:94595d-->Every addition inside a scalar multiplication
   is complete, as [\[ZIP-2005\]](#ref-zip2005) requires of the recovery circuit, whose
-  multiplications the model counts at these figures.<!--/guard--> The Orchard circuit uses
-  incomplete additions for most of them, so as Orchard writes these operations they would cost less.
+  multiplications the model counts at these figures.<!--/guard-->
 - A fixed-base multiplication has a window for each three bits of the scalar. A full-width scalar
   has <!--fig:curve_fixed_base_full_windows-->85<!--/fig--> windows, and a short one of 64 bits
   has <!--fig:curve_fixed_base_short_windows-->22<!--/fig-->. A window selects one of eight fixed
@@ -250,23 +249,24 @@ model.
 
 The costs of the techniques above, by the rule of thumb of [the arithmetization's cost
 model](kishu-made-of.md#a-rough-cost-model), each to a whole doodad. A digit is one committed bit or
-tribit. A term is one product term of a constraint.
+tribit. A term is one product term of a constraint. <!--guard:costs_table_order:44be95-->The rows
+are in increasing order of doodads, which is the same order with zero knowledge.<!--/guard-->
 
 | What | Digits | Terms | Doodads | With zero knowledge |
-|---|---|---|---:|---:|
-| a Pasta value, as tribits | <!--fig:value_digits-->85<!--/fig--> | | <!--fig:value_doodads-->340<!--/fig--> | <!--fig:value_doodads_zk-->765<!--/fig--> |
-| an XOR of two 32-bit words, committed | 32 | 32 | <!--fig:xor32_committed_doodads-->117<!--/fig--> | <!--fig:xor32_committed_doodads_zk-->277<!--/fig--> |
-| the same, where the next XOR's word is left uncommitted | 32 | 64 | <!--fig:xor32_committed_chain_doodads-->171<!--/fig--> | <!--fig:xor32_committed_chain_doodads_zk-->331<!--/fig--> |
+|---|:---:|:---:|---:|---:|
 | an XOR of two 32-bit words, uncommitted | 0 | 32, inside the constraint that consumes it | <!--fig:xor32_uncommitted_doodads-->53<!--/fig--> | <!--fig:xor32_uncommitted_doodads_zk-->53<!--/fig--> |
 | a 32-bit addition | 33 | 1 | <!--fig:add32_doodads-->68<!--/fig--> | <!--fig:add32_doodads_zk-->233<!--/fig--> |
 | a 32-bit addition of three addends | 34 | 1 | <!--fig:add32_three_doodads-->70<!--/fig--> | <!--fig:add32_three_doodads_zk-->240<!--/fig--> |
+| an XOR of two 32-bit words, committed | 32 | 32 | <!--fig:xor32_committed_doodads-->117<!--/fig--> | <!--fig:xor32_committed_doodads_zk-->277<!--/fig--> |
+| the same, where the next XOR's word is left uncommitted | 32 | 64 | <!--fig:xor32_committed_chain_doodads-->171<!--/fig--> | <!--fig:xor32_committed_chain_doodads_zk-->331<!--/fig--> |
+| a Pasta value, as tribits | <!--fig:value_digits-->85<!--/fig--> | | <!--fig:value_doodads-->340<!--/fig--> | <!--fig:value_doodads_zk-->765<!--/fig--> |
+| a Pasta multiplication by the fingerprint route | <!--fig:mult_fingerprint_digits-->170<!--/fig--> | <!--fig:fingerprint_instances-->3<!--/fig--> | <!--fig:mult_fingerprint_doodads-->685<!--/fig--> | <!--fig:mult_fingerprint_doodads_zk-->1,535<!--/fig--> |
+| a Pasta multiplication by the limb route | <!--fig:mult_limbs_digits-->374<!--/fig--> | <!--fig:mult_limbs_terms-->98<!--/fig--> | <!--fig:mult_limbs_doodads-->1,625<!--/fig--> | <!--fig:mult_limbs_doodads_zk-->3,495<!--/fig--> |
+| a Sinsemilla chunk | <!--fig:sinsemilla_chunk_digits-->222<!--/fig--> | <!--fig:sinsemilla_chunk_terms-->1,974<!--/fig--> | <!--fig:sinsemilla_chunk_doodads-->4,074<!--/fig--> | <!--fig:sinsemilla_chunk_doodads_zk-->5,184<!--/fig--> |
+| a Poseidon permutation over $\mathbb{F}_q$ | <!--fig:fp64_poseidon_mults-->276<!--/fig--> × <!--fig:fp64_digits-->22<!--/fig--> | <!--fig:fp64_poseidon_mults-->276<!--/fig--> | <!--fig:poseidon_fp64_doodads-->24,196<!--/fig--> | <!--fig:poseidon_fp64_doodads_zk-->54,556<!--/fig--> |
 | a BLAKE3 compression | <!--fig:blake3_bits-->11,344<!--/fig--> | <!--fig:blake3_piop_terms-->11,120<!--/fig--> | <!--fig:blake3_doodads-->41,221<!--/fig--> | <!--fig:blake3_doodads_zk-->97,941<!--/fig--> |
 | a BLAKE2b compression | <!--fig:blake2b_bits_kishu-->38,528<!--/fig--> | <!--fig:blake2b_piop_terms-->38,272<!--/fig--> | <!--fig:blake2b_doodads-->140,843<!--/fig--> | <!--fig:blake2b_doodads_zk-->333,483<!--/fig--> |
-| a Poseidon permutation over $\mathbb{F}_q$ | <!--fig:fp64_poseidon_mults-->276<!--/fig--> × <!--fig:fp64_digits-->22<!--/fig--> | <!--fig:fp64_poseidon_mults-->276<!--/fig--> | <!--fig:poseidon_fp64_doodads-->24,196<!--/fig--> | <!--fig:poseidon_fp64_doodads_zk-->54,556<!--/fig--> |
-| a Sinsemilla chunk | <!--fig:sinsemilla_chunk_digits-->222<!--/fig--> | <!--fig:sinsemilla_chunk_terms-->1,974<!--/fig--> | <!--fig:sinsemilla_chunk_doodads-->4,074<!--/fig--> | <!--fig:sinsemilla_chunk_doodads_zk-->5,184<!--/fig--> |
-| a Pasta multiplication by the fingerprint route | <!--fig:mult_fingerprint_digits-->170<!--/fig--> | <!--fig:fingerprint_instances-->3<!--/fig--> | <!--fig:mult_fingerprint_doodads-->685<!--/fig--> | <!--fig:mult_fingerprint_doodads_zk-->1,535<!--/fig--> |
 | the fingerprint route's column sums, for a step of $2^{21}$ digits | <!--fig:fingerprint_step_digits_21-->91,287<!--/fig--> | | <!--fig:fingerprint_step_21_doodads-->356,454<!--/fig--> | <!--fig:fingerprint_step_21_doodads_zk-->812,889<!--/fig--> |
-| a Pasta multiplication by the limb route | <!--fig:mult_limbs_digits-->374<!--/fig--> | <!--fig:mult_limbs_terms-->98<!--/fig--> | <!--fig:mult_limbs_doodads-->1,625<!--/fig--> | <!--fig:mult_limbs_doodads_zk-->3,495<!--/fig--> |
 | the recovery circuit by the fingerprint route | <!--fig:app_recovery_kishu_fingerprint-->2.9 million<!--/fig--> | | <!--fig:app_recovery_kishu_fingerprint_doodads-->12.3 million<!--/fig--> | <!--fig:app_recovery_kishu_fingerprint_doodads_zk-->27.0 million<!--/fig--> |
 | the recovery circuit by the limb route | <!--fig:app_recovery_kishu_limbs-->5.9 million<!--/fig--> | | <!--fig:app_recovery_kishu_limbs_doodads-->25.9 million<!--/fig--> | <!--fig:app_recovery_kishu_limbs_doodads_zk-->55.5 million<!--/fig--> |
 

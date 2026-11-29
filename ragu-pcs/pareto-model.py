@@ -1626,8 +1626,7 @@ def kishu_route(arith):
 # committed as bits, with the point's coordinates committed, and adds it by a complete
 # addition. A variable-base multiplication takes 21 multiplications a bit: a doubling, a
 # complete addition, and the selection between them. Every addition inside a scalar
-# multiplication is complete, as the recovery circuit's are; the Orchard circuit's own use
-# incomplete additions for most of them. The scalar's bits are committed. Not counted: a short
+# multiplication is complete, as the recovery circuit's are. The scalar's bits are committed. Not counted: a short
 # multiplication's sign, and a variable-base multiplication's overflow check.
 INCOMPLETE_ADDITION_MULTS = 3
 COMPLETE_ADDITION_MULTS = 15
@@ -6431,6 +6430,38 @@ def define_figures():
                     fmt(doodads(*curve_operation(name, route), zk)),
                 )
     fig("curve_variable_base_mults_per_bit", VARIABLE_BASE_MULTS_PER_BIT)
+    # The costs table of "Writing Kishu Circuits", in its rows' order.
+    costs_table = (
+        (0, (32, 0, 0)),
+        (33, (1, 0, 0)),
+        (34, (1, 0, 0)),
+        (32, (32, 0, 0)),
+        (32, (64, 0, 0)),
+        (VALUE_DIGITS, word_range_piop(BITS_PER_VALUE)),
+        MULT_ROUTES[KishuMulRoute.FINGERPRINT],
+        MULT_ROUTES[KishuMulRoute.LIMBS],
+        (SINSEMILLA_CHUNK_DIGITS_KISHU, SINSEMILLA_CHUNK_PIOP),
+        (FP64_POSEIDON_MULTS * FP64_DIGITS, POSEIDON_FP64_PIOP),
+        (BLAKE3_BITS, BLAKE3_PIOP),
+        (BLAKE2B_BITS_KISHU, BLAKE2B_PIOP),
+        (
+            fingerprint_step_digits(21),
+            (0, 0, 0, fingerprint_step_sums(21) * word_range_products(COLUMN_SUM_BITS)),
+        ),
+        *(
+            (APP["recovery"][KISHU_ARITH[route]][HashPolicy.BLAKE3], recovery_piop(route))
+            for route in (KishuMulRoute.FINGERPRINT, KishuMulRoute.LIMBS)
+        ),
+    )
+    guard(
+        "costs_table_order",
+        "the rows of the circuits page's costs table are in increasing order of doodads, without zero knowledge and with it",
+        all(
+            [doodads(*row, zk) for row in costs_table]
+            == sorted(doodads(*row, zk) for row in costs_table)
+            for zk in (False, True)
+        ),
+    )
     recovery_curve_mults = (
         5 * CURVE_OPERATIONS["fixed_base_full"][0]
         + CURVE_OPERATIONS["variable_base_full"][0]
