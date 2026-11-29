@@ -115,9 +115,11 @@ th { white-space: normal; }
 #table { width: auto; min-width: 100%; }
 #table td:nth-child(1) { min-width: 26ch; max-width: 30ch; }
 #table td:nth-child(2) { min-width: 40ch; max-width: 46ch; }
-#table td:nth-child(n+11) { white-space: nowrap; }
-#table td:nth-child(9) { max-width: 14ch; }
-#table td:nth-child(10) { max-width: 12ch; }
+/* The two text columns after the numbers, Pasta arithmetic and Assumption, are the thirteenth and
+   fourteenth; the limits on their widths must follow them if a column is added before them. */
+#table td:nth-child(n+15) { white-space: nowrap; }
+#table td:nth-child(13) { max-width: 14ch; }
+#table td:nth-child(14) { max-width: 12ch; }
 th { font-weight: 600; color: var(--muted); font-size: 12px; letter-spacing: 0.04em; text-transform: uppercase; cursor: pointer; user-select: none; }
 th .katex, th math { text-transform: none; }  /* symbols keep their case: uppercasing turns α into Α, which reads as a Latin letter */
 th.sorted-asc::after { content: " \25B2"; }
@@ -2747,7 +2749,7 @@ function wrapLabel(label, width = 60) {
   return lines.join('<br>');
 }
 // The steps a row takes for a side's selected transaction, as text after its prover time.
-const stepsText = (p, side) => { const n = p[`steps_${side}`]; return n == null ? '' : `${n} step${n === 1 ? '' : 's'}`; };
+const stepsText = (p, side) => { const n = p[`steps_${side}`]; return n == null ? '' : `${fmt(n)} step${n === 1 ? '' : 's'}`; };
 // The hover text's first line, at 125% and raised a little to leave a gap above the second.
 // Plotly spaces lines by a fixed amount whatever is on them, so the gap is made by a
 // superscript: it is drawn at 70% and raised by 0.6 em of the size around it, here 50%, which
