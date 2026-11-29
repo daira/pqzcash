@@ -33,23 +33,28 @@ fingerprint route.
 
 The piece that such a combination needs is a range check over the lattice's own prime field, to
 certify that every digit lies in its alphabet. For the wider digits that is Akita's own range
-sum-check, and for the bits it is a Booleanity check, combined as [the range
-check](#the-range-check) below describes. For the Booleanity check, an internal research draft of
-September 2026, provisional and unreviewed, supplies one. The committed table's bits are certified
-by one unweighted quadratic identity plus an integer norm bound, which a structured random
-projection supplies by revealing 160 coordinates. So BitZ's exponent-lift
-GKR, <!--fig:bitz_gkr_share_pct-->80<!--/fig-->% of its prover, is not needed. The draft measures
-the reduction alone, single-threaded at $2^{27}$ bits over $2^{64} - 59$. The projection prover
-takes <!--fig:bool_projection_prover_ms-->113<!--/fig--> ms
+sum-check, and for the bits it is a Booleanity check, a sum-check of the same kind. [The range
+check](#the-range-check) below describes the two together. So BitZ's exponent-lift
+GKR, <!--fig:bitz_gkr_share_pct-->80<!--/fig-->% of its prover, goes away.
+
+Where zero knowledge is not needed, the bits' check has a cheaper form, as an optimization. This is
+described in an internal research draft of September 2026, provisional and unreviewed. In the draft,
+the committed table's bits are certified by one unweighted quadratic identity plus an integer norm
+bound, which a structured random projection supplies by revealing 160 coordinates. The draft
+measures the reduction alone, single-threaded at $2^{27}$ bits over $2^{64} - 59$. The projection
+prover takes <!--fig:bool_projection_prover_ms-->113<!--/fig--> ms
 against <!--fig:bool_sumcheck_prover_ms-->438<!--/fig--> ms for the optimized conventional
 Booleanity sum-check, with verifiers of <!--fig:bool_projection_verify_ms-->0.85<!--/fig-->
 and <!--fig:bool_sumcheck_verify_ms-->0.023<!--/fig--> ms and payloads
 of <!--fig:bool_projection_kb-->2.6 kbytes<!--/fig-->
 and <!--fig:bool_sumcheck_kb-->1.7 kbytes<!--/fig-->. Neither includes the commitment opening or
-hiding. The projection form reveals coordinates of the committed table, so the rows that use it have
-no zero knowledge; the zero-knowledge rows use the sum-check form. The draft's certificates are
-conditional and not yet formalized; [Kishu's Soundness Obligations](kishu-soundness.md) states what
-has to be proved.
+hiding.
+
+The projection reveals coordinates of the committed table. So the rows that use it have no zero
+knowledge, and the zero-knowledge rows, which the frontier page shows by default, use the sum-check.
+Whether the projection can be made zero-knowledge at all has not been examined. The draft's
+certificates are conditional and not yet formalized; [Kishu's Soundness
+Obligations](kishu-soundness.md) states what has to be proved.
 
 Beneath the step interface, Kishu accumulates as Ragu does: each step's proof is folded into an
 accumulator rather than verified, and a step's circuit is accompanied by a circuit that verifies the
@@ -189,8 +194,9 @@ Its claimed evaluations live in the 64-bit field itself, Akita's commitment modu
 is held as digits like any other value, and its arithmetic is a relation over them ([Pasta
 multiplication by two routes](kishu-circuits.md#pasta-multiplication-by-two-routes)). So Kishu does
 not use the decoupled commitment, and its soundness rests on Akita's own at the 64-bit profile and
-on the draft's Booleanity certificate. Its opening proof and decider are priced on the plan and
-measurement of Akita's 64‑bit variant, the same profile, at Kishu's digit count.
+on the Booleanity check's: a sum-check's, or the draft's certificate where the projection is used.
+Its opening proof and decider are priced on the plan and measurement of Akita's 64‑bit variant, the
+same profile, at Kishu's digit count.
 
 ## The merge
 
