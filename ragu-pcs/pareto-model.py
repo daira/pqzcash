@@ -6382,8 +6382,6 @@ def define_figures():
     leaf = APP["qk"][KISHU_ARITHS[0]][HashPolicy.BLAKE3]
     # The chapter's figures are at the page's default floor; the other floor's padding is quoted.
     padding = HIDING_PADDING_BITS[DEFAULT_FLOOR]
-    sumcheck_rounds = math.ceil(math.log2(leaf + padding))
-    mask_elements = 2 * sumcheck_rounds * (SUMCHECK_MASK_DEGREE + 1)
     # The device's vector is the leaf's bits, the padding bits, and the coefficients of the
     # sum-check masking polynomials. The coefficients are the zero-knowledge layer's own
     # randomness, like the padding, and not part of the circuit's witness, so no claim of the
@@ -6406,24 +6404,38 @@ def define_figures():
 
     def device_vector(floor):
         """The device vector's digits, the log of its ℓ2 norm, its mask elements' digits and
-        their base, and its matrix's cost a digit and rows at `floor`."""
+        their base, its matrix's cost a digit and rows, and its mask elements at `floor`."""
         pad = HIDING_PADDING_BITS[floor]
         for base in element_bases:
             element_digits, bound = element_digit_set(base)
-            digits = leaf + pad + mask_elements * element_digits
+            # The two sum-checks run over the whole vector, whose length includes the digits of
+            # their own masking coefficients, so the rounds are the least that are consistent.
+            rounds = math.ceil(math.log2(leaf + pad))
+            while True:
+                mask_elements = 2 * rounds * (SUMCHECK_MASK_DEGREE + 1)
+                digits = leaf + pad + mask_elements * element_digits
+                if math.ceil(math.log2(digits)) == rounds:
+                    break
+                rounds = math.ceil(math.log2(digits))
             log_l2 = math.log2(leaf + pad + mask_elements * element_digits * bound**2) / 2
             cost, rank_, degree_, _ = accumulation_matrix(
                 LatticeVariant.PASTA_Q64, floor, masked_log_beta_inf_l2(log_l2), math.log2(digits)
             )
             if rank_ * degree_ == HIDING_PADDING_SWEEP_ROWS[floor]:
-                return digits, log_l2, element_digits, base, cost, rank_ * degree_
+                return digits, log_l2, element_digits, base, cost, rank_ * degree_, mask_elements
         raise ValueError(
             f"no mask-element base keeps the device's matrix at the sweep's rows at {floor}"
         )
 
-    device_digits, device_log_l2, element_digits, element_base, matrix_cost, _ = device_vector(
-        DEFAULT_FLOOR
-    )
+    (
+        device_digits,
+        device_log_l2,
+        element_digits,
+        element_base,
+        matrix_cost,
+        _,
+        mask_elements,
+    ) = device_vector(DEFAULT_FLOOR)
     device_rows = {floor: device_vector(floor)[5] for floor in HIDING_PADDING_SWEEP_ROWS}
     element_base_by_floor = {floor: device_vector(floor)[3] for floor in FLOORS}
     # The leaf is committed under the masked matrix for the device's own vector.
@@ -6447,8 +6459,8 @@ def define_figures():
     fig("qk_device_element_base_128", device_vector(128)[3])
     guard(
         "device_element_digit_sets",
-        "the device's sum-check mask elements are written in base 7 at the 147-bit floor and in base 8 at the 128-bit floor",
-        element_base_by_floor == {128: 8, 147: 7},
+        "the device's sum-check mask elements are written in base 5 at the 147-bit floor and in base 8 at the 128-bit floor",
+        element_base_by_floor == {128: 8, 147: 5},
     )
     fig("hiding_padding_bits", fmt(padding))
     fig("hiding_padding_bits_128", fmt(HIDING_PADDING_BITS[128]))

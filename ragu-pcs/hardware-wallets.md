@@ -79,7 +79,7 @@ larger than the leaf's digits. It appends uniformly random bits to the leaf's bi
 hides the leaf only if there are enough of them: <!--fig:hiding_padding_bits-->4,800<!--/fig--> bits
 at the 147-bit floor, for a computational argument that is given below. It proves its constraint and
 Booleanity sum-checks under Libra-style masking polynomials, since the host sees their
-transcripts: <!--fig:qk_sumcheck_mask_elements-->112<!--/fig--> committed elements of
+transcripts: <!--fig:qk_sumcheck_mask_elements-->120<!--/fig--> committed elements of
 $\mathbb{F}_q$, the polynomials' coefficients.
 
 So the vector that the wallet commits has three parts: the leaf's bits, which are the circuit's
@@ -93,11 +93,11 @@ sampling hides a vector of at most that norm, so a wallet whose vector was large
 its own zero knowledge.
 
 The coefficients' digit set is therefore chosen for the vector's norm and length alone. A base's
-digits are the consecutive integers nearest zero. <!--guard:device_element_digit_sets:1da3db-->Each
+digits are the consecutive integers nearest zero. <!--guard:device_element_digit_sets:f01c24-->Each
 coefficient is written in the widest base that keeps the vector's matrix at the padding sweep's
 rows, judged by the vector's worst-case $\ell_2$
-norm: <!--fig:qk_device_element_digits-->23<!--/fig--> digits in
-base <!--fig:qk_device_element_base-->7<!--/fig--> at the 147-bit floor, from $-3$ to 3,
+norm: <!--fig:qk_device_element_digits-->28<!--/fig--> digits in
+base <!--fig:qk_device_element_base-->5<!--/fig--> at the 147-bit floor, from $-2$ to 2,
 and <!--fig:qk_device_element_digits_128-->22<!--/fig--> in
 base <!--fig:qk_device_element_base_128-->8<!--/fig--> at 128, from $-4$ to 3.<!--/guard--> It
 samples and commits the mask in idle time, and computes the response with the rejection test.
@@ -135,27 +135,27 @@ response:
 
 | Floor | Matrix rows | Padding | Cheapest attack | Handoff |
 |---|---|---|---|---|
-| 128 bits | <!--fig:hiding_padding_table_rows_128-->1,024<!--/fig--> | <!--fig:hiding_padding_table_padding_128-->4,400 bits<br>(550 bytes)<!--/fig--> | <!--fig:hiding_padding_table_attack_128-->$2^{128.3}$<!--/fig--> | <!--fig:hiding_padding_table_handoff_128-->50.1 kbytes<!--/fig--> |
-| 147 bits, the default | <!--fig:hiding_padding_table_rows_147-->1,024<!--/fig--> | <!--fig:hiding_padding_table_padding_147-->4,800 bits<br>(600 bytes)<!--/fig--> | <!--fig:hiding_padding_table_attack_147-->$2^{148.9}$<!--/fig--> | <!--fig:hiding_padding_table_handoff_147-->51.5 kbytes<!--/fig--> |
-| 165 bits | <!--fig:hiding_padding_table_rows_165-->2,048<!--/fig--> | <!--fig:hiding_padding_table_padding_165-->6,144 bits<br>(768 bytes)<!--/fig--> | <!--fig:hiding_padding_table_attack_165-->$2^{165.9}$<!--/fig--> | <!--fig:hiding_padding_table_handoff_165-->54.9 kbytes<!--/fig--> |
+| 128 bits | <!--fig:hiding_padding_table_rows_128-->1,024<!--/fig--> | <!--fig:hiding_padding_table_padding_128-->4,400 bits<br>(550 bytes)<!--/fig--> | <!--fig:hiding_padding_table_attack_128-->$2^{128.3}$<!--/fig--> | <!--fig:hiding_padding_table_handoff_128-->50.6 kbytes<!--/fig--> |
+| 147 bits, the default | <!--fig:hiding_padding_table_rows_147-->1,024<!--/fig--> | <!--fig:hiding_padding_table_padding_147-->4,800 bits<br>(600 bytes)<!--/fig--> | <!--fig:hiding_padding_table_attack_147-->$2^{148.9}$<!--/fig--> | <!--fig:hiding_padding_table_handoff_147-->53.6 kbytes<!--/fig--> |
+| 165 bits | <!--fig:hiding_padding_table_rows_165-->2,048<!--/fig--> | <!--fig:hiding_padding_table_padding_165-->6,144 bits<br>(768 bytes)<!--/fig--> | <!--fig:hiding_padding_table_attack_165-->$2^{165.9}$<!--/fig--> | <!--fig:hiding_padding_table_handoff_165-->55.4 kbytes<!--/fig--> |
 
 So the wallet
-commits <!--fig:qk_device_digits-->18,720<!--/fig--> digits. <!--guard:qk_device_share_small:35dfe3-->That
-is <!--fig:qk_device_online_ms-->0.195<!--/fig--> ms of online work on one M4
+commits <!--fig:qk_device_digits-->19,504<!--/fig--> digits. <!--guard:qk_device_share_small:35dfe3-->That
+is <!--fig:qk_device_online_ms-->0.199<!--/fig--> ms of online work on one M4
 core, <!--fig:qk_device_share_pct-->8<!--/fig--> percent of the handoff fold that the measure
-charges the user,<!--/guard--> with <!--fig:qk_device_idle_ms-->0.264<!--/fig--> ms in idle time,
-and a response of <!--fig:qk_device_z_kbytes-->51 kbytes<!--/fig-->
+charges the user,<!--/guard--> with <!--fig:qk_device_idle_ms-->0.276<!--/fig--> ms in idle time,
+and a response of <!--fig:qk_device_z_kbytes-->54 kbytes<!--/fig-->
 at <!--fig:qk_device_z_bits-->22<!--/fig--> bits a coordinate. The device rates are assumptions,
 scaled from the hash rates that [\[Wam26\]](#ref-wam26)'s hardware-wallet benchmark measured on a
 Ledger Nano S+: <!--fig:device_mcu_rate-->10 million<!--/fig--> word multiplications a second for an
 MCU-class device and <!--fig:device_se_rate-->3 million<!--/fig--> for a secure element. At those
-rates the computation takes <!--fig:qk_device_mcu_s-->0.059<!--/fig-->
+rates the computation takes <!--fig:qk_device_mcu_s-->0.060<!--/fig-->
 and <!--fig:qk_device_secure_element_s-->0.20<!--/fig--> s. The transfer of $z$ at that device's
 measured <!--fig:device_link_kbytes_s-->21<!--/fig--> kbytes a second over USB
-takes <!--fig:qk_device_link_s-->2.5<!--/fig--> s,
-or <!--fig:qk_device_link_pipelined_s-->0.89<!--/fig--> s with a pipelined transport. No merge
+takes <!--fig:qk_device_link_s-->2.6<!--/fig--> s,
+or <!--fig:qk_device_link_pipelined_s-->0.92<!--/fig--> s with a pipelined transport. No merge
 circuit and no accumulator sit on the device, and the witness
-is <!--fig:qk_device_witness_kbytes-->2.9 kbytes<!--/fig--> packed. So a Kishu signature of
+is <!--fig:qk_device_witness_kbytes-->3.0 kbytes<!--/fig--> packed. So a Kishu signature of
 knowledge is within reach of a high-end hardware wallet on a USB link, and the transfer is the
 larger part of it.
 
@@ -165,15 +165,15 @@ An airgapped wallet of the Keystone kind exchanges data by animated QR codes, fo
 fragments read by a phone camera from the wallet's screen. Keystone's firmware sends fragments
 of <!--fig:qr_fragment_bytes-->200<!--/fig--> bytes at <!--fig:qr_frames_per_s-->5<!--/fig--> frames
 a second, <!--fig:qr_kbytes_per_s-->1<!--/fig--> kbyte a second. So the response
-takes <!--fig:qk_qr_current_s-->51<!--/fig--> s with no frame missed, and the fountain code's
+takes <!--fig:qk_qr_current_s-->54<!--/fig--> s with no frame missed, and the fountain code's
 redundancy after missed frames can double or treble that. Denser codes would cut it: a fragment
 of <!--fig:qr_dense_fragment_bytes-->800<!--/fig--> bytes at the same rate
 gives <!--fig:qk_qr_dense_s-->13<!--/fig--> s, and the format's ceiling, a version-40 symbol holding
 about <!--fig:qr_max_fragment_bytes-->2,100<!--/fig--> bytes of
-fragment, <!--fig:qk_qr_max_s-->4.9<!--/fig--> s. Whether a camera reads the denser codes reliably
+fragment, <!--fig:qk_qr_max_s-->5.1<!--/fig--> s. Whether a camera reads the denser codes reliably
 depends on the screen, the light, and the camera, and gets worse toward the ceiling. So the transfer
 is slow at today's settings and within reach with denser codes on some devices. The device's memory
-is the other constraint: it holds the mask, about <!--fig:qk_device_z_kbytes-->51 kbytes<!--/fig-->,
+is the other constraint: it holds the mask, about <!--fig:qk_device_z_kbytes-->54 kbytes<!--/fig-->,
 over which the response is written in place, beside the witness.
 
 The response cannot be made much
