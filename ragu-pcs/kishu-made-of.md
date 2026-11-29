@@ -118,11 +118,15 @@ $$R_2(T) = T\,(T - 1), \qquad R_4(T) = R_2(T)\,R_2(T - 2), \qquad R_8(T) = R_4(T
 So a value in a narrower alphabet is a root of every wider alphabet's polynomial.
 
 **The bit image.** Define the bit image of position $x$ as $a(x) = R_2(w'(x)) = w'(x)\,(w'(x) - 1)$.
-The other two polynomials are products of factors that are linear in $a$ and $w'$:
+Each of the other two polynomials has the bit image as a factor, and is built from it by
+multiplications of forms that are linear in what came before:
 
-$$R_4(w') = a\,(a - 4w' + 6), \qquad R_8(w') = a\,(a - 4w' + 6)\,(a + 8w' + 12)\,(a + 4w' + 2).$$
+$$R_4(w') = a\,(a - 4w' + 6), \qquad R_8(w') = M\,(M - 16a - 32w' + 72) \;\text{ where }\; M = a\,(a + 4w' + 2).$$
 
-So, given the bit image, a dibit's polynomial takes one product more and a tribit's three more.
+So, given the bit image, the prover evaluates $R_4$ at a point with one multiplication and $R_8$
+with two. The two factors of $R_8$ vanish on $\{-2, \ldots, 1\}$ and on $\{-4, -3, 2, 3\}$; they
+differ by a linear form because those sets have the same sum. Fully factored, $R_8$ would take three
+multiplications.
 
 **The blocks.** Two blocks of positions follow from the thresholds. The dibit block is the first
 $2^k$ positions, with $k$ least such that $2^k \ge \theta_1$: the positions whose top $n - k$ index
@@ -153,7 +157,7 @@ hold narrower digits. There are three claims. Write $[P]$ for 1 if $P$ holds and
 1. For the tribit block, a range sum-check at basis 8. The verifier draws a point $\tau_8$, and the
    prover shows
    $$0 = \sum_{x \ge 2^n - 2^\ell} \operatorname{eq}(\tau_8, x)\; R_8\bigl(w'(x)\bigr),$$
-   with $R_8$ in its factored form. The table $a$ is virtual: it is not committed. The sum-check
+   with $R_8$ in the form above. The table $a$ is virtual: it is not committed. The sum-check
    ends at a point $r_8$, with values $s_8$ and $t_8$ that the prover sends for $\widetilde a$ and
    $\widetilde{w'}$ there. A circuit with no tribits has no such claim.
 2. For the dibit block, the same at basis 4, with a point $\tau_4$:
@@ -182,7 +186,10 @@ takes a number of multiplications linear in $n$, since an interval is a union of
 on each of which the sum is a product. Nothing that depends on the thresholds is folded.
 
 **Its cost.** Every digit pays one product, for its bit image in the third claim. A dibit pays one
-more, in the second, and a tribit three more, in the first.
+multiplication more at each point of the second claim's sum-check, and a tribit two more at each
+point of the first's. The first's summand has degree 4 in the tables $a$ and $w'$ however it is
+grouped, so its sum-check has the degree of Akita's at basis 8. The model charges a tribit three
+products beyond its bit image, as for the fully factored form.
 
 **Its soundness.** Each $R_b$ has $b$ distinct roots in $\mathbb{F}_q$ and no others, so no lift to
 the integers is needed. The first two claims have the degrees of Akita's range sum-checks, and so
@@ -205,8 +212,12 @@ about <!--fig:constraint_term_mults-->9.8<!--/fig--> word multiplications per pr
 constraint, the measured rate of the Booleanity sum-check. A nonzero coefficient of a linear
 combination costs <!--fig:nonzero_small_mults-->2<!--/fig--> for a small constant
 or <!--fig:nonzero_field_mults-->4<!--/fig--> for a field constant, the combinations being over word
-entries. This is charged for the application's constraints and the merge's alike, and the PIOP's
-transcript is absorbed and its verifier run in the merge above.
+entries. The term's rate is measured. The nonzero's is derived, as one multiplication of an element
+of the extension by the constant, and has not been measured. That a word counts as one entry, and
+not one for each of its bits, assumes that the witness is laid out with a word's bits in a row, so
+that a linear form over words has a nonzero for each word. This is charged for the application's
+constraints and the merge's alike, and the PIOP's transcript is absorbed and its verifier run in the
+merge above.
 
 Its claimed evaluations live in the 64-bit field itself, Akita's commitment modulus. A Pasta value
 is held as digits like any other value, and its arithmetic is a relation over them ([Pasta
