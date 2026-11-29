@@ -149,15 +149,15 @@ On one core, in Kishu, for two inputs and two outputs: a transaction authorized 
 is <!--fig:app_zoodles_preimage_kishu-->240,013<!--/fig--> committed digits and
 takes <!--fig:tx_zoodles_preimage_kishu_zk_s-->0.0312<!--/fig--> s with zero knowledge in a step
 of <!--fig:tx_zoodles_preimage_kishu_zk_rank-->$1.625 \times 2^{20}$<!--/fig--> digits,
-or <!--fig:tx_zoodles_preimage_kishu_s-->0.00241<!--/fig--> s without. One authorized by leanSPHINCS
+or <!--fig:tx_zoodles_preimage_kishu_s-->0.00239<!--/fig--> s without. One authorized by leanSPHINCS
 with BLAKE3 is <!--fig:app_zoodles_leansphincs_blake3_kishu-->3.67 million<!--/fig--> digits
 and <!--fig:tx_zoodles_leansphincs_blake3_kishu_zk_s-->0.110<!--/fig--> s with zero knowledge in a
 step
 of <!--fig:tx_zoodles_leansphincs_blake3_kishu_zk_rank-->$1.875 \times 2^{21}$<!--/fig--> digits,
 in <!--fig:tx_zoodles_leansphincs_blake3_kishu_zk_steps-->1<!--/fig--> steps; the frontier page has
 the BLAKE2s and Keccak variants. Tachyon's own four tachyactions in Kishu with zero knowledge
-take <!--fig:tx_tachyon4_kishu_zk_s-->0.125<!--/fig--> s, so Zoodles by preimage
-is <!--fig:zoodles_preimage_of_tachyon_pct-->25<!--/fig--> percent of them; on Pedersen-IPA they
+take <!--fig:tx_tachyon4_kishu_zk_s-->0.122<!--/fig--> s, so Zoodles by preimage
+is <!--fig:zoodles_preimage_of_tachyon_pct-->26<!--/fig--> percent of them; on Pedersen-IPA they
 take <!--fig:tx_tachyon4_pedersen_s-->8.44<!--/fig--> s. At these step ranks a step commits
 $2^{\text{step rank}}$ bits, between a quarter and the whole of Ragu's $2^{13}$ Pallas coefficients
 in bits, which is the fifth bullet above. The [frontier

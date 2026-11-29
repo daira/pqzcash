@@ -62,7 +62,7 @@ identity, and the fold of the evaluation claims. The decomposition and the range
 deferred to the host (the zk note's [§5.8](zk-fiat-shamir-with-aborts.md#58-the-users-online-cost)).
 For a one-compression leaf the host's merge is most of the
 cost. <!--guard:qk_merge_and_fold:44a4b2-->The
-measure's <!--fig:tx_qk_kishu_zk_s-->0.0336<!--/fig--> s in a step
+measure's <!--fig:tx_qk_kishu_zk_s-->0.0332<!--/fig--> s in a step
 of <!--fig:tx_qk_kishu_zk_rank-->$1.75 \times 2^{20}$<!--/fig--> digits
 is <!--fig:tx_qk_kishu_zk_merges_pct-->99<!--/fig--> percent merge
 and <!--fig:tx_qk_kishu_zk_fold_pct-->8<!--/fig--> percent fold, and the circuit itself is a few

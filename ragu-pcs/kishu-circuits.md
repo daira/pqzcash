@@ -14,12 +14,13 @@ its model prices. Every figure is the model's
 
 A committed digit costs <!--fig:kishu_digit_mults-->11.0<!--/fig--> word multiplications on the
 prover, or <!--fig:kishu_digit_mults_masked-->14.0<!--/fig--> under zero knowledge, whatever its
-width. Every digit pays one product in the range check; a dibit pays one more and a tribit three
-more. A product term of a constraint costs about <!--fig:constraint_term_mults-->9.8<!--/fig--> word
-multiplications, and a nonzero coefficient <!--fig:nonzero_small_mults-->2<!--/fig-->
+width. Every digit pays one product in the range check; a dibit pays one more, and a tribit the
+equivalent of 2.25 more. A product term of a constraint costs
+about <!--fig:constraint_term_mults-->9.8<!--/fig--> word multiplications, and a nonzero
+coefficient <!--fig:nonzero_small_mults-->2<!--/fig-->
 or <!--fig:nonzero_field_mults-->4<!--/fig-->. [A rough cost
-model](kishu-made-of.md#a-rough-cost-model) has these in a table, with the costs of a step
-and of the merge.
+model](kishu-made-of.md#a-rough-cost-model) has these in a table, with the costs of a step and of
+the merge.
 
 A nonzero coefficient costs less when it is small, as are the powers of two that assemble a word
 from its digits. A sum-check could take higher degrees at a cost per degree, but the model charges
@@ -35,11 +36,10 @@ carry, an amount, or an element of $\mathbb{F}_q$. A dibit or a bit takes the re
 is not a multiple of three. The commitment, the fold, and the mask cost the same per digit at any of
 these widths.
 
-[The range check](kishu-made-of.md#the-range-check) does depend on the width: it costs $b/2$
-products for a digit with an alphabet of $b$ values. That is one product a bit, two a dibit, and
-four a tribit. Three bits cost three digits' commitment and three products; a tribit costs one
-digit's commitment and four products. So a tribit holds three bits for a little over a third of
-their cost.
+[The range check](kishu-made-of.md#the-range-check) does depend on the width: it costs one product a
+bit, two a dibit, and the equivalent of 3.25 a tribit. Three bits cost three digits' commitment and
+three products; a tribit costs one digit's commitment and 3.25 products. So a tribit holds three
+bits for about the same products and a third of the commitment.
 
 ## Words and integer arithmetic
 
@@ -149,8 +149,8 @@ is <!--fig:app_recovery_kishu_limbs-->5.9 million<!--/fig--> digits by the lim
 and <!--fig:app_recovery_kishu_fingerprint-->2.9 million<!--/fig--> by the fingerprint route. Its
 constraint PIOPs take <!--fig:piop_recovery_kishu_limbs_s-->0.0126<!--/fig-->
 and <!--fig:piop_recovery_kishu_fingerprint_s-->0.00469<!--/fig--> s on one core. The range checks
-of its tribits take <!--fig:range_recovery_kishu_limbs_s-->0.0509<!--/fig-->
-and <!--fig:range_recovery_kishu_fingerprint_s-->0.0244<!--/fig--> s more, beyond the one product a
+of its tribits take <!--fig:range_recovery_kishu_limbs_s-->0.0382<!--/fig-->
+and <!--fig:range_recovery_kishu_fingerprint_s-->0.0183<!--/fig--> s more, beyond the one product a
 digit that every digit pays.
 
 ## The recovery circuit

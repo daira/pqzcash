@@ -188,8 +188,11 @@ on each of which the sum is a product. Nothing that depends on the thresholds is
 **Its cost.** Every digit pays one product, for its bit image in the third claim. A dibit pays one
 multiplication more at each point of the second claim's sum-check, and a tribit two more at each
 point of the first's. The first's summand has degree 4 in the tables $a$ and $w'$ however it is
-grouped, so its sum-check has the degree of Akita's at basis 8. The model charges a tribit three
-products beyond its bit image, as for the fully factored form.
+grouped, so its sum-check has the degree of Akita's at basis 8. The model charges a tribit the
+equivalent of 2.25 products beyond its bit image. A product's rate is measured for a sum-check with
+4 evaluation points a round and 2 multiplications at each; the tribit block's has 6 points and 3
+multiplications, and 18 is 2.25 times 8. That is a count and not a measurement, and it is to be
+refined against a measurement of the block's sum-check.
 
 **Its soundness.** Each $R_b$ has $b$ distinct roots in $\mathbb{F}_q$ and no others, so no lift to
 the integers is needed. The first two claims have the degrees of Akita's range sum-checks, and so
@@ -204,10 +207,10 @@ Kishu commits its digits over Akita's 64-bit modulus, plus [the range check](#th
 Every digit pays one product of it, in the constraint sum-check. For a bit that product is the
 Booleanity check, at <!--fig:bool_projection_per_bit-->2.5<!--/fig-->
 or <!--fig:bool_sumcheck_per_bit-->9.8<!--/fig--> word multiplications by the projection or the
-sum-check form. A dibit or a tribit pays one or three products more, in Akita's range sum-check over
-its block. The model charges those at the rate of a constraint's product term, with the
-application's constraints. A step commits its length in digits. Its constraints are charged as well
-as its digits: the constraint PIOP, a sum-check over the committed table, costs
+sum-check form. A dibit pays one product more and a tribit the equivalent of 2.25 more, in the range
+sum-check over its block. The model charges those at the rate of a constraint's product term, with
+the application's constraints. A step commits its length in digits. Its constraints are charged as
+well as its digits: the constraint PIOP, a sum-check over the committed table, costs
 about <!--fig:constraint_term_mults-->9.8<!--/fig--> word multiplications per product term of a
 constraint, the measured rate of the Booleanity sum-check. A nonzero coefficient of a linear
 combination costs <!--fig:nonzero_small_mults-->2<!--/fig--> for a small constant
@@ -273,14 +276,14 @@ is <!--fig:fp64_poseidon_mults-->276<!--/fig--> constraints
 with <!--fig:poseidon_fp64_piop_nonzeros-->13,800<!--/fig--> nonzeros of field constants, where a
 BLAKE3 compression is <!--fig:blake3_piop_terms-->11,120<!--/fig-->
 with <!--fig:blake3_piop_nonzeros-->37,760<!--/fig--> of small ones, and these are charged at the
-rates above. <!--guard:hash_within_quarter:de8249-->Per 64 bytes absorbed, commitments and
-constraints together, BLAKE3 costs <!--fig:blake3_64b_mults-->430,000<!--/fig--> word
-multiplications and Poseidon <!--fig:poseidon_64b_mults-->350,000<!--/fig-->,
-within <!--fig:hash_64b_within_pct-->21<!--/fig-->% of each other, which many modelling choices
-could sway either way.<!--/guard--> So both hashes are kept as variants of Kishu on the frontier
-page, each a family of its own in the list and the plot. The BLAKE3 rows appear under either hash
-option and the Poseidon rows under the arithmetic-hash option, and the frontier decides between
-them.
+rates above. <!--guard:hash_blake3_dearer_by_under_half:00ba86-->Per 64 bytes absorbed, commitments
+and constraints together, BLAKE3 costs <!--fig:blake3_64b_mults-->430,000<!--/fig--> word
+multiplications and Poseidon <!--fig:poseidon_64b_mults-->310,000<!--/fig-->, so BLAKE3 is the
+dearer by <!--fig:hash_64b_within_pct-->37<!--/fig-->%.<!--/guard--> The rates behind both figures
+are rough, and that margin is within what they could move. So both hashes are kept as variants of
+Kishu on the frontier page, each a family of its own in the list and the plot. The BLAKE3 rows
+appear under either hash option and the Poseidon rows under the arithmetic-hash option, and the
+frontier decides between them.
 
 ## A rough cost model
 
@@ -290,7 +293,7 @@ multiplications are native 64-bit ones on the prover.
 
 | What | Digits | Terms | Prover work |
 |---|---|---|---|
-| a committed digit | 1 | 0, 1, or 3 for a bit, a dibit, or a tribit | <!--fig:kishu_digit_mults-->11.0<!--/fig--> word multiplications to commit, <!--fig:kishu_digit_mults_masked-->14.0<!--/fig--> under zero knowledge |
+| a committed digit | 1 | 0, 1, or 2.25 for a bit, a dibit, or a tribit | <!--fig:kishu_digit_mults-->11.0<!--/fig--> word multiplications to commit, <!--fig:kishu_digit_mults_masked-->14.0<!--/fig--> under zero knowledge |
 | a constraint term | | 1 | <!--fig:constraint_term_mults-->9.8<!--/fig--> word multiplications; a nonzero <!--fig:nonzero_small_mults-->2<!--/fig--> or <!--fig:nonzero_field_mults-->4<!--/fig--> |
 | a field element of $\mathbb{F}_q$; a product in $E$ | <!--fig:fp64_digits-->22<!--/fig-->; <!--fig:e_mult_digits-->44<!--/fig--> | 1 | |
 | a step | its length, chosen | | its digits' commitment and its constraints' PIOP |

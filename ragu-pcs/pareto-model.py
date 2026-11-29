@@ -1340,15 +1340,22 @@ BITZ_GATE_BITS = 510  # a Pasta gate as committed bits in BitZ's arithmetization
 # (DIGIT_MAX 4), and a bit or a dibit, a digit of two bits, for the remainder if needed, so
 # that its range is exact. The commitment and the fold cost the
 # same per digit at any of these widths (the accumulation matrix stays rank 1 unmasked and
-# rank 2 masked at the wider bound), and the range check with Akita's paired predicate costs
-# b/2 products a digit for an alphabet of b values (b assumed even): one for a bit, which the per-digit
-# Booleanity rate charges, two for a dibit, four for a tribit. The products beyond one a digit
+# rank 2 masked at the wider bound), and the range check costs
+# one product for a bit, which the per-digit Booleanity rate charges, two for a dibit, and 3.25
+# for a tribit (the page "What Kishu is made of"). A product is the measured Booleanity
+# sum-check's: degree 3 with the equality weight, so 4 evaluation points a round, and 2
+# multiplications a point. A digit's bit image is one. A dibit's block sum-check has that shape,
+# one more. A tribit's has degree 5 and 3 multiplications a point, 6 x 3 against 4 x 2, so 2.25
+# more. That is a count, not a measurement: Akita's basis-8 range check alone measures 4.8 ns a
+# digit at 2^24 digits and 9.1 at 2^20, against 7.4 ns for 2.25 products, so small tribit blocks
+# may be underpriced. TO REFINE against a measurement of the block's sum-check. The products
+# beyond one a digit
 # are charged to the application's PIOP (word_range_piop). Bitwise operations keep bits: a
 # dibit XOR is degree two only with a committed quotient digit, which is pinned only by
 # committing the reduced result, so dibits cannot leave every other XOR word uncommitted as
 # bits do, and tribits have no degree-two XOR at all.
 WORD_DIGIT_BITS = 3
-RANGE_PRODUCTS = {1: 1, 2: 2, 3: 4}  # products a digit of the range check, by the digit's bits
+RANGE_PRODUCTS = {1: 1, 2: 2, 3: 3.25}  # products a digit of the range check, by the digit's bits
 
 
 def word_digits(bits):
@@ -6225,9 +6232,9 @@ def define_figures():
     fig("poseidon_64b_mults", sig(poseidon_64b))
     fig("hash_64b_within_pct", round(100 * abs(blake3_64b / poseidon_64b - 1)))
     guard(
-        "hash_within_quarter",
-        "with commitments and constraints charged, BLAKE3 and Poseidon over the 64-bit field are within a quarter of each other per 64 bytes absorbed in Kishu's merge",
-        abs(blake3_64b / poseidon_64b - 1) < 0.25,
+        "hash_blake3_dearer_by_under_half",
+        "with commitments and constraints charged, BLAKE3 costs more than Poseidon over the 64-bit field per 64 bytes absorbed in Kishu's merge, by less than half",
+        0 < blake3_64b / poseidon_64b - 1 < 0.5,
     )
     fig("blake3_piop_terms", fmt(BLAKE3_PIOP[0]))
     fig("blake3_piop_nonzeros", fmt(BLAKE3_PIOP[1]))
