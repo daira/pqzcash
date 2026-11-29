@@ -6284,3 +6284,42 @@ incomplete additions (the user). A guard holds the counts to within a twentieth 
 
 Scratch under `work/`: the scripts of each pass (`drop-dibits-*.py`, `wallet-*.py`,
 `doodad*.py`, `curve-operations.py`), and their logs.
+
+## 2026-11-29, 23:52 UTC: selections costed limb by limb, and wide fixed-base windows
+
+Branch `naming-consistency`, tip 080961b before this entry, tree clean, all local past the
+user's push at 24ea50e.
+
+**Selecting a fixed point was mis-costed, and is corrected.** A coordinate of a curve point is
+a 255-bit value, which one constraint in the 64-bit field cannot pin. The model had a
+Sinsemilla chunk's coordinates as one constraint each (961 terms), and charged the recovery
+circuit nothing for its fixed-base windows' selections. `selection(window_bits)` now costs a
+selection limb by limb: the subset products within each half of the bits committed, the two
+coordinates committed, and 18 limb constraints, each with a term for every nonempty subset of
+the smaller half times a linear form in the other half's subsets, and a nonzero for every
+subset of all the bits. A Sinsemilla chunk is `selection(10)`: 222 digits, 610 terms, 18,612
+nonzeros, 5,151 doodads (it was 4,074).
+
+**Large linear combinations are counted precisely** (the user: the 5/3 is a heuristic). A PIOP
+tuple has six parts; the last two are the terms and nonzeros of constraints with very large
+combinations, at one doodad a term and a fifth a nonzero. Both cost-model descriptions say so.
+
+**Fixed-base windows are wide in Kishu, and evenly divided** (the user's intuition, confirmed:
+1.5% and 3.1% cheaper than equal windows with a short last one). The model chooses the number
+of windows by cost with zero knowledge, for each scalar length and route: a full-width scalar
+in 26 windows by the fingerprint route (21 of 10 bits, 5 of 9) and 23 by the limb route. The
+recovery circuit in Kishu takes them: 10,075 or 9,850 field multiplications where the
+estimate has 14,500 at three-bit windows, which the other arithmetizations keep. The circuit
+is 2.2 or 4.2 million digits (it was 2.9 and 5.9), and the zero-knowledge recovery transaction
+0.0918 s (it was 0.113), in a step of 1.5 x 2^21 digits. `--figures` lists the candidates.
+
+**The circuits page**: the costs table comes before the sections that derive it, sorted by
+doodads without zero knowledge, with rows for a multiplication in the 64-bit field, BLAKE2s,
+and Keccak-f[1600]; "Conventional hashes" (with SHA-3) and "Poseidon" are sections; the curve
+tables say "zk" and "Field muls", short multiplication first.
+
+**Open.** The other arithmetizations' recovery circuit keeps three-bit windows; whether they
+would gain from wider ones belongs with the queued page on their assumed optimizations. The
+fingerprint route's selections are costed limb by limb, as the limb route's are; under the
+fingerprint route a coordinate could be an expression reduced modulo each random prime, with
+no limb constraints, which is not modelled. The items listed in the previous entry stand.
