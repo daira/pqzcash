@@ -1417,18 +1417,17 @@ code { font-family: var(--mono); font-size: 0.92em; }
   is <!--fig:tx_recovery_kishu_zk_fold_s-->0.0613<!--/fig--> s: the
   sampling <!--fig:tx_recovery_kishu_zk_sampling_s-->0.0356<!--/fig--> s, the masks' commitments
   under the masked matrix <!--fig:tx_recovery_kishu_zk_masks_s-->0.0237<!--/fig--> s and the
-  handoff's merge <!--fig:tx_recovery_kishu_zk_fold_merge_s-->0.00204<!--/fig--> s. <!--guard:kishu_zk_steps_over_fold,kishu_zk_rank_below_plain:eac3fb-->The larger part is the
-  steps and their merges: <!--fig:tx_recovery_kishu_zk_steps-->1<!--/fig-->
-  at <!--fig:tx_recovery_kishu_zk_step_ms-->72.5<!--/fig--> ms, <!--fig:tx_recovery_kishu_zk_steps_s-->0.0725<!--/fig--> s
-  against <!--fig:tx_recovery_kishu_steps_s-->0.108<!--/fig--> s without zero knowledge. What zero
-  knowledge adds to them is the masked matrix, module rank 2 at degree 1,024 in place of module rank 1 at 512,
-  which raises the commitment rate of every step and merge
-  from <!--fig:kishu_digit_mults-->11.0<!--/fig-->
-  to <!--fig:kishu_digit_mults_masked-->14.0<!--/fig--> word multiplications a digit, and the
-  zk-layer merge's atoms. The fold, the merge's worth of digits and the stages', and the masked rate
-  together move the optimum down: with zero knowledge the best row is in a step of <!--fig:tx_recovery_kishu_zk_rank-->$1.875 \times 2^{21}$<!--/fig--> digits and
-  takes <!--fig:tx_recovery_kishu_zk_steps-->1<!--/fig--> steps, where without it the best is
-  a step of <!--fig:tx_recovery_kishu_rank-->$1.625 \times 2^{22}$<!--/fig--> digits in a single step.<!--/guard--> The constraint
+  handoff's merge <!--fig:tx_recovery_kishu_zk_fold_merge_s-->0.00204<!--/fig--> s. <!--guard:kishu_zk_fold_over_step,kishu_zk_rank_below_plain:b10d5a-->The fold is the larger part.
+  The rest, <!--fig:tx_recovery_kishu_zk_step_part_s-->0.0514<!--/fig--> s, is the step itself: its digits' commitment, its
+  constraints, and its range checks. That alone is more than the whole transaction takes without
+  zero knowledge, <!--fig:tx_recovery_kishu_s-->0.0400<!--/fig--> s. What zero knowledge adds to the step is the masked
+  matrix, module rank 2 at degree 1,024 in place of module rank 1 at 512, which raises the
+  commitment rate from <!--fig:kishu_digit_mults-->11.0<!--/fig-->
+  to <!--fig:kishu_digit_mults_masked-->14.0<!--/fig--> word multiplications a digit, and the Booleanity
+  sum-check, where the plain row uses the projection. The fold and the masked rate together move
+  the optimum down: with zero knowledge the best row is a single step
+  of <!--fig:tx_recovery_kishu_zk_rank-->$1.875 \times 2^{21}$<!--/fig--> digits, where without it the best is a single step
+  of <!--fig:tx_recovery_kishu_rank-->$1.625 \times 2^{22}$<!--/fig--> digits.<!--/guard--> The constraint
   PIOP is <!--fig:tx_recovery_kishu_zk_piop_ms-->23.0<!--/fig--> ms.</p>
   <p>Three things set it.</p>
   <h5 id="zk-sampler">The sampler</h5>

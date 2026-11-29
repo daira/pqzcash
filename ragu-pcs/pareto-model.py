@@ -6894,18 +6894,18 @@ def define_figures():
     # page's width.
     assert kishu_zk_best("recovery")[1] == w
     zk_steps = tx_steps(p, "recovery", HashPolicy.POSEIDON)
-    zk_per_step = p["step_prover"] + p["accumulation_prover"] + p["route_step"]
     fig("tx_recovery_kishu_zk_fold_s", secs(p["fold"]))
     fig("tx_recovery_kishu_zk_masks_s", secs(parts["masks"]))
     fig("tx_recovery_kishu_zk_fold_merge_s", secs(parts["merge"]))
     fig("tx_recovery_kishu_zk_steps", zk_steps)
-    fig("tx_recovery_kishu_zk_step_ms", millis(zk_per_step))
-    fig("tx_recovery_kishu_zk_steps_s", secs(zk_steps * zk_per_step))
+    # What is left of the transaction's work when the fold is taken out: the step itself, its
+    # digits' commitment, its constraints' PIOP, its range checks, and the multiplication
+    # route's cost. It is the measure's own remainder, so the two parts sum to the whole.
+    zk_step_part = w - p["fold"]
+    fig("tx_recovery_kishu_zk_step_part_s", secs(zk_step_part))
     fig("tx_recovery_kishu_zk_piop_ms", millis(PIOP_WORK["recovery"][p["arith"]]))
     plain, plain_w = kishu_best("recovery")
     plain_steps = tx_steps(plain, "recovery", HashPolicy.POSEIDON)
-    plain_per_step = plain["step_prover"] + plain["accumulation_prover"] + plain["route_step"]
-    fig("tx_recovery_kishu_steps_s", secs(plain_steps * plain_per_step))
     kishu_bits = DIGIT_MAX[LatticeVariant.KISHU]
     digit_mults = (
         ajtai_per_coefficient(
@@ -6980,9 +6980,9 @@ def define_figures():
         and kishu_cap_work(cap_levels, cap_digit) < cap_levels * cap_compression,
     )
     guard(
-        "kishu_zk_steps_over_fold",
-        "Kishu's zero-knowledge recovery spends more in its steps and merges than in the fold",
-        zk_steps * zk_per_step > p["fold"],
+        "kishu_zk_fold_over_step",
+        "Kishu's zero-knowledge recovery spends more in the fold than in the step itself, which alone is dearer than the whole transaction without zero knowledge; the plain row uses the projection, and the zero-knowledge transaction is one step",
+        p["fold"] > zk_step_part > plain_w and plain["check"] == "projection" and zk_steps == 1,
     )
     guard(
         "kishu_zk_rank_below_plain",
