@@ -5931,6 +5931,13 @@ defers what it does; a layout update in 3D carries the live camera or the view s
 headless Firefox has WebGL, and a page's load can be held open by a slow local image so that
 its screenshot is taken after a scripted test.
 
+**To check (the user):** how efficient Kishu is over the field of 2^32 - 99 elements, beside
+the rows for Akita over that field that are already queued.
+
+**Queued (the user):** in a recovery transaction where the same sk, or the same (qsk, ak, nk),
+is used for several inputs, the authorization up to and including ivk can be shared between
+them.
+
 **To look into (the user, on reading `peak_fuse_bytes`):** whether a fuse's peak memory can be
 reduced by combining the fold's first and second sum-check rounds. The model has the first
 round streaming over the packed digits, and then holds the second round's table: half the
@@ -5947,3 +5954,101 @@ Dao and Justin Thaler), and the mixed-alphabet draft that the arithmetization pa
 The Akita clone has `packed-range-check` with the Stage 1 timing harness. A rule learnt today:
 a commit goes in a tool call of its own, after the result of the edit and build before it has
 been read; twice a commit sent beside a failed edit went through with the old text.
+
+## 2026-11-29, 17:50 UTC: the terms swept, Kishu's pages split, and the range check restated
+
+Branch `naming-consistency`, PR #10 (a draft). Everything below is committed; the user reviews
+and merges.
+
+**The naming sweep, finished for "claim".**
+
+- The model's checked statements are **guards**: `guard(name, text, holds)` and
+  `<!--guard:NAME:HASH-->`. A bare "claim" is a statement's.
+- "Pasta claims" named an Akita variant by its checking field. It is called by its family:
+  **Akita over Pasta with commitments over F_{2^64 - 59}**. Not "64-bit commitments" (the
+  user): the field is what messages and commitments are over, not a commitment's size. A
+  sidebar title takes plain text only (mdbook drops tags and shows `~` and `^` literally), so
+  the page's entry there says "Commitments Modulo 2⁶⁴ − 59".
+- Bare "claim" became **evaluation claim**, **claimed evaluation**, or **linear claim** by what
+  each sentence meant, 105 uses. Left as "claim": a security claim, a false claim, proximity
+  claims, claim reduction, and a sum-check's claims.
+- NOT done: "base field" where it means the native field; "challenge set"; the model's
+  `CLAIM_…` identifiers; leftover figure names; a check of the page script's family tables;
+  a `--check` flag.
+
+**Kishu's pages are three** (the user's split): *Kishu's Arithmetization* (the definition and
+its relations to R1CS, CCS, UCS, and Ragu), *What Kishu Is Made Of* (the schemes, committing
+the witness using Akita, the range check, digits and constraints, the merge, the cost table),
+and *Writing Kishu Circuits* (digit widths, integer arithmetic, hashes, arithmetic in a larger
+field, the recovery circuit, their costs). The last says at its head that nothing on it is part
+of Kishu as a proof system: the limb and fingerprint routes are a circuit writer's techniques.
+A Pasta value's limbs are of 29 bits; the "eight 32-bit limbs recomposed by the verifier" was
+the earlier spike's mechanism and is gone from the pages (the spike's own notes keep it).
+
+**The arithmetization, as now defined** (the user's rulings):
+
+- The instance is of field elements, with the constant one first, v_0 = 1, as Ragu's is.
+- A circuit orders its N positions by width: **dibits, then bits, then tribits**, with
+  thresholds θ1 and θ2 that are part of its definition. N need not be a power of two.
+- The first digit has value one, w_0 = 1, whatever its width (the constraint at index 0).
+- A bit and a dibit are **committed as they are**, in {0,1} and {0,...,3}, and a tribit
+  balanced, in {-4,...,3}. So every committed value is in a tribit's alphabet, which is as
+  secure as a witness of tribits: the range check confines a tribit no further, so security
+  already has to hold for every such vector (the user's argument). The offset is 4 at a tribit
+  and 0 elsewhere. The constant left by the substitution, s_j, is absorbed through the constant
+  digit, whose committed value is 1 or -3.
+- Why this order: tribits are at the padded end, where a witness grows.
+
+**The range check, restated on committed values.** The alphabets are nested as sets, so
+R_2(T) = T(T - 1), R_4(T) = R_2(T) R_2(T - 2), R_8(T) = R_4(T) R_4(T + 4). With the bit image
+a = w'(w' - 1): R_4 = a(a - 4w' + 6), and R_8 = M(M - 16a - 32w' + 72) with M = a(a + 4w' + 2),
+which is two multiplications beyond the image and keeps a as a factor, so bits sharing a block
+are still free. (A grouping by balanced pairs, u(u + 4S + 12) with S = a + 2w', also takes two
+but loses the factor a: as a polynomial in the tables it is a different summand.) The dibit
+block is the first 2^k positions and the tribit block the last 2^ℓ of the padded length. A
+block's sum-check ends needing w' at its point as well as a; a second, linear term in the
+constraint sum-check binds it.
+
+**Model changes.**
+
+- A tribit's range check is charged **3.25 products** where it was 4: one for the image, and
+  2.25 for the block's sum-check (6 evaluation points of 3 multiplications against the measured
+  product's 4 of 2). TO REFINE against a measurement: Akita's basis-8 Stage 1 alone is 4.8 ns a
+  digit at 2^24 and 9.1 at 2^20, against 7.4 ns for 2.25 products, so small tribit blocks may be
+  underpriced. Effects: the recovery transaction -14% plain and -5.0% with zero knowledge
+  (0.119 s to 0.113 s); Poseidon in the merge -11%, so BLAKE3 is the dearer by 37%.
+- `tx_parts` gives a transaction's parts, of which `tx_work` is the sum. Two paragraphs had
+  shares that did not sum to their totals, from a whole step's prover and accumulation prover,
+  an accounting from before a step became one witness: the recovery paragraph's "steps" (the
+  fold is the larger part, 0.0613 s of 0.113 s, not the smaller) and the device statement's
+  merge share (91.9%, not 99%). A guard written from the same stale quantity as its sentence
+  certifies nothing: both guards had passed.
+- The Booleanity projection is framed as an optimization where zero knowledge is not needed.
+  It is not always cheaper: for a Tachyon transaction of two tachyactions the projection row
+  is 170 ms and the sum-check row 71 ms, since the projection's verifier, in each merge, scans
+  3.1 million coefficients. Of the 73 ms that zero knowledge adds to a recovery transaction,
+  about 8 ms is the sum-check in place of the projection; the rest is the mask.
+
+**α stays at 48** (the user). Each doubling adds a bit to a masked coordinate: the wallet's
+response goes 54.6, 57.0, 59.5 kbytes at 48, 96, 192. What bounds α is that the model's masked
+bounds are looked up in the estimator's certified ladder, which ends just above what 48 needs
+(the model stops at 96 with "beyond the estimator's ladder"); moving it means a pipeline run.
+
+**Open, for the user:**
+
+1. The soundness page's Lemma B3 and the limb terms in Theorems B and B′ describe the spike's
+   reading of a Pasta value through linear claims. With arithmetic in a larger field a circuit
+   technique, they are not Kishu's obligations. Theorem B for a witness of mixed widths is
+   still to write, now on committed values.
+2. Whether the Booleanity projection can be made zero-knowledge at all. It reveals integer
+   inner products, which a field mask cannot hide; not examined against the draft.
+3. The nonzero's rate (2 or 4 word multiplications) is derived, not measured, and a word counts
+   as one entry on the assumption of a layout with a word's bits in a row, which has not been
+   reconciled with ordering the witness by width.
+4. The model prices each digit at its own width's rate and has no notion of the range check's
+   blocks.
+
+Scratch under `work/`: the scripts that made each pass (the sweeps, the two page splits), the
+probes `alpha-probe.py`, `zk-share-probe.py`, and `qk-merge-probe.py`, which run the model in
+a namespace and rewrite the page's generated files as a side effect, and the headless-Firefox
+test page for the plot.
