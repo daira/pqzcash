@@ -5923,6 +5923,23 @@ Kishu's arithmetization are drafted in `work/migration-hash-counts.md`, unreview
 an online transaction-prover measure; Akita's fields (Goldilocks out of the estimator patch,
 rows for 2^32 - 99); the page's controls; Theorem B for a mixed witness.
 
+**Since, on the same branch** (PR #10, a draft): item 5 above is done, with the labels'
+subscripts as `<sub>` and `<sup>` tags and their double-struck letters named in one font. The
+plot's hover text is laid out with fixed line breaks, and a click on a point pins its text.
+Lessons from that: Plotly's 3D click event is raised inside its drawing loop, so a handler
+defers what it does; a layout update in 3D carries the live camera or the view snaps back;
+headless Firefox has WebGL, and a page's load can be held open by a slow local image so that
+its screenshot is taken after a scripted test.
+
+**To look into (the user, on reading `peak_fuse_bytes`):** whether a fuse's peak memory can be
+reduced by combining the fold's first and second sum-check rounds. The model has the first
+round streaming over the packed digits, and then holds the second round's table: half the
+accumulator's digits as checking-field elements. If the prover binds two variables in one pass
+over the packed digits, the first table it holds is a quarter of the digits. What to check: the
+cost of that pass (a round polynomial in two variables, or the two rounds' polynomials from one
+stream with the first challenge not yet known), and whether Akita's small-value rounds, which
+already run from class tables, give this for free.
+
 **Other state.** A stash on `security-192` renames the old goldilocks key by hand; the
 enumerations supersede it, and it is the user's to drop. Drafts under `work/`: the families'
 table by role (`families-table.md`), the pairing write-up (`paired-booleanity.md`, for Quang
