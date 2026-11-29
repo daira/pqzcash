@@ -170,7 +170,9 @@ a signature, that is 5 bits; at $N \approx 2^{22}$ it is 11.
   sum-check over $s$ is revealed, as on the [hardware wallets page](hardware-wallets.md). The mask's
   width $\sigma$ is set for a bound on the norm of the honest $s$ ([§2.4](#24-the-cost-in-norm)),
   and the obligations of step 7 are on the response. So nothing in the protocol needs those digits
-  to be range-checked.
+  to be range-checked. Where part of $s$ is the prover's own randomness, the bound may hold only up
+  to a small probability over that randomness, which then joins the statistical error of
+  [§4.2](#42-what-the-proof-needs).
 - $(x_i, v_i)_i$: the NARK's evaluation claims, that the polynomial recomposed from $s$ evaluates to
   $v_i$ at $x_i$. Several commitments each carry their own list of evaluation claims and are handled
   alike.

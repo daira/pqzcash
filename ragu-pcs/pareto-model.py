@@ -2014,6 +2014,110 @@ HIDING_PADDING_LEAST_BITS = {
 assert HIDING_PADDING_LEAST_BITS == {128: 4400, 147: 4800, LEVEL3_FLOOR: 8 * 767}
 HIDING_PADDING_BITS = {**HIDING_PADDING_LEAST_BITS, LEVEL3_FLOOR: 8 * 768}
 SUMCHECK_MASK_DEGREE = 3
+# The wallet's vector holds, besides the leaf's bits, randomness of the zero-knowledge layer's
+# own: the padding's uniform bits, and the sum-check masking coefficients, uniform elements of
+# F_q, each written in a base b with digits that are the b consecutive integers nearest zero,
+# as the representative of least absolute value. No claim of the range check covers that
+# randomness, so the bases tried are any whose digits lie inside the commitment's alphabet
+# {-4, ..., 3}: base 8 and the odd bases below it. The mask's width is set for a bound on the
+# honest vector's norm. The leaf's bits are the witness and are taken at their worst case. The
+# randomness is the wallet's to sample, so its squared norm is taken at a bound that it
+# exceeds with probability at most 2^RANDOMNESS_TAIL_LOG2, a Chernoff bound from the exact
+# distribution of a coefficient's squared digits. The wallet checks the bound and would
+# sample again on the failure, which conditions its randomness on an event of probability
+# within that of one: a term of the statistical error, like the mask's 14 sigma cut.
+RANDOMNESS_TAIL_LOG2 = -128
+MASK_ELEMENT_BASES = (8, 7, 5, 3)
+
+
+def element_digits(base):
+    """Digits to a value of F_q in `base`: the least k with base^k values."""
+    digits = 1
+    while base**digits < 2**FP64_BITS - 59:
+        digits += 1
+    return digits
+
+
+_ELEMENT_SQUARE_COUNTS = {}
+
+
+def element_square_counts(base):
+    """How many residues of q have each sum of squared digits, where a residue is written in
+    `base` as its representative of least absolute value, with digits from -(base // 2). The
+    integers are counted by their offsets from the least representable one, whose digits are
+    then those of an unsigned numeral."""
+    if base in _ELEMENT_SQUARE_COUNTS:
+        return _ELEMENT_SQUARE_COUNTS[base]
+    q = 2**FP64_BITS - 59
+    k, half = element_digits(base), base // 2
+    free = [{0: 1}]  # free[j]: counts over every numeral of j digits
+    for _ in range(k):
+        step = {}
+        for x, c in free[-1].items():
+            for e in range(base):
+                y = x + (e - half) ** 2
+                step[y] = step.get(y, 0) + c
+        free.append(step)
+
+    def below(end):
+        """Counts over the offsets in [0, end)."""
+        if end == base**k:
+            return free[k]
+        counts, prefix = {}, 0
+        for i in range(k):
+            digit = end // base ** (k - 1 - i) % base
+            for e in range(digit):
+                shift = prefix + (e - half) ** 2
+                for x, c in free[k - 1 - i].items():
+                    counts[shift + x] = counts.get(shift + x, 0) + c
+            prefix += (digit - half) ** 2
+        return counts
+
+    low = half * (base**k - 1) // (base - 1) - (q - 1) // 2  # the least representative's offset
+    assert 0 <= low and low + q <= base**k
+    upper, lower = below(low + q), below(low)
+    counts = {x: c - lower.get(x, 0) for x, c in upper.items() if c != lower.get(x, 0)}
+    assert sum(counts.values()) == q and min(counts.values()) > 0
+    _ELEMENT_SQUARE_COUNTS[base] = counts
+    return counts
+
+
+_RANDOMNESS_SQUARE_BOUNDS = {}
+
+
+def randomness_square_bound(base, elements, pad):
+    """The least bound that the squared norm of `pad` uniform bits and `elements` uniform
+    values of F_q in `base` reaches with probability at most 2^RANDOMNESS_TAIL_LOG2, by the
+    Chernoff bound min over t of E[exp(t (X - bound))]."""
+    key = (base, elements, pad)
+    if key in _RANDOMNESS_SQUARE_BOUNDS:
+        return _RANDOMNESS_SQUARE_BOUNDS[key]
+    q = 2**FP64_BITS - 59
+    weights = [(x, c / q) for x, c in element_square_counts(base).items()]
+
+    def log2_tail(bound):
+        def exponent(t):
+            return (
+                pad * math.log((1 + math.exp(t)) / 2)
+                + elements * math.log(sum(w * math.exp(t * x) for x, w in weights))
+                - t * bound
+            )
+
+        lo, hi = 0.0, 1.0  # the exponent is convex in t
+        for _ in range(100):
+            a, b = lo + (hi - lo) / 3, hi - (hi - lo) / 3
+            lo, hi = (lo, b) if exponent(a) < exponent(b) else (a, hi)
+        return exponent(lo) / math.log(2)
+
+    lo = math.ceil(pad / 2 + elements * sum(x * w for x, w in weights))  # the mean
+    hi = pad + elements * max(x for x, _ in weights)  # the worst case
+    while hi - lo > 1:
+        mid = (lo + hi) // 2
+        lo, hi = (lo, mid) if log2_tail(mid) <= RANDOMNESS_TAIL_LOG2 else (mid, hi)
+    _RANDOMNESS_SQUARE_BOUNDS[key] = hi
+    return hi
+
+
 DEVICE_WORD_MULTS_PER_S = {"mcu": 1e7, "secure_element": 3e6}
 DEVICE_LINK_BYTES_PER_S = {"measured": 21_000, "pipelined": 58_000}
 # An animated QR channel (the hardware-wallets chapter): Keystone's firmware sends fountain-coded
@@ -6382,62 +6486,66 @@ def define_figures():
     leaf = APP["qk"][KISHU_ARITHS[0]][HashPolicy.BLAKE3]
     # The chapter's figures are at the page's default floor; the other floor's padding is quoted.
     padding = HIDING_PADDING_BITS[DEFAULT_FLOOR]
-    # The device's vector is the leaf's bits, the padding bits, and the coefficients of the
-    # sum-check masking polynomials. The coefficients are the zero-knowledge layer's own
-    # randomness, like the padding, and not part of the circuit's witness, so no claim of the
-    # range check covers their digits: soundness needs only that the committed digits determine
-    # each coefficient, and the commitment is binding by the norm check on the masked response.
-    # Their digit set is then the layer's to choose, for the honest vector's norm and length
-    # alone: the b consecutive integers nearest zero, b^k of which reach every residue of q in
-    # k digits. The sets tried are those inside the commitment's alphabet {-4, ..., 3}, base 8
-    # and the odd bases below it, widest first, and the one taken is the widest that keeps the
-    # vector's masked matrix at the padding sweep's rows, judged by the vector's worst-case
-    # ℓ2 norm rather than DIGIT_MAX √N.
-    element_bases = (8, 7, 5, 3)
 
-    def element_digit_set(base):
-        """Digits to a value of F_q in `base`, and the largest magnitude of a digit."""
-        digits = 1
-        while base**digits < 2**FP64_BITS - 59:
-            digits += 1
-        return digits, base // 2
-
+    # The device's vector is the leaf's bits, the padding bits, and the digits of the
+    # sum-check masking coefficients (the comment at RANDOMNESS_TAIL_LOG2). The base taken for
+    # the coefficients is the one of least response among those that keep the vector's masked
+    # matrix at the padding sweep's rows.
     def device_vector(floor):
-        """The device vector's digits, the log of its ℓ2 norm, its mask elements' digits and
-        their base, its matrix's cost a digit and rows, and its mask elements at `floor`."""
+        """The device's vector at `floor`: its digits, the log of the bound on its ℓ2 norm,
+        its mask elements, their base and digits, its matrix's cost a digit and rows, and its
+        response's bits a coordinate and bytes."""
         pad = HIDING_PADDING_BITS[floor]
-        for base in element_bases:
-            element_digits, bound = element_digit_set(base)
+        best = None
+        for base in MASK_ELEMENT_BASES:
             # The two sum-checks run over the whole vector, whose length includes the digits of
             # their own masking coefficients, so the rounds are the least that are consistent.
             rounds = math.ceil(math.log2(leaf + pad))
             while True:
                 mask_elements = 2 * rounds * (SUMCHECK_MASK_DEGREE + 1)
-                digits = leaf + pad + mask_elements * element_digits
+                digits = leaf + pad + mask_elements * element_digits(base)
                 if math.ceil(math.log2(digits)) == rounds:
                     break
                 rounds = math.ceil(math.log2(digits))
-            log_l2 = math.log2(leaf + pad + mask_elements * element_digits * bound**2) / 2
+            # The leaf's digits at their worst case: a one in every bit, and the constant
+            # digit, a tribit committed as -3, taken to be among them.
+            square = leaf - 1 + 9 + randomness_square_bound(base, mask_elements, pad)
+            log_l2 = math.log2(square) / 2
             cost, rank_, degree_, _ = accumulation_matrix(
                 LatticeVariant.PASTA_Q64, floor, masked_log_beta_inf_l2(log_l2), math.log2(digits)
             )
-            if rank_ * degree_ == HIDING_PADDING_SWEEP_ROWS[floor]:
-                return digits, log_l2, element_digits, base, cost, rank_ * degree_, mask_elements
-        raise ValueError(
-            f"no mask-element base keeps the device's matrix at the sweep's rows at {floor}"
-        )
+            if rank_ * degree_ != HIDING_PADDING_SWEEP_ROWS[floor]:
+                continue
+            z_bits = math.ceil(
+                math.log2(MASK_TAIL)
+                + math.log2(MASK_ALPHA)
+                + math.log2(challenge_l1(floor))
+                + log_l2
+            )
+            vector = dict(
+                digits=digits,
+                log_l2=log_l2,
+                mask_elements=mask_elements,
+                base=base,
+                element_digits=element_digits(base),
+                cost=cost,
+                rows=rank_ * degree_,
+                z_bits=z_bits,
+                z_bytes=digits * z_bits / 8,
+            )
+            if best is None or vector["z_bytes"] < best["z_bytes"]:
+                best = vector
+        if best is None:
+            raise ValueError(
+                f"no mask-element base keeps the device's matrix at the sweep's rows at {floor}"
+            )
+        return best
 
-    (
-        device_digits,
-        device_log_l2,
-        element_digits,
-        element_base,
-        matrix_cost,
-        _,
-        mask_elements,
-    ) = device_vector(DEFAULT_FLOOR)
-    device_rows = {floor: device_vector(floor)[5] for floor in HIDING_PADDING_SWEEP_ROWS}
-    element_base_by_floor = {floor: device_vector(floor)[3] for floor in FLOORS}
+    device = device_vector(DEFAULT_FLOOR)
+    device_digits, device_log_l2 = device["digits"], device["log_l2"]
+    mask_elements, matrix_cost = device["mask_elements"], device["cost"]
+    device_rows = {floor: device_vector(floor)["rows"] for floor in HIDING_PADDING_SWEEP_ROWS}
+    element_base_by_floor = {floor: device_vector(floor)["base"] for floor in FLOORS}
     # The leaf is committed under the masked matrix for the device's own vector.
     masked_digit = matrix_cost * WORD_MULTS[LatticeVariant.PASTA_Q64]
     # The Booleanity check is on the leaf's and the padding's bits; the mask elements' digits
@@ -6449,18 +6557,19 @@ def define_figures():
         + device_digits
     )
     device_idle = MASK_ATTEMPTS * device_digits * (MASK_SAMPLE_WORD_MULTS + masked_digit)
-    device_log_sigma = math.log2(MASK_ALPHA) + math.log2(MASK_CHALLENGE_L1) + device_log_l2
-    z_bits = math.ceil(math.log2(MASK_TAIL) + device_log_sigma)
-    z_bytes = device_digits * z_bits / 8
+    z_bits, z_bytes = device["z_bits"], device["z_bytes"]
     fig("qk_sumcheck_mask_elements", mask_elements)
-    fig("qk_device_element_digits", element_digits)
-    fig("qk_device_element_digits_128", device_vector(128)[2])
-    fig("qk_device_element_base", element_base)
-    fig("qk_device_element_base_128", device_vector(128)[3])
+    fig("qk_device_element_digits", device["element_digits"])
+    fig("qk_device_element_base", device["base"])
     guard(
         "device_element_digit_sets",
-        "the device's sum-check mask elements are written in base 5 at the 147-bit floor and in base 8 at the 128-bit floor",
-        element_base_by_floor == {128: 8, 147: 5},
+        "the device's sum-check mask elements are written in base 5 at both floors, the base of least response among those that keep its matrix at the padding sweep's rows",
+        element_base_by_floor == {128: 5, 147: 5},
+    )
+    guard(
+        "device_randomness_tail",
+        "the wallet's randomness exceeds the bound on its squared norm with probability at most 2^-128",
+        RANDOMNESS_TAIL_LOG2 == -128,
     )
     fig("hiding_padding_bits", fmt(padding))
     fig("hiding_padding_bits_128", fmt(HIDING_PADDING_BITS[128]))
@@ -6491,13 +6600,7 @@ def define_figures():
         )
         # The handoff at the floor: the masked response for the floor's vector, at the width
         # that the floor's fold challenge gives.
-        f_digits, f_log_l2 = device_vector(f)[:2]
-        f_z_bits = math.ceil(
-            math.log2(MASK_TAIL) + math.log2(MASK_ALPHA) + math.log2(challenge_l1(f)) + f_log_l2
-        )
-        if f == DEFAULT_FLOOR:
-            assert f_digits * f_z_bits / 8 == z_bytes
-        fig(f"hiding_padding_table_handoff_{f}", kb(f_digits * f_z_bits / 8, 3))
+        fig(f"hiding_padding_table_handoff_{f}", kb(device_vector(f)["z_bytes"], 3))
     guard(
         "hiding_padding_secure",
         "the device's matrix has its floor's sweep's rows, 1,024 at the two floors and 2,048 at the 165-bit level; each floor's padding is a whole number of bytes whose cheapest attack reaches the floor, the least such on the grid at the two floors, the grid's previous point falling short, and one byte above the least at the level; at the note's 1,385 rows 5,000 bits reach the 128-bit floor alone, and at 2,048 rows not even that",
