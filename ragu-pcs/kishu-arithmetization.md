@@ -344,12 +344,12 @@ or <!--fig:nonzero_field_mults-->4<!--/fig--> for a field constant, the combinat
 entries. This is charged for the application's constraints and the merge's alike, and the PIOP's
 transcript is absorbed and its verifier run in the merge above.
 
-Its claimed evaluations live in the 64-bit field itself, Akita's commitment modulus, and the
-verifier recomposes each Pasta value from 29-bit limbs proved as linear claims in the same
-sum-check. So Kishu does not use the decoupled commitment, and its soundness rests on Akita's own at
-the 64-bit profile and on the draft's Booleanity certificate. Its opening proof and decider are
-priced on the plan and measurement of Akita's 64‑bit variant, the same profile, at Kishu's digit
-count.
+Its claimed evaluations live in the 64-bit field itself, Akita's commitment modulus. A Pasta value
+is held as digits like any other value, and its arithmetic is a relation over them ([Pasta
+multiplication by two routes](#pasta-multiplication-by-two-routes)). So Kishu does not use the
+decoupled commitment, and its soundness rests on Akita's own at the 64-bit profile and on the
+draft's Booleanity certificate. Its opening proof and decider are priced on the plan and measurement
+of Akita's 64‑bit variant, the same profile, at Kishu's digit count.
 
 ## Pasta multiplication by two routes
 

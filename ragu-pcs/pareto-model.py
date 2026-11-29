@@ -774,7 +774,7 @@ FOLD_FIELD_MULTS_PER_DIGIT = 1
 # The sum-checks run in the checking field, which for Akita over Pasta with commitments over 𝔽_{2⁶⁴ − 59} is
 # Pasta's field (pasta-proof-size.md §6.3: every sum-check message is an F_p value), not the
 # 64-bit commitment modulus; Kishu's claims are in the 64-bit field itself (its Pasta values
-# come from 29-bit limbs), so it passes the commitment field's rate.
+# are held as digits), so it passes the commitment field's rate.
 CLAIM_WORD_MULTS = {
     LatticeVariant.FP128: 8,
     LatticeVariant.FP64: 1.5,
@@ -4811,8 +4811,8 @@ for mode in ("arc", "rec"):
 # Kishu, a bit-decomposed witness over Akita (an internal research draft of 2026-09-23 on
 # Booleanity checking via structured modular projections, provisional): the application's
 # values are committed one bit per digit over Akita's 64-bit modulus. The claims are in the
-# 64-bit field itself, Akita's native profile, and each Pasta value is recomposed from 29-bit
-# limbs proved as linear claims in the same sum-check. So there is no decoupled commitment, and
+# 64-bit field itself, Akita's native profile, and a Pasta value is held as
+# digits, its arithmetic a relation over them. So there is no decoupled commitment, and
 # the soundness obligations are Akita's own plus the Booleanity check's (the soundness note).
 # BitZ's exponent-lift GKR is not needed: Booleanity of the committed table is certified over
 # the prime field by the conventional weighted sum-check, or by one unweighted quadratic
