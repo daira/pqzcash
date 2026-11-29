@@ -61,10 +61,17 @@ both XORs' inputs at once at two terms a bit. A third XOR in a chain would need 
 Bitwise operations keep bits: tribits have no degree-two XOR.
 
 So a BLAKE3 compression is <!--fig:blake3_bits-->11,344<!--/fig--> bits of witness
-and <!--fig:blake3_piop_terms-->11,120<!--/fig--> terms, a multiplication in $\mathbb{F}_q$ is one
-term over 64-bit operands, and a Pasta multiplication
+and <!--fig:blake3_piop_terms-->11,120<!--/fig--> terms: <!--fig:blake3_doodads-->41,221<!--/fig-->
+doodads, or <!--fig:blake3_doodads_zk-->97,941<!--/fig--> with zero knowledge. A multiplication in
+$\mathbb{F}_q$ is one term over 64-bit operands, with its result
+committed: <!--fig:fp64_mult_doodads-->88<!--/fig--> doodads,
+or <!--fig:fp64_mult_doodads_zk-->198<!--/fig-->. A Pasta multiplication
 is <!--fig:mult_fingerprint_digits-->170<!--/fig-->
-or <!--fig:mult_limbs_digits-->374<!--/fig--> digits by one of two routes. The circuits that suit
+or <!--fig:mult_limbs_digits-->374<!--/fig--> digits by one of two
+routes: <!--fig:mult_fingerprint_doodads-->685<!--/fig-->
+or <!--fig:mult_limbs_doodads-->1,625<!--/fig--> doodads,
+or <!--fig:mult_fingerprint_doodads_zk-->1,535<!--/fig-->
+or <!--fig:mult_limbs_doodads_zk-->3,495<!--/fig--> with zero knowledge. The circuits that suit
 Kishu are the hash-heavy ones.
 
 ## Hashes

@@ -1495,6 +1495,18 @@ def piop_range_word_mults(piop):
     return sum(piop[3:]) * CONSTRAINT_TERM_WORD_MULTS
 
 
+DOODADS_PER_TERM = 5 / 3
+
+
+def doodads(digits, piop, zk=False):
+    """A circuit's cost by the rule of thumb (the page "What Kishu is made of"), to a whole
+    doodad: one for each bit that its digits hold, one for each digit or six with zero
+    knowledge, and 5/3 for each product term. The digits' tribits are read off the range
+    check's products beyond one a digit, which only tribits have."""
+    tribits = (piop[3] if len(piop) > 3 else 0) / (RANGE_PRODUCTS[3] - 1)
+    return round(digits + 2 * tribits + (6 if zk else 1) * digits + DOODADS_PER_TERM * piop[0])
+
+
 def blake2or3_piop(rounds, word_bits, output):
     """A BLAKE2 or BLAKE3 compression's constraint counts in Kishu's PIOP: per G function two
     plain additions, two additions taking an uncommitted XOR word, and two committed XOR words
@@ -6313,6 +6325,19 @@ def define_figures():
     fig("mult_limbs_digits", fmt(MULT_ROUTES[KishuMulRoute.LIMBS][0]))
     fig("mult_limbs_terms", MULT_LIMBS_TERMS)
     fig("mult_fingerprint_digits", MULT_FINGERPRINT_DIGITS)
+    for zk, suffix in ((False, ""), (True, "_zk")):
+        fig(f"blake3_doodads{suffix}", fmt(doodads(BLAKE3_BITS, BLAKE3_PIOP, zk)))
+        fig(
+            f"fp64_mult_doodads{suffix}",
+            fmt(
+                doodads(FP64_DIGITS, piop_sum((1, (1, 0, 0)), (1, word_range_piop(FP64_BITS))), zk)
+            ),
+        )
+        for route, name in (
+            (KishuMulRoute.FINGERPRINT, "fingerprint"),
+            (KishuMulRoute.LIMBS, "limbs"),
+        ):
+            fig(f"mult_{name}_doodads{suffix}", fmt(doodads(*MULT_ROUTES[route], zk)))
     fig("value_digits", VALUE_DIGITS)
     fig("mult_carry_digits", word_digits(MULT_CARRY_BITS))
     fig("column_sum_digits", word_digits(COLUMN_SUM_BITS))
@@ -7079,7 +7104,6 @@ def define_figures():
     # and for a BLAKE3 compression and a Keccak permutation, whose constraints differ in shape.
     rule_unit = (digit_mults + RANGE_PRODUCTS[1] * CONSTRAINT_TERM_WORD_MULTS) / 2
     mask_per_digit = p["fold"] / 2 ** p["step_rank"]
-    DOODADS_PER_TERM = 5 / 3
 
     def digit_cost(bits, masked):
         commit = digit_mults_masked + mask_per_digit if masked else digit_mults
