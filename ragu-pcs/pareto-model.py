@@ -5822,15 +5822,17 @@ def app_fold(p, app):
     return p["fold_leaf"] if app in LEAF_HANDOFF else p["fold"]
 
 
-def tx_work(p, app, policy, count=1):
-    """The page's txWork: the steps' merges at the accumulation prover, and the application's
-    units at the row's cost per unit where it has one (Kishu, whose steps the merge and the
-    application share) or else at the per-step cost of as many steps; the fingerprint route's
-    per-step cost on an application with multiplications; the masking fold; and Kishu's
-    application PIOP."""
+def tx_parts(p, app, policy, count=1):
+    """The parts of the page's txWork, whose sum it is: the application's units at the row's
+    cost per unit where it has one (Kishu, whose steps the merge and the application share),
+    with the steps' merges; or else the per-step cost of as many steps, which holds both; the
+    fingerprint route's per-step cost on an application with multiplications; the masking
+    fold; and Kishu's application PIOP. None where the row's step has no room for the
+    application. A figure that quotes a share of a transaction takes it from here, so that the
+    shares sum to the whole."""
     steps, packed = tx_packing(p, app, policy, count)
     if steps == math.inf:
-        return math.inf  # the row's step has no room for the application
+        return None
     if p.get("unit_cost") is not None:
         units = app_units(p, app, policy)
         total = sum(units) if isinstance(units, list) else units * count
@@ -5841,17 +5843,25 @@ def tx_work(p, app, policy, count=1):
         # the transaction's where one step holds it and a full step's room otherwise.
         merges = steps if app in LEAF_HANDOFF else steps - 1
         in_use = total if packed == 1 else step_capacity(p, app)
-        base = total * p["unit_cost"] + merges * (
-            p["accumulation_own"] + p["sumcheck_rate"] * in_use
-        )
+        application = total * p["unit_cost"]
+        merge = merges * (p["accumulation_own"] + p["sumcheck_rate"] * in_use)
     else:
-        base = steps * (p["step_prover"] + p["accumulation_prover"])
-    return (
-        base
-        + (steps * p.get("route_step", 0) if APPLICATION_MULTS[app] else 0)
-        + app_fold(p, app)
-        + PIOP_WORK.get(app, {}).get(p["arith"], 0) * count
+        application = steps * (p["step_prover"] + p["accumulation_prover"])
+        merge = 0
+    return dict(
+        application=application,
+        merges=merge,
+        route=steps * p.get("route_step", 0) if APPLICATION_MULTS[app] else 0,
+        fold=app_fold(p, app),
+        piop=PIOP_WORK.get(app, {}).get(p["arith"], 0) * count,
     )
+
+
+def tx_work(p, app, policy, count=1):
+    """The page's txWork, the sum of tx_parts; infinite where the row's step has no room for
+    the application."""
+    parts = tx_parts(p, app, policy, count)
+    return math.inf if parts is None else sum(parts.values())
 
 
 def shown(family, policy=HashPolicy.BLAKE3, zk=False, floor=DEFAULT_FLOOR, **where):
@@ -6353,13 +6363,16 @@ def define_figures():
         fig(f"tx_{app}_kishu_zk_s", secs(w))
         fig(f"tx_{app}_kishu_zk_rank", tex_step(step_rank_text(p)))
         if app == "qk":
-            merges = tx_steps(p, app, HashPolicy.POSEIDON) * p["accumulation_prover"]
-            fig("tx_qk_kishu_zk_merges_pct", round(100 * merges / w))
-            fig("tx_qk_kishu_zk_fold_pct", round(100 * app_fold(p, app) / w))
+            parts = tx_parts(p, app, HashPolicy.BLAKE3)
+            assert sum(parts.values()) == w
+            merges, circuit = parts["merges"], parts["application"] + parts["piop"]
+            fig("tx_qk_kishu_zk_merges_pct", sig(100 * merges / w, 3))
+            fig("tx_qk_kishu_zk_fold_pct", sig(100 * parts["fold"] / w, 3))
+            fig("tx_qk_kishu_zk_circuit_pct", sig(100 * circuit / w, 3))
             guard(
                 "qk_merge_and_fold",
-                "the merge and the masking fold are over nine tenths of Kishu's zero-knowledge transaction for the device's statement alone",
-                (merges + app_fold(p, app)) / w > 0.9,
+                "the merge is over nine tenths of Kishu's zero-knowledge transaction for the device's statement alone, and the merge, the masking fold, and the circuit are all of it",
+                merges / w > 0.9 and merges + parts["fold"] + circuit == w,
             )
             qk_fold = app_fold(p, app)
 
