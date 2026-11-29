@@ -6131,6 +6131,68 @@ wallet's figures are computed under the old convention while the Kishu pages sta
 one. The user asked whether there is a workaround for the wallet circuit alone, even an ugly
 one; to answer next.
 
+**Removing dibits: the conclusions so far** (2026-11-29, after the entry above; nothing here is
+on a page or in the model yet).
+
+*The workaround for the wallet.* Hold the wallet's sum-check mask elements in TRIBIT positions,
+and have the honest wallet use only the values -2 to 1 in them. A tribit is committed balanced,
+in {-4,...,3}, which contains the balanced dibit's {-2,...,1}. So a balanced dibit needs no
+width of its own: it is a tribit position that an honest prover keeps small. The wallet's
+vector then has the norm the model already assumes (magnitude 2 for those digits, 33 a value),
+and its committed figures stand: 19,840 digits, 1,024 rows, a response of 54.6 kbytes.
+
+*Why that should be sound, and its effect on the wallet's zero-knowledge argument.*
+
+- Those digits are the wallet's own mask, randomness that it chooses. Soundness needs only
+  that the committed digits determine a field element, which any tribits do. A wallet that
+  used the full alphabet would have chosen a different mask and gained nothing.
+- The norm that the commitment's security rests on is checked on the masked response z, not
+  on the witness. A wallet whose witness was larger than it claimed would produce a response
+  that fails that check, or would have to be rejected more often.
+- Zero knowledge is the wallet's own interest. The rejection sampling gives the right
+  distribution when the witness is as small as the mask's width was chosen for, and an honest
+  wallet's is. So the small alphabet is a promise that the honest prover keeps for its own
+  benefit, not a constraint that anyone enforces.
+- The general point: sizing a matrix by a vector's exact ℓ2 norm was always a statement about
+  the honest witness, and a range check was never what delivered it. This is the mirror image
+  of the argument for committing narrow digits unbalanced: there, a narrow digit may sit
+  anywhere inside the wide alphabet, since security has to cover the whole box; here, an
+  honest prover may use less than the whole box, since nothing requires it to fill it. A
+  width is only the degree of a range check.
+- TO VERIFY before relying on it: that the zk note (its sections 3 and 4.2) places the norm
+  obligation on the response alone, with nothing that bounds the witness's digits by their
+  declared alphabet; and that the hiding padding's sweep, which fixed 1,024 rows, does not
+  depend on the mask elements' declared width. Not re-read against this use.
+
+*Its cost.* Each such digit is range-checked as a tribit, 3.25 products where a dibit took 2:
+the mask elements times 33 digits times 1.25 products more of the wallet's online work.
+Expected to be a percent or two of 0.22 ms; not run.
+
+*What dropping dibits from Kishu then changes.*
+
+- Two widths, bits and tribits: one threshold in a circuit's definition, and one block in the
+  range check, with tribits at the padded end as now.
+- The constant digit is the first bit, committed as 1; the shift's constant s_j is absorbed by
+  adding it to that entry, and the "1 or -3" case goes.
+- The range check loses R_4, its sum-check, the second values s_4 and t_4, the condition that
+  keeps tribits out of the dibit block, and the paragraph on what a compiler does when it
+  fails.
+- The rule of thumb loses a case: a bit is 2 doodads and a tribit 4 (7 and 9 with zero
+  knowledge).
+- A word's two-bit remainder becomes two bits. No word in the model has one, so no
+  transaction figure moves. The two-bit carries that could have been dibits stay bits, which
+  is what the model already has.
+- In the model: `RANGE_PRODUCTS`, `word_digits` and `word_range_products` (the remainder
+  rule), the wallet's `element_widths` and its guard `device_element_widths`, whose text says
+  "balanced dibits at the 147-bit floor".
+- On the pages: the three Kishu pages, the hardware-wallets page (which says "balanced
+  dibits"), and the soundness page's statement of the range check for a mixed witness, still
+  to write, which becomes a statement for two widths.
+
+*Why not simply use bits in the wallet.* Tried: with dibits committed unbalanced the model
+falls back to bits, 64 a value, and the response grows from 54.6 to 61.2 kbytes, 12% more on a
+QR link that is already the constraint. The tribit-position workaround avoids that.
+
 **Other findings of the session, not yet acted on.**
 
 - The frontier table shows hash-based families in both the stand-alone page and the book's
