@@ -385,7 +385,7 @@ is the instance above, with the six online openings and two online polynomial co
 [§8.1](#81-measured-pedersen-ipa-size-the-group-dependence-and-prover-commitment-work-in-word-multiplications)
 describes, and on each curve a revdot reduction of 4 points and 9 scalars, a batch of 1 point and 11
 scalars, and an IPA of 13 rounds, 1,696 bytes per
-curve. <!--claim:rank14_adds_128_bytes:103069-->Step rank 14 adds 128 bytes.<!--/claim--> The model
+curve. <!--guard:rank14_adds_128_bytes:103069-->Step rank 14 adds 128 bytes.<!--/guard--> The model
 is [`ragu-size-model.py`](ragu-size-model.py) beside this note. An independent estimate for a
 $2^{12}$ configuration with the endoscaling steps rebalanced gives about 5.9 kbytes. Before the
 online polynomials, the model gave exactly 5,892 bytes at step rank 14 with sixteen endoscalings per
@@ -403,7 +403,7 @@ internal circuits' gate counts pinned in Ragu's tests: a circuit of step rank 14
 endoscalings beside a step's overhead, not sixteen, and the <!--fig:challenges_bound-->8<!--/fig-->
 challenges need <!--fig:min_binders_14-->2<!--/fig--> binders there, so
 the <!--fig:pedersen_rank14_E16_b1_bytes-->6,372<!--/fig-->-byte configuration does not
-fit. <!--claim:smallest_pedersen_proofs:3bb44a-->The smallest proof that fits
+fit. <!--guard:smallest_pedersen_proofs:3bb44a-->The smallest proof that fits
 is <!--fig:pedersen_least14_bytes-->6,468<!--/fig--> bytes at step rank 14, with
 the <!--fig:fixed_native_count-->6<!--/fig--> fixed native circuits packed
 into <!--fig:packed_native_14-->3<!--/fig--> and the <!--fig:fixed_nested_count-->3<!--/fig-->
@@ -411,8 +411,8 @@ nested into <!--fig:packed_nested_14-->1<!--/fig-->,
 or <!--fig:pedersen_least15_bytes-->6,244<!--/fig--> bytes at step rank 15
 with <!--fig:pedersen_least15_E-->16<!--/fig--> endoscalings per step, one binder, and the fixed
 circuits packed into <!--fig:packed_native_15-->2<!--/fig-->
-and <!--fig:packed_nested_15-->1<!--/fig-->.<!--/claim--> <!--claim:rank16_no_bytes_gain:c28b8e-->Step
-rank 16 gains nothing further.<!--/claim--> Fewer components is also less prover commitment work:
+and <!--fig:packed_nested_15-->1<!--/fig-->.<!--/guard--> <!--guard:rank16_no_bytes_gain:c28b8e-->Step
+rank 16 gains nothing further.<!--/guard--> Fewer components is also less prover commitment work:
 step rank 14 packed needs fewer word multiplications than today's step rank 13 as well as fewer
 bytes. Ragu's several committed vectors open in one Akita batch at no visible cost: the catalog
 prices two polynomials of $2^{15}$ within two bytes of one of $2^{16}$, and a separately committed
@@ -437,9 +437,9 @@ header size and the profile's component counts. At tachyon-zcash/ragu 8109a41c (
 gives <!--fig:pedersen_checked_in_wire_bytes-->7,936<!--/fig--> bytes at step rank 13 with a
 four-element header, so <!--fig:pedersen_checked_in_bytes-->7,908<!--/fig--> of payload,
 and <!--fig:pedersen_checked_in_h2_wire_bytes-->7,808<!--/fig--> with a two-element
-header. <!--claim:rank14_adds_128_bytes:103069-->Step rank 14 adds 128 bytes, one IPA round per
+header. <!--guard:rank14_adds_128_bytes:103069-->Step rank 14 adds 128 bytes, one IPA round per
 curve, so step rank 14 with two header elements and step rank 13 with four have the same
-length.<!--/claim--> The payload is 448 bytes more than the 7,460 counted from the structs at the
+length.<!--/guard--> The payload is 448 bytes more than the 7,460 counted from the structs at the
 fork of 2026-10-04, because every proof now carries two online polynomials. Those are their two
 commitments and the six openings, a point and a value for each slot of the left, right and output
 proofs. The component counts are otherwise unchanged, 50 native and 45 nested commitments.
@@ -501,11 +501,11 @@ all <!--fig:challenges_per_binder_15-->8<!--/fig-->, so one binder; step rank 16
 holds <!--fig:endoscalings_16-->35<!--/fig-->. Under Pedersen-IPA this makes the merge the main
 consumer of the step rank. Every endoscaling step and binder is its own commitment, so a larger
 circuit removes components faster than the IPA adds its 128 bytes per step
-rank. <!--claim:smallest_pedersen_proofs:3bb44a-->The smallest proof that fits
+rank. <!--guard:smallest_pedersen_proofs:3bb44a-->The smallest proof that fits
 is <!--fig:pedersen_least14_bytes-->6,468<!--/fig--> bytes at step rank 14 with the fixed circuits
 merged, or <!--fig:pedersen_least15_bytes-->6,244<!--/fig--> bytes at step rank 15,
 against <!--fig:pedersen_checked_in_h2_bytes-->7,780<!--/fig--> today, all with two-element
-headers.<!--/claim--> Step rank 14 also needs fewer word multiplications than today. The application
+headers.<!--/guard--> Step rank 14 also needs fewer word multiplications than today. The application
 and the merge therefore compete for the step rank. Under Akita the merge verifier is spread over as
 many step circuits of the step rank's size as it needs, and their witnesses open as one batch. Its
 commitments are therefore nearly flat in step rank, while the fold's sum-checks over the
@@ -545,10 +545,10 @@ costs about a hundred times Pedersen-IPA's prover commitment work. WARP (ePrint 
 same opening count for Reed–Solomon codes; its linear-time prover needs linear-time codes and does
 not help, since hashing rather than encoding is the cost. Basefold is subsumed by WHIR over
 Reed–Solomon codes, and Zook (ePrint 2026/391) makes zero knowledge free at the IOP
-level. <!--claim:whir_gold_sixth_off:4b4110-->Moving everything to Goldilocks, with the claims in
+level. <!--guard:whir_gold_sixth_off:4b4110-->Moving everything to Goldilocks, with the claims in
 its cubic extension, cuts the prover by about <!--fig:whir_gold_prover_cut-->5<!--/fig--> times and
 the proof by a sixth, to <!--fig:whir_gold13_kb_min-->315 kbytes<!--/fig-->
-to <!--fig:whir_gold13_kb_max-->787 kbytes<!--/fig--> at step rank 13.<!--/claim--> It grows the
+to <!--fig:whir_gold13_kb_max-->787 kbytes<!--/fig--> at step rank 13.<!--/guard--> It grows the
 merge, because a Goldilocks Poseidon costs more gates per node. A hybrid with a Pasta witness
 committed as four 64-bit limbs gains nothing, unlike Akita's decoupled commitment modulus. The Pasta
 merge circuit forces Pasta's hash on the trees, and four limbs per coefficient is more hashing, not
@@ -565,9 +565,9 @@ binary-field route in its own terms, with FRI-Binius's measured commitment proof
 witness size and Flock's measured throughput as prover time. At rate 1/8 it comes
 to <!--fig:f2_1_8_kb-->240 kbytes<!--/fig--> and the time
 of <!--fig:f2_1_8_prover-->1.0e9<!--/fig--> word multiplications per
-merge. <!--claim:gold_poseidon_dominates_f2_rate8:90a77a-->Akita over its 64‑bit field with Poseidon
+merge. <!--guard:gold_poseidon_dominates_f2_rate8:90a77a-->Akita over its 64‑bit field with Poseidon
 still dominates it on both, at <!--fig:fp64_16_poseidon_kb-->73 kbytes<!--/fig-->
-and <!--fig:fp64_16_poseidon_prover-->2.4e7<!--/fig-->.<!--/claim--> The merge's Boolean size,
+and <!--fig:fp64_16_poseidon_prover-->2.4e7<!--/fig-->.<!--/guard--> The merge's Boolean size,
 about <!--fig:f2_1_8_gates-->67<!--/fig--> million AND gates, is not comparable with Pasta gates.
 LaBinius (ePrint 2026/2103) is a lattice scheme over a binary native field. It reaches proofs under
 103 kbytes with LaBRADOR compression and a prover within twice the hash-based ones, and
@@ -579,8 +579,8 @@ proofs, each step emits a full proof, and the decider verifies one. The two rows
 only in the accumulation. For WHIR the recursion is about a wash at rate 1/8: the verifier's 2,600
 hashes per input match ARC's 86 openings through 26 levels. At rate 1/2 it saves a fifth of the
 merge and half of the prover, since the verifier's queries fall with the rate while ARC's openings
-grow with it. <!--claim:fri_rec_twice_arc:e53a1e-->FRI's verifier has twice WHIR's hashes, so its
-recursion costs about twice ARC.<!--/claim--> Ligerito's verifier, which Flock and BitZ use, opens
+grow with it. <!--guard:fri_rec_twice_arc:e53a1e-->FRI's verifier has twice WHIR's hashes, so its
+recursion costs about twice ARC.<!--/guard--> Ligerito's verifier, which Flock and BitZ use, opens
 491 columns over its five levels at 100 bits, against ARC's 86 openings at rate 1/8. So its
 recursion is two to seven times ARC's hashing, and ARC is the better accumulation for those two.
 BitZ (ePrint 2026/2141) is a hash-based commitment for multilinears over any finitely generated
@@ -607,14 +607,14 @@ ones. With its hybrid SNARK's PIOPs added, BitZ with ARC at step rank 13 and rat
 to <!--fig:bitz13_kb-->538 kbytes<!--/fig-->, <!--fig:bitz13_prover-->1.1e9<!--/fig--> word
 multiplications, a <!--fig:bitz13_merge_bits-->67 million<!--/fig--> bit merge and
 a <!--fig:bitz13_decider_ms-->9.74<!--/fig--> ms
-decider. <!--claim:bitz_gkr_four_fifths:84887d-->Its prover is mostly the grand-product
+decider. <!--guard:bitz_gkr_four_fifths:84887d-->Its prover is mostly the grand-product
 GKR, <!--fig:bitz_gkr_25_ms-->97<!--/fig--> of <!--fig:bitz_prover_25_ms-->122<!--/fig--> ms at
 $2^{25}$ bits and rate 1/2 on one thread; as Quang Dao puts it, the prover with grand-product GKR is
 just really
-expensive.<!--/claim--> <!--claim:bitz_unbeaten_among_hash_pasta,kishu_beats_bitz13:93ce34-->It is
+expensive.<!--/guard--> <!--guard:bitz_unbeaten_among_hash_pasta,kishu_beats_bitz13:93ce34-->It is
 on the frontier, because its Pasta arithmetic is one relation per multiplication and no other
 hash-based family's row with native or relation Pasta arithmetic has both a smaller proof and a
-cheaper prover; Kishu, described below, beats it on both.<!--/claim--> Akita's Pasta variants beat
+cheaper prover; Kishu, described below, beats it on both.<!--/guard--> Akita's Pasta variants beat
 it on proof size, and its merge is a Boolean witness of the $\mathbb{F}_2$ family's size. BitZ does
 not support zero knowledge yet. Quang Dao notes that BitZ's arithmetization might in future be
 combined with a lattice backend such as Akita, which would keep its free range checks and claims
@@ -645,11 +645,11 @@ cannot afford. So against BitZ at step rank 17 its proof
 is <!--fig:kishu_vs_bitz_bytes-->7.3<!--/fig--> times smaller and its merge
 prover <!--fig:kishu_vs_bitz_prover_min-->38<!--/fig-->
 to <!--fig:kishu_vs_bitz_prover_max-->64<!--/fig-->
-times. <!--claim:kishu_blake3_dominates_pasta_q64:c39183-->Against the 64-bit Akita variant, which
+times. <!--guard:kishu_blake3_dominates_pasta_q64:c39183-->Against the 64-bit Akita variant, which
 commits every wire of a hash gate as a 255-bit value, its merge prover under BLAKE3
 is <!--fig:kishu_vs_pasta_q64_blake3_prover-->190<!--/fig--> times smaller, so under conventional
 hashes it dominates that variant on every measure but the merge's count, whose units
-differ.<!--/claim--> Quang Dao thinks the prover is likely overestimated here: the commitment rows
+differ.<!--/guard--> Quang Dao thinks the prover is likely overestimated here: the commitment rows
 are sized by the loose security analysis, with its grinding, and a tighter analysis would cut them,
 so the figure is an upper bound. The page's measures are the recursion's, the step's commitments,
 the accumulator's opening and the merge circuit, which every design pays and which can be estimated,
@@ -744,14 +744,14 @@ generated at 150 bits first ([`scripts/akita-150-tables.sh`](scripts/akita-150-
 tables are not kept under [`estimates/`](estimates/)). There the Euclidean rank ladder alone
 needs 12 percent more rows (the `pasta_rank` example under the 150-bit policy), and the
 coefficient-L∞ tables, which size the catalog's matrices, move
-more. <!--claim:shrink_q32_least,shrink_36fold_large_dims:117006-->Where the 147-bit floor binds,
+more. <!--guard:shrink_q32_least,shrink_36fold_large_dims:117006-->Where the 147-bit floor binds,
 the median shrink of the maximum secure width, over the cells where neither width is at the
 estimator's search cap and the width falls, is a factor of <!--fig:shrink_small_min-->2<!--/fig-->
 to <!--fig:shrink_small_max-->3<!--/fig--> at ring dimensions up to
 32, <!--fig:shrink_64_min-->4<!--/fig--> to <!--fig:shrink_64_max-->10<!--/fig--> at
 64, <!--fig:shrink_mid_min-->4<!--/fig--> to <!--fig:shrink_mid_max-->13<!--/fig--> at 128 and 256,
 and <!--fig:shrink_large_min-->6<!--/fig--> to <!--fig:shrink_large_max-->15<!--/fig--> at 512 and
-above, the 32-bit modulus at the low end of each range.<!--/claim--> The exception is the largest
+above, the 32-bit modulus at the low end of each range.<!--/guard--> The exception is the largest
 dimension of each table, where it is about 60. The q64 and Goldilocks tables each have 83 small
 cells with no secure width at all. But a re-plan at 150 bits cannot run. Akita's compression chain
 is built from rank-one maps, and at the catalog's geometry its first map, at ring dimension 16 and

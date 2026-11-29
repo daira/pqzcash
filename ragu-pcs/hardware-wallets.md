@@ -60,12 +60,12 @@ accumulator of its own. The transaction measure charges the user's handoff the h
 folds the leaf, and a small merge of the handoff's own: the challenge derivation, the commitment
 identity, and the claim fold. The decomposition and the range and norm proofs are deferred to the
 host (the zk note's [§5.8](zk-fiat-shamir-with-aborts.md#58-the-users-online-cost)). For a
-one-compression leaf the host's merge is most of the cost. <!--claim:qk_merge_and_fold:44a4b2-->The
+one-compression leaf the host's merge is most of the cost. <!--guard:qk_merge_and_fold:44a4b2-->The
 measure's <!--fig:tx_qk_kishu_zk_s-->0.0336<!--/fig--> s in a step
 of <!--fig:tx_qk_kishu_zk_rank-->$1.75 \times 2^{20}$<!--/fig--> digits
 is <!--fig:tx_qk_kishu_zk_merges_pct-->99<!--/fig--> percent merge
 and <!--fig:tx_qk_kishu_zk_fold_pct-->8<!--/fig--> percent fold, and the circuit itself is a few
-percent.<!--/claim-->
+percent.<!--/guard-->
 
 The wallet need not prove that fold. The zk note's
 [§4.2](zk-fiat-shamir-with-aborts.md#42-what-the-proof-needs) lists the handoff merge's witness as
@@ -79,10 +79,10 @@ hides the leaf only if there are enough of them: <!--fig:hiding_padding_bits-->4
 at the 147-bit floor, for a computational argument that is given below. It proves its constraint and
 Booleanity sum-checks under Libra-style masking polynomials, since the host sees their
 transcripts: <!--fig:qk_sumcheck_mask_elements-->112<!--/fig--> committed elements of
-$\mathbb{F}_q$. <!--claim:device_element_widths:773881-->Each is committed in the widest digits that
+$\mathbb{F}_q$. <!--guard:device_element_widths:773881-->Each is committed in the widest digits that
 keep the vector's matrix at the padding sweep's rows, judged by the vector's exact $\ell_2$
 norm: <!--fig:qk_device_element_digits-->33<!--/fig--> balanced dibits at the 147-bit floor,
-and <!--fig:qk_device_element_digits_128-->22<!--/fig--> tribits at 128.<!--/claim--> It samples and
+and <!--fig:qk_device_element_digits_128-->22<!--/fig--> tribits at 128.<!--/guard--> It samples and
 commits the mask in idle time, and computes the response with the rejection test.
 
 The padding is computational rather than the zk note's [leftover-hash
@@ -92,7 +92,7 @@ default, or <!--fig:hiding_padding_bits_128-->4,400<!--/fig--> at 128, is pseudo
 knapsack-LWE is hard at the commitment's rows. By the Micciancio–Mol duality that is LWE of the
 padding's bits less the rows, with the rows as samples and binary secret and error at the 64-bit
 modulus (the zk note's [§5.10](zk-fiat-shamir-with-aborts.md#510-a-computational-hiding-padding)
-gives the argument). <!--claim:hiding_padding_secure:9dc0b4-->The lattice estimator puts the
+gives the argument). <!--guard:hiding_padding_secure:9dc0b4-->The lattice estimator puts the
 cheapest attack on the padding at the matrix's <!--fig:qk_device_matrix_rows-->1,024<!--/fig--> rows
 at <!--fig:hiding_padding_attack_bits-->149<!--/fig-->
 and <!--fig:hiding_padding_attack_bits_128-->128<!--/fig--> quantum bits at the two floors'
@@ -108,7 +108,7 @@ is <!--fig:hiding_padding_bytes_level3-->768<!--/fig--> bytes, <!--fig:hiding_p
 where the cheapest attack is at <!--fig:hiding_padding_attack_bits_level3-->165.9<!--/fig--> quantum
 bits. The least whole number of bytes that reaches the level
 is <!--fig:hiding_padding_least_bytes_level3-->767<!--/fig-->, and 768 is taken as the rounder
-figure.<!--/claim--> The statistical padding would
+figure.<!--/guard--> The statistical padding would
 be <!--fig:hiding_padding_statistical_kbits-->66<!--/fig--> thousand
 bits, <!--fig:hiding_padding_statistical_over_statement-->5.8<!--/fig--> times the statement.
 
@@ -123,10 +123,10 @@ response:
 | 165 bits | <!--fig:hiding_padding_table_rows_165-->2,048<!--/fig--> | <!--fig:hiding_padding_table_padding_165-->6,144 bits<br>(768 bytes)<!--/fig--> | <!--fig:hiding_padding_table_attack_165-->$2^{165.9}$<!--/fig--> | <!--fig:hiding_padding_table_handoff_165-->54.9 kbytes<!--/fig--> |
 
 So the wallet
-commits <!--fig:qk_device_digits-->19,840<!--/fig--> digits. <!--claim:qk_device_share_small:35dfe3-->That
+commits <!--fig:qk_device_digits-->19,840<!--/fig--> digits. <!--guard:qk_device_share_small:35dfe3-->That
 is <!--fig:qk_device_online_ms-->0.224<!--/fig--> ms of online work on one M4
 core, <!--fig:qk_device_share_pct-->9<!--/fig--> percent of the handoff fold that the measure
-charges the user,<!--/claim--> with <!--fig:qk_device_idle_ms-->0.280<!--/fig--> ms in idle time,
+charges the user,<!--/guard--> with <!--fig:qk_device_idle_ms-->0.280<!--/fig--> ms in idle time,
 and a response of <!--fig:qk_device_z_kbytes-->55 kbytes<!--/fig-->
 at <!--fig:qk_device_z_bits-->22<!--/fig--> bits a coordinate. The device rates are assumptions,
 scaled from the hash rates that [\[Wam26\]](#ref-wam26)'s hardware-wallet benchmark measured on a
@@ -160,7 +160,7 @@ is the other constraint: it holds the mask, about <!--fig:qk_device_z_kbytes-->5
 over which the response is written in place, beside the witness.
 
 The response cannot be made much
-smaller, and the reason is not an encoding choice. <!--claim:qk_qr_channel_too_big:94cc38-->The
+smaller, and the reason is not an encoding choice. <!--guard:qk_qr_channel_too_big:94cc38-->The
 accepted $z$ is a Gaussian of width $\sigma$ on every coordinate of the leaf, about
 $\log_2(\sigma\sqrt{2\pi e})$ bits of information each. It is secret-dependent, so it cannot be
 regenerated from a seed as the mask can. With no padding and no masking elements the leaf's
@@ -168,7 +168,7 @@ own <!--fig:app_qk_bits-->11,344<!--/fig--> coordinates still
 make <!--fig:qk_z_floor_kbytes-->30 kbytes<!--/fig-->. A succinct Kishu proof of the leaf in place
 of the response would be about <!--fig:qk_succinct_proof_kbytes-->72 kbytes<!--/fig-->, whatever the
 step rank from <!--fig:qk_min_rank-->14<!--/fig--> up, since nearly all of it is the opening's fixed
-parts, the compression levels and the terminal.<!--/claim--> A narrower mask saves two or three bits
+parts, the compression levels and the terminal.<!--/guard--> A narrower mask saves two or three bits
 a coordinate at the price of idle-time attempts, and a lighter challenge set a fraction of a bit.
 The transfer cannot be avoided by moving the fold elsewhere: split accumulation needs the host to
 hold a witness of the wallet's accumulator, and that witness is $z$. A wallet on today's QR settings
@@ -190,9 +190,9 @@ keyed, and the key cannot leave the wallet without revealing which leaves it kep
 take the host's help instead. The wallet produces the leaf hashes at key generation, the host builds
 and stores the tree and supplies the authentication paths, and signing then has no grind.
 
-How much of the tree the signer keeps is a choice. <!--claim:leansphincs_pruning_table:da04e8-->The
+How much of the tree the signer keeps is a choice. <!--guard:leansphincs_pruning_table:da04e8-->The
 kept subtree's height sets the trade between the key's proved lifetime, its generation, and the
-grind.<!--/claim--> For a tree of height <!--fig:leansphincs_tree_height-->26<!--/fig-->, with the
+grind.<!--/guard--> For a tree of height <!--fig:leansphincs_tree_height-->26<!--/fig-->, with the
 lifetimes proved at <!--fig:leansphincs_security_bits-->127<!--/fig--> bits and the times on a Nano
 S+ with BLAKE2s:
 

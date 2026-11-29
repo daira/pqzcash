@@ -416,11 +416,11 @@ attempts per fold.
   to <!--fig:zk_note_migration_max_s-->0.180<!--/fig--> s of prover there without zero knowledge,
   and <!--fig:zk_note_migration_zk_min_s-->0.0599<!--/fig-->
   to <!--fig:zk_note_migration_zk_max_s-->0.430<!--/fig--> s with
-  it. <!--claim:kishu_migration_zk_overhead:ba9fd7-->So zero knowledge
+  it. <!--guard:kishu_migration_zk_overhead:ba9fd7-->So zero knowledge
   adds <!--fig:zk_note_zk_over_plain_pct_min-->140<!--/fig-->
   to <!--fig:zk_note_zk_over_plain_pct_max-->270<!--/fig--> percent to such a transaction, more than
   the whole prover without it: unmasked, a migration that fits one step has no merge at
-  all.<!--/claim--> [§5.8](#58-the-users-online-cost) moves the attempts and the obligations off the
+  all.<!--/guard--> [§5.8](#58-the-users-online-cost) moves the attempts and the obligations off the
   device's critical path. The merge circuit sees only the accepted attempt.
 - Challenge set. $d = 512$ is the accumulation matrix's ring dimension in Akita's catalog at this
   geometry, so weight-20 ternary challenges there cost nothing and give $2^{138}$ choices. In
@@ -532,10 +532,10 @@ digits: <!--fig:note_linf_unmasked_beta-->$2^{14.7}$<!--/fig--> against $2^{27}$
 page](pareto-template.html) sizes the accumulation matrix this way, at each row's own accumulator,
 from Akita's width tables at the catalog's bound ladder and at the catalog's ring degrees of 512 and
 1,024 ([its security-floor
-section](pareto-template.html#security-floor)). <!--claim:note_linf_pasta_unchanged:4d31e0-->At this
+section](pareto-template.html#security-floor)). <!--guard:note_linf_pasta_unchanged:4d31e0-->At this
 example's $N = 2^{22}$ digits and its 128-bit floor, over the Pasta modulus the masked matrix
 is <!--fig:note_linf_pasta_masked-->module rank 1 at degree 512<!--/fig-->, the unmasked matrix's
-own, so on that route the mask costs the Pasta rows nothing on the matrix.<!--/claim--> At the
+own, so on that route the mask costs the Pasta rows nothing on the matrix.<!--/guard--> At the
 64-bit modulus it is <!--fig:note_linf_q64_masked-->module rank 2 at degree 1,024<!--/fig-->
 against <!--fig:note_linf_q64_plain-->module rank 1 at degree 512<!--/fig-->, a factor
 of <!--fig:note_linf_q64_factor-->1.27<!--/fig--> on the commitment rate against this section's 2.45
@@ -634,10 +634,10 @@ accumulator and merge, not the final proof.
 
 ### 5.8 The user's online cost
 
-The <!--claim:mask_fold_phone_seconds:a8efc2-->fold of
+The <!--guard:mask_fold_phone_seconds:a8efc2-->fold of
 [§3](#3-the-protocol-a-zero-knowledge-user-fold) runs once per transaction on the user's device:
 the <!--fig:zk_note_fold_s-->0.335<!--/fig--> s of [§5.4](#54-other-costs) on a fast core, a few
-seconds on a phone, which is still worth moving off the critical path.<!--/claim--> Two changes move
+seconds on a phone, which is still worth moving off the critical path.<!--/guard--> Two changes move
 nearly all of it.
 
 - Precomputed candidate masks. The masks depend on neither the witness nor the transaction, so the
@@ -772,7 +772,7 @@ the right one.
 
 The pinned lattice estimator costs every attack on that instance under the ADPS16 quantum model that
 the page's Module-SIS instances use
-([`scripts/knapsack-lwe-check.py`](scripts/knapsack-lwe-check.py)). <!--claim:hiding_padding_secure:9dc0b4-->The
+([`scripts/knapsack-lwe-check.py`](scripts/knapsack-lwe-check.py)). <!--guard:hiding_padding_secure:9dc0b4-->The
 cheapest is the dual hybrid attack, which exploits the binary secret; the primal attacks are about a
 hundred bits dearer, so a primal estimate alone overstates the margin. At [the frontier
 page's](pareto-template.html#transaction-prover) matrix for the wallet's
@@ -784,7 +784,7 @@ of <!--fig:hiding_padding_bits_128-->4,400<!--/fig--> bits <!--fig:hiding_paddi
 so the page takes the least padding on the sweep's grid, 50 bits where the floors are crossed, that
 reaches each floor. The padding's hardness falls with the rows: at this note's 1,385 Euclidean rows
 5,000 bits give <!--fig:hiding_padding_attack_bits_1385-->140<!--/fig--> bits, and at 2,048 rows
-they would fall short of the 128-bit floor.<!--/claim--> Fewer rows mean a larger secret dimension
+they would fall short of the 128-bit floor.<!--/guard--> Fewer rows mean a larger secret dimension
 $k - m$ and fewer samples, both of which help the padding. Whether the dual attack's analysis holds
 in the regime it is scored in has been disputed ([Ducas and Pulles](#ref-dp23), CRYPTO 2023), so the
 estimator may credit the attacker with more than the attack delivers; keeping its figure is the

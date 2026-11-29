@@ -21,8 +21,8 @@ cd "$(dirname "$0")/.."
 "${PYTHON:-python3}" scripts/nbsp-units.py --check
 
 # The model prints its summary line first, then every point; only the summary is shown. It
-# fails when a figure quoted in the tracked prose is stale against the model, or a claim the
-# prose makes no longer holds; `python ragu-pcs/pareto-model.py --fill` refreshes the figures.
+# fails when a figure quoted in the tracked prose is stale against the model, or a guard on
+# the prose's wording no longer holds; `python ragu-pcs/pareto-model.py --fill` refreshes the figures.
 "${PYTHON:-python3}" ragu-pcs/pareto-model.py | sed -n 1p
 cp ragu-pcs/pareto-book.html ragu-pcs/pareto.css ragu-pcs/pareto.js ragu-pcs/pareto-data.js book/src/proof-systems/
 

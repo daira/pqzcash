@@ -20,7 +20,7 @@ The standard has two parameter sets at the level, 192s and 192f. The second sign
 proof does not benefit from, and costs its verifier more. A verifier recomputes one WOTS+ public key
 for each layer of the hypertree: <!--fig:slhdsa_192_chains-->51<!--/fig--> chains, at half of
 their <!--fig:slhdsa_192_chain_steps-->15<!--/fig--> steps expected, and the key's
-compression. <!--claim:slhdsa_192s_cheaper_to_verify:cd2bff-->SLH-DSA-SHAKE-192f
+compression. <!--guard:slhdsa_192s_cheaper_to_verify:cd2bff-->SLH-DSA-SHAKE-192f
 has <!--fig:slhdsa_192f_layers-->22<!--/fig--> layers where SLH-DSA-SHAKE-192s
 has <!--fig:slhdsa_192s_layers-->7<!--/fig-->. So 192s takes an
 expected <!--fig:slhdsa_192s_perms-->3,070<!--/fig--> Keccak permutations to verify, for a signature
@@ -28,7 +28,7 @@ of <!--fig:slhdsa_192s_sig_bytes-->16,224<!--/fig--> bytes. 192f
 takes <!--fig:slhdsa_192f_perms-->9,006<!--/fig-->
 permutations, <!--fig:slhdsa_192f_over_s_perms-->2.9<!--/fig--> times as many, for a signature
 of <!--fig:slhdsa_192f_sig_bytes-->35,664<!--/fig--> bytes. Either is far more than leanSPHINCS:
-192s takes <!--fig:slhdsa_192s_over_leansphincs-->12<!--/fig--> times its permutations.<!--/claim-->
+192s takes <!--fig:slhdsa_192s_over_leansphincs-->12<!--/fig--> times its permutations.<!--/guard-->
 So 192s is the set considered.
 
 The counts follow from the standard's parameters. Each call of the hash absorbs the public seed, a
@@ -62,9 +62,9 @@ leanSPHINCS over BLAKE3, with Kishu at 147 bits and a BLAKE3 transcript.
 | Level 3, BLAKE3 transcript | <!--fig:sigtx_leansphincs_level3_blake3_s-->0.128<!--/fig--> s (×<!--fig:sigtx_leansphincs_level3_blake3_x-->1.2<!--/fig-->) | <!--fig:sigtx_slhdsa_level3_blake3_s-->11.2<!--/fig--> s (×<!--fig:sigtx_slhdsa_level3_blake3_x-->100<!--/fig-->) |
 | Level 3, SHA3-384 transcript | <!--fig:sigtx_leansphincs_level3_sha3_384_s-->0.276<!--/fig--> s (×<!--fig:sigtx_leansphincs_level3_sha3_384_x-->2.5<!--/fig-->) | <!--fig:sigtx_slhdsa_level3_sha3_384_s-->13.5<!--/fig--> s (×<!--fig:sigtx_slhdsa_level3_sha3_384_x-->120<!--/fig-->) |
 
-In the table, <!--claim:sigtx_each_change_dearer:a49e80-->each change makes the transaction dearer
+In the table, <!--guard:sigtx_each_change_dearer:a49e80-->each change makes the transaction dearer
 whatever the other two are: down a column the proof system's level and then its transcript hash, and
-across a row the signature.<!--/claim--> The signature is by far the largest of the three, since the
+across a row the signature.<!--/guard--> The signature is by far the largest of the three, since the
 transaction's digits are almost all the two verifiers'.
 
 ## References

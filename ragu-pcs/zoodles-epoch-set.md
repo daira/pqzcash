@@ -73,10 +73,10 @@ plus the bucket's $K (N - B)$ bits at 512 a compression:
 | $2^{34}$ | 32 | 4 | <!--fig:bucket_k64_34_32-->43<!--/fig--> | <!--fig:bucket_k128_34_32-->60<!--/fig--> | <!--fig:bucket_hashes_34_32-->52<!--/fig--> | <!--fig:tree_hashes_34-->35<!--/fig--> |
 | $2^{34}$ | 34 | 1 | <!--fig:bucket_k64_34_34-->27<!--/fig--> | <!--fig:bucket_k128_34_34-->40<!--/fig--> | <!--fig:bucket_hashes_34_34-->46<!--/fig--> | <!--fig:tree_hashes_34-->35<!--/fig--> |
 
-Even <!--claim:bucket_table_dearer:8b56f1-->at one expected tachygram a bucket the capacity has to
+Even <!--guard:bucket_table_dearer:8b56f1-->at one expected tachygram a bucket the capacity has to
 be <!--fig:bucket_k64_20_20-->24<!--/fig--> for the bound to hold, the bucket alone is a dozen
 compressions, and in every row the table's proof is at least ten hashes more than the
-tree's.<!--/claim-->
+tree's.<!--/guard-->
 
 The issue's second idea is to make the bucket's contents approximate too. Storing a $T$-bit tag of
 each suffix adds a within-bucket collision term of about $m \mu / 2^{T+1}$, so

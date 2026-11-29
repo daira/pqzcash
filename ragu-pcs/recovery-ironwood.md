@@ -69,8 +69,8 @@ node's hash by the node's position in the tree, which costs nothing with BLAKE3 
 attacker no choice among many targets; the tree's hash still has to be collision-resistant. It is
 taken to have <!--fig:recovery_tree_height-->27<!--/fig--> levels at the freeze. Each
 arithmetization's rows on the frontier page take the cap at the depth that costs them least. For
-Kishu <!--claim:recovery_cap_saves:1dc118-->that is <!--fig:recovery_cap_levels-->14<!--/fig-->
-levels<!--/claim-->: <!--fig:recovery_cap_entries-->16,384<!--/fig--> nodes,
+Kishu <!--guard:recovery_cap_saves:1dc118-->that is <!--fig:recovery_cap_levels-->14<!--/fig-->
+levels<!--/guard-->: <!--fig:recovery_cap_entries-->16,384<!--/fig--> nodes,
 or <!--fig:recovery_cap_kb-->524 kbytes<!--/fig-->, for each node and wallet to hold, and a
 selection of <!--fig:recovery_cap_terms-->64,516<!--/fig--> terms. The path is then the leaf's hash
 and the levels below the cap, <!--fig:recovery_cap_path_hashes-->14<!--/fig--> compressions. With

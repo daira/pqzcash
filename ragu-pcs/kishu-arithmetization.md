@@ -404,8 +404,8 @@ Where the output is data, all eight words are committed at one term a bit. A Mer
 and a hash call's are message words of the next compression, addends in each of its seven rounds,
 and a transcript's last output is a challenge. That
 is <!--fig:blake3_data_more_digits-->128<!--/fig--> digits
-more, <!--fig:blake3_bits-->11,344<!--/fig-->. <!--claim:blake3_output_same_constraints:80a8b3-->Either
-way a compression is <!--fig:blake3_piop_terms-->11,120<!--/fig--> constraints,<!--/claim-->
+more, <!--fig:blake3_bits-->11,344<!--/fig-->. <!--guard:blake3_output_same_constraints:80a8b3-->Either
+way a compression is <!--fig:blake3_piop_terms-->11,120<!--/fig--> constraints,<!--/guard-->
 with <!--fig:blake3_piop_nonzeros-->37,760<!--/fig--> nonzeros where the output is data.
 
 BLAKE3 splits a message into chunks of <!--fig:blake3_chunk_bytes-->1,024<!--/fig--> bytes, each a
@@ -446,18 +446,18 @@ transcript is absorbed with them.
 Under the Poseidon option the transcript is hashed by Poseidon over the 64-bit field at width 12 and
 rate 8 with the $x^3$ S-box: <!--fig:fp64_poseidon_mults-->276<!--/fig--> multiplications a
 permutation at <!--fig:fp64_digits-->22<!--/fig--> digits
-each. <!--claim:poseidon_fewer_digits_than_blake3:82eb62-->That
+each. <!--guard:poseidon_fewer_digits_than_blake3:82eb62-->That
 is <!--fig:poseidon_of_blake3_digits_pct-->54<!--/fig-->% of BLAKE3's committed digits per absorbed
-byte, fewer because Poseidon's wires are tribits where BLAKE3's are bits.<!--/claim--> A permutation
+byte, fewer because Poseidon's wires are tribits where BLAKE3's are bits.<!--/guard--> A permutation
 is <!--fig:fp64_poseidon_mults-->276<!--/fig--> constraints
 with <!--fig:poseidon_fp64_piop_nonzeros-->13,800<!--/fig--> nonzeros of field constants, where a
 BLAKE3 compression is <!--fig:blake3_piop_terms-->11,120<!--/fig-->
 with <!--fig:blake3_piop_nonzeros-->37,760<!--/fig--> of small ones, and these are charged at the
-rates above. <!--claim:hash_within_quarter:de8249-->Per 64 bytes absorbed, commitments and
+rates above. <!--guard:hash_within_quarter:de8249-->Per 64 bytes absorbed, commitments and
 constraints together, BLAKE3 costs <!--fig:blake3_64b_mults-->430,000<!--/fig--> word
 multiplications and Poseidon <!--fig:poseidon_64b_mults-->350,000<!--/fig-->,
 within <!--fig:hash_64b_within_pct-->21<!--/fig-->% of each other, which many modelling choices
-could sway either way.<!--/claim--> So both hashes are kept as variants of Kishu on the frontier
+could sway either way.<!--/guard--> So both hashes are kept as variants of Kishu on the frontier
 page, each a family of its own in the list and the plot. The BLAKE3 rows appear under either hash
 option and the Poseidon rows under the arithmetic-hash option, and the frontier decides between
 them.

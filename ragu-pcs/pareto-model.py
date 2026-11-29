@@ -5730,7 +5730,7 @@ budget = [
 # file is rendered. Writing pareto.html fills the markers from FIGURES; `--fill` writes the
 # values back into the tracked files; the default run fails when a tracked value is stale, so
 # the prose cannot drift from the model. Wording that a figure cannot carry, such as which row
-# dominates which, is guarded by the claims below, which fail the run when the model no longer
+# dominates which, is covered by the guards below, which fail the run when the model no longer
 # supports them.
 
 RATE_PER_S = 1000 * WORD_MULTS_PER_MS  # word multiplications per second of one core
@@ -6119,15 +6119,15 @@ def tex_pow2(exponent):
     return f"$2^{{{exponent}}}$"
 
 
-CLAIMS = {}  # name -> (text, holds): wording the figures cannot carry, checked against the model
+GUARDS = {}  # name -> (text, holds): wording the figures cannot carry, checked against the model
 
 
-def claim(name, text, holds):
+def guard(name, text, holds):
     """A qualitative statement that the model checks. The sentence it guards sits in a prose
-    file between `<!--claim:name:hash-->` and `<!--/claim-->`, the hash a digest of this text,
-    so that rewording the claim stales the marker until the sentence has been looked at."""
-    assert name not in CLAIMS, f"two claims named {name}"
-    CLAIMS[name] = (text, bool(holds))
+    file between `<!--guard:name:hash-->` and `<!--/guard-->`, the hash a digest of this text,
+    so that rewording the guard stales the marker until the sentence has been looked at."""
+    assert name not in GUARDS, f"two guards named {name}"
+    GUARDS[name] = (text, bool(holds))
 
 
 def define_figures():
@@ -6222,7 +6222,7 @@ def define_figures():
     fig("blake3_64b_mults", sig(blake3_64b))
     fig("poseidon_64b_mults", sig(poseidon_64b))
     fig("hash_64b_within_pct", round(100 * abs(blake3_64b / poseidon_64b - 1)))
-    claim(
+    guard(
         "hash_within_quarter",
         "with commitments and constraints charged, BLAKE3 and Poseidon over the 64-bit field are within a quarter of each other per 64 bytes absorbed in Kishu's merge",
         abs(blake3_64b / poseidon_64b - 1) < 0.25,
@@ -6238,21 +6238,21 @@ def define_figures():
     fig("app_path_pasta_blake3", sig(APP["path"][Arithmetization.PASTA][HashPolicy.BLAKE3], 3))
     fig("app_path_boolean", sig(APP["path"][Arithmetization.BOOLEAN][HashPolicy.BLAKE3]))
     fig("app_path_bitz", sig(APP["path"][Arithmetization.BITZ][HashPolicy.BLAKE3], 3))
-    claim(
+    guard(
         "path_blake3_any_field",
         "a Merkle path costs the same gates in any prime field with BLAKE3",
         APP["path"][Arithmetization.PASTA][HashPolicy.BLAKE3]
         == APP["path"][Arithmetization.FIELD64][HashPolicy.BLAKE3]
         == APP["path"][Arithmetization.FIELD128][HashPolicy.BLAKE3],
     )
-    claim(
+    guard(
         "path_bitz_boolean_equal",
         "a Merkle path costs BitZ as many committed bits as a Boolean circuit has AND gates",
         APP["path"][Arithmetization.BITZ][HashPolicy.BLAKE3]
         == APP["path"][Arithmetization.BOOLEAN][HashPolicy.BLAKE3],
     )
     fig("app_path_kishu", sig(APP["path"][KISHU_ARITHS[0]][HashPolicy.BLAKE3], 3))
-    claim(
+    guard(
         "path_gold_field128_equal",
         "the recovery circuit's 64-bit-field and 128-bit Poseidon paths cost the same gates",
         APP["path"][Arithmetization.FIELD64][HashPolicy.POSEIDON]
@@ -6322,7 +6322,7 @@ def define_figures():
     fig("app_leansphincs_blake3_kishu", millions(blake3_kishu, 3))
     fig("leansphincs_keccak_over_blake2s", sig(keccak_kishu / blake2s_kishu))
     fig("leansphincs_blake3_of_blake2s_pct", round(100 * blake3_kishu / blake2s_kishu))
-    claim(
+    guard(
         "leansphincs_blake3_cheaper",
         "the leanSPHINCS verifier with BLAKE3 costs about seven tenths of the one with BLAKE2s in Kishu's digits",
         0.65 <= blake3_kishu / blake2s_kishu <= 0.75,
@@ -6334,7 +6334,7 @@ def define_figures():
             / APP["leansphincs_blake2s"][Arithmetization.BOOLEAN][HashPolicy.BLAKE3]
         ),
     )
-    claim(
+    guard(
         "leansphincs_keccak_dearer",
         "the leanSPHINCS verifier with Keccak-256 costs between five and eight times the one with BLAKE2s in Kishu's digits",
         5 <= keccak_kishu / blake2s_kishu <= 8,
@@ -6347,7 +6347,7 @@ def define_figures():
             merges = tx_steps(p, app, HashPolicy.POSEIDON) * p["accumulation_prover"]
             fig("tx_qk_kishu_zk_merges_pct", round(100 * merges / w))
             fig("tx_qk_kishu_zk_fold_pct", round(100 * app_fold(p, app) / w))
-            claim(
+            guard(
                 "qk_merge_and_fold",
                 "the merge and the masking fold are over nine tenths of Kishu's zero-knowledge transaction for the device's statement alone",
                 (merges + app_fold(p, app)) / w > 0.9,
@@ -6412,7 +6412,7 @@ def define_figures():
     fig("qk_sumcheck_mask_elements", mask_elements)
     fig("qk_device_element_digits", element_digits)
     fig("qk_device_element_digits_128", device_vector(128)[2])
-    claim(
+    guard(
         "device_element_widths",
         "the device's sum-check mask elements are balanced dibits at the 147-bit floor and tribits at the 128-bit floor",
         element_bits_by_floor == {128: 3, 147: 2},
@@ -6453,7 +6453,7 @@ def define_figures():
         if f == DEFAULT_FLOOR:
             assert f_digits * f_z_bits / 8 == z_bytes
         fig(f"hiding_padding_table_handoff_{f}", kb(f_digits * f_z_bits / 8, 3))
-    claim(
+    guard(
         "hiding_padding_secure",
         "the device's matrix has its floor's sweep's rows, 1,024 at the two floors and 2,048 at the 165-bit level; each floor's padding is a whole number of bytes whose cheapest attack reaches the floor, the least such on the grid at the two floors, the grid's previous point falling short, and one byte above the least at the level; at the note's 1,385 rows 5,000 bits reach the 128-bit floor alone, and at 2,048 rows not even that",
         all(rows == HIDING_PADDING_SWEEP_ROWS[f] for f, rows in device_rows.items())
@@ -6496,7 +6496,7 @@ def define_figures():
     fig("qk_device_link_s", sig(z_bytes / DEVICE_LINK_BYTES_PER_S["measured"]))
     fig("qk_device_link_pipelined_s", sig(z_bytes / DEVICE_LINK_BYTES_PER_S["pipelined"]))
     fig("qk_device_share_pct", round(100 * device_online / qk_fold))
-    claim(
+    guard(
         "qk_device_share_small",
         "with the host proving the handoff, the wallet's online work for the device statement is under a fifth of the handoff fold the measure charges the user",
         device_online < qk_fold / 5,
@@ -6533,7 +6533,7 @@ def define_figures():
     fig("qk_qr_dense_s", sig(z_bytes / (QR_DENSE_FRAGMENT_BYTES * QR_FRAMES_PER_S)))
     fig("qr_max_fragment_bytes", fmt(QR_MAX_FRAGMENT_BYTES))
     fig("qk_qr_max_s", sig(z_bytes / (QR_MAX_FRAGMENT_BYTES * QR_FRAMES_PER_S)))
-    claim(
+    guard(
         "qk_qr_channel_too_big",
         "the leaf's masked response with no padding and no masking elements, and a succinct proof of the leaf, are each at least three times the largest leanSPHINCS signature",
         min(z_floor_bytes, succinct) >= 3 * LEANSPHINCS_ETHEREUM_BYTES,
@@ -6570,7 +6570,7 @@ def define_figures():
             if grind > 1
             else "none",
         )
-    claim(
+    guard(
         "leansphincs_pruning_table",
         "the pruned key's grind and proved lifetime that the page prices are the table's row for a kept subtree of height 12, and a taller kept subtree has a longer proved lifetime, a longer key generation, and a shorter grind",
         LEANSPHINCS_GRIND == 2 ** (LEANSPHINCS_TREE_HEIGHT - 12)
@@ -6597,7 +6597,7 @@ def define_figures():
     fig("zoodles_sighash_bytes", fmt(ZOODLES_SIGHASH_BYTES))
     # The digest's hashing against one step at the step rank the signature transaction favours.
     p_sig, _ = kishu_best("zoodles_leansphincs_blake3", zk=True)
-    claim(
+    guard(
         "zoodles_sighash_small",
         "the transaction digest's hashing is under a tenth of one step at the step rank Kishu's signature transaction favours",
         hash_app_cost(p_sig["arith"], ApplicationHash.BLAKE3, ZOODLES_SIGHASH_COMPRESSIONS)
@@ -6636,12 +6636,12 @@ def define_figures():
         fig(f"tx_{app}_flock_s", secs(zoodles_flock[app]))
         p, w = best_for(Family.AKITA_FP64, app, HashPolicy.POSEIDON)
         fig(f"tx_{app}_fp64_s", secs(w))
-    claim(
+    guard(
         "zoodles_preimage_quarter",
         "in Kishu with zero knowledge the Zoodles transaction by preimage costs under a third of the one by leanSPHINCS signature with BLAKE3",
         zoodles_zk["zoodles_preimage"] < zoodles_zk["zoodles_leansphincs_blake3"] / 3,
     )
-    claim(
+    guard(
         "zoodles_merkle_paths_most",
         "the Merkle-path variant's two paths are more than half of its Kishu digits",
         2 * APP["path"][Arithmetization.BITZ][HashPolicy.BLAKE3]
@@ -6684,7 +6684,7 @@ def define_figures():
         ("zoodles_preimage", "zoodles_preimage", "Zoodles by preimage"),
         ("zoodles_merkle_preimage", "zoodles_merkle", "the Merkle-path variant of Zoodles"),
     ):
-        claim(
+        guard(
             f"{name_}_beats_tachyon",
             f"{name} costs less than Tachyon's four tachyactions on the transaction prover in Kishu, with and without zero knowledge, and in BitZ",
             zoodles_zk[app] < tachyon4_zk
@@ -6749,13 +6749,13 @@ def define_figures():
         bucket_proof_hashes(16, bucket_capacity(20, 16, 64), bucket_tag_bits(20, 16, 64)),
     )
     fig("bucket_mu_20_16", 2**20 // 2**16)
-    claim(
+    guard(
         "bucket_table_dearer",
         "in every row of the epoch-set page's table the bucketed table's exclusion proof takes at least ten more hashes than the sorted tree's",
         min(gaps) >= 10,
     )
     fig("app_zoodles_epoch_kishu", sig(APP["zoodles_epoch"][KISHU_ARITHS[0]][HashPolicy.BLAKE3], 3))
-    claim(
+    guard(
         "zoodles_tree_under_bucket",
         "the sorted tree's lineage step is under a sixth of the bucket's digits in Kishu",
         6 * APP["zoodles_epoch"][KISHU_ARITHS[0]][HashPolicy.BLAKE3] < ZOODLES_BUCKET_DIGITS,
@@ -6787,7 +6787,7 @@ def define_figures():
     fig("zoodles_shared_step", tex_step(step_rank_text(p)))
     fig("zoodles_spend_own_step", tex_step(step_rank_text(spend)))
     fig("zoodles_spend_at_lineage_step_factor", sig(w / spend_w, 2))
-    claim(
+    guard(
         "zoodles_lineage_own_length",
         "the lineage step's best length is longer than the zero-knowledge spend's own, and at it the spend costs more than twice its least",
         lineage_step_rank > spend["step_rank"] and w > 2 * spend_w,
@@ -6795,7 +6795,7 @@ def define_figures():
     second_preimage = 1 - math.exp(-1)
     fig("sok_second_preimage_pct", round(100 * second_preimage))
     fig("sok_loss_factor", sig(2 / second_preimage))
-    claim(
+    guard(
         "sok_loss_small",
         "the collision-resistance reduction for the signature of knowledge loses less than a factor of four",
         2 / second_preimage < 4,
@@ -6820,7 +6820,7 @@ def define_figures():
     fig("tx_recovery_bitz_s", secs(w))
     fig("tx_recovery_bitz_rank", p["step_rank"])
     bitz_recovery_work = w
-    claim(
+    guard(
         "bitz_recovery_one_step",
         "BitZ's best recovery row holds the circuit in one step",
         tx_steps(p, "recovery", HashPolicy.BLAKE3) == 1,
@@ -6836,7 +6836,7 @@ def define_figures():
     )
     fig("tx_recovery_pasta_q64_blake3_s", secs(w_blake3))
     fig("tx_recovery_pasta_q64_blake3_rank", p_blake3["step_rank"])
-    claim(
+    guard(
         "pasta_q64_recovery_sumchecks",
         "the Pasta-claims row's recovery prover is nearly all the fold's sum-checks",
         tx_steps(p, "recovery", HashPolicy.POSEIDON) * (p["accumulation_prover"] - p["prover"])
@@ -6964,18 +6964,18 @@ def define_figures():
         recovery_cap_levels(Arithmetization.PASTA, HashPolicy.BLAKE3),
     )
     fig("recovery_cap_limb_margin", 59)  # 2^64 - q for q = 2^64 - 59
-    claim(
+    guard(
         "recovery_cap_saves",
         "the cap depth that Kishu's rows take saves within 1% of the most that any depth saves at the recovery transaction's own rates, and its selection costs less than the compressions it replaces",
         cap_net[cap_levels] >= 0.99 * max(cap_net.values())
         and kishu_cap_work(cap_levels, cap_digit) < cap_levels * cap_compression,
     )
-    claim(
+    guard(
         "kishu_zk_steps_over_fold",
         "Kishu's zero-knowledge recovery spends more in its steps and merges than in the fold",
         zk_steps * zk_per_step > p["fold"],
     )
-    claim(
+    guard(
         "kishu_zk_rank_below_plain",
         "Kishu's zero-knowledge optimum for the recovery circuit is at a lower step rank than the plain row's, which is a single step",
         p["step_rank"] < plain["step_rank"] and plain_steps == 1,
@@ -6986,7 +6986,7 @@ def define_figures():
     fig("mask_rounded_divergence", tex_pow2(round(rounded_gaussian_log_divergence())))
     fig("mask_double_undecided", tex_pow2(round(double_undecided_log())))
     fig("mask_double_undecided_folds", tex_pow2(round(-(double_undecided_log() + MASK_LOG_N))))
-    claim(
+    guard(
         "rounded_gaussian_negligible",
         "the rounded Gaussian's divergence from the discrete one is below 2^-128 over the fold's coordinates, and double precision leaves a fold's undecided coordinates at a fraction above 2^-16",
         rounded_gaussian_log_divergence() < -128 and double_undecided_log() + MASK_LOG_N > -16,
@@ -7031,7 +7031,7 @@ def define_figures():
         fig(f"tx_recovery_kishu_zk_alpha{a}_rank", tex_step(step_rank_text(q)))
     assert sweep[MASK_ALPHA] == w
     fig("kishu_zk_alpha_48_to_96_pct", sig(100 * (1 - sweep[96] / sweep[48])))
-    claim(
+    guard(
         "kishu_zk_falls_with_alpha",
         "Kishu's zero-knowledge recovery falls at each doubling of α from 6 to 96",
         all(sweep[a] > sweep[2 * a] for a in (6, 12, 24, 48)),
@@ -7096,14 +7096,14 @@ def define_figures():
     fig("kishu_zk_alpha_grid_top", fmt(round(max(MASK_ALPHA_GRID))))
     fig("kishu_zk_alpha_page_excess_pct", sig(100 * excess["page"]))
     fig("kishu_zk_alpha_least_min", sig(min(optima.values())))
-    claim(
+    guard(
         "alpha_optimum_above_page",
         "the transaction measure's least zero-knowledge work is at a width several times the page's for every transaction-sized application except those using SLH-DSA at NIST Level 3, at every sampler rate, and at the top of the width grid for the recovery circuit, since the masked matrix does not move across the grid",
         all(a > 4 * MASK_ALPHA for a in optima.values())
         and hi == max(MASK_ALPHA_GRID)
         and len({FIGURES[f"mask_matrix_alpha{a}"] for a in MASK_ALPHAS}) == 1,
     )
-    claim(
+    guard(
         "alpha_page_excess",
         "the page's width keeps nine slices a coordinate and is within a quarter of the measure's least for every transaction-sized application except those using SLH-DSA at NIST Level 3, at the page's sampler",
         mask_length(log_n=recovery_log_n, digit_max=kishu_bits) == 9 and excess["page"] < 0.25,
@@ -7116,7 +7116,7 @@ def define_figures():
     p, w = best_for(Family.BITZ_ARC, "recovery", zk=True)
     fig("tx_recovery_bitz_zk_s", secs(w))
     fig("tx_recovery_bitz_zk_more_kb", kb(p["bytes"] - bitz_recovery_bytes))
-    claim(
+    guard(
         "bitz_recovery_zk_unchanged",
         "BitZ's recovery prover is unchanged with zero knowledge",
         abs(w / bitz_recovery_work - 1) < 0.01,
@@ -7128,7 +7128,7 @@ def define_figures():
         if node != "Rerandomize":
             fig(f"tachyon_{node}_gates", fmt(gates))
     fig("tachyon_rank13_gates", fmt(gate_budget(13)))
-    claim(
+    guard(
         "tachyon_nodes_fit_rank13",
         "every Tachyon node fits step rank 13's circuit",
         all(g <= gate_budget(13) for g, *_ in TACHYON_STEPS.values()),
@@ -7157,14 +7157,14 @@ def define_figures():
     fig("tachyon_node_gold17_max", max(gold_steps))
     fig("tachyon_node_bool_min", min(bool_steps))
     fig("tachyon_node_bool_max", max(bool_steps))
-    claim(
+    guard(
         "tachyon_bits_as_mults_more_steps",
         "pricing a Tachyon node's remaining gates as multiplications gives more steps over Akita's 64-bit field than pricing them as bits, for every action node",
         all(u > s for u, s in zip(gold_upper, gold_steps)),
     )
     fig("tachyon2_nodes", len(tachyon_nodes(*TACHYON_TRANSACTIONS[2])))
     fig("tachyon2_pedersen13_steps", tx_steps(checked_in, "tachyon2", HashPolicy.POSEIDON))
-    claim(
+    guard(
         "tachyon2_rank13_packing",
         "at step rank 13 no two action circuits of two tachyactions share a step and the merge rides with the fee step",
         tx_steps(checked_in, "tachyon2", HashPolicy.POSEIDON)
@@ -7173,7 +7173,7 @@ def define_figures():
     rank15 = best_for(
         Family.RAGU_PEDERSEN, "tachyon2", HashPolicy.POSEIDON, step_rank=15, floor=128
     )[0]
-    claim(
+    guard(
         "tachyon2_rank15_one_step",
         "at step rank 15 every circuit of two tachyactions fits one step beside the two rerandomization fuses",
         tx_steps(rank15, "tachyon2", HashPolicy.POSEIDON) == 3,
@@ -7229,7 +7229,7 @@ def define_figures():
     p, w = kishu_best("tachyon2", zk=True)
     fig("tx_tachyon2_kishu_zk_s", secs(w))
     p, w = best_for(Family.BITZ_ARC, "tachyon2", zk=True)
-    claim(
+    guard(
         "bitz_tachyon2_zk_unchanged",
         "BitZ's two-tachyaction prover is unchanged with zero knowledge",
         abs(w / bitz_tachyon2_work - 1) < 0.01,
@@ -7318,7 +7318,7 @@ def define_figures():
         ),
         HashPolicy.BLAKE3,
     )
-    claim(
+    guard(
         "fast_deciders_under_10ms",
         "the 64-bit and 128-bit lattice rows, the binary-field families and the BLAKE3 hash-based deciders take under ten milliseconds",
         max(fast) < 10,
@@ -7362,7 +7362,7 @@ def define_figures():
     fig("kishu_step_longest", tex_step(step_label(round(2 ** zk_rows[-1]["step_rank"]))))
     fig("kishu_accumulation_shortest_m", mil(zk_rows[0]["accumulation_prover"]))
     fig("kishu_accumulation_longest_m", mil(zk_rows[-1]["accumulation_prover"]))
-    claim(
+    guard(
         "kishu_accumulation_grows_with_step",
         "Kishu's accumulation prover grows with its step's length",
         all(
@@ -7474,7 +7474,7 @@ def define_figures():
     fig("pedersen_checked_in_wire_bytes", fmt(ch["bytes"] + 4 * HEADER_ELEMENT_BYTES + 28))
     fig("pedersen_checked_in_h2_bytes", fmt(ch["bytes"] + 2 * HEADER_ELEMENT_BYTES))
     fig("pedersen_checked_in_h0_bytes", fmt(ch["bytes"]))
-    claim(
+    guard(
         "rank14_adds_128_bytes",
         "step rank 14 adds 128 bytes to the checked-in proof",
         pick(Family.RAGU_PEDERSEN, floor=128, step_rank=14, E=4, binders=4, packing=False)["bytes"]
@@ -7492,17 +7492,17 @@ def define_figures():
     fig("pedersen_least14_bytes", fmt(least[14]["bytes"] + 2 * HEADER_ELEMENT_BYTES))
     fig("pedersen_least15_bytes", fmt(least[15]["bytes"] + 2 * HEADER_ELEMENT_BYTES))
     fig("pedersen_least15_E", least[15]["E"])
-    claim(
+    guard(
         "smallest_pedersen_proofs",
         "the smallest step rank-14 proof has the fixed circuits packed, and the smallest step rank-15 proof one binder and the fixed circuits packed",
         least[14]["packing"] and least[15]["packing"] and least[15]["binders"] == 1,
     )
-    claim(
+    guard(
         "rank16_no_bytes_gain",
         "step rank 16 gains no bytes over step rank 15",
         least[16]["bytes"] >= least[15]["bytes"],
     )
-    claim(
+    guard(
         "rank14_packed_beats_13",
         "step rank 14 with the fixed circuits packed beats step rank 13 on bytes, prover commitment work and atoms",
         any(
@@ -7514,7 +7514,7 @@ def define_figures():
             )
         ),
     )
-    claim(
+    guard(
         "ranks_15_16_trade_prover",
         "step ranks 15 and 16 buy bytes and atoms with prover commitment work",
         all(
@@ -7536,7 +7536,7 @@ def define_figures():
     ):
         fig(f"ajtai_per_coeff_{v.value}", sig(ajtai_per_coefficient(v)))
     fig("min_binders_14", min_binders(14))
-    claim(
+    guard(
         "rank12_rows",
         "step rank 12 has no Pedersen-IPA rows and no Akita rows under BLAKE3",
         not shown(Family.RAGU_PEDERSEN, HashPolicy.POSEIDON, step_rank=12, floor=128)
@@ -7584,7 +7584,7 @@ def define_figures():
         "pasta_q64_16_blake3_gates",
         millions(a16[(LatticeVariant.PASTA_Q64, HashPolicy.BLAKE3)]["gates"]),
     )
-    claim(
+    guard(
         "blake3_rank16_small_fields_same",
         "Akita's 64-bit field and the 128-bit field have the same merge gates and circuits under BLAKE3 at step rank 16",
         a16[(LatticeVariant.FP64, HashPolicy.BLAKE3)]["gates"]
@@ -7592,7 +7592,7 @@ def define_figures():
         and a16[(LatticeVariant.FP64, HashPolicy.BLAKE3)]["circuits"]
         == a16[(LatticeVariant.FP128, HashPolicy.BLAKE3)]["circuits"],
     )
-    claim(
+    guard(
         "blake3_rank16_pasta_same",
         "the three Pasta variants have the same merge gates and circuits under BLAKE3 at step rank 16 to within 5%",
         max(a16[(v, HashPolicy.BLAKE3)]["gates"] for v in PASTA_VARIANTS)
@@ -7605,7 +7605,7 @@ def define_figures():
         a16[(LatticeVariant.PASTA_Q64, HashPolicy.BLAKE3)]["circuits"],
     )
     fig("fp128_16_poseidon_circuits", a16[(LatticeVariant.FP128, HashPolicy.POSEIDON)]["circuits"])
-    claim(
+    guard(
         "poseidon_rank16_two_circuits",
         "Akita's merge takes two circuits with Poseidon at step rank 16",
         all(a16[(v, HashPolicy.POSEIDON)]["circuits"] == 2 for v in VARIANTS),
@@ -7624,7 +7624,7 @@ def define_figures():
         LatticeVariant.PASTA_Q64,
     ):
         fig(f"{v.value}_16_prover_ratio", sig(ratio[v]))
-    claim(
+    guard(
         "blake3_prover_ratios",
         "the two Pasta-modulus variants have the same BLAKE3-to-Poseidon merge prover ratio; the 64-bit field's is above the 128-bit field's and the 64-bit-commitment variant's above the Pasta-modulus ones', since at the 64-bit modulus the wider BLAKE3 accumulator takes the matrix to degree 1,024",
         ratio[LatticeVariant.FP64] > 1.05 * ratio[LatticeVariant.FP128]
@@ -7727,7 +7727,7 @@ def define_figures():
     for (sig_, setting), work in tx_table.items():
         fig(f"sigtx_{sig_}_{setting}_s", sig(work / WORD_MULTS_PER_SECOND, 3))
         fig(f"sigtx_{sig_}_{setting}_x", sig(work / base, 2))
-    claim(
+    guard(
         "sigtx_each_change_dearer",
         "each of the three changes, the signature to SLH-DSA, the level to the 165-bit one, and the transcript to SHA3-384, makes the Zoodles transaction dearer for Kishu whatever the other two are",
         all(tx_table[("slhdsa", s_)] > tx_table[("leansphincs", s_)] for s_ in settings)
@@ -7736,7 +7736,7 @@ def define_figures():
             for g in signature_apps
         ),
     )
-    claim(
+    guard(
         "slhdsa_192s_cheaper_to_verify",
         "SLH-DSA-SHAKE-192s takes fewer Keccak permutations to verify and a smaller signature than SLH-DSA-SHAKE-192f, and more than ten times leanSPHINCS's permutations",
         SLHDSA_192S_VERIFY < SLHDSA_192F_VERIFY
@@ -7754,7 +7754,7 @@ def define_figures():
     fig("compression_level3_two_map_bytes", chain3[1][1] // 8)
     fig("compression_level3_four_map_bytes", LEVEL3_COMPRESSION_FOURTH[1] // 8)
     fig("compression_level3_fourth_bits", sig(LEVEL3_COMPRESSION_FOURTH[2], 4))
-    claim(
+    guard(
         "level3_compression_chain_reaches_floor",
         "the three-map compression chain reaches the 165-bit level at every map, chains its maps' sizes from the 8 KiB source to the shipped 1,024-bit payload, a fourth map would reach the level too, and the shipped chain's maps fall short of it",
         all(c[2] >= LEVEL3_FLOOR for c in (*chain3, LEVEL3_COMPRESSION_FOURTH))
@@ -7769,7 +7769,7 @@ def define_figures():
         "level3_challenge_bound_bits",
         sig(2 * math.log2(challenge_l1(LEVEL3_FLOOR) / MASK_CHALLENGE_L1), 2),
     )
-    claim(
+    guard(
         "level3_challenge_weight_small_effect",
         "the 165-bit level's heavier fold challenge raises the masked bound by under a bit",
         2 * math.log2(challenge_l1(LEVEL3_FLOOR) / MASK_CHALLENGE_L1) < 1,
@@ -7784,7 +7784,7 @@ def define_figures():
     for v in (LatticeVariant.FP128, LatticeVariant.FP64):
         fig(f"level3_plan_{v.value}_pct", sig(over_147(AKITA_165_PLANNED, v)))
         fig(f"level3_line_{v.value}_pct", sig(over_147(AKITA_165_EXTRAPOLATED, v)))
-    claim(
+    guard(
         "level3_plan_below_line",
         "the level's planned opening is below the line through the 128- and 147-bit plans for every variant but the 64-bit field, where the two are within a point",
         all(
@@ -7800,7 +7800,7 @@ def define_figures():
     )
     chain_floor = math.floor(min(bits for _, _, bits in LEVEL3_COMPRESSION_CHAIN))
     fig("compression_level3_floor", chain_floor)
-    claim(
+    guard(
         "level3_chain_allows_170",
         "the three-map chain allows a floor five bits above the 165-bit level's, as the shipped chain allows the 147-bit floor and no more",
         chain_floor == LEVEL3_FLOOR + 5
@@ -7810,7 +7810,7 @@ def define_figures():
     fig("compression_level3_spare_min_pct", math.floor(min(spare)))
     fig("compression_level3_spare_max_pct", math.floor(max(spare)))
     fig("compression_level3_rank", LEVEL3_COMPRESSION_CELLS[0][0])
-    claim(
+    guard(
         "level3_compression_cells_certified",
         "the estimator's tables at the level certify each map of the chain at its rank with width to spare, the first two maps at rank 9 over rings of dimension 2 and 1, and the outputs are the chain's",
         all(width >= needed for _, _, width, needed in LEVEL3_COMPRESSION_CELLS)
@@ -7825,7 +7825,7 @@ def define_figures():
     fig("level3_opening_challenge_atoms", fmt(LEVEL3_OPENING_CHALLENGE_ATOMS))
     fig("projection_error", tex_pow2(-PROJECTION_ERROR_BITS))
     fig("transcript_security_bits", TRANSCRIPT_SECURITY_BITS)
-    claim(
+    guard(
         "floor_is_lattice_assumption",
         "the transcript's target is 128 bits, the lower floor's and under the default floor's, so the default floor is the lattice assumption's; and Kishu's claim reduction in a 128-bit field falls short of the target by a few bits",
         TRANSCRIPT_SECURITY_BITS == min(FLOORS) < DEFAULT_FLOOR
@@ -7845,7 +7845,7 @@ def define_figures():
     )
     # Where each of the level's inputs comes from.
     derived, certified = "linf-accumulation-widths-derived.tsv", "linf-accumulation-widths-165.tsv"
-    claim(
+    guard(
         "level3_sources",
         "at the 165-bit level the opening and its slope are the plan's for every variant, with the level's own count of checking-field atoms; the accumulation widths are the estimator's for the 64-bit and 128-bit moduli and derived for Pallas alone; the module-rank growth is computed for the catalog's own moduli and extrapolated for the others; and no row uses the Booleanity check by projection, whose error is short of the level and within the transcript's 128-bit target at the lower floors",
         all(
@@ -7879,7 +7879,7 @@ def define_figures():
     fig("level3_claim_bits_needed", LEVEL3_FLOOR + math.ceil(lost))
     fig("level3_claim_error_128", tex_pow2(-math.floor(128 - lost)))
     fig("level3_claim_error_cubic", tex_pow2(-math.floor(3 * FP64_BITS - lost)))
-    claim(
+    guard(
         "level3_claim_field_reaches_level",
         "the largest loss factor of a challenge at the level is the ring-switch challenge's, above the numerator of Kishu's claim reduction; its error is below 2^-165 in the cubic extension of the 64-bit field and in the quadratic extension of the 128-bit field, and above 2^-165 in a 128-bit field; and the level's claims are in those extensions",
         LEVEL3_RING_SWITCH_LOSS[Modulus.Q64] > LEVEL3_CLAIM_NUMERATOR
@@ -7890,7 +7890,7 @@ def define_figures():
     )
     fig("level3_state_bits_needed", 2 * LEVEL3_FLOOR)
     fig("level3_blake3_provable_work", tex_pow2(BLAKE3_STATE_BITS - LEVEL3_FLOOR))
-    claim(
+    guard(
         "level3_transcript_hash_requirement",
         "a transcript hash is provable at the level with a state of twice the level's bits, which SHA3-384's capacity and digest exceed and BLAKE3's chaining value does not",
         BLAKE3_STATE_BITS < 2 * LEVEL3_FLOOR <= min(SHA3_384_CAPACITY_BITS, 8 * SHA3_384_DIGEST),
@@ -7930,14 +7930,14 @@ def define_figures():
     fig("level3_kishu_prover_pct", round(100 * (k165["prover"] / k147["prover"] - 1)))
     fig("level3_kishu_bytes_pct", round(100 * (k165["bytes"] / k147["bytes"] - 1)))
     fig("level3_sha3_384_kishu_prover_x", sig(k165_sha3_384["prover"] / k147["prover"]))
-    claim(
+    guard(
         "level3_sha3_384_kishu_dearer",
         "at the 165-bit level Kishu's merge and its commitments are greater with SHA3-384 transcripts than with BLAKE3 ones, and its shortest step longer",
         k165_sha3_384["gates"] > k165["gates"]
         and k165_sha3_384["prover"] > k165["prover"]
         and k165_sha3_384["step_rank"] > k165["step_rank"],
     )
-    claim(
+    guard(
         "level3_lattice_rows_dearer",
         "at the 165-bit level Akita over its 64-bit field takes a longer step, more accumulation prover, and more bytes than at 147 bits, and Kishu's merge is more digits, with more commitment work and more bytes",
         all(g165[k] > g147[k] for k in ("circuits", "accumulation_prover", "bytes"))
@@ -7985,7 +7985,7 @@ def define_figures():
     fig("level3_f2_merge_mbits", mil(f2_165))
     fig("f2_256_merge_mbits", mil(f2_147))
     fig("level3_f2_merge_x", sig(f2_165 / f2_147))
-    claim(
+    guard(
         "level3_hash_based_impractical",
         "at the 165-bit level WHIR over Pasta would need over five times the circuits at step rank 16 and the binary-field family's merge would be over four times the bits",
         w165 > 5 * w147 and f2_165 > 4 * f2_147,
@@ -8005,7 +8005,7 @@ def define_figures():
         fig(f"shrink_{group}_min", round(min(typical)))
         fig(f"shrink_{group}_max", round(max(typical)))
     fig("shrink_outlier", round(statistics.mean(outliers)))
-    claim(
+    guard(
         "shrink_q32_least",
         "the 32-bit modulus shrinks least at every ring dimension from 64 up",
         all(
@@ -8014,7 +8014,7 @@ def define_figures():
             for d in (64, 128, 256, 512, 1024)
         ),
     )
-    claim(
+    guard(
         "shrink_36fold_large_dims",
         "the 36-fold cells are at ring dimension 512 and above only",
         all(d >= 512 for s in WIDTH_SHRINK_147.values() for d, (m, _) in s.items() if m >= 30),
@@ -8025,7 +8025,7 @@ def define_figures():
         fig(f"block_{floor}", BLOCK_SIZES[floor])
         for model, exponent in CORE_SVP_EXPONENTS.items():
             fig(f"bits_{model}_{floor}", round(exponent * BLOCK_SIZES[floor]))
-    claim(
+    guard(
         "floors_block_sizes",
         "each floor's block size gives the floor's bits under quantum sieving",
         all(round(CORE_SVP_EXPONENTS["quantum"] * BLOCK_SIZES[f]) == f for f in FLOORS),
@@ -8076,7 +8076,7 @@ def define_figures():
     whir32 = pick(Family.WHIR_PASTA_ARC, rate="1/32", step_rank=13, hashes=HashPolicy.POSEIDON)
     fig("whir13_1_32_kb", kb(whir32["bytes"]))
     fig("whir32_over_8_prover", sig(whir32["prover"] / whir8["prover"]))
-    claim(
+    guard(
         "whir_rate32_third_off",
         "rate 1/32 takes about a third off WHIR's proof and merge against rate 1/8",
         0.6 <= whir32["bytes"] / whir8["bytes"] <= 0.75
@@ -8084,14 +8084,14 @@ def define_figures():
     )
     gold8 = w13[(Family.WHIR_GOLD_ARC, HashPolicy.POSEIDON)]
     fig("whir_gold_prover_cut", sig(whir8["prover"] / gold8["prover"], 1))
-    claim(
+    guard(
         "whir_gold_sixth_off",
         "Goldilocks cuts WHIR's proof by about a sixth and grows its merge",
         0.78 <= gold8["bytes"] / whir8["bytes"] <= 0.9 and gold8["gates"] > whir8["gates"],
     )
     rec8 = pick(Family.WHIR_PASTA_REC, rate="1/8", step_rank=13, hashes=HashPolicy.POSEIDON)
     fig("whir_rec13_kb", kb(rec8["bytes"]))
-    claim(
+    guard(
         "rec_proofs_half_arc",
         "the recursive rows' proofs are a little over half the ARC rows'",
         0.5 < rec8["bytes"] / whir8["bytes"] < 0.62,
@@ -8101,7 +8101,7 @@ def define_figures():
     fig("arc_openings_1_8_default", round(arc_openings("1/8", DEFAULT_FLOOR, 0)))
     for rate in ("1/2", "1/4"):
         fig(f"arc_openings_{rate.replace('/', '_')}", round(arc_openings(rate, 128, 0)))
-    claim(
+    guard(
         "whir_rec_wash_rate8",
         "WHIR's recursion is about a wash on the prover at rate 1/8, and its merge about two fifths larger",
         0.9 <= rec8["prover"] / whir8["prover"] <= 1.15
@@ -8111,7 +8111,7 @@ def define_figures():
         pick(Family.WHIR_PASTA_REC, rate="1/2", step_rank=13, hashes=HashPolicy.POSEIDON),
         pick(Family.WHIR_PASTA_ARC, rate="1/2", step_rank=13, hashes=HashPolicy.POSEIDON),
     )
-    claim(
+    guard(
         "whir_rec_rate2_saves",
         "at rate 1/2 recursion saves about a third of WHIR's prover and a twentieth of its merge",
         0.6 <= rec2["prover"] / arc2["prover"] <= 0.72
@@ -8133,7 +8133,7 @@ def define_figures():
             for q in qs
         )
 
-    claim(
+    guard(
         "poseidon_rate2_rec_dominates",
         "with Poseidon trees every rate-1/2 ARC row of WHIR over Pasta, WHIR over Goldilocks and the limb hybrid is dominated on every measure by a recursive row of its family",
         all(
@@ -8144,7 +8144,7 @@ def define_figures():
             for a in shown(f, HashPolicy.POSEIDON, rate="1/2", hashes=HashPolicy.POSEIDON)
         ),
     )
-    claim(
+    guard(
         "blake3_no_rec_dominance",
         "under BLAKE3 trees no ARC row is dominated by its family's recursive row, nor the 𝔽₂ family's or BitZ's under either hash",
         not any(
@@ -8159,7 +8159,7 @@ def define_figures():
         ),
     )
     fri_rec8 = pick(Family.PLONKY3_GOLD_REC, rate="1/8", step_rank=13, hashes=HashPolicy.POSEIDON)
-    claim(
+    guard(
         "fri_rec_twice_arc",
         "FRI's recursion costs about twice ARC",
         1.7
@@ -8194,7 +8194,7 @@ def define_figures():
     )
     fig("whir13_blake3_verify_cut_min", sig(v_ratio[0]))
     fig("whir13_blake3_verify_cut_max", sig(v_ratio[-1]))
-    claim(
+    guard(
         "blake3_whir_proofs_deciders",
         "with BLAKE3 trees the WHIR-type proofs grow by about a sixth, and the deciders take a few milliseconds",
         all(
@@ -8205,7 +8205,7 @@ def define_figures():
             for f in WHIR_TYPES
         ),
     )
-    claim(
+    guard(
         "blake3_whir_grind_24",
         "with BLAKE3 trees the WHIR-type rows take 24 bits of grinding at rate 1/8 and step rank 13",
         all(w13[(f, HashPolicy.BLAKE3)]["grind_bits"] == 24 for f in WHIR_TYPES),
@@ -8224,7 +8224,7 @@ def define_figures():
                 3,
             ),
         )
-    claim(
+    guard(
         "blake3_whir_deciders_ms",
         "the WHIR-type deciders take about a millisecond with BLAKE3 trees",
         all(
@@ -8240,7 +8240,7 @@ def define_figures():
         "whir_per_coeff_poseidon",
         sig(arc_per_coefficient(HashVariant.WHIR, "1/8", log_len, HashPolicy.POSEIDON)),
     )
-    claim(
+    guard(
         "whir_blake3_prover_per_coeff",
         "WHIR's prover with BLAKE3 trees is a few thousand word multiplications per coefficient",
         1000
@@ -8303,7 +8303,7 @@ def define_figures():
     fig("f2_piop_mults", fmt(round(f2_piop_mults, -1)))
     fig("f2_piop_mands", sig(f2_piop_ands / 1e6, 2))
     fig("f2_piop_pct", sig(100 * f2_piop_ands / ands_8, 2))
-    claim(
+    guard(
         "f2_piop_verifier_small",
         "the F2 family's PIOP verifiers are under a fifth of its merge at every rate",
         all(
@@ -8318,7 +8318,7 @@ def define_figures():
     fig("bitz_piop_mults", fmt(round(bitz_piop_mults, -2)))
     fig("bitz_piop_kbits", fmt(round(bitz_piop_bits / 1000)))
     fig("bitz_piop_pct", sig(100 * bitz_piop_bits / bitz17["gates"], 2))
-    claim(
+    guard(
         "bitz_piop_verifier_small",
         "BitZ's PIOP and GKR verifiers are under two percent of its merge",
         bitz_piop_bits < bitz17["gates"] / 50,
@@ -8342,7 +8342,7 @@ def define_figures():
         fig(f"f2_1_8_{fld}_queries", proof["queries"])
     for fld in (192, 191):
         fig(f"f2_1_8_{fld}_bytes_less_pct", sig(100 * (1 - designs[fld][0] / designs[256][0]), 1))
-    claim(
+    guard(
         "f2_smaller_fields_smaller_proofs",
         "at rate 1/8 the 192- and 191-bit designs have a smaller list than the 256-bit one, no fewer queries, and a smaller proof",
         all(
@@ -8366,7 +8366,7 @@ def define_figures():
     fig("whir_beep_memory_less_pct", sig(min(wg_memory), 2))
     fig("whir_beep_1_8_kb", kb(wg[("1/8", "beep")]["bytes"]))
     fig("whir_cubic_low_1_8_kb", kb(wg[("1/8", None)]["bytes"]))
-    claim(
+    guard(
         "whir_beep_smaller_same_prover",
         "at the 128-bit floor WHIR over Goldilocks's quadratic extension under BEEP has a smaller proof and accumulator than over the cubic extension at every rate, with the same merge and merge prover",
         min(wg_less) > 0
@@ -8391,7 +8391,7 @@ def define_figures():
     fig("f2_beep_prover_less_pct_max", sig(max(prover_less), 2))
     fig("f2_beep_list_bits", tex_pow2(F2_BEEP_LIST_BITS))
     fig("f2_beep_samples", F2_DESIGNS[128]["beep"])
-    claim(
+    guard(
         "f2_beep_smaller_cheaper",
         "at the 128-bit floor the binary-field design under BEEP has a smaller proof and a cheaper merge prover than the 192-bit design at every rate",
         min(bytes_less) > 0 and min(prover_less) > 0,
@@ -8400,7 +8400,7 @@ def define_figures():
     f191 = {p["rate"]: p for p in shown(Family.FLOCK_ARC, field=191, zkv=None)}
     r256 = [f256[r]["prover"] / f192[r]["prover"] for r in f192 if r in f256]
     fig("f2_256_more_pct_max", sig(100 * (max(r256) - 1), 1))
-    claim(
+    guard(
         "f2_256_prover_not_less",
         "the 256-bit design's prover is never less than the 192-bit one's by more than a percent",
         min(r256) >= 0.99,
@@ -8408,7 +8408,7 @@ def define_figures():
     pct191 = sorted(100 * (f191[r]["prover"] / f192[r]["prover"] - 1) for r in f192 if r in f191)
     fig("f2_191_less_pct", sig(-pct191[0], 1))
     fig("f2_191_more_pct", sig(pct191[-1], 1))
-    claim(
+    guard(
         "f2_191_prover_rates",
         "the 191-bit design's prover is less than the 192-bit one's at the highest rate and more at the lowest",
         f191["1/2"]["prover"] < f192["1/2"]["prover"]
@@ -8423,14 +8423,14 @@ def define_figures():
     fig("f2_rec_192_kb_max", kb(max(p["bytes"] for p in frec.values())))
     f_least = min(f192.values(), key=lambda p: p["prover"])
     fig("f2_192_prover_least", mil(f_least["prover"]))
-    claim(
+    guard(
         "f2_prover_least_rate_4",
         "the 𝔽₂ family's prover is least at rate 1/4",
         f_least["rate"] == "1/4",
     )
     fig("f2_1_8_over_least_pct", round(100 * (f192["1/8"]["prover"] / f_least["prover"] - 1)))
     below = [f192[r]["prover"] for r in RATES if int(r.split("/")[1]) >= 4]
-    claim(
+    guard(
         "f2_prover_grows_below_quarter",
         "the 𝔽₂ family's prover grows with each halving of the rate from 1/4",
         len(below) >= 2 and all(a < b for a, b in zip(below, below[1:])),
@@ -8460,7 +8460,7 @@ def define_figures():
         "f2_over_gold_blake3",
         sig(f_least["prover"] / a16[(LatticeVariant.FP64, HashPolicy.BLAKE3)]["prover"]),
     )
-    claim(
+    guard(
         "f2_prover_more_than_gold_blake3",
         "the 𝔽₂ family's least prover is more than Akita over its 64-bit field's with BLAKE3, and less than twice it",
         1 < f_least["prover"] / a16[(LatticeVariant.FP64, HashPolicy.BLAKE3)]["prover"] < 2,
@@ -8473,7 +8473,7 @@ def define_figures():
         "fp64_16_poseidon_kb",
         kb(a16[(LatticeVariant.FP64, HashPolicy.POSEIDON)]["bytes"]),
     )
-    claim(
+    guard(
         "gold_poseidon_dominates_f2_rate8",
         "Akita over its 64-bit field with Poseidon dominates the 𝔽₂ family's rate-1/8 row on bytes and prover",
         a16[(LatticeVariant.FP64, HashPolicy.POSEIDON)]["bytes"] < f8["bytes"]
@@ -8486,7 +8486,7 @@ def define_figures():
         fig(f"f2_rec_1_8_{fld}_bits", mil(p["gates"]))
         fig(f"f2_pack_{fld}", F2_DESIGNS[fld]["pack"])
     by_pack = sorted(frec8, key=lambda fld: F2_DESIGNS[fld]["pack"])
-    claim(
+    guard(
         "f2_rec_merge_grows_with_packing",
         "the 𝔽₂ family's recursion merge at rate 1/8 is larger the greater the design's packing degree, which the ring-switching verifier's multiplications are proportional to",
         all(frec8[a]["gates"] < frec8[b]["gates"] for a, b in zip(by_pack, by_pack[1:])),
@@ -8495,7 +8495,7 @@ def define_figures():
     fig("f2_rec_over_arc_prover_min", sig(rr[0]))
     fig("f2_rec_over_arc_prover_max", sig(rr[-1]))
     fig("f2_rec_1_8_192_kb", kb(frec8[192]["bytes"]))
-    claim(
+    guard(
         "f2_rec_proof_quarter_smaller",
         "the 𝔽₂ family's recursive proof is about a quarter smaller than its ARC one at rate 1/8",
         0.68 <= frec8[192]["bytes"] / f8["bytes"] <= 0.8,
@@ -8505,7 +8505,7 @@ def define_figures():
     fig("f2_mask_more_kb", kb(fm["bytes"] - f8["bytes"]))
     fig("f2_mask_kb", kb(fm["bytes"]))
     fig("f2_zook_more_kb", kb(fz["bytes"] - f8["bytes"]))
-    claim(
+    guard(
         "f2_mask_fold_shares",
         "the batched mask costs two thirds of the row's prover in the fold, and the Zook-style masks about a hundredth",
         0.55 <= fm["fold"] / f8["prover"] <= 0.8 and fz["fold"] / f8["prover"] < 0.03,
@@ -8532,7 +8532,7 @@ def define_figures():
         Family.FLOCK_REC,
         Family.BITZ_REC,
     )
-    claim(
+    guard(
         "bitz_unbeaten_among_hash_pasta",
         "no other hash-based family's row that serves a Pasta application has both a smaller proof and a cheaper prover than BitZ at step rank 13, rate 1/8",
         not any(
@@ -8559,7 +8559,7 @@ def define_figures():
         fig(f"bitz_commit_25_r{r}_ms", sig(udr25[r][0], 3))
     fig("bitz_commit_25_r6_ms", sig(beep25[6][0], 3))
     shares = {r: [v[2] / (v[0] + v[1]) for v in BITZ_MEASURED["udr"][r].values()] for r in udr25}
-    claim(
+    guard(
         "bitz_gkr_four_fifths",
         "the grand-product GKR is about four fifths of BitZ's prover at rate 1/2, and a smaller share at rate 1/8",
         all(0.72 <= s <= 0.84 for s in shares[1]) and max(shares[3]) < min(shares[1]),
@@ -8589,14 +8589,14 @@ def define_figures():
     fig("bitz_udr_level_queries_r3", udr_q[3])
     fig("bitz_udr_level_queries_last", udr_q[max(udr_q)])
     fig("bitz_udr_level_last_rate", f"1/{2 ** max(udr_q)}")
-    claim(
+    guard(
         "bitz_udr_query_under_a_bit",
         "under unique decoding every level takes more queries than the floor has bits, fewer at a lower rate",
         all(q > BITZ_MEASURED_FLOOR for q in udr_q.values())
         and all(udr_q[e] > udr_q[e + 1] for e in udr_q if e + 1 in udr_q),
     )
     beep_q = BITZ_QUERIES["beep"]
-    claim(
+    guard(
         "bitz_johnson_squaring_halves",
         "under the Johnson bound squaring the rate about halves a level's queries, to between 0.45 and 0.6 of them",
         all(0.45 < beep_q[2 * e] / beep_q[e] < 0.6 for e in beep_q if 2 * e in beep_q),
@@ -8605,7 +8605,7 @@ def define_figures():
         (udr25[3][0] / udr25[1][0]) ** (1 / 2),
         (beep25[6][0] / udr25[3][0]) ** (1 / 3),
     ]
-    claim(
+    guard(
         "bitz_commit_doubles_per_halving",
         "BitZ's commitment about doubles with each halving of the rate",
         all(1.8 < x < 2.2 for x in per_halving),
@@ -8613,7 +8613,7 @@ def define_figures():
     b13_hash_bits = (
         b13["gates"] - 2 * bitz_piop_verifier_mults(math.log2(b13["gates"])) * BITZ_FIELD_BITS
     )
-    claim(
+    guard(
         "bitz_merge_mostly_hashing",
         "the Merkle hashing is most of a BitZ step's witness at step rank 13, and the merge is the size of the 𝔽₂ family's at the same rate",
         b13_hash_bits > 0.9 * (b13["gates"] + 2**13) and 0.5 < b13["gates"] / f8["gates"] < 2,
@@ -8623,7 +8623,7 @@ def define_figures():
         for fam in (Family.AKITA_PASTA_Q64, Family.AKITA_PASTA_SIS)
         for q in shown(fam, policy=HashPolicy.POSEIDON)
     ]
-    claim(
+    guard(
         "akita_pasta_smaller_than_bitz13",
         "every Akita row over Pasta has a smaller proof than BitZ's step rank-13 ARC row",
         bool(pasta_akita) and all(q["bytes"] < b13["bytes"] for q in pasta_akita),
@@ -8640,7 +8640,7 @@ def define_figures():
     fig("bitz_beep128_min_kb", kb(least["beep"]["bytes"]))
     fig("bitz_beep128_min_rate", least["beep"]["rate"])
     fig("bitz_beep128_min_prover_over_udr", sig(least["beep"]["prover"] / least["udr"]["prover"]))
-    claim(
+    guard(
         "bitz_beep_halves_proof",
         "at the 128-bit floor BitZ's smallest row under the Johnson bound with BEEP is under half of its smallest unique-decoding row's bytes, at the lowest rate and a greater merge prover",
         least["beep"]["bytes"] < 0.5 * least["udr"]["bytes"]
@@ -8648,7 +8648,7 @@ def define_figures():
         and least["beep"]["prover"] > least["udr"]["prover"],
     )
     b12 = pick(Family.BITZ_ARC, step_rank=12, rate="1/8")
-    claim(
+    guard(
         "bitz_rank12_slightly_smaller",
         "step rank 12 gives BitZ a slightly smaller proof and merge prover",
         b12["bytes"] < b13["bytes"] and b12["prover"] < b13["prover"],
@@ -8663,7 +8663,7 @@ def define_figures():
     fig("bitz_rec_over_arc_hashing", sig(bz_rec13["gates"] / arc128["gates"], 1))
     fig("bitz_rec_over_arc_prover", sig(bz_rec13["prover"] / arc128["prover"]))
     fig("bitz_rec_less_pct", round(100 * (1 - bz_rec13["bytes"] / arc128["bytes"])))
-    claim(
+    guard(
         "bitz_rec_smaller_proof_dearer",
         "at the 128-bit floor BitZ's recursion row has a smaller proof than its ARC row at a greater prover and merge",
         bz_rec13["bytes"] < arc128["bytes"]
@@ -8690,13 +8690,13 @@ def define_figures():
     for part in ("hashing", "fold", "sumcheck", "verifier"):
         fig(f"flock_akita_{part}_mands", sig(parts[part] / 1e6, 2))
     fig("flock_akita_merge_mands", sig(flock_akita_ands / 1e6, 2))
-    claim(
+    guard(
         "flock_akita_sumcheck_dominates",
         "the sum-check verifier's field multiplications are the largest part of the Boolean-over-Akita merge",
         parts["sumcheck"] > max(v for k, v in parts.items() if k != "sumcheck"),
     )
     fig("flock_akita_f2_merge_ratio", sig(f8["gates"] / ba["gates"], 2))
-    claim(
+    guard(
         "flock_akita_merge_below_f2",
         "the binary-groups merge is smaller than the 𝔽₂ family's ARC merge at rate 1/8",
         ba["gates"] < f8["gates"],
@@ -8737,13 +8737,13 @@ def define_figures():
     fig("pasta_q64_17_blake3_prover", sci(q_b["prover"]))
     fig("kishu_vs_pasta_q64_blake3_prover", sig(q_b["prover"] / k_b["prover"]))
     fig("kishu_vs_pasta_q64_poseidon_prover", sig(q_p["prover"] / k_p["prover"]))
-    claim(
+    guard(
         "kishu_poseidon_merge_prover_smaller",
         "under Poseidon too Kishu's merge prover at step rank 17 is smaller than the 64-bit variant's",
         k_p["prover"] < q_p["prover"],
     )
     fig("pasta_q64_17_blake3_kb", kb(q_b["bytes"]))
-    claim(
+    guard(
         "kishu_blake3_dominates_pasta_q64",
         "under BLAKE3 Kishu at step rank 17 dominates the 64-bit variant on bytes, prover, accumulation prover, atoms, decider and memory",
         all(
@@ -8752,7 +8752,7 @@ def define_figures():
         ),
     )
     fig("kishu_vs_pasta_q64_poseidon_kb", kb(abs(k_p["bytes"] - q_p["bytes"]), 1))
-    claim(
+    guard(
         "kishu_poseidon_proof_smaller",
         "under Poseidon Kishu's proof at step rank 17 is smaller than the 64-bit variant's",
         k_p["bytes"] < q_p["bytes"],
@@ -8775,7 +8775,7 @@ def define_figures():
     fig("bool_sumcheck_merge_mults", fmt(sumc[3]))
     fig("blake3_bits", fmt(BLAKE3_BITS))
     fig("blake3_chained_bits", fmt(BLAKE3_CHAINED_BITS))
-    claim(
+    guard(
         "blake3_output_same_constraints",
         "a BLAKE3 compression has the same number of constraints whether its output is a chaining value or data",
         BLAKE3_CHAINED_PIOP[0] == BLAKE3_PIOP[0],
@@ -8790,21 +8790,21 @@ def define_figures():
         FP64_POSEIDON_MULTS * FP64_DIGITS / FP64_POSEIDON_RATE_BYTES / (BLAKE3_BITS / BLAKE3_BLOCK)
     )
     fig("poseidon_of_blake3_digits_pct", round(100 * poseidon_of_blake3))
-    claim(
+    guard(
         "poseidon_fewer_digits_than_blake3",
         "Poseidon over the 64-bit field commits fewer digits per absorbed byte than BLAKE3 in Kishu's merge, since its wires are tribits where BLAKE3's are bits",
         poseidon_of_blake3 < 1,
     )
     fig("sumcheck_gates", SUMCHECK_GATES)
     fig("claim_gates", CLAIM_GATES)
-    claim(
+    guard(
         "kishu_beats_bitz13",
         "Kishu at step rank 17 under BLAKE3 beats BitZ at step rank 13 on bytes and prover",
         k_b["bytes"] < b13["bytes"] and k_b["prover"] < b13["prover"],
     )
 
     # The page's negative statements: rows that do not exist, and measures that do not move.
-    claim(
+    guard(
         "blake3_akita_first_ranks",
         "under BLAKE3 there are no Akita rows at step rank 13, and none at step rank 14 for the Pasta variants",
         not any(shown(AKITA_FAMILY[v], step_rank=13, hashes=HashPolicy.BLAKE3) for v in VARIANTS)
@@ -8827,7 +8827,7 @@ def define_figures():
         "pasta15_blake3_circuits",
         fmt(pick(Family.AKITA_PASTA_Q64, step_rank=15, hashes=HashPolicy.BLAKE3)["circuits"]),
     )
-    claim(
+    guard(
         "blake3_first_rank_circuits_shared",
         "Akita's 64-bit field has the 128-bit field's circuit count at step rank 14 under BLAKE3, and the three Pasta variants share theirs at step rank 15",
         pick(Family.AKITA_FP64, step_rank=14, hashes=HashPolicy.BLAKE3)["circuits"]
@@ -8845,7 +8845,7 @@ def define_figures():
             f"claim_gates_blake3_{width}",
             sig(circuit_slope(lambda c: akita_merge_gates(v, Kg, c, False, HashPolicy.BLAKE3))),
         )
-    claim(
+    guard(
         "pedersen_only_under_poseidon",
         "the Pedersen-IPA rows exist only under the arithmetic-hash option",
         all(
@@ -8854,7 +8854,7 @@ def define_figures():
             if p["family"] == Family.RAGU_PEDERSEN
         ),
     )
-    claim(
+    guard(
         "blake3_native_rows_unchanged",
         "the 𝔽₂ family, BitZ and the binary-groups family are the same rows under either hash policy",
         all(
@@ -8870,23 +8870,23 @@ def define_figures():
             )
         ),
     )
-    claim(
+    guard(
         "kishu_projection_no_zk",
         "Kishu's projection form has no zero-knowledge rows",
         not any(shown(f, HashPolicy.POSEIDON, zk=True, check="projection") for f in KISHU),
     )
-    claim(
+    guard(
         "drop_out_at_147",
         "Pedersen-IPA and the binary-groups row drop out at the 147-bit floor",
         not shown(Family.RAGU_PEDERSEN, HashPolicy.POSEIDON, floor=147)
         and not shown(Family.FLOCK_AKITA_Q128, floor=147),
     )
-    claim(
+    guard(
         "pedersen_zk_unchanged",
         "Pedersen-IPA's points do not change with zero knowledge",
         all(p["zk"] is None for p in points if p["family"] == Family.RAGU_PEDERSEN),
     )
-    claim(
+    guard(
         "akita_zk_decider_small",
         "zero knowledge moves Akita's decider by under a tenth, one more circuit's claim at most",
         all(
@@ -8898,7 +8898,7 @@ def define_figures():
             if z["step_rank"] == a["step_rank"]
         ),
     )
-    claim(
+    guard(
         "pasta_native_list",
         "the 𝔽₂ family and the binary-groups row realise Pasta arithmetic in bits, Akita's 128-bit and 64-bit rows, WHIR over Goldilocks, and Plonky3 in limbs, BitZ and Kishu as relations, and the dominance rule counts native and relation",
         all(
@@ -9007,13 +9007,13 @@ def define_figures():
     plain_rates = sorted({u[0] for u, _, _, _ in shapes.values()})
     fig("ajtai_plain_mults", sig(plain_rates[0]))
     fig("ajtai_plain_mults_1024", sig(plain_rates[-1]))
-    claim(
+    guard(
         "accumulation_unmasked_rank1",
         "every lattice row's unmasked accumulation matrix is rank 1, at degree 512 or 1,024",
         all(u[1] == 1 and u[2] in ACCUMULATION_DEGREES for u, _, _, _ in shapes.values())
         and plain_rates == [1 + math.log2(d) / 2 for d in ACCUMULATION_DEGREES],
     )
-    claim(
+    guard(
         "mask_cost_factor",
         "the masked accumulation matrix's rate is 1.0 to 1.4 times the unmasked one's across the lattice rows, with a rank and a degree more at most, and 14/11 on Kishu's rows",
         min(factors) >= 1.0
@@ -9048,7 +9048,7 @@ def define_figures():
     # zk, step rank).
     kishu_moves147 = [key for key in moves147 if key[0] in KISHU]
     fig("matrix_moves_147_kishu", len(kishu_moves147))
-    claim(
+    guard(
         "matrix_moves_147_blake3_wide",
         "the rows whose accumulation matrix grows from the 128-bit floor to the 147-bit one are BLAKE3 rows of the Akita variants and Kishu's rows of 2^23 digits or more without zero knowledge, the longest accumulators",
         bool(kishu_moves147)
@@ -9058,7 +9058,7 @@ def define_figures():
             for key in moves147
         ),
     )
-    claim(
+    guard(
         "kishu_masked_matrix_same_at_150",
         "Kishu's masked accumulation matrices are the same at 147 and 150 bits",
         all(
@@ -9073,7 +9073,7 @@ def define_figures():
         "matrix_moves_150_kishu_from",
         tex_step(step_label(round(2 ** min(k[4] for k in kishu_moves150)))),
     )
-    claim(
+    guard(
         "matrix_moves_150_unmasked",
         "at a 150-bit floor the only accumulation matrices to move are unmasked ones, from degree 512 to 1,024: those of the Pasta-claims rows with 64-bit commitments and of Kishu's longest steps without zero knowledge",
         len(kishu_moves150) < len(moves150)
@@ -9091,7 +9091,7 @@ def define_figures():
     fig("note_linf_unmasked_beta", tex_pow2(sig(unmasked_log_beta_inf(), 3)))
     u, m = matrices(LatticeVariant.PASTA_SIS, 128, MASK_LOG_N, 4)
     fig("note_linf_pasta_masked", f"module rank {m[1]} at degree {fmt(m[2])}")
-    claim(
+    guard(
         "note_linf_pasta_unchanged",
         "on the ℓ∞ route the note's example over the Pasta modulus has the same accumulation matrix masked and unmasked",
         shape(u) == shape(m),
@@ -9165,7 +9165,7 @@ def define_figures():
     fig("note_batch_alpha12", math.ceil(math.log(0.01) / math.log(1 - 1 / mask_attempts(12))))
     fig("note_batch_alpha6", math.ceil(math.log(0.01) / math.log(1 - 1 / mask_attempts(6))))
     fig("note_blocks_k", math.ceil(math.log(2**-10 / 256) / math.log(1 - 1 / MASK_ATTEMPTS)))
-    claim(
+    guard(
         "mask_fold_phone_seconds",
         "the masking fold is a fraction of a second on a fast core and a few seconds on a phone (the note's §5.8)",
         0.1 <= fold / RATE_PER_S < 1,
@@ -9182,7 +9182,7 @@ def define_figures():
     over = [100 * (m / q - 1) for m, q in zip(masked, plain)]
     fig("zk_note_zk_over_plain_pct_min", sig(min(over), 2))
     fig("zk_note_zk_over_plain_pct_max", sig(max(over), 2))
-    claim(
+    guard(
         "kishu_migration_zk_overhead",
         "zero knowledge adds more than the whole of a Kishu migration's prover without it, and the smallest migration without it is one step, which holds no merge",
         all(x > 100 for x in over)
@@ -9232,10 +9232,10 @@ PROSE_FILES = (
     "recovery-tachyon.md",
 )
 MARKER = re.compile(r"<!--fig:([\w.]+)-->(.*?)<!--/fig-->", re.S)
-# A claim's sentence sits between `<!--claim:names:hash-->` and `<!--/claim-->`, the names
-# comma-separated where one sentence carries several claims, the hash the first six hex digits
-# of SHA-256 over the claims' texts, so that rewording a claim stales its sentence's marker.
-CLAIM_MARKER = re.compile(r"<!--claim:([\w,]+):([0-9a-f]*)-->(.*?)<!--/claim-->", re.S)
+# A guard's sentence sits between `<!--guard:names:hash-->` and `<!--/guard-->`, the names
+# comma-separated where one sentence carries several guards, the hash the first six hex digits
+# of SHA-256 over the guards' texts, so that rewording a guard stales its sentence's marker.
+GUARD_MARKER = re.compile(r"<!--guard:([\w,]+):([0-9a-f]*)-->(.*?)<!--/guard-->", re.S)
 # The generated pages say which commit of this file their figures come from: the template
 # carries `<!--model-commit-->` in its lede, which the outputs replace and the template keeps.
 MODEL_COMMIT_MARKER = "<!--model-commit-->"
@@ -9300,20 +9300,20 @@ def filled(text, used):
     return out
 
 
-def claim_hash(names):
-    return hashlib.sha256("\n".join(CLAIMS[n][0] for n in names).encode()).hexdigest()[:6]
+def guard_hash(names):
+    return hashlib.sha256("\n".join(GUARDS[n][0] for n in names).encode()).hexdigest()[:6]
 
 
-def filled_claims(text, marked):
+def filled_guards(text, marked):
     def sub(m):
         names = m.group(1).split(",")
         for n in names:
-            if n not in CLAIMS:
-                raise SystemExit(f"no claim named {n}")
+            if n not in GUARDS:
+                raise SystemExit(f"no guard named {n}")
             marked.add(n)
-        return f"<!--claim:{m.group(1)}:{claim_hash(names)}-->{m.group(3)}<!--/claim-->"
+        return f"<!--guard:{m.group(1)}:{guard_hash(names)}-->{m.group(3)}<!--/guard-->"
 
-    return CLAIM_MARKER.sub(sub, text)
+    return GUARD_MARKER.sub(sub, text)
 
 
 # `frontier` serves the printout below; the page computes its own frontiers over the selection.
@@ -9552,17 +9552,17 @@ def write_book_files(page, data_json):
 
 
 # Fill the markers: pareto.html always from the model; the tracked files only with `--fill`,
-# and otherwise the run fails on a stale value, as it does on a failed claim. `--figures`
-# lists every figure.
+# and otherwise the run fails on a stale value, as it does on a failed guard. `--figures`
+# lists every figure and guard.
 fill = "--fill" in sys.argv
 if "--figures" in sys.argv:
     for name, value in FIGURES.items():
         print(f"{name} = {value}")
-    for name, (text, _) in CLAIMS.items():
-        print(f"claim {name}: {text}")
+    for name, (text, _) in GUARDS.items():
+        print(f"guard {name}: {text}")
     for app, row in KISHU_ZK_ALPHA.items():
         print(f"kishu zk optimum {app}: {row}")
-used, marked, stale, stale_claims, dangling, marker_led = set(), set(), [], [], [], []
+used, marked, stale, stale_guards, dangling, marker_led = set(), set(), [], [], [], []
 for name in PROSE_FILES:
     path = HERE / name
     text = path.read_text()
@@ -9574,18 +9574,18 @@ for name in PROSE_FILES:
             for n, line in enumerate(text.split("\n"), 1)
             if line.lstrip().startswith("<!--")
         ]
-    new = filled_claims(filled(text, used), marked)
+    new = filled_guards(filled(text, used), marked)
     stale += [
         (name, m.group(1), m.group(2), n.group(2))
         for m, n in zip(MARKER.finditer(text), MARKER.finditer(new))
         if m.group(2) != n.group(2)
     ]
-    stale_claims += [
+    stale_guards += [
         (name, m.group(1), m.group(2), n.group(2))
-        for m, n in zip(CLAIM_MARKER.finditer(text), CLAIM_MARKER.finditer(new))
+        for m, n in zip(GUARD_MARKER.finditer(text), GUARD_MARKER.finditer(new))
         if m.group(2) != n.group(2)
     ]
-    if text.count("<!--claim:") != text.count("<!--/claim-->"):
+    if text.count("<!--guard:") != text.count("<!--/guard-->"):
         dangling.append(name)
     if name == "pareto-template.html":
         data_json = json.dumps(data, separators=(",", ":"))
@@ -9596,31 +9596,31 @@ for name in PROSE_FILES:
         path.write_text(new)
 for name, figure, old, new in stale:
     print(f"{name}: fig:{figure}: {old!r} -> {new!r}", file=sys.stderr)
-for name, names, old, new in stale_claims:
-    print(f"{name}: claim:{names}: {old!r} -> {new!r}; the claim now reads:", file=sys.stderr)
+for name, names, old, new in stale_guards:
+    print(f"{name}: guard:{names}: {old!r} -> {new!r}; the guard now reads:", file=sys.stderr)
     for n in names.split(","):
-        print(f"    {n}: {CLAIMS[n][0]}", file=sys.stderr)
-failed = [f"{name}: {text}" for name, (text, holds) in CLAIMS.items() if not holds]
+        print(f"    {n}: {GUARDS[n][0]}", file=sys.stderr)
+failed = [f"{name}: {text}" for name, (text, holds) in GUARDS.items() if not holds]
 for text in failed:
-    print(f"claim no longer holds: {text}", file=sys.stderr)
+    print(f"guard no longer holds: {text}", file=sys.stderr)
 if unused := set(FIGURES) - used:
     print(f"figures not used in any file: {', '.join(sorted(unused))}", file=sys.stderr)
-unmarked = sorted(set(CLAIMS) - marked)
+unmarked = sorted(set(GUARDS) - marked)
 if unmarked:
-    print(f"claims with no marked sentence in any file: {', '.join(unmarked)}", file=sys.stderr)
+    print(f"guards with no marked sentence in any file: {', '.join(unmarked)}", file=sys.stderr)
 for name in dangling:
-    print(f"{name}: unbalanced claim markers", file=sys.stderr)
+    print(f"{name}: unbalanced guard markers", file=sys.stderr)
 for where in marker_led:
     print(
         f"{where}: a marker starts the line, which Markdown renders as an HTML block",
         file=sys.stderr,
     )
-if (stale or stale_claims) and not fill:
+if (stale or stale_guards) and not fill:
     print(
-        f"{len(stale)} stale figures and {len(stale_claims)} stale claim markers in the tracked files; run `python pareto-model.py --fill` to update them",
+        f"{len(stale)} stale figures and {len(stale_guards)} stale guard markers in the tracked files; run `python pareto-model.py --fill` to update them",
         file=sys.stderr,
     )
-if failed or unmarked or dangling or marker_led or ((stale or stale_claims) and not fill):
+if failed or unmarked or dangling or marker_led or ((stale or stale_guards) and not fill):
     sys.exit(1)
 pre = [p for p in points if not p["pq"]]
 post = [p for p in points if p["pq"] and p["zk"] is not True and p["floor"] == 128]
