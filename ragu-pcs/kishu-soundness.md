@@ -29,10 +29,9 @@ limb route asks nothing more of the proof system. The correctness of its Pasta a
 circuit-level matter: each constraint's sides are kept within a range no larger than $q$. Lemma B3
 below only states what the limb reading of a value means. The PCS frontier page's Kishu paragraph
 once said that Kishu carries "the same open soundness obligation" as Akita over Pasta with
-commitments over $\mathbb{F}_{2^{64} - 59}$, whose claimed evaluations are $\mathbb{F}_p$ values
-over the 64-bit commitment. It was corrected on 2026-11-14 (commit
-c8aa3302edbb5377e925a85e6552223c53f1934b): that variant's obligation, Theorem A on its own page, is
-Kishu's fallback's, not Kishu's.
+commitments over $\mathbb{F}_{2^{64} - 59}$, whose claimed evaluations are $\mathbb{F}_p$ values. It
+was corrected on 2026-11-14 (commit c8aa3302edbb5377e925a85e6552223c53f1934b): that variant's
+obligation, Theorem A on its own page, is Kishu's fallback's, not Kishu's.
 
 Which Booleanity check (B2) is about. The frontier's Kishu rows use the conventional weighted
 sum-check, the draft's §3 baseline, not its projection. In recursion the projection's verifier is

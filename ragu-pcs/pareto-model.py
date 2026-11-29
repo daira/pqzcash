@@ -405,7 +405,8 @@ DIGITS = {
 # cheapest that Akita's ℓ∞ estimator certifies at the floor for the row's bound and width,
 # accumulation_matrix below, from the estimator's tables at the catalog's bound ladder
 # (estimates/linf-accumulation-widths.tsv, written by scripts/linf-accumulation-widths.py;
-# REGENERATING.md). The 64-bit commitment and Goldilocks variants read the 64-bit modulus's
+# REGENERATING.md). The variant over Pasta with commitments
+# modulo 2^64 - 59 and the Goldilocks variants read the 64-bit modulus's
 # table, which the Goldilocks table coincides with. The Euclidean route of the zero-knowledge
 # note's §5.5, 143, 284 and 567 scalar rows at the 2^27 bound, stays as ROWS for the note's
 # own figures.
@@ -3228,7 +3229,8 @@ BLOCK_SIZES = {128: 484, 147: 556, LEVEL3_FLOOR: 623}
 # bits; the "Pasta for everything" variant reveals them as 32-byte field elements. The
 # non-terminal images are compressed to 128 bytes and do not scale. The verifier's work is
 # taken to divide as the message does. Over the opening at K = 0: 33% at the 128-bit field,
-# 35% on Goldilocks, 30% with 64-bit commitments, 26% with Pasta images at SIS size, and 42%
+# 35% at the 64-bit field, 30% over Pasta with commitments modulo 2^64 - 59, 26% with Pasta images
+# at SIS size, and 42%
 # with Pasta for everything.
 IMAGE_COORDS = 1344
 IMAGE_COORD_BYTES = {
@@ -3334,8 +3336,8 @@ for variant, hp in itertools.product(
                 mask_sumcheck_atoms(mask_length(log_n=log_n))
                 per_coefficient = ajtai_per_coefficient(variant, zk, floor, log_n=log_n)
                 # The 128-bit and Goldilocks variants are Akita's published parameter sets;
-                # the Pasta variants need a modulus profile Akita lacks, and the 64-bit
-                # commitment variant a decoupled commitment modulus.
+                # the Pasta variants need a modulus profile Akita lacks, and the variant with
+                # commitments modulo 2^64 - 59 a decoupled commitment modulus.
                 change = (
                     "none" if variant in (LatticeVariant.FP128, LatticeVariant.FP64) else "design"
                 )

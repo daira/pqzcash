@@ -914,8 +914,7 @@ code { font-family: var(--mono); font-size: 0.92em; }
   about <!--fig:whir_gold_prover_cut-->5<!--/fig--> times and its proof by a sixth, and grows its
   merge, since a Goldilocks Poseidon costs more gates per
   node.<!--/guard--> <span id="limb-hybrid">The limb hybrid is WHIR with the Pasta witness committed
-  as four 64‑bit limbs per coefficient, tested over Goldilocks, with a Pasta merge circuit: the family list's "WHIR over Pasta (commitments over Goldilocks)" rows.</span> Unlike Akita's 64‑bit commitment variant
-  it gains nothing: the Pasta merge circuit forces Pasta's hash on the trees, and four limbs per
+  as four 64‑bit limbs per coefficient, tested over Goldilocks, with a Pasta merge circuit: the family list's "WHIR over Pasta (commitments over Goldilocks)" rows.</span> Unlike Akita over Pasta with commitments over $\mathbb{F}_{2^{64} - 59}$ it gains nothing: the Pasta merge circuit forces Pasta's hash on the trees, and four limbs per
   coefficient is more hashing, not less. WHIR over Pasta is dominated by Akita's Pasta variants,
   which is a like-for-like comparison.</p>
   <p>The merge is estimated, as Akita's is. A hash commitment is not homomorphic, so Ragu's split
@@ -1270,8 +1269,7 @@ code { font-family: var(--mono); font-size: 0.92em; }
   code; for Akita, the 128‑bit and 64‑bit fields are the paper's published parameter sets. A
   square needs more. For Pedersen-IPA that is a code change within the protocol: a binder that binds
   more than two challenges, or the fixed circuits merged. For Akita it is a design change: the Pasta
-  variants need a modulus profile that Akita does not have, and the 64‑bit commitment variant a
-  decoupled commitment modulus with its own soundness argument. The hash-based families are design
+  variants need a modulus profile that Akita does not have, and the variant with commitments over $\mathbb{F}_{2^{64} - 59}$ a decoupled commitment modulus with its own soundness argument. The hash-based families are design
   changes throughout, with ARC or with their own recursion, since either replaces Ragu's split
   accumulation. <a href="#frontier-table">The table</a> says which.</p>
   <h3 id="zero-knowledge">Zero knowledge</h3>
@@ -1576,8 +1574,7 @@ code { font-family: var(--mono); font-size: 0.92em; }
   whose bytes Module-SIS sets independently of the modulus. They
   are <!--fig:image_share_pct_fp128-->33<!--/fig--> percent of the opening at the 128-bit
   field, <!--fig:image_share_pct_fp64-->35<!--/fig--> at the
-  64‑bit field, <!--fig:image_share_pct_pasta_q64-->30<!--/fig--> with 64-bit
-  commitments, <!--fig:image_share_pct_pasta_sis-->26<!--/fig--> with Pasta images at SIS size,
+  64‑bit field, <!--fig:image_share_pct_pasta_q64-->30<!--/fig--> with commitments over $\mathbb{F}_{2^{64} - 59}$, <!--fig:image_share_pct_pasta_sis-->26<!--/fig--> with Pasta images at SIS size,
   and <!--fig:image_share_pct_pasta-->42<!--/fig--> with Pasta for everything, where they are
   32-byte field elements. The verifier's work is taken to divide as the message does.</p>
   <p>WHIR's proofs, measured over both fields, are <!--fig:whir_scale_147_pct-->16<!--/fig--> percent larger at 147 bits than at 128, and ARC's openings grow with the floor;
@@ -1819,8 +1816,7 @@ code { font-family: var(--mono); font-size: 0.92em; }
   against <!--fig:fp64_16_poseidon_prover-->2.4e7<!--/fig-->), whose wider BLAKE3 accumulator
   at the 64‑bit modulus takes the matrix to degree 1,024 at this
   floor; <!--fig:pasta_16_prover_ratio-->61<!--/fig--> times for the Pasta variants,
-  and <!--fig:pasta_q64_16_prover_ratio-->67<!--/fig--> with 64‑bit commitments, for the same
-  reason. The proof grows by <!--fig:akita16_more_kb_small_min-->4<!--/fig-->
+  and <!--fig:pasta_q64_16_prover_ratio-->67<!--/fig--> with commitments over $\mathbb{F}_{2^{64} - 59}$, for the same reason. The proof grows by <!--fig:akita16_more_kb_small_min-->4<!--/fig-->
   to <!--fig:akita16_more_kb_small_max-->4<!--/fig--> kbytes at the small fields and
   by <!--fig:akita16_more_kb_pasta_min-->10<!--/fig-->
   to <!--fig:akita16_more_kb_pasta_max-->11<!--/fig--> kbytes over Pasta, from the per-circuit evaluation claims, and the atoms by <!--fig:akita16_more_atoms_min-->49<!--/fig-->

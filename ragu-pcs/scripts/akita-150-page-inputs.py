@@ -12,7 +12,7 @@ polynomial, at the 150-bit floor. The recipe is the one behind the page's 128-bi
           pasta_q64  pallas_q64_total of fp128_dense final=14:1 in reprice-replan-q64.tsv
           goldilocks goldilocks_total of fp64_dense  final=14:1 in reprice-replan-base.tsv
   K > 0:  the same columns of fp128_dense final=14:1;precommitted=14:1,... in
-          reprice-groups-k<K>.tsv (the 64-bit commitment pricing runs), and for goldilocks the
+          reprice-groups-k<K>.tsv (the pricing runs for commitments modulo 2^64 - 59), and for goldilocks the
           fp64_dense row of reprice-groups-fp64-k<K>.tsv
   SLOPE:  (total at final=16:1 minus total at final=14:1) / 2, from the K = 0 files.
 
