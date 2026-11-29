@@ -21,10 +21,10 @@ recomposes $V = \sum_j 2^{29j} v_j$ over the integers and reduces modulo $p$.
 
 So Kishu's obligations are: (B1) Akita's knowledge soundness at its 64-bit profile with claimed
 evaluations in $E$, which the paper proves in the classical ROM; (B2) the soundness of the range
-check, the Booleanity check on the bit positions and Akita's paired predicate on the dibits and
-tribits; and (B4), for the fingerprint route only, the soundness of checking an integer relation in
-three instances over random 52-bit primes. (B4) is BitZ's argument, separate from the range check.
-The limb route asks nothing more of the proof system. The correctness of its Pasta arithmetic is a
+check, the Booleanity check on the bit positions and Akita's paired predicate on the tribits; and
+(B4), for the fingerprint route only, the soundness of checking an integer relation in three
+instances over random 52-bit primes. (B4) is BitZ's argument, separate from the range check. The
+limb route asks nothing more of the proof system. The correctness of its Pasta arithmetic is a
 circuit-level matter: each constraint's sides are kept within a range no larger than $q$. Lemma B3
 below only states what the limb reading of a value means. The PCS frontier page's Kishu paragraph
 once said that Kishu carries "the same open soundness obligation" as Akita over Pasta with

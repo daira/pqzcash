@@ -32,8 +32,8 @@ a range no larger than $q$, the limb route, or by random-prime instances as BitZ
 fingerprint route.
 
 The piece that such a combination needs is a range check over the lattice's own prime field, to
-certify that every digit lies in its alphabet. For the wider digits that is Akita's own range
-sum-check, and for the bits it is a Booleanity check, a sum-check of the same kind. [The range
+certify that every digit lies in its alphabet. For the tribits that is Akita's own range sum-check,
+and for the bits it is a Booleanity check, a sum-check of the same kind. [The range
 check](#the-range-check) below describes the two together. So BitZ's exponent-lift
 GKR, <!--fig:bitz_gkr_share_pct-->80<!--/fig-->% of its prover, goes away.
 
@@ -69,13 +69,13 @@ In order to avoid complicating [the description of Kishu's
 arithmetization](kishu-arithmetization.md#the-arithmetization), alphabets start at zero for all
 digit widths, whatever the commitment scheme does. A scheme may hold a digit in another alphabet of
 the same size. Akita holds its base-8 digits balanced, in $\{-4, \ldots, 3\}$, and Kishu commits a
-tribit that way. It commits a bit and a dibit as they are, in $\{0, 1\}$ and $\{0, \ldots, 3\}$.
+tribit that way. It commits a bit as it is, in $\{0, 1\}$.
 Every committed value then lies in a tribit's alphabet, so the commitment is as secure as it is for
 a witness of tribits: the range check confines a tribit to its alphabet and no further, so the
 commitment's security already has to hold for every vector of such values.
 
 This is a fixed shift of each digit, $\mathbf{w} = \mathbf{w}' + \mathbf{o}$, where a digit's offset
-in $\mathbf{o}$ is 4 for a tribit and 0 for a bit or a dibit. Substituting the shift leaves a
+in $\mathbf{o}$ is 4 for a tribit and 0 for a bit. Substituting the shift leaves a
 constraint of the same form in the committed digits $\mathbf{w}'$, with the same $\mathbf{A}_j$ and
 $\mathbf{B}_j$:
 
@@ -88,118 +88,96 @@ The products' offset terms are linear in $\mathbf{w}'$, so they are absorbed int
 row.
 
 The remaining constant shift $s_j$ is absorbed through the constant digit $\mathbf{w}_0 = 1$. That
-digit's committed value $\mathbf{w}'_0$ is 1 if the first position holds a bit or a dibit, and $-3$
-if it holds a tribit. Either way it is a known nonzero constant, and adding $s_j / \mathbf{w}'_0$ to
-the first entry of $\mathbf{c}'_j$ removes $s_j$ from the constraint.
+digit is a tribit, so its committed value $\mathbf{w}'_0$ is $-3$, and adding $-s_j / 3$ to the
+first entry of $\mathbf{c}'_j$ removes $s_j$ from the constraint.
 
 So the offsets are a detail of the implementation, cancelled in the coefficients when the circuit is
 compiled, and the arithmetization does not depend on the commitment scheme's alphabets.
 
 ## The range check
 
-The range check follows Akita's, extended to digits of several widths in one witness. Akita checks
-one alphabet for a whole table, and its smallest alphabet has four values. Kishu checks three
-alphabets, each inside the next.
+The range check follows Akita's, extended to a witness of two widths. Akita checks one alphabet for
+a whole table, and its smallest alphabet has four values. Kishu checks two alphabets, one inside the
+other.
 
 **The layout.** The positions are ordered by width, as [the circuit's
-definition](kishu-arithmetization.md#the-arithmetization) has them: dibits at $[0, \theta_1)$, bits
-at $[\theta_1, \theta_2)$, and tribits at $[\theta_2, N)$. Without loss of generality, the
-description below takes the number of positions to be a power of two, $N = 2^n$. If it is not, then
-we can virtually zero-pad the committed witness vector $\mathbf{w}'$ to a power of two (it does not
-matter what this makes $\mathbf{w}$ for those positions, because they are never accessed).
+definition](kishu-arithmetization.md#the-arithmetization) has them: tribits at $[0, \theta)$, and
+bits at $[\theta, N)$. Without loss of generality, the description below takes the number of
+positions to be a power of two, $N = 2^n$. If it is not, then we can virtually zero-pad the
+committed witness vector $\mathbf{w}'$ to a power of two (it does not matter what this makes
+$\mathbf{w}$ for those positions, because they are never accessed).
 
 **The vanishing polynomials.** The check works on each digit's committed value $\mathbf{w}'_i$,
-which is in $\{0, 1\}$ for a bit, $\{0, \ldots, 3\}$ for a dibit, and $\{-4, \ldots, 3\}$ for a
-tribit. Write $w'(x)$ for the committed value at position $x$. Let $R_b$ be the polynomial that
-vanishes exactly on the alphabet of $b$ values. These polynomials are nested:
+which is in $\{0, 1\}$ for a bit and $\{-4, \ldots, 3\}$ for a tribit. Write $w'(x)$ for the
+committed value at position $x$. Let $R_b$ be the polynomial that vanishes exactly on the alphabet
+of $b$ values:
 
-$$R_2(T) = T\,(T - 1), \qquad R_4(T) = R_2(T)\,R_2(T - 2), \qquad R_8(T) = R_4(T)\,R_4(T + 4).$$
+$$R_2(T) = T\,(T - 1), \qquad R_8(T) = R_2(T)\,R_2(T - 2)\,R_2(T + 2)\,R_2(T + 4).$$
 
-So a value in a narrower alphabet is a root of every wider alphabet's polynomial.
+A bit's alphabet is inside a tribit's, so a bit is a root of $R_8$ too.
 
 **The bit image.** Define the bit image of position $x$ as $a(x) = R_2(w'(x)) = w'(x)\,(w'(x) - 1)$.
-Each of the other two polynomials has the bit image as a factor, and is built from it by
-multiplications of forms that are linear in what came before:
+$R_8$ has the bit image as a factor, and is built from it by multiplications of forms that are
+linear in what came before:
 
-$$R_4(w') = a\,(a - 4w' + 6), \qquad R_8(w') = M\,(M - 16a - 32w' + 72) \;\text{ where }\; M = a\,(a + 4w' + 2).$$
+$$R_8(w') = M\,(M - 16a - 32w' + 72) \;\text{ where }\; M = a\,(a + 4w' + 2).$$
 
-So, given the bit image, the prover evaluates $R_4$ at a point with one multiplication and $R_8$
-with two. The two factors of $R_8$ vanish on $\{-2, \ldots, 1\}$ and on $\{-4, -3, 2, 3\}$; they
-differ by a linear form because those sets have the same sum. Fully factored, $R_8$ would take three
-multiplications.
+So, given the bit image, the prover evaluates $R_8$ at a point with two multiplications. The two
+factors of $R_8$ vanish on $\{-2, \ldots, 1\}$ and on $\{-4, -3, 2, 3\}$; they differ by a linear
+form because those sets have the same sum. Fully factored, $R_8$ would take three multiplications.
 
-**The blocks.** Two blocks of positions follow from the thresholds. The dibit block is the first
-$2^k$ positions, with $k$ least such that $2^k \ge \theta_1$: the positions whose top $n - k$ index
-bits are 0. The tribit block is the last $2^\ell$ positions, with $\ell$ least such that
-$2^n - 2^\ell \le \theta_2$: the positions whose top $n - \ell$ index bits are 1. Where the witness
-was padded, the padding is in this block, and the block is as large as the padded length makes it. A
-block may hold bits besides its own digits.
+**The block.** The tribit block is the first $2^\ell$ positions, with $\ell$ least such that
+$2^\ell \ge \theta$: the positions whose top $n - \ell$ index bits are 0. It may hold bits besides
+the tribits. The block depends on the number of tribits alone, and not on the witness's length or
+its padding. A circuit that gains tribits past a power of two takes the next larger block. That
+costs the block's sum-check one more round and no more, since the bits in a block cost its check
+nothing.
 
-The two blocks differ in their top index bit, and so are disjoint, unless $k = n$ or $\ell = n$.
-Where they overlap, a position in both is checked as a dibit, so it has to hold a dibit or a bit. So
-the tribits have to lie outside the dibit block: $2^k \le \theta_2$. That always holds when $k < n$
-and $\ell < n$. With $k = n$ it asks that there be no tribits, and with $\ell = n$ that the dibit
-block end before the tribits begin. A circuit for which that condition fails has to forgo the
-optimization for some of its digits, which can always be done by splitting some of the longer digits
-into shorter ones. (This is always more efficient than increasing $n$.) A circuit's compiler can do
-the splitting automatically, and warn that it has.
-
-The tribits are at the padded end because that is where a witness grows. One that grows within the
-same $n$ and $\ell$ gains positions in the tribit block, and tribits are the more useful of the two
-wider digits in the circuits priced so far. A circuit with too few tribits for its block loses
-nothing, since padding and bits cost the block's check nothing. One with slightly too many can take
-the next smaller block and hold each excess tribit as a bit and a dibit.
-
-**The check.** Because the alphabets are nested, a narrower digit passes a wider digit's check. So a
-range sum-check of Akita's kind runs over a whole block, with no selector for the positions that
-hold narrower digits. There are three claims. Write $[P]$ for 1 if $P$ holds and 0 otherwise.
+**The check.** Because the alphabets are nested, a bit passes a tribit's check. So a range sum-check
+of Akita's kind runs over the whole block, with no selector for the positions that hold bits. There
+are two claims. Write $[P]$ for 1 if $P$ holds and 0 otherwise.
 
 1. For the tribit block, a range sum-check at basis 8. The verifier draws a point $\tau_8$, and the
    prover shows
-   $$0 = \sum_{x \ge 2^n - 2^\ell} \operatorname{eq}(\tau_8, x)\; R_8\bigl(w'(x)\bigr),$$
+   $$0 = \sum_{x < 2^\ell} \operatorname{eq}(\tau_8, x)\; R_8\bigl(w'(x)\bigr),$$
    with $R_8$ in the form above. The table $a$ is virtual: it is not committed. The sum-check
    ends at a point $r_8$, with values $s_8$ and $t_8$ that the prover sends for $\widetilde a$ and
-   $\widetilde{w'}$ there. A circuit with no tribits has no such claim.
-2. For the dibit block, the same at basis 4, with a point $\tau_4$:
-   $$0 = \sum_{x < 2^k} \operatorname{eq}(\tau_4, x)\; R_4\bigl(w'(x)\bigr),$$
-   ending at a point $r_4$ with values $s_4$ and $t_4$. A circuit with no dibits has no such claim.
-3. Two terms more in the constraint sum-check, for a fresh point $\tau'$ and batching scalars
-   $\alpha$, $\alpha_4$, $\beta_8$, and $\beta_4$:
-   $$\sum_{x < N} \Bigl(\alpha \operatorname{eq}(\tau', x)\,[\theta_1 \le x < \theta_2] + \operatorname{eq}(\bar r_8, x) + \alpha_4 \operatorname{eq}(\bar r_4, x)\Bigr)\; w'(x)\,\bigl(w'(x) - 1\bigr) = s_8 + \alpha_4\, s_4,$$
-   $$\sum_{x < N} \Bigl(\beta_8 \operatorname{eq}(\bar r_8, x) + \beta_4 \operatorname{eq}(\bar r_4, x)\Bigr)\; w'(x) = \beta_8\, t_8 + \beta_4\, t_4.$$
-   Here $\bar r_8$ is $r_8$ with its remaining high coordinates set to 1, and $\bar r_4$ is $r_4$
-   with them set to 0, so that each equality weight is the block's own and zero outside the block.
-   The first part of the first sum says that every bit has bit image zero, which is the Booleanity
-   check. Its other two parts tie $s_8$ and $s_4$ to the committed witness. The second sum, which is
-   linear in the witness and has no product, ties $t_8$ and $t_4$ to it.
+   $\widetilde{w'}$ there. A circuit whose only tribit is the constant digit has no such claim,
+   since the constraint at index 0 already fixes that digit.
+2. Two terms more in the constraint sum-check, for a fresh point $\tau'$ and a batching scalar
+   $\alpha$:
+   $$\sum_{x < N} \Bigl(\alpha \operatorname{eq}(\tau', x)\,[x \ge \theta] + \operatorname{eq}(\bar r_8, x)\Bigr)\; w'(x)\,\bigl(w'(x) - 1\bigr) = s_8,$$
+   $$\sum_{x < N} \operatorname{eq}(\bar r_8, x)\; w'(x) = t_8.$$
+   Here $\bar r_8$ is $r_8$ with its remaining high coordinates set to 0, so that the equality
+   weight is the block's own and zero outside the block. The first part of the first sum says
+   that every bit has bit image zero, which is the Booleanity check. Its second part ties $s_8$
+   to the committed witness. The second sum, which is linear in the witness and has no product,
+   ties $t_8$ to it.
 
-The bits that share a block cost its sum-check nothing. Their bit image is zero, and it is a factor
-of both wider polynomials, so to the block's check they are a run of zeros beside its own digits,
-which the prover skips.
+The bits that share the block cost its sum-check nothing. Their bit image is zero, and it is a
+factor of $R_8$, so to the block's check they are a run of zeros beside the tribits, which the
+prover skips.
 
 **Who checks it.** A step's proofs are verified by the merge of the next step. That merge takes
-$\theta_1$ and $\theta_2$ as private inputs, bound to the circuit's description as the coefficient
-matrices are. Only the Booleanity weight reads them. Its multilinear extension at the constraint
-sum-check's final point $\rho$ is
-$\sum_{\theta_1 \le x < \theta_2} \operatorname{eq}(\tau', x) \operatorname{eq}(\rho, x)$, which
-takes a number of multiplications linear in $n$, since an interval is a union of at most $2n$ blocks
-on each of which the sum is a product. Nothing that depends on the thresholds is folded.
+$\theta$ as a private input, bound to the circuit's description as the coefficient matrices are.
+Only the Booleanity weight reads it. Its multilinear extension at the constraint sum-check's final
+point $\rho$ is $\sum_{x \ge \theta} \operatorname{eq}(\tau', x) \operatorname{eq}(\rho, x)$, which
+takes a number of multiplications linear in $n$, since the interval is a union of at most $n$ blocks
+on each of which the sum is a product. Nothing that depends on the threshold is folded.
 
-**Its cost.** Every digit pays one product, for its bit image in the third claim. A dibit pays one
-multiplication more at each point of the second claim's sum-check, and a tribit two more at each
-point of the first's. The first's summand has degree 4 in the tables $a$ and $w'$ however it is
-grouped, so its sum-check has the degree of Akita's at basis 8. The model charges a tribit the
-equivalent of 2.25 products beyond its bit image. A product's rate is measured for a sum-check with
-4 evaluation points a round and 2 multiplications at each; the tribit block's has 6 points and 3
-multiplications, and 18 is 2.25 times 8. That is a count and not a measurement, and it is to be
-refined against a measurement of the block's sum-check.
+**Its cost.** Every digit pays one product, for its bit image in the second claim. A tribit pays two
+multiplications more at each point of the first claim's sum-check. The first's summand has degree 4
+in the tables $a$ and $w'$ however it is grouped, so its sum-check has the degree of Akita's at
+basis 8. The model charges a tribit the equivalent of 2.25 products beyond its bit image. A
+product's rate is measured for a sum-check with 4 evaluation points a round and 2 multiplications at
+each; the tribit block's has 6 points and 3 multiplications, and 18 is 2.25 times 8. That is a count
+and not a measurement, and it is to be refined against a measurement of the block's sum-check.
 
 **Its soundness.** Each $R_b$ has $b$ distinct roots in $\mathbb{F}_q$ and no others, so no lift to
-the integers is needed. The first two claims have the degrees of Akita's range sum-checks, and so
-its error: at most $6\ell/\lvert E \rvert$ for the tribit block, $\ell$ for the random point and
-five for each variable of the sum-check, and $4k/\lvert E \rvert$ for the dibit block. [Kishu's
-Soundness Obligations](kishu-soundness.md) states the bits' part as its Theorem B. The statement for
-dibits and tribits in a mixed witness is not yet written there.
+the integers is needed. The first claim has the degree of Akita's range sum-check at basis 8, and so
+its error: at most $6\ell/\lvert E \rvert$, $\ell$ for the random point and five for each variable
+of the sum-check. [Kishu's Soundness Obligations](kishu-soundness.md) states the bits' part as its
+Theorem B. The statement for a witness of both widths is not yet written there.
 
 ## Digits and constraints
 
@@ -207,10 +185,10 @@ Kishu commits its digits over Akita's 64-bit modulus, plus [the range check](#th
 Every digit pays one product of it, in the constraint sum-check. For a bit that product is the
 Booleanity check, at <!--fig:bool_projection_per_bit-->2.5<!--/fig-->
 or <!--fig:bool_sumcheck_per_bit-->9.8<!--/fig--> word multiplications by the projection or the
-sum-check form. A dibit pays one product more and a tribit the equivalent of 2.25 more, in the range
-sum-check over its block. The model charges those at the rate of a constraint's product term, with
-the application's constraints. A step commits its length in digits. Its constraints are charged as
-well as its digits: the constraint PIOP, a sum-check over the committed table, costs
+sum-check form. A tribit pays the equivalent of 2.25 more, in the range sum-check over the tribit
+block. The model charges those at the rate of a constraint's product term, with the application's
+constraints. A step commits its length in digits. Its constraints are charged as well as its digits:
+the constraint PIOP, a sum-check over the committed table, costs
 about <!--fig:constraint_term_mults-->9.8<!--/fig--> word multiplications per product term of a
 constraint, the measured rate of the Booleanity sum-check. A nonzero coefficient of a linear
 combination costs <!--fig:nonzero_small_mults-->2<!--/fig--> for a small constant
@@ -305,20 +283,20 @@ frontier decides between them.
 
 ## A rough cost model
 
-The unit costs above, gathered. A digit is one committed bit, dibit, or tribit. A term is one
+The unit costs above, gathered. A digit is one committed bit or tribit. A term is one
 product term of a constraint, or one product of the range check beyond the first. The word
 multiplications are native 64-bit ones on the prover.
 
-**A rule of thumb.** <!--guard:digit_cost_rule:777ffc-->Costs are counted in doodads, a unit of
+**A rule of thumb.** <!--guard:digit_cost_rule:858eec-->Costs are counted in doodads, a unit of
 about <!--fig:digit_rule_unit_mults-->10<!--/fig--> word multiplications. A digit costs one doodad
-for each of its bits, plus one for the digit: 2 for a bit, 3 for a dibit, and 4 for a tribit. With
-zero knowledge the digit's part is six in place of one: 7, 8, and 9. A product term of a constraint
-costs 5/3 of a doodad, which covers its coefficients.<!--/guard--> The model's own costs, which the
-rule approximates to within a twentieth, are in the table.
+for each of its bits, plus one for the digit: 2 for a bit and 4 for a tribit. With zero knowledge
+the digit's part is six in place of one: 7 and 9. A product term of a constraint costs 5/3 of a
+doodad, which covers its coefficients.<!--/guard--> The model's own costs, which the rule
+approximates to within a twentieth, are in the table.
 
 | What | Digits | Terms | Prover work |
 |---|---|---|---|
-| a committed digit | 1 | 0, 1, or 2.25 for a bit, a dibit, or a tribit | <!--fig:kishu_digit_mults-->11.0<!--/fig--> word multiplications to commit, <!--fig:kishu_digit_mults_masked-->14.0<!--/fig--> under zero knowledge |
+| a committed digit | 1 | 0 for a bit, 2.25 for a tribit | <!--fig:kishu_digit_mults-->11.0<!--/fig--> word multiplications to commit, <!--fig:kishu_digit_mults_masked-->14.0<!--/fig--> under zero knowledge |
 | a constraint term | | 1 | <!--fig:constraint_term_mults-->9.8<!--/fig--> word multiplications; a nonzero <!--fig:nonzero_small_mults-->2<!--/fig--> or <!--fig:nonzero_field_mults-->4<!--/fig--> |
 | a field element of $\mathbb{F}_q$; a product in $E$ | <!--fig:fp64_digits-->22<!--/fig-->; <!--fig:e_mult_digits-->44<!--/fig--> | 1 | |
 | a step | its length, chosen | | its digits' commitment and its constraints' PIOP |

@@ -36,7 +36,7 @@ the maximum-fee note's value less the fee, as Tachyon's does.
 What changes in the tree is the packing: Tachyon gives each circuit a step of its own, whereas a
 Kishu step, one committed witness of a chosen length in digits, holds its own merge, the fee
 circuit, <!--fig:zoodles_fee_digits-->28,853<!--/fig--> digits, and with them as many spends and
-outputs as fit. A spend uses <!--fig:zoodles_spend_digits-->37,300<!--/fig--> digits and an
+outputs as fit. A spend uses <!--fig:zoodles_spend_digits-->37,301<!--/fig--> digits and an
 output <!--fig:zoodles_output_digits-->48,637<!--/fig--> digits, each with its merge
 of <!--fig:zoodles_merge_digits-->9,094<!--/fig--> digits (for more on the cost model of Kishu, see
 [What Kishu Is Made Of](kishu-made-of.md#a-rough-cost-model)).
@@ -146,7 +146,7 @@ beside it, and [The epoch's tachygram set](zoodles-epoch-set.md) compares the re
 ## Cost
 
 On one core, in Kishu, for two inputs and two outputs: a transaction authorized by preimage
-is <!--fig:app_zoodles_preimage_kishu-->239,353<!--/fig--> committed digits and
+is <!--fig:app_zoodles_preimage_kishu-->239,355<!--/fig--> committed digits and
 takes <!--fig:tx_zoodles_preimage_kishu_zk_s-->0.0312<!--/fig--> s with zero knowledge in a step
 of <!--fig:tx_zoodles_preimage_kishu_zk_rank-->$1.625 \times 2^{20}$<!--/fig--> digits,
 or <!--fig:tx_zoodles_preimage_kishu_s-->0.00239<!--/fig--> s without. One authorized by leanSPHINCS

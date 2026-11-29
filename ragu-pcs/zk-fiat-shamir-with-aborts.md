@@ -164,7 +164,13 @@ a signature, that is 5 bits; at $N \approx 2^{22}$ it is 11.
 - $A \in R_q^{n \times m}$: the commitment matrix, shared by every commitment in the accumulation
   chain.
 - $s \in R_q^m$: the concatenation of the user's secret committed vectors as digit vectors. Several
-  staged commitments concatenate, and $C_s = As$ is their sum, since Ajtai commitments add.
+  staged commitments concatenate, and $C_s = As$ is their sum, since Ajtai commitments add. Besides
+  the circuit's witness, $s$ may hold digits that are the protocol's own randomness: the hiding
+  padding of [§4.2](#42-what-the-proof-needs), and the coefficients of masking polynomials where a
+  sum-check over $s$ is revealed, as on the [hardware wallets page](hardware-wallets.md). The mask's
+  width $\sigma$ is set for a bound on the norm of the honest $s$ ([§2.4](#24-the-cost-in-norm)),
+  and the obligations of step 7 are on the response. So nothing in the protocol needs those digits
+  to be range-checked.
 - $(x_i, v_i)_i$: the NARK's evaluation claims, that the polynomial recomposed from $s$ evaluates to
   $v_i$ at $x_i$. Several commitments each carry their own list of evaluation claims and are handled
   alike.

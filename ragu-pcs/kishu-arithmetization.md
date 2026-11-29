@@ -38,13 +38,13 @@ $\mathbf{v} \in \mathbb{F}_q^m$ is indexed from 0. The first entry is the consta
 $\mathbf{v}_0 = 1$, and the public inputs follow, padded to length $m$ with zeros.
 
 A witness is a vector of $N$ small integers, $\mathbf{w} \in \mathbb{Z}^N$, read as elements of
-$\mathbb{F}_q$. The circuit fixes each position's alphabet: a bit, in $\{0, 1\}$; a dibit, in
-$\{0, \ldots, 3\}$; or a tribit, in $\{0, \ldots, 7\}$. The entries are called digits. More
-specifically, a circuit orders its $N$ positions by width: dibits at $[0, \theta_1)$, bits at
-$[\theta_1, \theta_2)$, and tribits at $[\theta_2, N)$. The first digit must have value 1, i.e.
-$\mathbf{w}_0 = 1$. The order costs nothing, since digits can always be reordered.
+$\mathbb{F}_q$. The circuit fixes each position's alphabet: a tribit, in $\{0, \ldots, 7\}$, or a
+bit, in $\{0, 1\}$. The entries are called digits. More specifically, a circuit orders its $N$
+positions by width: tribits at $[0, \theta)$, and bits at $[\theta, N)$. The first digit must be a
+tribit with value 1, i.e. $\theta > 0$ and $\mathbf{w}_0 = 1$. The order costs nothing, since digits
+can always be reordered.
 
-The circuit is defined by the positions $\theta_1$ and $\theta_2$, and for each constraint index
+The circuit is defined by the position $\theta$, and for each constraint index
 $j \in \{0, \ldots, m - 1\}$,
 
 - fixed (typically sparse) coefficient matrices

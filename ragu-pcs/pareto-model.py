@@ -1350,36 +1350,35 @@ BITZ_GATE_BITS = 510  # a Pasta gate as committed bits in BitZ's arithmetization
 # wider digits for integer-word data, which enters constraints only through linear forms:
 # limbs, quotients, carries, checking-field values, amounts, hash inputs. A word of `bits` bits is
 # floor(bits / 3) tribits, digits of three bits in Akita's own balanced base-8 alphabet
-# (DIGIT_MAX 4), and a bit or a dibit, a digit of two bits, for the remainder if needed, so
-# that its range is exact. The commitment and the fold cost the
-# same per digit at any of these widths (the accumulation matrix stays rank 1 unmasked and
+# (DIGIT_MAX 4), and a bit for each bit of the remainder, so that its range is exact. A witness
+# has those two widths and no other. The commitment and the fold cost the
+# same per digit at either width (the accumulation matrix stays rank 1 unmasked and
 # rank 2 masked at the wider bound), and the range check costs
-# one product for a bit, which the per-digit Booleanity rate charges, two for a dibit, and 3.25
+# one product for a bit, which the per-digit Booleanity rate charges, and 3.25
 # for a tribit (the page "What Kishu is made of"). A product is the measured Booleanity
 # sum-check's: degree 3 with the equality weight, so 4 evaluation points a round, and 2
-# multiplications a point. A digit's bit image is one. A dibit's block sum-check has that shape,
-# one more. A tribit's has degree 5 and 3 multiplications a point, 6 x 3 against 4 x 2, so 2.25
+# multiplications a point. A digit's bit image is one. A tribit's block sum-check has degree 5
+# and 3 multiplications a point, 6 x 3 against 4 x 2, so 2.25
 # more. That is a count, not a measurement: Akita's basis-8 range check alone measures 4.8 ns a
 # digit at 2^24 digits and 9.1 at 2^20, against 7.4 ns for 2.25 products, so small tribit blocks
 # may be underpriced. TO REFINE against a measurement of the block's sum-check. The products
 # beyond one a digit
-# are charged to the application's PIOP (word_range_piop). Bitwise operations keep bits: a
-# dibit XOR is degree two only with a committed quotient digit, which is pinned only by
-# committing the reduced result, so dibits cannot leave every other XOR word uncommitted as
-# bits do, and tribits have no degree-two XOR at all.
+# are charged to the application's PIOP (word_range_piop). Bitwise operations keep bits:
+# tribits have no degree-two XOR.
 WORD_DIGIT_BITS = 3
-RANGE_PRODUCTS = {1: 1, 2: 2, 3: 3.25}  # products a digit of the range check, by the digit's bits
+RANGE_PRODUCTS = {1: 1, 3: 3.25}  # products a digit of the range check, by the digit's bits
 
 
 def word_digits(bits):
-    """Digits of a `bits`-bit word: tribits and one narrower digit for the remainder."""
-    return ceil_div(bits, WORD_DIGIT_BITS)
+    """Digits of a `bits`-bit word: tribits, and a bit for each bit of the remainder."""
+    whole, rest = divmod(bits, WORD_DIGIT_BITS)
+    return whole + rest
 
 
 def word_range_products(bits):
-    """The range check's products over a word's digits beyond one a digit."""
-    whole, rest = divmod(bits, WORD_DIGIT_BITS)
-    return whole * (RANGE_PRODUCTS[3] - 1) + (RANGE_PRODUCTS[rest] - 1 if rest else 0)
+    """The range check's products over a word's digits beyond one a digit, which a word's
+    tribits have and its bits do not."""
+    return (bits // WORD_DIGIT_BITS) * (RANGE_PRODUCTS[3] - 1)
 
 
 def word_range_piop(bits):
@@ -6385,47 +6384,56 @@ def define_figures():
     padding = HIDING_PADDING_BITS[DEFAULT_FLOOR]
     sumcheck_rounds = math.ceil(math.log2(leaf + padding))
     mask_elements = 2 * sumcheck_rounds * (SUMCHECK_MASK_DEGREE + 1)
-    # The device's vector is the leaf's bits, the padding bits, and the sum-check mask
-    # elements, F_q values in the widest digits that keep its masked matrix at the padding
-    # sweep's rows, judged by the vector's exact ℓ2 norm rather than DIGIT_MAX √N: tribits at
-    # the 128-bit floor and balanced dibits at 147, where 33 digits in {-2, ..., 1} hold a
-    # signed residue of q (32 fall short of 2^63). The range check's products beyond one a
-    # digit join the device's online work.
-    element_widths = (  # digits a value, the digit's bits
-        (FP64_DIGITS, 3),
-        (FP64_BITS // 2 + 1, 2),
-        (FP64_BITS, 1),
-    )
+    # The device's vector is the leaf's bits, the padding bits, and the coefficients of the
+    # sum-check masking polynomials. The coefficients are the zero-knowledge layer's own
+    # randomness, like the padding, and not part of the circuit's witness, so no claim of the
+    # range check covers their digits: soundness needs only that the committed digits determine
+    # each coefficient, and the commitment is binding by the norm check on the masked response.
+    # Their digit set is then the layer's to choose, for the honest vector's norm and length
+    # alone: the b consecutive integers nearest zero, b^k of which reach every residue of q in
+    # k digits. The sets tried are those inside the commitment's alphabet {-4, ..., 3}, base 8
+    # and the odd bases below it, widest first, and the one taken is the widest that keeps the
+    # vector's masked matrix at the padding sweep's rows, judged by the vector's worst-case
+    # ℓ2 norm rather than DIGIT_MAX √N.
+    element_bases = (8, 7, 5, 3)
+
+    def element_digit_set(base):
+        """Digits to a value of F_q in `base`, and the largest magnitude of a digit."""
+        digits = 1
+        while base**digits < 2**FP64_BITS - 59:
+            digits += 1
+        return digits, base // 2
 
     def device_vector(floor):
         """The device vector's digits, the log of its ℓ2 norm, its mask elements' digits and
-        their bits, and its matrix's cost a digit and rows at `floor`."""
+        their base, and its matrix's cost a digit and rows at `floor`."""
         pad = HIDING_PADDING_BITS[floor]
-        for element_digits, digit_bits in element_widths:
-            bound = 1 if digit_bits == 1 else 2 ** (digit_bits - 1)
+        for base in element_bases:
+            element_digits, bound = element_digit_set(base)
             digits = leaf + pad + mask_elements * element_digits
             log_l2 = math.log2(leaf + pad + mask_elements * element_digits * bound**2) / 2
             cost, rank_, degree_, _ = accumulation_matrix(
                 LatticeVariant.PASTA_Q64, floor, masked_log_beta_inf_l2(log_l2), math.log2(digits)
             )
             if rank_ * degree_ == HIDING_PADDING_SWEEP_ROWS[floor]:
-                return digits, log_l2, element_digits, digit_bits, cost, rank_ * degree_
+                return digits, log_l2, element_digits, base, cost, rank_ * degree_
         raise ValueError(
-            f"no mask-element width keeps the device's matrix at the sweep's rows at {floor}"
+            f"no mask-element base keeps the device's matrix at the sweep's rows at {floor}"
         )
 
-    device_digits, device_log_l2, element_digits, element_bits, matrix_cost, _ = device_vector(
+    device_digits, device_log_l2, element_digits, element_base, matrix_cost, _ = device_vector(
         DEFAULT_FLOOR
     )
     device_rows = {floor: device_vector(floor)[5] for floor in HIDING_PADDING_SWEEP_ROWS}
-    element_bits_by_floor = {floor: device_vector(floor)[3] for floor in FLOORS}
+    element_base_by_floor = {floor: device_vector(floor)[3] for floor in FLOORS}
     # The leaf is committed under the masked matrix for the device's own vector.
     masked_digit = matrix_cost * WORD_MULTS[LatticeVariant.PASTA_Q64]
-    element_range = mask_elements * element_digits * (RANGE_PRODUCTS[element_bits] - 1)
+    # The Booleanity check is on the leaf's and the padding's bits; the mask elements' digits
+    # are under no range claim.
     device_online = (
-        device_digits * (masked_digit + BOOL_CHECK["sumcheck"][0])
+        device_digits * masked_digit
+        + (leaf + padding) * BOOL_CHECK["sumcheck"][0]
         + piop_word_mults(BLAKE3_PIOP)
-        + piop_word_mults((0, 0, 0, element_range))
         + device_digits
     )
     device_idle = MASK_ATTEMPTS * device_digits * (MASK_SAMPLE_WORD_MULTS + masked_digit)
@@ -6435,10 +6443,12 @@ def define_figures():
     fig("qk_sumcheck_mask_elements", mask_elements)
     fig("qk_device_element_digits", element_digits)
     fig("qk_device_element_digits_128", device_vector(128)[2])
+    fig("qk_device_element_base", element_base)
+    fig("qk_device_element_base_128", device_vector(128)[3])
     guard(
-        "device_element_widths",
-        "the device's sum-check mask elements are balanced dibits at the 147-bit floor and tribits at the 128-bit floor",
-        element_bits_by_floor == {128: 3, 147: 2},
+        "device_element_digit_sets",
+        "the device's sum-check mask elements are written in base 7 at the 147-bit floor and in base 8 at the 128-bit floor",
+        element_base_by_floor == {128: 8, 147: 7},
     )
     fig("hiding_padding_bits", fmt(padding))
     fig("hiding_padding_bits_128", fmt(HIDING_PADDING_BITS[128]))
@@ -6503,11 +6513,11 @@ def define_figures():
     fig("qk_device_idle_ms", millis(device_idle))
     fig("qk_device_z_bits", z_bits)
     fig("qk_device_z_kbytes", kb(z_bytes))
-    # The witness packed at its digits' widths: the leaf's and the padding's bits, and the mask
-    # elements' digits at their bits each.
+    # The witness packed: the leaf's and the padding's bits, and the mask elements at a
+    # value's bits each.
     fig(
         "qk_device_witness_kbytes",
-        kb((leaf + padding + mask_elements * element_digits * element_bits) / 8),
+        kb((leaf + padding + mask_elements * FP64_BITS) / 8),
     )
     fig("device_mcu_rate", f"{sig(DEVICE_WORD_MULTS_PER_S['mcu'] / 1e6, 1)}\u00a0million")
     fig("device_se_rate", f"{sig(DEVICE_WORD_MULTS_PER_S['secure_element'] / 1e6, 1)}\u00a0million")
@@ -6968,10 +6978,10 @@ def define_figures():
     fig("digit_rule_unit_mults", sig(rule_unit, 2))
     guard(
         "digit_cost_rule",
-        "a doodad is about ten word multiplications; a digit costs its bits plus one doodads, or its bits plus six with zero knowledge, and a product term 5/3; each digit's cost, a BLAKE3 compression's, and a Keccak permutation's are within a twentieth of the rule",
+        "a doodad is about ten word multiplications; a digit costs its bits plus one doodad, or its bits plus six with zero knowledge, and a product term 5/3; each digit's cost, a BLAKE3 compression's, and a Keccak permutation's are within a twentieth of the rule",
         all(
             abs(digit_cost(bits, masked) / (bits + (6 if masked else 1)) - 1) < 0.05
-            for bits in (1, 2, 3)
+            for bits in (1, 3)
             for masked in (False, True)
         )
         and abs(bit_circuit_fit(BLAKE3_BITS, BLAKE3_PIOP) - 1) < 0.05

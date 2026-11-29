@@ -1,7 +1,7 @@
 # Writing Kishu circuits
 
 [Kishu's Arithmetization](kishu-arithmetization.md) defines what a node's circuit is written over: a
-witness of bits, dibits, and tribits, and constraints of degree two over them. This page is about
+witness of bits and tribits, and constraints of degree two over them. This page is about
 expressing a computation in that arithmetization, and what it costs.
 
 Nothing on this page is part of Kishu as a proof system. How a value is held in digits, how a hash
@@ -12,12 +12,12 @@ its model prices. Every figure is the model's
 
 ## What the writer pays
 
-As a rule of thumb, <!--guard:digit_cost_rule:777ffc-->costs are counted in doodads, a unit of about
+As a rule of thumb, <!--guard:digit_cost_rule:858eec-->costs are counted in doodads, a unit of about
 ten word multiplications on the prover. A digit costs one doodad for each of its bits, plus one for
-the digit: 2 for a bit, 3 for a dibit, and 4 for a tribit. With zero knowledge the digit's part is
-six in place of one: 7, 8, and 9. A product term of a constraint costs 5/3 of a doodad, which covers
-its coefficients.<!--/guard--> [A rough cost model](kishu-made-of.md#a-rough-cost-model) has the
-costs that the rule approximates, with those of a step and of the merge.
+the digit: 2 for a bit and 4 for a tribit. With zero knowledge the digit's part is six in place of
+one: 7 and 9. A product term of a constraint costs 5/3 of a doodad, which covers its
+coefficients.<!--/guard--> [A rough cost model](kishu-made-of.md#a-rough-cost-model) has the costs
+that the rule approximates, with those of a step and of the merge.
 
 A nonzero coefficient costs less when it is small, as are the powers of two that assemble a word
 from its digits. A sum-check could take higher degrees at a cost per degree, but the model charges
@@ -29,9 +29,8 @@ degree costs an intermediate witness value instead.
 A digit's width is the writer's choice, position by position. A value that is a factor of a product
 needs the width the product needs: a bit, in the hashes. A value that enters constraints only
 through linear combinations is written in tribits. That is any integer word: a limb, a quotient, a
-carry, an amount, or an element of $\mathbb{F}_q$. A dibit or a bit takes the remainder if the width
-is not a multiple of three. The commitment, the fold, and the mask cost the same per digit at any of
-these widths.
+carry, an amount, or an element of $\mathbb{F}_q$. Bits take the remainder if the width is not a
+multiple of three. The commitment, the fold, and the mask cost the same per digit at either width.
 
 [The range check](kishu-made-of.md#the-range-check) is what makes a wider digit cost more, and a
 wider digit is still the cheaper way to hold a value. By the rule of thumb, three bits cost 6
@@ -59,8 +58,7 @@ are wiring and cost nothing. A result needs committing only where it is a factor
 A result used linearly, as an addend or as a hash's output, stays an expression inside the
 constraint that uses it. In a chain of XORs every other word is committed, each certified against
 both XORs' inputs at once at two terms a bit. A third XOR in a chain would need degree three.
-Bitwise operations keep bits. A dibit XOR is degree two only with a committed quotient digit, which
-is pinned only by committing the reduced result. Tribits have no degree-two XOR at all.
+Bitwise operations keep bits: tribits have no degree-two XOR.
 
 So a BLAKE3 compression is <!--fig:blake3_bits-->11,344<!--/fig--> bits of witness
 and <!--fig:blake3_piop_terms-->11,120<!--/fig--> terms, a multiplication in $\mathbb{F}_q$ is one
@@ -185,7 +183,7 @@ model.
 ## Costs
 
 The costs of the techniques above, in the units of [the arithmetization's cost
-model](kishu-made-of.md#a-rough-cost-model). A digit is one committed bit, dibit, or tribit.
+model](kishu-made-of.md#a-rough-cost-model). A digit is one committed bit or tribit.
 A term is one product term of a constraint, or one product of the range check beyond the first.
 
 | What | Digits | Terms | Prover work |
