@@ -1465,9 +1465,11 @@ ADD64_PIOP = (2, 8, 0)
 ADD64_XOR_PIOP = (64, 136, 0)
 
 
-PIOP_PARTS = (
-    4  # product terms, small nonzeros, field nonzeros, range-check products beyond one a digit
-)
+# A constraint count's parts: product terms, small nonzeros, field nonzeros, and range-check
+# products beyond one a digit; then, for constraints whose linear combinations are very large,
+# their product terms and their nonzeros, kept apart so that the rule of thumb can count the
+# nonzeros themselves where its 5/3 a term, which allows a term a few coefficients, would not.
+PIOP_PARTS = 6
 
 
 def piop_sum(*parts):
@@ -1482,29 +1484,43 @@ def piop_sum(*parts):
 def piop_word_mults(piop):
     """Word multiplications of the constraint PIOP and the range checks together; the range
     checks' products run at the Booleanity sum-check's rate, as the constraint terms do."""
-    terms, small, field, *rest = piop
+    terms, small, field, range_products, wide_terms, wide_nonzeros = (*piop, 0, 0, 0)[:PIOP_PARTS]
     return (
-        (terms + sum(rest)) * CONSTRAINT_TERM_WORD_MULTS
-        + small * NONZERO_SMALL_WORD_MULTS
+        (terms + range_products + wide_terms) * CONSTRAINT_TERM_WORD_MULTS
+        + (small + wide_nonzeros) * NONZERO_SMALL_WORD_MULTS
         + field * NONZERO_FIELD_WORD_MULTS
     )
 
 
 def piop_range_word_mults(piop):
     """The range checks' share of piop_word_mults."""
-    return sum(piop[3:]) * CONSTRAINT_TERM_WORD_MULTS
+    return (piop[3] if len(piop) > 3 else 0) * CONSTRAINT_TERM_WORD_MULTS
 
 
 DOODADS_PER_TERM = 5 / 3
+
+
+DOODADS_PER_NONZERO = 1 / 5
 
 
 def doodads(digits, piop, zk=False):
     """A circuit's cost by the rule of thumb (the page "What Kishu is made of"), to a whole
     doodad: one for each bit that its digits hold, one for each digit or six with zero
     knowledge, and 5/3 for each product term. The digits' tribits are read off the range
-    check's products beyond one a digit, which only tribits have."""
-    tribits = (piop[3] if len(piop) > 3 else 0) / (RANGE_PRODUCTS[3] - 1)
-    return round(digits + 2 * tribits + (6 if zk else 1) * digits + DOODADS_PER_TERM * piop[0])
+    check's products beyond one a digit, which only tribits have. The 5/3 is a heuristic that
+    allows a term a few coefficients. Where a constraint's linear combinations are very large
+    the count is precise instead: one doodad for each of its terms and a fifth for each of its
+    nonzeros, a nonzero's two word multiplications."""
+    _, _, _, range_products, wide_terms, wide_nonzeros = (*piop, 0, 0, 0)[:PIOP_PARTS]
+    tribits = range_products / (RANGE_PRODUCTS[3] - 1)
+    return round(
+        digits
+        + 2 * tribits
+        + (6 if zk else 1) * digits
+        + DOODADS_PER_TERM * piop[0]
+        + wide_terms
+        + DOODADS_PER_NONZERO * wide_nonzeros
+    )
 
 
 def blake2or3_piop(rounds, word_bits, output):
@@ -1536,30 +1552,51 @@ def blake2or3_piop(rounds, word_bits, output):
 BLAKE3_PIOP = blake2or3_piop(7, 32, "blake3")
 BLAKE3_CHAINED_PIOP = blake2or3_piop(7, 32, "blake3-chained")
 BLAKE2B_PIOP = blake2or3_piop(12, 64, "blake2")
-# A Sinsemilla chunk selects one of 1,024 generators by ten bits. Each coordinate of the
-# selected point is a fixed linear form in the subset products of the bits, one coefficient per
-# subset. Only a product that is a factor of another needs committing: the subsets within each
-# half of the bits, 26 of two to five bits a half, are committed as bits, one product each, and
-# every subset spanning both halves is the product of two committed monomials or bits, a term
-# of the coordinate's constraint, 961 of them, its coefficient a field constant on one factor.
-# The coordinates are materialized as committed bits, since the form would otherwise enter
-# every limb product.
+# Selecting one of 2^w fixed points of the Pasta curve by w committed bits. A coordinate of
+# the selected point is a 255-bit value, which one constraint in the 64-bit field cannot pin:
+# it is committed as tribits and checked limb by limb, each limb an exact integer, since
+# exactly one point is selected. A limb of the selected coordinate is a fixed linear form in
+# the subset products of the bits, one small coefficient a subset. The bits are split in two
+# halves. The subset products within a half are committed as bits, one product each, since
+# they are factors. A product spanning both halves is not committed: a limb's constraint has
+# one term for each nonempty subset of the smaller half, that subset's product times a linear
+# form in the other half's, with a nonzero for every subset of the w bits in all, and the
+# limb's own digits. So a selection is the committed products, the two coordinates, and
+# 2 x SELECTION_LIMBS limb constraints of 2^(w // 2) - 1 terms and about 2^w nonzeros each,
+# counted precisely (PIOP_PARTS). A Sinsemilla chunk is a selection by ten bits.
+SELECTION_LIMBS = 9  # the limbs of a coordinate, MULT_LIMBS below
+
+
+def selection(window_bits):
+    """Digits and constraint counts of selecting one of 2^window_bits fixed points."""
+    low = window_bits // 2
+    high = window_bits - low
+    committed = (2**low - 1 - low) + (2**high - 1 - high)
+    return (
+        committed + 2 * VALUE_DIGITS,
+        piop_sum(
+            (committed, (1, 3, 0)),
+            (2, word_range_piop(BITS_PER_VALUE)),
+            (
+                2 * SELECTION_LIMBS,
+                (
+                    0,
+                    0,
+                    0,
+                    0,
+                    2**low - 1,
+                    2**window_bits + ceil_div(VALUE_DIGITS, SELECTION_LIMBS),
+                ),
+            ),
+        ),
+    )
+
+
+SINSEMILLA_CHUNK_BITS = 10
 SINSEMILLA_HALF_MONOMIALS = 2**5 - 1 - 5
 SINSEMILLA_COMMITTED_PRODUCTS = 2 * SINSEMILLA_HALF_MONOMIALS
-SINSEMILLA_CROSS_PRODUCTS = (2**5 - 1) ** 2
-SINSEMILLA_CHUNK_PIOP = piop_sum(
-    (SINSEMILLA_COMMITTED_PRODUCTS, (1, 3, 0)),
-    (
-        2,
-        (
-            SINSEMILLA_CROSS_PRODUCTS,
-            SINSEMILLA_CROSS_PRODUCTS + VALUE_DIGITS,
-            SINSEMILLA_CROSS_PRODUCTS + SINSEMILLA_COMMITTED_PRODUCTS + 10 + 1,
-        ),
-    ),
-    (2, word_range_piop(BITS_PER_VALUE)),
-)
-SINSEMILLA_CHUNK_DIGITS_KISHU = SINSEMILLA_COMMITTED_PRODUCTS + 2 * VALUE_DIGITS
+SINSEMILLA_CHUNK_DIGITS_KISHU, SINSEMILLA_CHUNK_PIOP = selection(SINSEMILLA_CHUNK_BITS)
+assert SINSEMILLA_CHUNK_DIGITS_KISHU == SINSEMILLA_COMMITTED_PRODUCTS + 2 * VALUE_DIGITS
 REDUCTIONS_PIOP = (4000, 12000, 0)
 # Two routes for Kishu's Pasta multiplication a b = k p + r over committed bits, since Akita's
 # claims are in one fixed field and the relation cannot be checked modulo it alone: the prover
@@ -1573,6 +1610,7 @@ REDUCTIONS_PIOP = (4000, 12000, 0)
 # column sums by BitZ's tensor split, each exact as one claim in the 64-bit field, and the
 # sums are committed as digits of 61 bits, the route's cost per step.
 MULT_LIMBS = 9  # 29-bit limbs of a 255-bit value
+assert SELECTION_LIMBS == MULT_LIMBS
 MULT_CARRY_BITS = 34
 MULT_COEFFICIENTS = 2 * MULT_LIMBS - 1
 FINGERPRINT_INSTANCES = 3
@@ -1621,44 +1659,79 @@ def kishu_route(arith):
 # implementation. An incomplete addition takes one multiplication each for the slope, a
 # witness, and the sum's two coordinates. A complete addition takes both slopes with their
 # inverses as multiplication checks, the selection between them, the sum's coordinates, and
-# the identity cases. A fixed-base multiplication has a window for each three bits of the
-# scalar: the window selects one of eight fixed points by the four products of its bits,
-# committed as bits, with the point's coordinates committed, and adds it by a complete
-# addition. A variable-base multiplication takes 21 multiplications a bit: a doubling, a
-# complete addition, and the selection between them. Every addition inside a scalar
-# multiplication is complete, as the recovery circuit's are. The scalar's bits are committed. Not counted: a short
-# multiplication's sign, and a variable-base multiplication's overflow check.
+# the identity cases. A fixed-base multiplication has a window for each w bits of the scalar:
+# the window selects one of 2^w fixed points (`selection`) and adds it by a complete addition.
+# The estimate took the Orchard circuit's three-bit windows. Here a selection is cheap beside
+# an addition, so a wider window pays, and w is the width of least cost with zero knowledge
+# for each multiplication route (FIXED_BASE_WINDOW_CANDIDATES, which `--figures` lists). A
+# variable-base multiplication takes 21 multiplications a bit: a doubling, a complete addition,
+# and the selection between them. Every addition inside a scalar multiplication is complete.
+# The scalar's bits are committed. Not counted: a short multiplication's sign, and a
+# variable-base multiplication's overflow check.
 INCOMPLETE_ADDITION_MULTS = 3
 COMPLETE_ADDITION_MULTS = 15
 VARIABLE_BASE_MULTS_PER_BIT = 21
-FIXED_BASE_WINDOW_BITS = 3
-WINDOW_SELECTION_DIGITS_KISHU = 4 + 2 * VALUE_DIGITS
-WINDOW_SELECTION_PIOP = piop_sum((1, (4, 12, 0)), (2, word_range_piop(BITS_PER_VALUE)))
+ESTIMATE_WINDOW_BITS = 3  # the recovery-circuit estimate's fixed-base windows, Orchard's
 SHORT_SCALAR_BITS = 64
-# Each operation's Pasta multiplications, fixed-base windows, and committed scalar bits.
-CURVE_OPERATIONS = {
-    "incomplete_addition": (INCOMPLETE_ADDITION_MULTS, 0, 0),
-    "complete_addition": (COMPLETE_ADDITION_MULTS, 0, 0),
-    **{
-        f"fixed_base_{name}": (
-            ceil_div(bits, FIXED_BASE_WINDOW_BITS) * COMPLETE_ADDITION_MULTS,
-            ceil_div(bits, FIXED_BASE_WINDOW_BITS),
-            bits,
-        )
-        for name, bits in (("full", BITS_PER_VALUE), ("short", SHORT_SCALAR_BITS))
-    },
-    "variable_base_full": (BITS_PER_VALUE * VARIABLE_BASE_MULTS_PER_BIT, 0, BITS_PER_VALUE),
-}
+CURVE_OPERATIONS = (
+    "incomplete_addition",
+    "complete_addition",
+    "fixed_base_full",
+    "fixed_base_short",
+    "variable_base_full",
+)
+FIXED_BASE_SCALAR_BITS = {"fixed_base_full": BITS_PER_VALUE, "fixed_base_short": SHORT_SCALAR_BITS}
 
 
-def curve_operation(name, route):
+def curve_counts(name, route, window_bits=None):
+    """A curve operation's Pasta multiplications, fixed-base windows, the windows' width, and
+    committed scalar bits, by multiplication route."""
+    if name == "incomplete_addition":
+        return INCOMPLETE_ADDITION_MULTS, 0, 0, 0
+    if name == "complete_addition":
+        return COMPLETE_ADDITION_MULTS, 0, 0, 0
+    if name == "variable_base_full":
+        return BITS_PER_VALUE * VARIABLE_BASE_MULTS_PER_BIT, 0, 0, BITS_PER_VALUE
+    bits = FIXED_BASE_SCALAR_BITS[name]
+    width = window_bits or FIXED_BASE_WINDOW_BITS[route]
+    windows = ceil_div(bits, width)
+    return windows * COMPLETE_ADDITION_MULTS, windows, width, bits
+
+
+def curve_operation(name, route, window_bits=None):
     """A curve operation's digits and constraint counts in Kishu, by multiplication route."""
-    mults, windows, bits = CURVE_OPERATIONS[name]
+    mults, windows, width, bits = curve_counts(name, route, window_bits)
     mult_digits, mult_piop = MULT_ROUTES[route]
+    selection_digits, selection_piop = selection(width) if windows else (0, ())
     return (
-        mults * mult_digits + windows * WINDOW_SELECTION_DIGITS_KISHU + bits,
-        piop_sum((mults, mult_piop), (windows, WINDOW_SELECTION_PIOP)),
+        mults * mult_digits + windows * selection_digits + bits,
+        piop_sum((mults, mult_piop), (windows, selection_piop)),
     )
+
+
+FIXED_BASE_WINDOW_CANDIDATES = {
+    route: {
+        width: doodads(*curve_operation("fixed_base_full", route, width), True)
+        for width in range(1, 13)
+    }
+    for route in MULT_ROUTES
+}
+FIXED_BASE_WINDOW_BITS = {
+    route: min(costs, key=costs.get) for route, costs in FIXED_BASE_WINDOW_CANDIDATES.items()
+}
+# The recovery circuit has five fixed-base multiplications. In Kishu's digits each takes the
+# route's windows in place of the estimate's, so it has fewer complete additions than the
+# estimate's RECOVERY_MULTS counts, and its windows' selections are charged.
+RECOVERY_FIXED_BASE_MULTIPLICATIONS = 5
+
+
+def recovery_kishu_windows(route):
+    return RECOVERY_FIXED_BASE_MULTIPLICATIONS * curve_counts("fixed_base_full", route)[1]
+
+
+def recovery_kishu_mults(route):
+    estimate = RECOVERY_FIXED_BASE_MULTIPLICATIONS * ceil_div(BITS_PER_VALUE, ESTIMATE_WINDOW_BITS)
+    return RECOVERY_MULTS - (estimate - recovery_kishu_windows(route)) * COMPLETE_ADDITION_MULTS
 
 
 def fingerprint_step_sums(log_len):
@@ -1836,8 +1909,16 @@ def recovery_cost(field, hp):
         mult = (1 + BOOL_REDUCTION) * mult_ands(255)
     else:
         mult = RECOVERY_MULT[field]
-    bits = RECOVERY_BITS[CostUnit.BITS_KISHU if field in KISHU_ARITHS else unit]
-    return bits + RECOVERY_MULTS * mult + recovery_path(field, hp)
+    if field in KISHU_ARITHS:
+        route = kishu_route(field)
+        width = FIXED_BASE_WINDOW_BITS[route]
+        return (
+            RECOVERY_BITS[CostUnit.BITS_KISHU]
+            + recovery_kishu_mults(route) * mult
+            + recovery_kishu_windows(route) * selection(width)[0]
+            + recovery_path(field, hp)
+        )
+    return RECOVERY_BITS[unit] + RECOVERY_MULTS * mult + recovery_path(field, hp)
 
 
 def path_cost(field, hp):
@@ -2443,7 +2524,8 @@ def recovery_piop(route):
         (1, kishu_cap_piop(RECOVERY_CAP_LEVELS_KISHU)),
         (160, SINSEMILLA_CHUNK_PIOP),
         (1, REDUCTIONS_PIOP),
-        (RECOVERY_MULTS, MULT_ROUTES[route][1]),
+        (recovery_kishu_mults(route), MULT_ROUTES[route][1]),
+        (recovery_kishu_windows(route), selection(FIXED_BASE_WINDOW_BITS[route])[1]),
     )
 
 
@@ -6419,23 +6501,46 @@ def define_figures():
     fig("mult_carry_digits", word_digits(MULT_CARRY_BITS))
     fig("column_sum_digits", word_digits(COLUMN_SUM_BITS))
     fig("sinsemilla_chunk_digits", fmt(SINSEMILLA_CHUNK_DIGITS_KISHU))
-    fig("sinsemilla_chunk_terms", fmt(SINSEMILLA_CHUNK_PIOP[0]))
-    for name, (mults, windows, _) in CURVE_OPERATIONS.items():
-        fig(f"curve_{name}_mults", fmt(mults))
-        if windows:
-            fig(f"curve_{name}_windows", windows)
+    fig("sinsemilla_chunk_terms", fmt(SINSEMILLA_CHUNK_PIOP[0] + SINSEMILLA_CHUNK_PIOP[4]))
+    fig("sinsemilla_limb_constraints", 2 * SELECTION_LIMBS)
+    fig("sinsemilla_limb_terms", 2 ** (SINSEMILLA_CHUNK_BITS // 2) - 1)
+    fig("sinsemilla_chunk_nonzeros", fmt(SINSEMILLA_CHUNK_PIOP[5]))
+    for name in CURVE_OPERATIONS:
         for route in MULT_ROUTES:
+            mults, windows, _, _ = curve_counts(name, route)
+            fig(f"curve_{name}_mults_{route.value}", fmt(mults))
+            if windows:
+                fig(f"curve_{name}_windows_{route.value}", windows)
             for zk, suffix in ((False, ""), (True, "_zk")):
                 fig(
                     f"curve_{name}_doodads_{route.value}{suffix}",
                     fmt(doodads(*curve_operation(name, route), zk)),
                 )
+    for route, width in FIXED_BASE_WINDOW_BITS.items():
+        fig(f"curve_fixed_base_window_bits_{route.value}", width)
+        fig(f"curve_fixed_base_window_points_{route.value}", fmt(2**width))
     fig("curve_variable_base_mults_per_bit", VARIABLE_BASE_MULTS_PER_BIT)
+    estimate_curve_mults = (
+        RECOVERY_FIXED_BASE_MULTIPLICATIONS
+        * ceil_div(BITS_PER_VALUE, ESTIMATE_WINDOW_BITS)
+        * COMPLETE_ADDITION_MULTS
+        + BITS_PER_VALUE * VARIABLE_BASE_MULTS_PER_BIT
+        + 160 * COMPLETE_ADDITION_MULTS
+    )
+    guard(
+        "curve_operations_match_recovery",
+        "the recovery circuit's five fixed-base multiplications at three-bit windows, its variable-base multiplication, and its 160 Sinsemilla additions, at the curve operations' counts, are within a twentieth of the estimate's multiplications; in Kishu the fixed-base windows are wider, so the circuit has fewer",
+        abs(estimate_curve_mults / RECOVERY_MULTS - 1) < 0.05
+        and all(recovery_kishu_mults(route) < RECOVERY_MULTS for route in MULT_ROUTES),
+    )
+    for route in MULT_ROUTES:
+        fig(f"recovery_kishu_mults_{route.value}", fmt(recovery_kishu_mults(route)))
     # The costs table of "Writing Kishu Circuits", in its rows' order.
     costs_table = (
         (0, (32, 0, 0)),
         (33, (1, 0, 0)),
         (34, (1, 0, 0)),
+        (FP64_DIGITS, piop_sum((1, (1, 0, 0)), (1, word_range_piop(FP64_BITS)))),
         (32, (32, 0, 0)),
         (32, (64, 0, 0)),
         (VALUE_DIGITS, word_range_piop(BITS_PER_VALUE)),
@@ -6457,25 +6562,10 @@ def define_figures():
     )
     guard(
         "costs_table_order",
-        "the rows of the circuits page's costs table are in increasing order of doodads, without zero knowledge and with it",
-        all(
-            [doodads(*row, zk) for row in costs_table]
-            == sorted(doodads(*row, zk) for row in costs_table)
-            for zk in (False, True)
-        ),
-    )
-    recovery_curve_mults = (
-        5 * CURVE_OPERATIONS["fixed_base_full"][0]
-        + CURVE_OPERATIONS["variable_base_full"][0]
-        + 160 * COMPLETE_ADDITION_MULTS
-    )
-    guard(
-        "curve_operations_match_recovery",
-        "the recovery circuit's five fixed-base and one variable-base multiplications and its 160 Sinsemilla additions, at the curve operations' counts, are within a twentieth of the multiplications the model charges the circuit",
-        abs(recovery_curve_mults / RECOVERY_MULTS - 1) < 0.05,
+        "the rows of the circuits page's costs table are in increasing order of doodads without zero knowledge",
+        [doodads(*row) for row in costs_table] == sorted(doodads(*row) for row in costs_table),
     )
     fig("sinsemilla_committed_products", SINSEMILLA_COMMITTED_PRODUCTS)
-    fig("sinsemilla_cross_products", SINSEMILLA_CROSS_PRODUCTS)
     fig("mult_coefficients", MULT_COEFFICIENTS)
     fig("mult_carry_bits", MULT_CARRY_BITS)
     fig("fingerprint_instances", FINGERPRINT_INSTANCES)
@@ -9907,6 +9997,9 @@ if "--figures" in sys.argv:
     for floor, bases in DEVICE_VECTOR_CANDIDATES.items():
         for base, vector in bases.items():
             print(f"wallet vector at floor {floor}, base {base}: {vector}")
+    for route, costs in FIXED_BASE_WINDOW_CANDIDATES.items():
+        for width, cost in costs.items():
+            print(f"fixed-base window of {width} bits, {route.value} route: {cost} doodads with zk")
 used, marked, stale, stale_guards, dangling, marker_led = set(), set(), [], [], [], []
 for name in PROSE_FILES:
     path = HERE / name
