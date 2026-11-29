@@ -1615,6 +1615,53 @@ def kishu_route(arith):
     return KISHU_ROUTE[arith]
 
 
+# The curve operations of the Orchard and Ironwood circuits in Kishu's digits, PROVISIONAL:
+# counts of Pasta multiplications from straightforward affine formulas, the recovery-circuit
+# estimate's, not optimized for this arithmetization and not checked against an
+# implementation. An incomplete addition takes one multiplication each for the slope, a
+# witness, and the sum's two coordinates. A complete addition takes both slopes with their
+# inverses as multiplication checks, the selection between them, the sum's coordinates, and
+# the identity cases. A fixed-base multiplication has a window for each three bits of the
+# scalar: the window selects one of eight fixed points by the four products of its bits,
+# committed as bits, with the point's coordinates committed, and adds it by a complete
+# addition. A variable-base multiplication takes 21 multiplications a bit: a doubling, a
+# complete addition, and the selection between them. Every addition inside a scalar
+# multiplication is complete, as the recovery circuit's are; the Orchard circuit's own use
+# incomplete additions for most of them. The scalar's bits are committed. Not counted: a short
+# multiplication's sign, and a variable-base multiplication's overflow check.
+INCOMPLETE_ADDITION_MULTS = 3
+COMPLETE_ADDITION_MULTS = 15
+VARIABLE_BASE_MULTS_PER_BIT = 21
+FIXED_BASE_WINDOW_BITS = 3
+WINDOW_SELECTION_DIGITS_KISHU = 4 + 2 * VALUE_DIGITS
+WINDOW_SELECTION_PIOP = piop_sum((1, (4, 12, 0)), (2, word_range_piop(BITS_PER_VALUE)))
+SHORT_SCALAR_BITS = 64
+# Each operation's Pasta multiplications, fixed-base windows, and committed scalar bits.
+CURVE_OPERATIONS = {
+    "incomplete_addition": (INCOMPLETE_ADDITION_MULTS, 0, 0),
+    "complete_addition": (COMPLETE_ADDITION_MULTS, 0, 0),
+    **{
+        f"fixed_base_{name}": (
+            ceil_div(bits, FIXED_BASE_WINDOW_BITS) * COMPLETE_ADDITION_MULTS,
+            ceil_div(bits, FIXED_BASE_WINDOW_BITS),
+            bits,
+        )
+        for name, bits in (("full", BITS_PER_VALUE), ("short", SHORT_SCALAR_BITS))
+    },
+    "variable_base_full": (BITS_PER_VALUE * VARIABLE_BASE_MULTS_PER_BIT, 0, BITS_PER_VALUE),
+}
+
+
+def curve_operation(name, route):
+    """A curve operation's digits and constraint counts in Kishu, by multiplication route."""
+    mults, windows, bits = CURVE_OPERATIONS[name]
+    mult_digits, mult_piop = MULT_ROUTES[route]
+    return (
+        mults * mult_digits + windows * WINDOW_SELECTION_DIGITS_KISHU + bits,
+        piop_sum((mults, mult_piop), (windows, WINDOW_SELECTION_PIOP)),
+    )
+
+
 def fingerprint_step_sums(log_len):
     """The fingerprint route's column sums for a step of 2^log_len digits, the whole step and
     not one circuit of it: about the square root of the length for each instance."""
@@ -6373,6 +6420,27 @@ def define_figures():
     fig("column_sum_digits", word_digits(COLUMN_SUM_BITS))
     fig("sinsemilla_chunk_digits", fmt(SINSEMILLA_CHUNK_DIGITS_KISHU))
     fig("sinsemilla_chunk_terms", fmt(SINSEMILLA_CHUNK_PIOP[0]))
+    for name, (mults, windows, _) in CURVE_OPERATIONS.items():
+        fig(f"curve_{name}_mults", fmt(mults))
+        if windows:
+            fig(f"curve_{name}_windows", windows)
+        for route in MULT_ROUTES:
+            for zk, suffix in ((False, ""), (True, "_zk")):
+                fig(
+                    f"curve_{name}_doodads_{route.value}{suffix}",
+                    fmt(doodads(*curve_operation(name, route), zk)),
+                )
+    fig("curve_variable_base_mults_per_bit", VARIABLE_BASE_MULTS_PER_BIT)
+    recovery_curve_mults = (
+        5 * CURVE_OPERATIONS["fixed_base_full"][0]
+        + CURVE_OPERATIONS["variable_base_full"][0]
+        + 160 * COMPLETE_ADDITION_MULTS
+    )
+    guard(
+        "curve_operations_match_recovery",
+        "the recovery circuit's five fixed-base and one variable-base multiplications and its 160 Sinsemilla additions, at the curve operations' counts, are within a twentieth of the multiplications the model charges the circuit",
+        abs(recovery_curve_mults / RECOVERY_MULTS - 1) < 0.05,
+    )
     fig("sinsemilla_committed_products", SINSEMILLA_COMMITTED_PRODUCTS)
     fig("sinsemilla_cross_products", SINSEMILLA_CROSS_PRODUCTS)
     fig("mult_coefficients", MULT_COEFFICIENTS)

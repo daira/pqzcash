@@ -166,6 +166,50 @@ of its tribits take <!--fig:range_recovery_kishu_limbs_s-->0.0382<!--/fig-->
 and <!--fig:range_recovery_kishu_fingerprint_s-->0.0183<!--/fig--> s more, beyond the one product a
 digit that every digit pays.
 
+### Curve operations
+
+The elliptic-curve operations of the Orchard and Ironwood circuits, as this page's techniques would
+write them. These costs are provisional: the counts of field multiplications are from
+straightforward affine formulas, not optimized for this arithmetization, and not checked against an
+implementation. Each operation's name links to its description in the Halo 2 book
+[\[Halo2\]](#ref-halo2), which says how the Orchard circuit implements it. A field multiplication
+is costed as a Pasta multiplication by either route above. The fingerprint route's further price for
+each step is not in these figures.
+
+| Addition | Field multiplications | Doodads, fingerprint route | With zero knowledge | Doodads, limb route | With zero knowledge |
+|---|---:|---:|---:|---:|---:|
+| [incomplete](https://zcash.github.io/halo2/design/gadgets/ecc/addition.html#incomplete-addition) | <!--fig:curve_incomplete_addition_mults-->3<!--/fig--> | <!--fig:curve_incomplete_addition_doodads_fingerprint-->2,055<!--/fig--> | <!--fig:curve_incomplete_addition_doodads_fingerprint_zk-->4,605<!--/fig--> | <!--fig:curve_incomplete_addition_doodads_limbs-->4,876<!--/fig--> | <!--fig:curve_incomplete_addition_doodads_limbs_zk-->10,486<!--/fig--> |
+| [complete](https://zcash.github.io/halo2/design/gadgets/ecc/addition.html#complete-addition) | <!--fig:curve_complete_addition_mults-->15<!--/fig--> | <!--fig:curve_complete_addition_doodads_fingerprint-->10,275<!--/fig--> | <!--fig:curve_complete_addition_doodads_fingerprint_zk-->23,025<!--/fig--> | <!--fig:curve_complete_addition_doodads_limbs-->24,380<!--/fig--> | <!--fig:curve_complete_addition_doodads_limbs_zk-->52,430<!--/fig--> |
+
+The modelling assumptions:
+
+- An incomplete addition takes one multiplication each for the slope, which is a witness, and for
+  the sum's two coordinates.
+- A complete addition takes both slopes, with their inverses as multiplication checks; the selection
+  between them; the sum's coordinates; and the identity cases.
+
+| Scalar multiplication | Field multiplications | Doodads, fingerprint route | With zero knowledge | Doodads, limb route | With zero knowledge |
+|---|---:|---:|---:|---:|---:|
+| [fixed-base, full-width](https://zcash.github.io/halo2/design/gadgets/ecc/fixed-base-scalar-mul.html#full-width-scalar) | <!--fig:curve_fixed_base_full_mults-->1,275<!--/fig--> | <!--fig:curve_fixed_base_full_doodads_fingerprint-->932,932<!--/fig--> | <!--fig:curve_fixed_base_full_doodads_fingerprint_zk-->2,091,907<!--/fig--> | <!--fig:curve_fixed_base_full_doodads_limbs-->2,131,857<!--/fig--> | <!--fig:curve_fixed_base_full_doodads_limbs_zk-->4,591,332<!--/fig--> |
+| [fixed-base, short](https://zcash.github.io/halo2/design/gadgets/ecc/fixed-base-scalar-mul.html#short-signed-scalar) | <!--fig:curve_fixed_base_short_mults-->330<!--/fig--> | <!--fig:curve_fixed_base_short_doodads_fingerprint-->241,461<!--/fig--> | <!--fig:curve_fixed_base_short_doodads_fingerprint_zk-->541,421<!--/fig--> | <!--fig:curve_fixed_base_short_doodads_limbs-->551,771<!--/fig--> | <!--fig:curve_fixed_base_short_doodads_limbs_zk-->1,188,331<!--/fig--> |
+| [variable-base, full-width](https://zcash.github.io/halo2/design/gadgets/ecc/var-base-scalar-mul.html) | <!--fig:curve_variable_base_full_mults-->5,355<!--/fig--> | <!--fig:curve_variable_base_full_doodads_fingerprint-->3,668,685<!--/fig--> | <!--fig:curve_variable_base_full_doodads_fingerprint_zk-->8,221,710<!--/fig--> | <!--fig:curve_variable_base_full_doodads_limbs-->8,704,170<!--/fig--> | <!--fig:curve_variable_base_full_doodads_limbs_zk-->18,719,295<!--/fig--> |
+
+The modelling assumptions:
+
+- <!--guard:curve_operations_match_recovery:94595d-->Every addition inside a scalar multiplication
+  is complete, as [\[ZIP-2005\]](#ref-zip2005) requires of the recovery circuit, whose
+  multiplications the model counts at these figures.<!--/guard--> The Orchard circuit uses
+  incomplete additions for most of them, so as Orchard writes these operations they would cost less.
+- A fixed-base multiplication has a window for each three bits of the scalar. A full-width scalar
+  has <!--fig:curve_fixed_base_full_windows-->85<!--/fig--> windows, and a short one of 64 bits
+  has <!--fig:curve_fixed_base_short_windows-->22<!--/fig-->. A window selects one of eight fixed
+  points by the four products of its bits, which are committed as bits, with the selected point's
+  coordinates committed, and adds it. The short multiplication's sign is not counted.
+- A variable-base multiplication takes <!--fig:curve_variable_base_mults_per_bit-->21<!--/fig-->
+  field multiplications a bit: a doubling, a complete addition, and the selection between them. Its
+  overflow check is not counted.
+- The scalar's bits are committed.
+
 ## The recovery circuit
 
 The Ironwood recovery circuit itself is hash-heavy: its expensive parts are seven BLAKE2b-512
@@ -209,7 +253,7 @@ model](kishu-made-of.md#a-rough-cost-model), each to a whole doodad. A digit is 
 tribit. A term is one product term of a constraint.
 
 | What | Digits | Terms | Doodads | With zero knowledge |
-|---|---|---|---|---|
+|---|---|---|---:|---:|
 | a Pasta value, as tribits | <!--fig:value_digits-->85<!--/fig--> | | <!--fig:value_doodads-->340<!--/fig--> | <!--fig:value_doodads_zk-->765<!--/fig--> |
 | an XOR of two 32-bit words, committed | 32 | 32 | <!--fig:xor32_committed_doodads-->117<!--/fig--> | <!--fig:xor32_committed_doodads_zk-->277<!--/fig--> |
 | the same, where the next XOR's word is left uncommitted | 32 | 64 | <!--fig:xor32_committed_chain_doodads-->171<!--/fig--> | <!--fig:xor32_committed_chain_doodads_zk-->331<!--/fig--> |
@@ -228,5 +272,6 @@ tribit. A term is one product term of a constraint.
 
 ## References
 
+- <a id="ref-halo2"></a>[Halo2] Zcash developers. The halo2 Book. <https://zcash.github.io/halo2/>
 - <a id="ref-zip2005"></a>[ZIP-2005] Daira-Emma Hopwood, Jack Grigg. ZIP 2005: Ironwood Quantum
   Recoverability. <https://zips.z.cash/zip-2005>
