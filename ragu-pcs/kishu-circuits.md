@@ -205,11 +205,16 @@ The elliptic-curve operations of the Orchard and Ironwood circuits, as this page
 write them. These costs are provisional: the counts of field multiplications are from
 straightforward affine formulas, not optimized for this arithmetization, and not checked against an
 implementation. Each operation's name links to its description in the Halo 2 book
-[\[Halo2\]](#ref-halo2), which says how the Orchard circuit implements it. A field multiplication
-is costed as a Pasta multiplication by either route above. The fingerprint route's further price for
-each step is not in these figures.
+[\[Halo2\]](#ref-halo2), which says how the Orchard circuit implements it. A field multiplication is
+costed as a Pasta multiplication by either route above. The fingerprint route's further price for
+each step that has multiplications, its column sums, is not in these figures. For a step
+of <!--fig:tx_recovery_kishu_zk_rank-->$1.5 \times 2^{21}$<!--/fig--> digits, the length that is
+best for the Ironwood recovery transaction with zero knowledge, the column sums
+are <!--fig:fingerprint_step_recovery_digits-->111,762<!--/fig--> digits, which
+is <!--fig:fingerprint_step_recovery_doodads-->436,404<!--/fig--> doodads,
+or <!--fig:fingerprint_step_recovery_doodads_zk-->995,214<!--/fig--> with zero knowledge.
 
-| Addition | Field<br>multiplications | Doodads,<br>fingerprint route | With zk | Doodads,<br>limb route | With zk |
+| Addition | Field muls | Doodads,<br>fingerprint route | With zk | Doodads,<br>limb route | With zk |
 |---|---:|---:|---:|---:|---:|
 | [incomplete](https://zcash.github.io/halo2/design/gadgets/ecc/addition.html#incomplete-addition) | <!--fig:curve_incomplete_addition_mults_fingerprint-->3<!--/fig--> | <!--fig:curve_incomplete_addition_doodads_fingerprint-->2,055<!--/fig--> | <!--fig:curve_incomplete_addition_doodads_fingerprint_zk-->4,605<!--/fig--> | <!--fig:curve_incomplete_addition_doodads_limbs-->4,876<!--/fig--> | <!--fig:curve_incomplete_addition_doodads_limbs_zk-->10,486<!--/fig--> |
 | [complete](https://zcash.github.io/halo2/design/gadgets/ecc/addition.html#complete-addition) | <!--fig:curve_complete_addition_mults_fingerprint-->15<!--/fig--> | <!--fig:curve_complete_addition_doodads_fingerprint-->10,275<!--/fig--> | <!--fig:curve_complete_addition_doodads_fingerprint_zk-->23,025<!--/fig--> | <!--fig:curve_complete_addition_doodads_limbs-->24,380<!--/fig--> | <!--fig:curve_complete_addition_doodads_limbs_zk-->52,430<!--/fig--> |
@@ -221,7 +226,7 @@ The modelling assumptions:
 - A complete addition takes both slopes, with their inverses as multiplication checks; the selection
   between them; the sum's coordinates; and the identity cases.
 
-| Scalar multiplication | Field<br>multiplications | Doodads,<br>fingerprint route | With zk | Doodads,<br>limb route | With zk |
+| Scalar multiplication | Field muls | Doodads,<br>fingerprint route | With zk | Doodads,<br>limb route | With zk |
 |---|---:|---:|---:|---:|---:|
 | [fixed-base, short](https://zcash.github.io/halo2/design/gadgets/ecc/fixed-base-scalar-mul.html#short-signed-scalar) | <!--fig:curve_fixed_base_short_mults_fingerprint-->105<!--/fig--> or <!--fig:curve_fixed_base_short_mults_limbs-->90<!--/fig--> | <!--fig:curve_fixed_base_short_doodads_fingerprint-->108,110<!--/fig--> | <!--fig:curve_fixed_base_short_doodads_fingerprint_zk-->205,450<!--/fig--> | <!--fig:curve_fixed_base_short_doodads_limbs-->200,115<!--/fig--> | <!--fig:curve_fixed_base_short_doodads_limbs_zk-->376,325<!--/fig--> |
 | [fixed-base, full-width](https://zcash.github.io/halo2/design/gadgets/ecc/fixed-base-scalar-mul.html#full-width-scalar) | <!--fig:curve_fixed_base_full_mults_fingerprint-->390<!--/fig--> or <!--fig:curve_fixed_base_full_mults_limbs-->360<!--/fig--> | <!--fig:curve_fixed_base_full_doodads_fingerprint-->401,588<!--/fig--> | <!--fig:curve_fixed_base_full_doodads_fingerprint_zk-->763,223<!--/fig--> | <!--fig:curve_fixed_base_full_doodads_limbs-->800,457<!--/fig--> | <!--fig:curve_fixed_base_full_doodads_limbs_zk-->1,505,292<!--/fig--> |

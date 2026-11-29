@@ -7269,6 +7269,16 @@ def define_figures():
     fig("tx_recovery_kishu_zk_route", p["route"].value)
     fig("tx_recovery_kishu_zk_s", secs(w))
     fig("tx_recovery_kishu_zk_rank", tex_step(step_rank_text(p)))
+    # The fingerprint route's column sums for a step of that row's length, which the circuits
+    # page quotes beside the curve operations; the row is the fingerprint route's.
+    assert p["route"] == KishuMulRoute.FINGERPRINT
+    recovery_sums = (
+        fingerprint_step_digits(p["step_rank"]),
+        (0, 0, 0, fingerprint_step_sums(p["step_rank"]) * word_range_products(COLUMN_SUM_BITS)),
+    )
+    fig("fingerprint_step_recovery_digits", fmt(round(recovery_sums[0])))
+    fig("fingerprint_step_recovery_doodads", fmt(doodads(*recovery_sums)))
+    fig("fingerprint_step_recovery_doodads_zk", fmt(doodads(*recovery_sums, True)))
     _, parts = kishu_zk_costs(p)
     # The masked bound's N at this row, for the per-digit rates the text quotes.
     recovery_log_n = math.log2(
