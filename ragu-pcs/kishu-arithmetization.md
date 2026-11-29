@@ -36,12 +36,18 @@ in $\mathbb{F}_q^r$.
 
 Consider a Kishu circuit over $\mathbb{F}_q$ with $m$ constraints. Its instance vector
 $\mathbf{v} \in \mathbb{F}_q^m$ is indexed from 0. The first entry is the constant one,
-$\mathbf{v}_0 = 1$, and the public inputs follow, padded to length $m$ with zeros. A witness is a
-vector of $N$ small integers, $\mathbf{w} \in \mathbb{Z}^N$, read as elements of $\mathbb{F}_q$. The
-circuit fixes each position's alphabet: a bit, in $\{0, 1\}$; a dibit, in $\{0, \ldots, 3\}$; or a
-tribit, in $\{0, \ldots, 7\}$. The entries are called digits.
+$\mathbf{v}_0 = 1$, and the public inputs follow, padded to length $m$ with zeros.
 
-The circuit is defined by, for each constraint index $j \in \{0, \ldots, m - 1\}$,
+A witness is a vector of $N$ small integers, $\mathbf{w} \in \mathbb{Z}^N$, read as elements of
+$\mathbb{F}_q$. The circuit fixes each position's alphabet: a bit, in $\{0, 1\}$; a dibit, in
+$\{0, \ldots, 3\}$; or a tribit, in $\{0, \ldots, 7\}$. The entries are called digits. More
+specifically, a circuit orders its $N = 2^n$ positions by width: tribits at $[0, \theta_1)$, bits at
+$[\theta_1, \theta_2)$, and dibits at $[\theta_2, N)$. The first position must be a tribit with
+value 1, i.e. $\theta_1 > 0$ and $\mathbf{w}_0 = 1$. The order costs nothing, since digits can
+always be reordered.
+
+The circuit is defined by the positions $\theta_1$ and $\theta_2$, and for each constraint index
+$j \in \{0, \ldots, m - 1\}$,
 
 - fixed (typically sparse) coefficient matrices
   $\mathbf{A}_j, \mathbf{B}_j \in \mathbb{F}_q^{t_j \times N}$, where $t_j \geq 0$; and
@@ -57,21 +63,25 @@ the $t_j$ rows, together with one more linear combination of the digits given by
 total must equal the constraint's entry of $\mathbf{v}$. So a constraint is a polynomial of degree
 at most two in the digits, with no constant term, set equal to its entry of the instance: the
 constant one at index 0, then a public input, or zero. Leaving out the constant term loses no
-generality. The constraint at index 0 can be $\mathbf{w}_i = \mathbf{v}_0$ for a digit position $i$
-of the witness, which fixes that digit to one, and a constant term in any other constraint is then a
-multiple of $\mathbf{w}_i$.
+generality. The constraint at index 0 is $\mathbf{w}_0 = \mathbf{v}_0$, which fixes the first digit
+to one, and a constant term in any other constraint is then a multiple of that digit, the constant
+digit. That the first position is a tribit, and not a bit, matters where the witness is committed,
+as [the next subsection](#committing-the-witness-using-akita) explains.
 
 That every entry of $\mathbf{w}$ lies in its alphabet is enforced for the whole witness at once by
 [the range check](#the-range-check), not by a constraint per digit.
 
 ### Committing the witness using Akita
 
-The alphabets start at zero in a circuit's description, whatever the commitment scheme does. A
-scheme may hold a digit in another alphabet of the same size: Akita holds a base-8 digit balanced,
-in $\{-4, \ldots, 3\}$. That is a fixed shift of each digit, $\mathbf{w} = \mathbf{w}' + \mathbf{o}$
-for a vector of offsets $\mathbf{o}$ that the alphabets determine. Substituting it leaves a
-constraint of the same form in the committed digits $\mathbf{w}'$, with the same $\mathbf{A}_j$ and
-$\mathbf{B}_j$:
+In order to avoid complicating the description of Kishu's arithmetization, alphabets start at zero
+for all digit widths, whatever the commitment scheme does. A scheme may hold a digit in another
+alphabet of the same size. Akita holds its digits balanced, and Kishu commits every digit that way:
+a digit with an alphabet of $b$ values is held as $w' \in \{-b/2, \ldots, b/2 - 1\}$. That is a
+fixed shift of each digit, $\mathbf{w} = \mathbf{w}' + \mathbf{o}$, where a digit's offset in
+$\mathbf{o}$ is $b/2$: 1 for a bit, 2 for a dibit, and 4 for a tribit.
+
+Substituting the shift leaves a constraint of the same form in the committed digits $\mathbf{w}'$,
+with the same $\mathbf{A}_j$ and $\mathbf{B}_j$:
 
 $$\innerprod{\mathbf{A}_j \mathbf{w}'}{\mathbf{B}_j \mathbf{w}'} + \mathbf{c}'_j \mathbf{w}' + k_j = \mathbf{v}_j,$$
 
@@ -79,9 +89,17 @@ where
 $\mathbf{c}'_j = \mathbf{c}_j + (\mathbf{A}_j \mathbf{o})^{\mathsf{T}} \mathbf{B}_j + (\mathbf{B}_j \mathbf{o})^{\mathsf{T}} \mathbf{A}_j$
 and $k_j = \innerprod{\mathbf{A}_j \mathbf{o}}{\mathbf{B}_j \mathbf{o}} + \mathbf{c}_j \mathbf{o}$.
 The products' offset terms are linear in $\mathbf{w}'$, so they are absorbed into the coefficient
-row, and the constant $k_j$ is a multiple of the constant digit as before. So the offsets are a
-detail of the implementation, cancelled in the coefficients when the circuit is compiled, and the
-arithmetization does not depend on the commitment scheme's alphabets.
+row.
+
+The constant $k_j$ is absorbed through the constant digit $\mathbf{w}_0 = 1$. That digit is a
+tribit, with offset 4, so its committed value is $\mathbf{w}'_0 = -3$. Subtracting $k_j / 3$ from
+the first entry of $\mathbf{c}'_j$ therefore removes the constant. A bit would not serve as the
+constant digit: its offset is 1, so its committed value would be zero, and in general no multiple of
+zero is $k_j$.
+
+So the offsets are a detail of the implementation, cancelled in the coefficients when the circuit is
+compiled. The one trace that the commitment scheme's alphabets leave in the arithmetization is that
+the constant digit is not a bit.
 
 ### The range check
 
@@ -89,13 +107,11 @@ The range check is Akita's, extended to digits of several widths in one witness.
 alphabet for a whole table, and its smallest alphabet has four values. Kishu's bits follow the same
 pattern at two values.
 
-**The committed digits.** Every digit is committed balanced. A digit with an alphabet of $b$ values
-is held as $w' \in \{-b/2, \ldots, b/2 - 1\}$, so its offset in $\mathbf{o}$ is $b/2$: 1 for a bit,
-2 for a dibit, and 4 for a tribit.
-
-**The range image.** The balanced values $k$ and $-1-k$ give the same product
-$w'(w'+1) = k(k+1)$. Define the range image of position $x$ as $S(x) = w'(x)\,(w'(x)+1)$. Then
-$w'(x)$ is in the alphabet of $b$ values exactly when $R_b(S(x)) = 0$, where
+**The range image.** Every digit is committed balanced, as described above in [Committing the
+witness using Akita](#committing-the-witness-using-akita). The balanced values $k$ and $-1-k$ give
+the same product $w'(w'+1) = k(k+1)$. Define the range image of position $x$ as
+$S(x) = w'(x)\,(w'(x)+1)$. Then $w'(x)$ is in the alphabet of $b$ values exactly when
+$R_b(S(x)) = 0$, where
 
 $$R_b(T) = \prod_{k=0}^{b/2-1} \bigl(T - k(k+1)\bigr).$$
 
@@ -103,10 +119,9 @@ So $R_2(T) = T$, $R_4(T) = T(T-2)$, and $R_8(T) = T(T-2)(T-6)(T-12)$. The balanc
 nested, which is why the range image is the same formula at every position. Only the polynomial
 applied to it depends on the position's width.
 
-**The layout.** A circuit orders its $N = 2^n$ positions by width: tribits at $[0, \theta_1)$, bits
-at $[\theta_1, \theta_2)$, and dibits at $[\theta_2, N)$. The order costs nothing, since a position
-is only a column index of the coefficient matrices. The thresholds $\theta_1$ and $\theta_2$ are
-part of the circuit's description.
+**The layout.** The positions are ordered by width, as the circuit's definition has them: tribits at
+$[0, \theta_1)$, bits at $[\theta_1, \theta_2)$, and dibits at $[\theta_2, N)$. The first tribit is
+the constant digit.
 
 Two blocks of positions follow from the thresholds. The tribit block is the first $2^j$ positions,
 with $j$ least such that $2^j \ge \theta_1$: the positions whose top $n - j$ index bits are 0. The
@@ -117,9 +132,9 @@ The two blocks differ in their top index bit, and so are disjoint, unless $j = n
 they overlap, a position in both is checked as a dibit, so it has to hold a dibit or a bit. So the
 tribits have to lie outside the dibit block: $\theta_1 \le N - 2^k$. That always holds when $j < n$
 and $k < n$. With $j = n$ it asks that the dibit block fit after the tribits, and with $k = n$ that
-there be no tribits. A circuit for which it fails has to forgo the optimization for some of its
-digits, which can always be done by splitting some of the longer digits into shorter ones. (This is
-always more efficient than increasing $n$.)
+there be no tribits. A circuit for which that condition fails has to forgo the optimization for some
+of its digits, which can always be done by splitting some of the longer digits into shorter ones.
+(This is always more efficient than increasing $n$.)
 
 **The check.** Because the alphabets are nested, a narrower digit passes a wider digit's check: a
 bit or a dibit has range image 0 or 2, and those are roots of $R_8$. So each of Akita's range
@@ -130,7 +145,8 @@ narrower digits. There are three claims. Write $[P]$ for 1 if $P$ holds and 0 ot
    and the prover shows
    $$0 = \sum_{x < 2^j} \operatorname{eq}(\tau_8, x)\; R_8\bigl(S(x)\bigr).$$
    The table $S$ is virtual: it is not committed. The sum-check ends at a point $r_8$, with a value
-   $s_8$ that the prover sends for $\widetilde S$ there.
+   $s_8$ that the prover sends for $\widetilde S$ there. A circuit whose only tribit is the constant
+   digit has no such claim: the constraint at index 0 fixes that digit's value, which certifies it.
 2. For the dibit block, the same at basis 4, with a point $\tau_4$:
    $$0 = \sum_{x \ge N - 2^k} \operatorname{eq}(\tau_4, x)\; R_4\bigl(S(x)\bigr),$$
    ending at a point $r_4$ with a value $s_4$. A circuit with no dibits has no such claim.
