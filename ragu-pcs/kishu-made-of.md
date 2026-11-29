@@ -74,24 +74,23 @@ Every committed value then lies in a tribit's alphabet, so the commitment is as 
 a witness of tribits: the range check confines a tribit to its alphabet and no further, so the
 commitment's security already has to hold for every vector of such values.
 
-That is a fixed shift of each digit, $\mathbf{w} = \mathbf{w}' + \mathbf{o}$, where a digit's offset
-in $\mathbf{o}$ is 4 for a tribit and 0 for a bit or a dibit.
+This is a fixed shift of each digit, $\mathbf{w} = \mathbf{w}' + \mathbf{o}$, where a digit's offset
+in $\mathbf{o}$ is 4 for a tribit and 0 for a bit or a dibit. Substituting the shift leaves a
+constraint of the same form in the committed digits $\mathbf{w}'$, with the same $\mathbf{A}_j$ and
+$\mathbf{B}_j$:
 
-Substituting the shift leaves a constraint of the same form in the committed digits $\mathbf{w}'$,
-with the same $\mathbf{A}_j$ and $\mathbf{B}_j$:
-
-$$\innerprod{\mathbf{A}_j \mathbf{w}'}{\mathbf{B}_j \mathbf{w}'} + \mathbf{c}'_j \mathbf{w}' + k_j = \mathbf{v}_j,$$
+$$\innerprod{\mathbf{A}_j \mathbf{w}'}{\mathbf{B}_j \mathbf{w}'} + \mathbf{c}'_j \mathbf{w}' + s_j = \mathbf{v}_j,$$
 
 where
 $\mathbf{c}'_j = \mathbf{c}_j + (\mathbf{A}_j \mathbf{o})^{\mathsf{T}} \mathbf{B}_j + (\mathbf{B}_j \mathbf{o})^{\mathsf{T}} \mathbf{A}_j$
-and $k_j = \innerprod{\mathbf{A}_j \mathbf{o}}{\mathbf{B}_j \mathbf{o}} + \mathbf{c}_j \mathbf{o}$.
+and $s_j = \innerprod{\mathbf{A}_j \mathbf{o}}{\mathbf{B}_j \mathbf{o}} + \mathbf{c}_j \mathbf{o}$.
 The products' offset terms are linear in $\mathbf{w}'$, so they are absorbed into the coefficient
 row.
 
-The constant $k_j$ is absorbed through the constant digit $\mathbf{w}_0 = 1$. Its committed value
-$\mathbf{w}'_0$ is 1 if the first position holds a bit or a dibit, and $-3$ if it holds a tribit.
-Either way it is a known nonzero constant, and adding $k_j / \mathbf{w}'_0$ to the first entry of
-$\mathbf{c}'_j$ removes the constant from the constraint.
+The remaining constant shift $s_j$ is absorbed through the constant digit $\mathbf{w}_0 = 1$. That
+digit's committed value $\mathbf{w}'_0$ is 1 if the first position holds a bit or a dibit, and $-3$
+if it holds a tribit. Either way it is a known nonzero constant, and adding $s_j / \mathbf{w}'_0$ to
+the first entry of $\mathbf{c}'_j$ removes $s_j$ from the constraint.
 
 So the offsets are a detail of the implementation, cancelled in the coefficients when the circuit is
 compiled, and the arithmetization does not depend on the commitment scheme's alphabets.
@@ -127,22 +126,22 @@ So, given the bit image, a dibit's polynomial takes one product more and a tribi
 
 **The blocks.** Two blocks of positions follow from the thresholds. The dibit block is the first
 $2^k$ positions, with $k$ least such that $2^k \ge \theta_1$: the positions whose top $n - k$ index
-bits are 0. The tribit block is the last $2^j$ positions, with $j$ least such that
-$2^n - 2^j \le \theta_2$: the positions whose top $n - j$ index bits are 1. Where the witness was
-padded, the padding is in this block, and the block is as large as the padded length makes it. A
+bits are 0. The tribit block is the last $2^\ell$ positions, with $\ell$ least such that
+$2^n - 2^\ell \le \theta_2$: the positions whose top $n - \ell$ index bits are 1. Where the witness
+was padded, the padding is in this block, and the block is as large as the padded length makes it. A
 block may hold bits besides its own digits.
 
-The two blocks differ in their top index bit, and so are disjoint, unless $j = n$ or $k = n$. Where
-they overlap, a position in both is checked as a dibit, so it has to hold a dibit or a bit. So the
-tribits have to lie outside the dibit block: $2^k \le \theta_2$. That always holds when $j < n$ and
-$k < n$. With $j = n$ it asks that the dibit block end before the tribits begin, and with $k = n$
-that there be no tribits. A circuit for which that condition fails has to forgo the optimization for
-some of its digits, which can always be done by splitting some of the longer digits into shorter
-ones. (This is always more efficient than increasing $n$.) A circuit's compiler can do the splitting
-automatically, and warn that it has.
+The two blocks differ in their top index bit, and so are disjoint, unless $k = n$ or $\ell = n$.
+Where they overlap, a position in both is checked as a dibit, so it has to hold a dibit or a bit. So
+the tribits have to lie outside the dibit block: $2^k \le \theta_2$. That always holds when $k < n$
+and $\ell < n$. With $k = n$ it asks that there be no tribits, and with $\ell = n$ that the dibit
+block end before the tribits begin. A circuit for which that condition fails has to forgo the
+optimization for some of its digits, which can always be done by splitting some of the longer digits
+into shorter ones. (This is always more efficient than increasing $n$.) A circuit's compiler can do
+the splitting automatically, and warn that it has.
 
 The tribits are at the padded end because that is where a witness grows. One that grows within the
-same $n$ and $j$ gains positions in the tribit block, and tribits are the more useful of the two
+same $n$ and $\ell$ gains positions in the tribit block, and tribits are the more useful of the two
 wider digits in the circuits priced so far. A circuit with too few tribits for its block loses
 nothing, since padding and bits cost the block's check nothing. One with slightly too many can take
 the next smaller block and hold each excess tribit as a bit and a dibit.
@@ -153,7 +152,7 @@ hold narrower digits. There are three claims. Write $[P]$ for 1 if $P$ holds and
 
 1. For the tribit block, a range sum-check at basis 8. The verifier draws a point $\tau_8$, and the
    prover shows
-   $$0 = \sum_{x \ge 2^n - 2^j} \operatorname{eq}(\tau_8, x)\; R_8\bigl(w'(x)\bigr),$$
+   $$0 = \sum_{x \ge 2^n - 2^\ell} \operatorname{eq}(\tau_8, x)\; R_8\bigl(w'(x)\bigr),$$
    with $R_8$ in its factored form. The table $a$ is virtual: it is not committed. The sum-check
    ends at a point $r_8$, with values $s_8$ and $t_8$ that the prover sends for $\widetilde a$ and
    $\widetilde{w'}$ there. A circuit with no tribits has no such claim.
@@ -187,10 +186,10 @@ more, in the second, and a tribit three more, in the first.
 
 **Its soundness.** Each $R_b$ has $b$ distinct roots in $\mathbb{F}_q$ and no others, so no lift to
 the integers is needed. The first two claims have the degrees of Akita's range sum-checks, and so
-its error: at most $6j/\lvert E \rvert$ for the tribit block, $j$ for the random point and five for
-each variable of the sum-check, and $4k/\lvert E \rvert$ for the dibit block. [Kishu's Soundness
-Obligations](kishu-soundness.md) states the bits' part as its Theorem B. The statement for dibits
-and tribits in a mixed witness is not yet written there.
+its error: at most $6\ell/\lvert E \rvert$ for the tribit block, $\ell$ for the random point and
+five for each variable of the sum-check, and $4k/\lvert E \rvert$ for the dibit block. [Kishu's
+Soundness Obligations](kishu-soundness.md) states the bits' part as its Theorem B. The statement for
+dibits and tribits in a mixed witness is not yet written there.
 
 ## Digits and constraints
 
