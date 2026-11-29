@@ -6029,6 +6029,24 @@ constraint sum-check binds it.
   3.1 million coefficients. Of the 73 ms that zero knowledge adds to a recovery transaction,
   about 8 ms is the sum-check in place of the projection; the rest is the mask.
 
+**The transcript chain.** Its last block must be shorter than 64 bytes (an empty block after a
+transcript of whole blocks), so that the last call is domain-separated from the others by the
+compression function's length input; that rules out length extension, since an output on a
+short block is never a chaining value (the user; the BLAKE3 paper's §2.2). The first call's
+key is fixed and can be a 32-byte domain separator. The page gives no example string, at the
+user's wish, until the protocol is defined.
+
+**No canonicity check on a transcript word** (the user's argument). The merge had checked each
+prover-supplied word hashed by BLAKE3 to be below q, at 22 digits. Soundness needs only that
+the hashed bits determine one field element, which the linear form of the bits gives. A second
+representation of a value is a second query for the same message: no grinding advantage, and
+behind a proof of work it needs its own nonce. Canonicity matters where equal field values are
+taken to mean equal bit strings, as in the static cap. The check as the model had it was also
+unsound (one relation on two 64-bit values modulo q admits a wrap). Effects: BLAKE3 in the
+merge -2.3% (dearer than Poseidon by 35%); a step of 2^21 digits holds 11 Zoodles actions where
+it held 10. TO CHECK before the migration branch builds on it: that the static cap's condition,
+cap limbs in [59, q), suffices for its comparison of 64-bit limbs, which has the same shape.
+
 **α stays at 48** (the user). Each doubling adds a bit to a masked coordinate: the wallet's
 response goes 54.6, 57.0, 59.5 kbytes at 48, 96, 192. What bounds α is that the model's masked
 bounds are looked up in the estimator's certified ladder, which ends just above what 48 needs
