@@ -6201,3 +6201,86 @@ QR link that is already the constraint. The tribit-position workaround avoids th
 - `work/rule-fit-probe.py` compares the rule with the model for every application.
 - The global shell-quoting memory would gain a rule, one here-document to a command; it was
   not written, because that file is a link into another repository. The user has not said.
+
+## 2026-11-29, 23:02 UTC: two widths, the wallet at a tail bound, and doodads on the circuits page
+
+Branch `naming-consistency`, PR #10 (a draft). The user pushed at 24ea50e; everything since is
+local, tip d2c7737 before this entry, tree clean. The user is reviewing the dibit removal, so
+nothing below it is rewritten: every change is a new commit. The PR's description is still to
+rewrite after the next push.
+
+**Dibits are gone, and tribits are first** (the user's rulings). A witness has two widths,
+tribits at [0, θ) and bits at [θ, N), one threshold. The first digit is a tribit of value one,
+so w'_0 = -3 always and the shift's constant is absorbed by adding -s_j/3 to the first entry.
+The range check has one block, the first 2^ℓ positions with 2^ℓ ≥ θ, and two claims; the
+block depends on the number of tribits alone, not on the padded length. A circuit whose only
+tribit is the constant digit has no tribit claim, since constraint 0 fixes that digit. A
+word's two-bit remainder is two bits: one word in the Zoodles spend had one (37,300 to 37,301
+digits), nothing else moved. The rule of thumb is 2 and 4 doodads, 7 and 9 with zero
+knowledge. The soundness page's statement for a witness of both widths is still unwritten.
+
+**The wallet's vector, as a specialization of the zk protocol** (the user's framing). The
+secret vector is s = (w, ρ, g): the circuit's witness (the leaf's bits), the hiding padding,
+and the digits of the sum-check masking coefficients. The last two are the zero-knowledge
+layer's own randomness. No claim of the range check covers g's digits: the Booleanity weight
+is an interval, so a position outside it and outside the block is simply under no claim.
+Soundness needs only that the committed digits determine each coefficient, which binding
+gives, by the norm check on the response; the zk note's sections 3 and 4.2 put every range
+and norm obligation on the response's digits, never on s. So g's digit set is the zk layer's
+choice, not a width of Kishu.
+
+- The sum-check rounds are counted over the whole vector, mask digits included: 15 at the
+  147-bit floor, 120 coefficients, where the model had 14 and 112 (a generosity, fixed).
+- The mask's width is set for a bound on the honest vector's norm. The leaf's bits stay at
+  their worst case. The padding and the coefficients are taken at a bound that their squared
+  norm exceeds with probability at most 2^-128: a Chernoff bound from the exact distribution
+  of a coefficient's squared digits (a digit DP over the representatives of least absolute
+  value), computed in the model. The wallet checks the bound; the failure is a term of the
+  statistical error, like the note's 14σ cut. It is NOT a resampling step with a real failure
+  rate: that would condition the padding and the masks on a norm event, and a test on the
+  actual ‖cs‖ would bias the published challenge by the secret.
+- The base is the one of least response among those keeping 1,024 rows: base 5 at both
+  floors, 28 digits a coefficient, because its norm brings a coordinate from 22 bits to 21.
+  At 147: 19,504 digits, 51.2 kbytes (it was 54.6 with balanced dibits and the miscounted
+  rounds). Base 8 would be 51.7 kbytes and base 7 52.0, both at 22 bits. `--figures` lists
+  every base tried at each floor (`DEVICE_VECTOR_CANDIDATES`).
+
+**Doodads on "Writing Kishu Circuits".** The model has `doodads(digits, piop, zk)`: a
+circuit's tribits are read off its range-check products (only tribits have any), so no fifth
+PIOP part was needed. The page gives doodads wherever digits stood for cost, and keeps digits
+where they say how much of a step is filled. The costs table has doodad columns, sorted by
+doodads under a guard. A BLAKE3 compression is 41,221 doodads (97,941 with zero knowledge);
+the recovery circuit 12.3 or 25.9 million by the fingerprint or limb route.
+
+**Curve operations, PROVISIONAL** (the user's request): tables for incomplete and complete
+addition and for fixed-base (full-width, short) and variable-base scalar multiplication, in
+doodads by both routes, linked to the Halo 2 book. Counts from the recovery-circuit estimate:
+3 and 15 field multiplications an addition, 21 a bit of a variable-base multiplication, a
+three-bit window's selection as four committed product bits with the point's coordinates
+committed. Every addition inside a scalar multiplication is complete; no Zoodles circuit uses
+incomplete additions (the user). A guard holds the counts to within a twentieth of
+`RECOVERY_MULTS`.
+
+**Found and not yet acted on.**
+
+- The recovery circuit in Kishu's digits charges `RECOVERY_MULTS` multiplications and nothing
+  for its fixed-base windows' selections: 425 windows at 174 digits, about 74,000 digits, 2.5%
+  of the fingerprint-route circuit. A generosity; the user has been told.
+- `device_vector` passes the default challenge weight to `masked_log_beta_inf_l2` at every
+  floor, where the response's width uses the floor's own. It matters only at the 165-bit
+  level; not checked.
+- About forty sites in Kishu's code name `LatticeVariant.PASTA_Q64` where they mean the 64-bit
+  commitment modulus (the user asked why). The fix: key what depends only on the modulus by
+  `Modulus.Q64`, and give `KISHU` its own entries in the tables it shares. Not done; the user
+  has not said to.
+- A general Kishu step's mask is sized for DIGIT_MAX √N, every digit at magnitude 4. With the
+  threshold in the circuit's definition the worst case is exactly 16θ + (N - θ), so a step of
+  hashes, nearly all bits, could take a mask up to two bits narrower. The user's idea, asked
+  as whether the wallet's approach helps zero knowledge in general; not modelled.
+- Two bits in one tribit with a degree-two XOR: none exists. A quadratic that vanishes on the
+  graph of XOR over an encoding {t_0, ..., t_3} forces the encoding to be an affine image of
+  {0, a², b², (a + b)²}, with (Z - X - Y)² = 4XY, and the least such set, {0, 1, 4, 9}, needs
+  ten consecutive values.
+
+Scratch under `work/`: the scripts of each pass (`drop-dibits-*.py`, `wallet-*.py`,
+`doodad*.py`, `curve-operations.py`), and their logs.
