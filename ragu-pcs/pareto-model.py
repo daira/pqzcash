@@ -1174,6 +1174,19 @@ LABEL = {
 }
 
 
+# What a row's merge is counted in (its `gates` field), where that is not gates: the page's
+# table and hover text name the unit.
+MERGE_UNIT = {
+    Family.KISHU_FP64_BLAKE3: "digits",
+    Family.KISHU_FP64_POSEIDON: "digits",
+    Family.FLOCK_ARC: "ANDs",
+    Family.FLOCK_AKITA_Q128: "ANDs",
+    Family.FLOCK_REC: "ANDs",  # its witness bits are its AND gates, one committed bit each
+    Family.BITZ_ARC: "bits",
+    Family.BITZ_REC: "bits",
+}
+
+
 # The planner's smallest geometry, 2^14 coefficients. Below it the opening and the decider are
 # taken at 2^14: both are lines fitted above it (the opening at the planner's rows there, the
 # decider at the paper's 2^27 bits), and the decider's line would go negative fourteen
@@ -9333,6 +9346,7 @@ data = dict(
         for p in points
     ],
     labels={f.value: label for f, label in LABEL.items()},
+    merge_units={f.value: MERGE_UNIT.get(f, "gates") for f in LABEL},
     applications={
         app: {
             a.value: {hp.value: units for hp, units in by_policy.items()}
