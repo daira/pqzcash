@@ -309,6 +309,13 @@ The unit costs above, gathered. A digit is one committed bit, dibit, or tribit. 
 product term of a constraint, or one product of the range check beyond the first. The word
 multiplications are native 64-bit ones on the prover.
 
+**A rule of thumb.** <!--guard:digit_cost_rule:13f615-->Take
+about <!--fig:digit_rule_unit_mults-->10<!--/fig--> word multiplications as the unit. A digit then
+costs one for each of its bits, plus one for the digit: 2 for a bit, 3 for a dibit, and 4 for a
+tribit. With zero knowledge the digit's part is six in place of one: 7, 8, and 9. A product term of
+a constraint costs one.<!--/guard--> The model's own costs, which the rule approximates to within a
+tenth, are in the table.
+
 | What | Digits | Terms | Prover work |
 |---|---|---|---|
 | a committed digit | 1 | 0, 1, or 2.25 for a bit, a dibit, or a tribit | <!--fig:kishu_digit_mults-->11.0<!--/fig--> word multiplications to commit, <!--fig:kishu_digit_mults_masked-->14.0<!--/fig--> under zero knowledge |

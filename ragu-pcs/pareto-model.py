@@ -6933,19 +6933,41 @@ def define_figures():
     )
     fig("kishu_digit_mults", sig(digit_mults, 3))
     fig("kishu_value_commit_mults", sig(VALUE_DIGITS * digit_mults, 3))
-    fig(
-        "kishu_digit_mults_masked",
-        sig(
-            ajtai_per_coefficient(
-                LatticeVariant.PASTA_Q64,
-                True,
-                DEFAULT_FLOOR,
-                log_n=recovery_log_n,
-                digit_max=kishu_bits,
-            )
-            / DIGITS[LatticeVariant.PASTA_Q64],
-            3,
-        ),
+    digit_mults_masked = (
+        ajtai_per_coefficient(
+            LatticeVariant.PASTA_Q64,
+            True,
+            DEFAULT_FLOOR,
+            log_n=recovery_log_n,
+            digit_max=kishu_bits,
+        )
+        / DIGITS[LatticeVariant.PASTA_Q64]
+    )
+    fig("kishu_digit_mults_masked", sig(digit_mults_masked, 3))
+    # The rule of thumb for a circuit's writer (the page "What Kishu is made of"): in a unit of
+    # half a bit's cost, about ten word multiplications, a digit costs one for each of its bits
+    # and one for the digit, or six for the digit with zero knowledge, and a product term one.
+    # A digit's cost here is its commitment and its range check; with zero knowledge, also the
+    # mask's share, the recovery row's fold over its step's digits. The guard holds the rule to
+    # within a tenth of the model's costs.
+    rule_unit = (digit_mults + RANGE_PRODUCTS[1] * CONSTRAINT_TERM_WORD_MULTS) / 2
+    mask_per_digit = p["fold"] / 2 ** p["step_rank"]
+
+    def digit_cost(bits, masked):
+        commit = digit_mults_masked + mask_per_digit if masked else digit_mults
+        return (commit + RANGE_PRODUCTS[bits] * CONSTRAINT_TERM_WORD_MULTS) / rule_unit
+
+    fig("digit_rule_unit_mults", sig(rule_unit, 2))
+    guard(
+        "digit_cost_rule",
+        "in a unit of about ten word multiplications a digit costs its bits plus one, or its bits plus six with zero knowledge, and a product term one, each to within a tenth",
+        all(
+            abs(digit_cost(bits, masked) / (bits + (6 if masked else 1)) - 1) < 0.1
+            for bits in (1, 2, 3)
+            for masked in (False, True)
+        )
+        and abs(CONSTRAINT_TERM_WORD_MULTS / rule_unit - 1) < 0.1
+        and abs(rule_unit / 10 - 1) < 0.1,
     )
     # The static cap of the recovery circuit's Merkle path, as Kishu's rows take it: what it
     # saves at the recovery transaction's own masked rate, against a path hashed all the way.
