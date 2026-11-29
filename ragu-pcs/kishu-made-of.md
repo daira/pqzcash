@@ -309,12 +309,12 @@ The unit costs above, gathered. A digit is one committed bit, dibit, or tribit. 
 product term of a constraint, or one product of the range check beyond the first. The word
 multiplications are native 64-bit ones on the prover.
 
-**A rule of thumb.** <!--guard:digit_cost_rule:13f615-->Take
-about <!--fig:digit_rule_unit_mults-->10<!--/fig--> word multiplications as the unit. A digit then
-costs one for each of its bits, plus one for the digit: 2 for a bit, 3 for a dibit, and 4 for a
-tribit. With zero knowledge the digit's part is six in place of one: 7, 8, and 9. A product term of
-a constraint costs one.<!--/guard--> The model's own costs, which the rule approximates to within a
-tenth, are in the table.
+**A rule of thumb.** <!--guard:digit_cost_rule:777ffc-->Costs are counted in doodads, a unit of
+about <!--fig:digit_rule_unit_mults-->10<!--/fig--> word multiplications. A digit costs one doodad
+for each of its bits, plus one for the digit: 2 for a bit, 3 for a dibit, and 4 for a tribit. With
+zero knowledge the digit's part is six in place of one: 7, 8, and 9. A product term of a constraint
+costs 5/3 of a doodad, which covers its coefficients.<!--/guard--> The model's own costs, which the
+rule approximates to within a twentieth, are in the table.
 
 | What | Digits | Terms | Prover work |
 |---|---|---|---|

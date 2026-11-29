@@ -12,12 +12,12 @@ its model prices. Every figure is the model's
 
 ## What the writer pays
 
-As a rule of thumb, <!--guard:digit_cost_rule:13f615-->take about ten word multiplications on the
-prover as the unit. A digit then costs one for each of its bits, plus one for the digit: 2 for a
-bit, 3 for a dibit, and 4 for a tribit. With zero knowledge the digit's part is six in place of one:
-7, 8, and 9. A product term of a constraint costs one.<!--/guard--> [A rough cost
-model](kishu-made-of.md#a-rough-cost-model) has the costs that the rule approximates, with those of
-a step and of the merge.
+As a rule of thumb, <!--guard:digit_cost_rule:777ffc-->costs are counted in doodads, a unit of about
+ten word multiplications on the prover. A digit costs one doodad for each of its bits, plus one for
+the digit: 2 for a bit, 3 for a dibit, and 4 for a tribit. With zero knowledge the digit's part is
+six in place of one: 7, 8, and 9. A product term of a constraint costs 5/3 of a doodad, which covers
+its coefficients.<!--/guard--> [A rough cost model](kishu-made-of.md#a-rough-cost-model) has the
+costs that the rule approximates, with those of a step and of the merge.
 
 A nonzero coefficient costs less when it is small, as are the powers of two that assemble a word
 from its digits. A sum-check could take higher degrees at a cost per degree, but the model charges
@@ -34,8 +34,8 @@ is not a multiple of three. The commitment, the fold, and the mask cost the same
 these widths.
 
 [The range check](kishu-made-of.md#the-range-check) is what makes a wider digit cost more, and a
-wider digit is still the cheaper way to hold a value. By the rule of thumb, three bits cost 6, and
-a tribit that holds them costs 4. With zero knowledge that is 21 against 9.
+wider digit is still the cheaper way to hold a value. By the rule of thumb, three bits cost 6
+doodads, and a tribit that holds them costs 4. With zero knowledge that is 21 against 9.
 
 ## Words and integer arithmetic
 
