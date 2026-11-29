@@ -4,10 +4,12 @@ Kishu is a proof-carrying-data scheme in Ragu's shape. An application is a tree 
 is a circuit that takes the public headers of its input nodes, checks whatever the application
 needs, and publishes a header of its own. The scheme attests that every node in the tree was
 satisfied, so that a verifier checks one proof for the whole tree. What differs from Ragu is what a
-node's circuit is written over. This page describes a node's circuit as its writer sees it, then the
-pieces Kishu is built from, the costs the [frontier page](pareto-template.html#kishu) prices it by,
-and the differences from Ragu's arithmetization. Every figure is the model's ([Regenerating the
-Study's Numbers](REGENERATING.md)).
+node's circuit is written over. This page defines that arithmetization, then gives the pieces Kishu
+is built from, the costs of its units and of the merge, by which the
+[frontier page](pareto-template.html#kishu) prices it, and the differences from Ragu's
+arithmetization. [Writing Kishu Circuits](kishu-circuits.md) describes how a computation is
+expressed in it, and what hashes and arithmetic in a larger field cost. Every figure is the model's
+([Regenerating the Study's Numbers](REGENERATING.md)).
 
 ## Kishu as a Proof-Carrying-Data scheme
 
@@ -214,69 +216,6 @@ are not gates of a fixed shape with a fixed number of linear constraints, but qu
 with any number of products each, as above. In both Ragu and Kishu, the public inputs enter as
 instance values.
 
-## Writing circuits
-
-The writer pays per digit of witness, per product, and a little per nonzero coefficient — less for a
-small one, such as the powers of two that assemble a word from its digits. A sum-check could take
-higher degrees at a cost per degree, but the model charges degree two. Fusing Keccak's steps into
-cubic constraints was found not to pay; a term of higher degree costs an intermediate witness value
-instead.
-
-A digit's width is the writer's choice, position by position. A value that is a factor of a product
-needs the width the product needs: a bit, in the hashes. A value that enters constraints only
-through linear combinations is written in tribits. That is any integer word: a limb, a quotient, a
-carry, an amount, or an element of $\mathbb{F}_q$. A dibit or a bit takes the remainder if the width
-is not a multiple of three. The commitment, the fold, and the mask cost the same per digit at any of
-these widths.
-
-[The range check](#the-range-check) does depend on the width: it costs $b/2$ products for a digit
-with an alphabet of $b$ values. That is one product a bit, two a dibit, and four a tribit. Three
-bits cost three digits' commitment and three products; a tribit costs one digit's commitment and
-four products. So a tribit holds three bits for a little over a third of their cost.
-
-A word of $\ell < 64$ bits is a linear combination of its digits, which costs nothing to form. Bit
-vectors of any fixed length can be represented directly, as can elements of $\mathbb{F}_q$
-(non-canonically, in <!--fig:fp64_digits-->22<!--/fig--> digits). A range check is free: a value
-held in digits of $\ell$ bits in all is below $2^\ell$ by construction.
-
-Since a word is a linear combination in certified digits, a relation holds over the integers
-whenever it holds in $\mathbb{F}_q$, provided that its two sides, as integers, both lie in a range
-no larger than $q$, so that they cannot differ by a multiple of $q$. That is how integer arithmetic
-is written. Adding a value in $[0, u]$ to one in $[0, v]$ is safe whenever $u + v < q$, for example.
-A 32-bit addition is $a + b = s + 2^{32} c$ with the sum and the carry committed, and a comparison
-is a subtraction's carry. A multiplication of two words costs one product term; a constant costs by
-its nonzeros.
-
-Arithmetic in a prime field other than $\mathbb{F}_q$, such as Pasta's base field, is a relation
-with a committed quotient. Each multiplication carries a quotient and carries, which Kishu commits
-as tribits. An R1CS emulation of the same arithmetic pays mostly for the boolean constraints on the
-bits of those values, which Kishu's digits do not need, so in Kishu's arithmetization it is
-expensive but not prohibitively so.
-
-Bit operations are a term each: XOR is $z = x + y - 2xy$ and AND is $z = xy$; rotations and shifts
-are wiring and cost nothing. A result needs committing only where it is a factor of a later product.
-A result used linearly, as an addend or as a hash's output, stays an expression inside the
-constraint that uses it. In a chain of XORs every other word is committed, each certified against
-both XORs' inputs at once at two terms a bit. A third XOR in a chain would need degree three.
-Bitwise operations keep bits. A dibit XOR is degree two only with a committed quotient digit, which
-is pinned only by committing the reduced result. Tribits have no degree-two XOR at all. So a BLAKE3
-compression is <!--fig:blake3_bits-->11,344<!--/fig--> bits of witness
-and <!--fig:blake3_piop_terms-->11,120<!--/fig--> terms, a multiplication in $\mathbb{F}_q$ is one
-term over 64-bit operands, and a Pasta multiplication
-is <!--fig:mult_fingerprint_digits-->170<!--/fig-->
-or <!--fig:mult_limbs_digits-->374<!--/fig--> digits by one of two routes. The circuits that suit
-Kishu are the hash-heavy ones.
-
-A step is one committed witness of a chosen length in digits, with one evaluation claim, since the
-constraints are a sum-check over the whole table. The frontier page's rows are at lengths
-from <!--fig:kishu_fp64_blake3_min_step-->$1.5 \times 2^{20}$<!--/fig-->
-to <!--fig:kishu_max_step-->$1.875 \times 2^{25}$<!--/fig--> digits. A transaction's first step
-holds the application alone. In each later step the merge's digits take the first part, and the
-application's nodes fill the rest, as many as fit, as the [Zoodles](zoodles.md) page's packing
-shows. Zero knowledge asks nothing of the circuit's writer: the scheme hides the witness, and no
-randomizer or blinding wire is needed. Not available: lookup arguments, which the study does not
-model.
-
 ## What Kishu is made of
 
 Kishu is an arithmetization in [BitZ](pareto-template.html#bitz)'s style over
@@ -325,7 +264,8 @@ has to be proved.
 Beneath the step interface, Kishu accumulates as Ragu does: each step's proof is folded into an
 accumulator rather than verified, and a step's circuit is accompanied by a circuit that verifies the
 fold of its input proofs' accumulators, the merge, written in the same arithmetization. The sections
-below price the arithmetization's units, the merge, and the application circuits in them.
+below price the arithmetization's units and the merge. [Writing Kishu Circuits](kishu-circuits.md)
+prices hashes, arithmetic in a larger field, and an application.
 
 ## Digits and constraints
 
@@ -346,68 +286,17 @@ transcript is absorbed and its verifier run in the merge above.
 
 Its claimed evaluations live in the 64-bit field itself, Akita's commitment modulus. A Pasta value
 is held as digits like any other value, and its arithmetic is a relation over them ([Pasta
-multiplication by two routes](#pasta-multiplication-by-two-routes)). So Kishu does not use the
-decoupled commitment, and its soundness rests on Akita's own at the 64-bit profile and on the
-draft's Booleanity certificate. Its opening proof and decider are priced on the plan and measurement
-of Akita's 64‑bit variant, the same profile, at Kishu's digit count.
-
-## Pasta multiplication by two routes
-
-Akita's claimed evaluations are in one fixed field, so a Pasta multiplication
-$a \cdot b = k \cdot p + r$ over committed digits cannot be checked modulo that field alone: the
-prover could choose $r$. Kishu's rows therefore come in two routes, each a row. By the limb route
-the relation is checked coefficient by coefficient over 29-bit limbs, which are linear in the digits
-and cost nothing to commit. That is <!--fig:mult_coefficients-->17<!--/fig--> constraints of up to
-nine product terms each, bounded below half the modulus so that they hold over the integers, with a
-committed carry of <!--fig:mult_carry_bits-->34<!--/fig--> bits each. A multiplication is
-then <!--fig:mult_limbs_digits-->374<!--/fig--> digits and <!--fig:mult_limbs_terms-->98<!--/fig-->
-product terms. By the fingerprint route the relation is one constraint in each
-of <!--fig:fingerprint_instances-->3<!--/fig--> PIOP instances over random 52-bit primes, as BitZ
-checks it, at <!--fig:mult_fingerprint_digits-->170<!--/fig--> digits. The price is per step that
-has multiplications, so a step of hashes alone pays nothing and the routes tie on the path
-applications. Each instance's evaluation claim becomes about $\sqrt{2^{\text{step rank}}}$ integer
-column sums by BitZ's tensor split, each exact as one linear claim in the 64-bit field and committed
-as a word
-of <!--fig:column_sum_bits-->61<!--/fig--> bits, <!--fig:column_sum_digits-->21<!--/fig--> digits.
-That is <!--fig:fingerprint_step_digits_21-->91,287<!--/fig--> digits a step at step rank 21, with
-three more transcripts for the merge above. So the recovery circuit
-is <!--fig:app_recovery_kishu_limbs-->5.9 million<!--/fig--> digits by the limb route
-and <!--fig:app_recovery_kishu_fingerprint-->2.9 million<!--/fig--> by the fingerprint route. Its
-constraint PIOPs take <!--fig:piop_recovery_kishu_limbs_s-->0.0126<!--/fig-->
-and <!--fig:piop_recovery_kishu_fingerprint_s-->0.00469<!--/fig--> s on one core. The range checks
-of its tribits take <!--fig:range_recovery_kishu_limbs_s-->0.0509<!--/fig-->
-and <!--fig:range_recovery_kishu_fingerprint_s-->0.0244<!--/fig--> s more, beyond the one product a
-digit that every digit pays.
+multiplication by two routes](kishu-circuits.md#pasta-multiplication-by-two-routes)). So Kishu does
+not use the decoupled commitment, and its soundness rests on Akita's own at the 64-bit profile and
+on the draft's Booleanity certificate. Its opening proof and decider are priced on the plan and
+measurement of Akita's 64‑bit variant, the same profile, at Kishu's digit count.
 
 ## The merge
 
 Kishu's merge is Akita's, costed in digits. A committed bit is one digit, so a BLAKE3 compression of
 the transcript is <!--fig:blake3_chained_bits-->11,216<!--/fig--> digits and the images' reductions
-one per bit. The BLAKE3 accounting is its seven rounds of eight G functions. Every word of a G
-function is used once as a factor, in an XOR, and once linearly, in an addition, and only a factor
-needs committing:
-
-- each 32-bit addition is one relation $a + b = s + 2^{32} c$ over word entries, with the 32 sum
-  bits and the carry committed, two bits of carry where there are three addends;
-- of each chain of two XORs in a G function, the first's word is left uncommitted: its bits are the
-  expressions $x + y - 2xy$ inside the addition that takes the word, 32 terms there;
-- the second's word is committed, each bit certified against both XORs' inputs at two terms;
-- rotations are free, being wiring; and
-- the finalisation XORs two state words into each of the eight output words, and what is committed
-  depends on what consumes them.
-
-Where the output is the next compression's chaining value, within one message, four of its words are
-that compression's factors in its first round and are committed at one term a bit. The other four
-enter its first additions as expressions. That
-is <!--fig:blake3_chained_bits-->11,216<!--/fig--> digits a compression.
-
-Where the output is data, all eight words are committed at one term a bit. A Merkle node's output
-and a hash call's are message words of the next compression, addends in each of its seven rounds,
-and a transcript's last output is a challenge. That
-is <!--fig:blake3_data_more_digits-->128<!--/fig--> digits
-more, <!--fig:blake3_bits-->11,344<!--/fig-->. <!--guard:blake3_output_same_constraints:80a8b3-->Either
-way a compression is <!--fig:blake3_piop_terms-->11,120<!--/fig--> constraints,<!--/guard-->
-with <!--fig:blake3_piop_nonzeros-->37,760<!--/fig--> nonzeros where the output is data.
+one per bit. [Hashes](kishu-circuits.md#hashes) gives a compression's accounting, by what its
+output is used for.
 
 BLAKE3 splits a message into chunks of <!--fig:blake3_chunk_bytes-->1,024<!--/fig--> bytes, each a
 chain of compressions over its 64-byte blocks, and joins the chunks' outputs by a binary tree of
@@ -420,12 +309,6 @@ call on one 64-byte block of the transcript, whose key is the previous call's ou
 BLAKE3 as specified, in its keyed mode, on a single block, so it is one compression, and the
 transcript takes exactly one compression a block. The key is the compression's chaining value, so
 each output but the last is consumed as one, and the last is data.
-
-BLAKE2b has the same G function at 64 bits, each addition in two halves since a 64-bit sum can wrap
-modulo $q$. Its finalisation differs: it XORs the old chaining word in with the two state words, a
-chain of two XORs. So all eight output words are committed, each bit certified at two terms. That
-gives BLAKE2b <!--fig:blake2b_bits_kishu-->38,528<!--/fig--> digits
-and <!--fig:blake2b_piop_terms-->38,272<!--/fig--> constraints.
 
 Under BLAKE3 every transcript
 element the prover supplies is first checked to be below the modulus, since a 64-bit decomposition
@@ -463,27 +346,6 @@ page, each a family of its own in the list and the plot. The BLAKE3 rows appear 
 option and the Poseidon rows under the arithmetic-hash option, and the frontier decides between
 them.
 
-## The recovery circuit
-
-The Ironwood recovery circuit itself is hash-heavy: its expensive parts are seven BLAKE2b-512
-compressions (the cost section of [\[ZIP-2005\]](#ref-zip2005); beside two Sinsemilla commitments,
-two full-width Pallas scalar multiplications, a Merkle path, and a BLAKE3 compression in the
-quantum-key signature). In Kishu a bit-oriented hash is one bit per wire against many Pasta gates
-per round in the others, and the integer arithmetic simulates $\mathbb{F}_p$ without a bit
-decomposition per operation, with range checks free. A Sinsemilla chunk selects one of 1,024
-generators by ten bits, each coordinate a fixed linear form in the subset products of the bits. Only
-a product that is a factor of another is committed:
-the <!--fig:sinsemilla_committed_products-->52<!--/fig--> subsets within each half of the bits.
-The <!--fig:sinsemilla_cross_products-->961<!--/fig--> subsets spanning both halves are terms of the
-two coordinate constraints. So a chunk is <!--fig:sinsemilla_chunk_digits-->222<!--/fig--> digits
-with its coordinates. Costed component by component in this arithmetization, with a committed bit at
-one digit and a multiplication at <!--fig:mult_limbs_digits-->374<!--/fig--> digits by the limb
-route or <!--fig:mult_fingerprint_digits-->170<!--/fig--> by the fingerprint route, the recovery
-circuit is <!--fig:app_recovery_kishu_limbs-->5.9 million<!--/fig-->
-or <!--fig:app_recovery_kishu_fingerprint-->2.9 million<!--/fig--> digits. In Pasta arithmetic it
-is <!--fig:app_recovery_pasta_poseidon-->560,000<!--/fig--> gates. The frontier page's transaction
-measure uses those counts together with the constraint PIOP's work.
-
 ## A rough cost model
 
 The unit costs above, gathered. A digit is one committed bit, dibit, or tribit. A term is one
@@ -493,17 +355,13 @@ multiplications are native 64-bit ones on the prover.
 | What | Digits | Terms | Prover work |
 |---|---|---|---|
 | a committed digit | 1 | 0, 1, or 3 for a bit, a dibit, or a tribit | <!--fig:kishu_digit_mults-->11.0<!--/fig--> word multiplications to commit, <!--fig:kishu_digit_mults_masked-->14.0<!--/fig--> under zero knowledge |
-| a Pasta value, as tribits | <!--fig:value_digits-->85<!--/fig--> | | <!--fig:kishu_value_commit_mults-->935<!--/fig--> word multiplications to commit |
 | a constraint term | | 1 | <!--fig:constraint_term_mults-->9.8<!--/fig--> word multiplications; a nonzero <!--fig:nonzero_small_mults-->2<!--/fig--> or <!--fig:nonzero_field_mults-->4<!--/fig--> |
-| an XOR of two 32-bit words, committed | 32 | 32, or 64 when the next XOR's word is left uncommitted | |
-| an XOR of two 32-bit words, uncommitted | 0 | 32, inside the constraint that consumes it | |
-| a 32-bit addition | 33, or 34 with three addends | 1 | |
 | a field element of $\mathbb{F}_q$; a product in $E$ | <!--fig:fp64_digits-->22<!--/fig-->; <!--fig:e_mult_digits-->44<!--/fig--> | 1 | |
-| a BLAKE3 compression | <!--fig:blake3_bits-->11,344<!--/fig--> | <!--fig:blake3_piop_terms-->11,120<!--/fig--> | |
-| a Poseidon permutation over $\mathbb{F}_q$ | <!--fig:fp64_poseidon_mults-->276<!--/fig--> × <!--fig:fp64_digits-->22<!--/fig--> | <!--fig:fp64_poseidon_mults-->276<!--/fig--> | |
-| a Pasta multiplication | <!--fig:mult_fingerprint_digits-->170<!--/fig--> by fingerprint, <!--fig:mult_limbs_digits-->374<!--/fig--> by limbs | 3 or <!--fig:mult_limbs_terms-->98<!--/fig--> | the fingerprint route's column sums per step besides |
 | a step | its length, chosen | | its digits' commitment and its constraints' PIOP |
 | the merge of one step | <!--fig:kishu21_blake3_digits-->1.2 million<!--/fig--> in a step of $2^{21}$ digits | | as a step's |
+
+The costs of hashes and of arithmetic in a larger field, in the same units, are in
+[Writing Kishu Circuits](kishu-circuits.md#costs).
 
 A transaction's prover work is then its steps' commitments and PIOPs, a merge for each step, the
 fold's sum-checks over the accumulator, and the final opening. The frontier page's axes
@@ -577,5 +435,3 @@ Tachyon's circuits fits. Kishu differs in these ways:
   Integers. 2025. <https://eprint.iacr.org/2025/316>
 - <a id="ref-stw23"></a>[STW23] Srinath Setty, Justin Thaler, Riad Wahby. Customizable Constraint
   Systems for Succinct Arguments. 2023. <https://eprint.iacr.org/2023/552>
-- <a id="ref-zip2005"></a>[ZIP-2005] Daira-Emma Hopwood, Jack Grigg. ZIP 2005: Ironwood Quantum
-  Recoverability. <https://zips.z.cash/zip-2005>

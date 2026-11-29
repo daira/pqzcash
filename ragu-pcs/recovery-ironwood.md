@@ -50,7 +50,7 @@ The Ironwood note commitment tree is frozen once the pool's pre-quantum protocol
 deployment can leave time between that and turning the Recovery Statement on, for nodes and wallets
 to compute the static tree. The nodes at a chosen depth are then a fixed public table, the cap, and
 the circuit need not hash the levels above it. It selects the cap's entry by the top bits of the
-note's position, as a [Sinsemilla chunk](kishu-arithmetization.md#the-recovery-circuit) selects a
+note's position, as a [Sinsemilla chunk](kishu-circuits.md#the-recovery-circuit) selects a
 generator, and compares it with the node that the lower levels hash to. The position's bits stay
 private. The circuit is written generically: the cap enters only as the coefficients of the
 selection's constraints, filled in when the tree is frozen. The idea came from a discussion between

@@ -9221,6 +9221,7 @@ PROSE_FILES = (
     "pasta-proof-size.md",
     "zk-fiat-shamir-with-aborts.md",
     "kishu-arithmetization.md",
+    "kishu-circuits.md",
     "hardware-wallets.md",
     "zoodles.md",
     "zoodles-epoch-set.md",
@@ -9495,6 +9496,7 @@ def write_book_files(page, data_json):
     NOTE_CHAPTERS = {
         "zk": ("zk-fiat-shamir-with-aborts.md", "kishu/zk-fiat-shamir-with-aborts.html"),
         "kishu-arithmetization": ("kishu-arithmetization.md", "kishu/arithmetization.html"),
+        "kishu-circuits": ("kishu-circuits.md", "kishu/circuits.html"),
         "hardware-wallets": (
             "hardware-wallets.md",
             "../zoodles/spend-authorization/hardware-wallets.html",
