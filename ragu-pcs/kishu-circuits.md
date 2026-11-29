@@ -92,25 +92,31 @@ needs committing:
 Where the output is the next compression's chaining value, within one message, four of its words are
 that compression's factors in its first round and are committed at one term a bit. The other four
 enter its first additions as expressions. That
-is <!--fig:blake3_chained_bits-->11,216<!--/fig--> digits a compression.
+is <!--fig:blake3_chained_bits-->11,216<!--/fig--> digits a compression,
+or <!--fig:blake3_chained_doodads-->40,965<!--/fig--> doodads.
 
 Where the output is data, all eight words are committed at one term a bit. A Merkle node's output
 and a hash call's are message words of the next compression, addends in each of its seven rounds,
 and a transcript's last output is a challenge. That
 is <!--fig:blake3_data_more_digits-->128<!--/fig--> digits
-more, <!--fig:blake3_bits-->11,344<!--/fig-->. <!--guard:blake3_output_same_constraints:80a8b3-->Either
-way a compression is <!--fig:blake3_piop_terms-->11,120<!--/fig--> constraints,<!--/guard-->
+more, <!--fig:blake3_bits-->11,344<!--/fig-->, and <!--fig:blake3_doodads-->41,221<!--/fig-->
+doodads. <!--guard:blake3_output_same_constraints:80a8b3-->Either way a compression
+is <!--fig:blake3_piop_terms-->11,120<!--/fig--> constraints,<!--/guard-->
 with <!--fig:blake3_piop_nonzeros-->37,760<!--/fig--> nonzeros where the output is data.
 
 BLAKE2b has the same G function at 64 bits, each addition in two halves since a 64-bit sum can wrap
 modulo $q$. Its finalisation differs: it XORs the old chaining word in with the two state words, a
 chain of two XORs. So all eight output words are committed, each bit certified at two terms. That
 gives BLAKE2b <!--fig:blake2b_bits_kishu-->38,528<!--/fig--> digits
-and <!--fig:blake2b_piop_terms-->38,272<!--/fig--> constraints.
+and <!--fig:blake2b_piop_terms-->38,272<!--/fig-->
+constraints: <!--fig:blake2b_doodads-->140,843<!--/fig--> doodads,
+or <!--fig:blake2b_doodads_zk-->333,483<!--/fig--> with zero knowledge.
 
 A Poseidon permutation over $\mathbb{F}_q$, at width 12 and rate 8 with the $x^3$ S-box,
-is <!--fig:fp64_poseidon_mults-->276<!--/fig--> multiplications, each a constraint of one term
-whose output is <!--fig:fp64_digits-->22<!--/fig--> digits. [The
+is <!--fig:fp64_poseidon_mults-->276<!--/fig--> multiplications, each a constraint of one term whose
+output is <!--fig:fp64_digits-->22<!--/fig--> digits. That
+is <!--fig:poseidon_fp64_doodads-->24,196<!--/fig--> doodads a permutation,
+or <!--fig:poseidon_fp64_doodads_zk-->54,556<!--/fig--> with zero knowledge. [The
 merge](kishu-made-of.md#the-merge) compares it with BLAKE3 as the transcript's hash.
 
 ## Arithmetic in a larger field
@@ -136,19 +142,25 @@ and cost nothing to commit. That is <!--fig:mult_coefficients-->17<!--/fig--> co
 nine product terms each, bounded below half the modulus so that they hold over the integers, with a
 committed carry of <!--fig:mult_carry_bits-->34<!--/fig--> bits each. A multiplication is
 then <!--fig:mult_limbs_digits-->374<!--/fig--> digits and <!--fig:mult_limbs_terms-->98<!--/fig-->
-product terms. By the fingerprint route the relation is one constraint in each
-of <!--fig:fingerprint_instances-->3<!--/fig--> PIOP instances over random 52-bit primes, as BitZ
-checks it, at <!--fig:mult_fingerprint_digits-->170<!--/fig--> digits. The price is per step that
-has multiplications, so a step of hashes alone pays nothing and the routes tie on the path
-applications. Each instance's evaluation claim becomes about $\sqrt{2^{\text{step rank}}}$ integer
-column sums by BitZ's tensor split, each exact as one linear claim in the 64-bit field and committed
-as a word
+product terms, <!--fig:mult_limbs_doodads-->1,625<!--/fig--> doodads. By the fingerprint route the
+relation is one constraint in each of <!--fig:fingerprint_instances-->3<!--/fig--> PIOP instances
+over random 52-bit primes, as BitZ checks it,
+at <!--fig:mult_fingerprint_digits-->170<!--/fig--> digits, <!--fig:mult_fingerprint_doodads-->685<!--/fig-->
+doodads. The route has a further price for each step that has multiplications, so a step of hashes
+alone pays nothing and the routes tie on the path applications. Each instance's evaluation claim
+becomes about $\sqrt{2^{\text{step rank}}}$ integer column sums by BitZ's tensor split, each exact
+as one linear claim in the 64-bit field and committed as a word
 of <!--fig:column_sum_bits-->61<!--/fig--> bits, <!--fig:column_sum_digits-->21<!--/fig--> digits.
-That is <!--fig:fingerprint_step_digits_21-->91,287<!--/fig--> digits a step at step rank 21, with
-three more transcripts for the merge above. So the recovery circuit
+That is <!--fig:fingerprint_step_digits_21-->91,287<!--/fig--> digits a step at step rank
+21, <!--fig:fingerprint_step_21_doodads-->356,454<!--/fig--> doodads, with three more transcripts
+for the merge above. So the recovery circuit
 is <!--fig:app_recovery_kishu_limbs-->5.9 million<!--/fig--> digits by the limb route
-and <!--fig:app_recovery_kishu_fingerprint-->2.9 million<!--/fig--> by the fingerprint route. Its
-constraint PIOPs take <!--fig:piop_recovery_kishu_limbs_s-->0.0126<!--/fig-->
+and <!--fig:app_recovery_kishu_fingerprint-->2.9 million<!--/fig--> by the fingerprint
+route: <!--fig:app_recovery_kishu_limbs_doodads-->25.9 million<!--/fig-->
+and <!--fig:app_recovery_kishu_fingerprint_doodads-->12.3 million<!--/fig--> doodads,
+or <!--fig:app_recovery_kishu_limbs_doodads_zk-->55.5 million<!--/fig-->
+and <!--fig:app_recovery_kishu_fingerprint_doodads_zk-->27.0 million<!--/fig--> with zero knowledge.
+Its constraint PIOPs take <!--fig:piop_recovery_kishu_limbs_s-->0.0126<!--/fig-->
 and <!--fig:piop_recovery_kishu_fingerprint_s-->0.00469<!--/fig--> s on one core. The range checks
 of its tribits take <!--fig:range_recovery_kishu_limbs_s-->0.0382<!--/fig-->
 and <!--fig:range_recovery_kishu_fingerprint_s-->0.0183<!--/fig--> s more, beyond the one product a
@@ -167,10 +179,13 @@ a product that is a factor of another is committed:
 the <!--fig:sinsemilla_committed_products-->52<!--/fig--> subsets within each half of the bits.
 The <!--fig:sinsemilla_cross_products-->961<!--/fig--> subsets spanning both halves are terms of the
 two coordinate constraints. So a chunk is <!--fig:sinsemilla_chunk_digits-->222<!--/fig--> digits
-with its coordinates. Costed component by component in this arithmetization, with a committed bit at
-one digit and a multiplication at <!--fig:mult_limbs_digits-->374<!--/fig--> digits by the limb
-route or <!--fig:mult_fingerprint_digits-->170<!--/fig--> by the fingerprint route, the recovery
-circuit is <!--fig:app_recovery_kishu_limbs-->5.9 million<!--/fig-->
+with its coordinates, <!--fig:sinsemilla_chunk_doodads-->4,074<!--/fig--> doodads. Costed component
+by component in this arithmetization, with a committed bit at 2 doodads and a multiplication
+at <!--fig:mult_limbs_doodads-->1,625<!--/fig--> doodads by the limb route
+or <!--fig:mult_fingerprint_doodads-->685<!--/fig--> by the fingerprint route, the recovery circuit
+is <!--fig:app_recovery_kishu_limbs_doodads-->25.9 million<!--/fig-->
+or <!--fig:app_recovery_kishu_fingerprint_doodads-->12.3 million<!--/fig--> doodads,
+in <!--fig:app_recovery_kishu_limbs-->5.9 million<!--/fig-->
 or <!--fig:app_recovery_kishu_fingerprint-->2.9 million<!--/fig--> digits. In Pasta arithmetic it
 is <!--fig:app_recovery_pasta_poseidon-->560,000<!--/fig--> gates. The frontier page's transaction
 measure uses those counts together with the constraint PIOP's work.
@@ -189,19 +204,27 @@ model.
 
 ## Costs
 
-The costs of the techniques above, in the units of [the arithmetization's cost
-model](kishu-made-of.md#a-rough-cost-model). A digit is one committed bit or tribit.
-A term is one product term of a constraint, or one product of the range check beyond the first.
+The costs of the techniques above, by the rule of thumb of [the arithmetization's cost
+model](kishu-made-of.md#a-rough-cost-model), each to a whole doodad. A digit is one committed bit or
+tribit. A term is one product term of a constraint.
 
-| What | Digits | Terms | Prover work |
-|---|---|---|---|
-| a Pasta value, as tribits | <!--fig:value_digits-->85<!--/fig--> | | <!--fig:kishu_value_commit_mults-->935<!--/fig--> word multiplications to commit |
-| an XOR of two 32-bit words, committed | 32 | 32, or 64 when the next XOR's word is left uncommitted | |
-| an XOR of two 32-bit words, uncommitted | 0 | 32, inside the constraint that consumes it | |
-| a 32-bit addition | 33, or 34 with three addends | 1 | |
-| a BLAKE3 compression | <!--fig:blake3_bits-->11,344<!--/fig--> | <!--fig:blake3_piop_terms-->11,120<!--/fig--> | |
-| a Poseidon permutation over $\mathbb{F}_q$ | <!--fig:fp64_poseidon_mults-->276<!--/fig--> × <!--fig:fp64_digits-->22<!--/fig--> | <!--fig:fp64_poseidon_mults-->276<!--/fig--> | |
-| a Pasta multiplication | <!--fig:mult_fingerprint_digits-->170<!--/fig--> by fingerprint, <!--fig:mult_limbs_digits-->374<!--/fig--> by limbs | 3 or <!--fig:mult_limbs_terms-->98<!--/fig--> | the fingerprint route's column sums per step besides |
+| What | Digits | Terms | Doodads | With zero knowledge |
+|---|---|---|---|---|
+| a Pasta value, as tribits | <!--fig:value_digits-->85<!--/fig--> | | <!--fig:value_doodads-->340<!--/fig--> | <!--fig:value_doodads_zk-->765<!--/fig--> |
+| an XOR of two 32-bit words, committed | 32 | 32 | <!--fig:xor32_committed_doodads-->117<!--/fig--> | <!--fig:xor32_committed_doodads_zk-->277<!--/fig--> |
+| the same, where the next XOR's word is left uncommitted | 32 | 64 | <!--fig:xor32_committed_chain_doodads-->171<!--/fig--> | <!--fig:xor32_committed_chain_doodads_zk-->331<!--/fig--> |
+| an XOR of two 32-bit words, uncommitted | 0 | 32, inside the constraint that consumes it | <!--fig:xor32_uncommitted_doodads-->53<!--/fig--> | <!--fig:xor32_uncommitted_doodads_zk-->53<!--/fig--> |
+| a 32-bit addition | 33 | 1 | <!--fig:add32_doodads-->68<!--/fig--> | <!--fig:add32_doodads_zk-->233<!--/fig--> |
+| a 32-bit addition of three addends | 34 | 1 | <!--fig:add32_three_doodads-->70<!--/fig--> | <!--fig:add32_three_doodads_zk-->240<!--/fig--> |
+| a BLAKE3 compression | <!--fig:blake3_bits-->11,344<!--/fig--> | <!--fig:blake3_piop_terms-->11,120<!--/fig--> | <!--fig:blake3_doodads-->41,221<!--/fig--> | <!--fig:blake3_doodads_zk-->97,941<!--/fig--> |
+| a BLAKE2b compression | <!--fig:blake2b_bits_kishu-->38,528<!--/fig--> | <!--fig:blake2b_piop_terms-->38,272<!--/fig--> | <!--fig:blake2b_doodads-->140,843<!--/fig--> | <!--fig:blake2b_doodads_zk-->333,483<!--/fig--> |
+| a Poseidon permutation over $\mathbb{F}_q$ | <!--fig:fp64_poseidon_mults-->276<!--/fig--> × <!--fig:fp64_digits-->22<!--/fig--> | <!--fig:fp64_poseidon_mults-->276<!--/fig--> | <!--fig:poseidon_fp64_doodads-->24,196<!--/fig--> | <!--fig:poseidon_fp64_doodads_zk-->54,556<!--/fig--> |
+| a Sinsemilla chunk | <!--fig:sinsemilla_chunk_digits-->222<!--/fig--> | <!--fig:sinsemilla_chunk_terms-->1,974<!--/fig--> | <!--fig:sinsemilla_chunk_doodads-->4,074<!--/fig--> | <!--fig:sinsemilla_chunk_doodads_zk-->5,184<!--/fig--> |
+| a Pasta multiplication by the fingerprint route | <!--fig:mult_fingerprint_digits-->170<!--/fig--> | <!--fig:fingerprint_instances-->3<!--/fig--> | <!--fig:mult_fingerprint_doodads-->685<!--/fig--> | <!--fig:mult_fingerprint_doodads_zk-->1,535<!--/fig--> |
+| the fingerprint route's column sums, for a step of $2^{21}$ digits | <!--fig:fingerprint_step_digits_21-->91,287<!--/fig--> | | <!--fig:fingerprint_step_21_doodads-->356,454<!--/fig--> | <!--fig:fingerprint_step_21_doodads_zk-->812,889<!--/fig--> |
+| a Pasta multiplication by the limb route | <!--fig:mult_limbs_digits-->374<!--/fig--> | <!--fig:mult_limbs_terms-->98<!--/fig--> | <!--fig:mult_limbs_doodads-->1,625<!--/fig--> | <!--fig:mult_limbs_doodads_zk-->3,495<!--/fig--> |
+| the recovery circuit by the fingerprint route | <!--fig:app_recovery_kishu_fingerprint-->2.9 million<!--/fig--> | | <!--fig:app_recovery_kishu_fingerprint_doodads-->12.3 million<!--/fig--> | <!--fig:app_recovery_kishu_fingerprint_doodads_zk-->27.0 million<!--/fig--> |
+| the recovery circuit by the limb route | <!--fig:app_recovery_kishu_limbs-->5.9 million<!--/fig--> | | <!--fig:app_recovery_kishu_limbs_doodads-->25.9 million<!--/fig--> | <!--fig:app_recovery_kishu_limbs_doodads_zk-->55.5 million<!--/fig--> |
 
 ## References
 

@@ -6340,10 +6340,39 @@ def define_figures():
             (KishuMulRoute.LIMBS, "limbs"),
         ):
             fig(f"mult_{name}_doodads{suffix}", fmt(doodads(*MULT_ROUTES[route], zk)))
+        for name, digits, piop in (
+            ("blake3_chained", BLAKE3_CHAINED_BITS, BLAKE3_CHAINED_PIOP),
+            ("blake2b", BLAKE2B_BITS_KISHU, BLAKE2B_PIOP),
+            ("poseidon_fp64", FP64_POSEIDON_MULTS * FP64_DIGITS, POSEIDON_FP64_PIOP),
+            ("sinsemilla_chunk", SINSEMILLA_CHUNK_DIGITS_KISHU, SINSEMILLA_CHUNK_PIOP),
+            ("value", VALUE_DIGITS, word_range_piop(BITS_PER_VALUE)),
+            ("xor32_committed", 32, (32, 0, 0)),
+            ("xor32_committed_chain", 32, (64, 0, 0)),
+            ("xor32_uncommitted", 0, (32, 0, 0)),
+            ("add32", 33, (1, 0, 0)),
+            ("add32_three", 34, (1, 0, 0)),
+            (
+                "fingerprint_step_21",
+                fingerprint_step_digits(21),
+                (0, 0, 0, fingerprint_step_sums(21) * word_range_products(COLUMN_SUM_BITS)),
+            ),
+        ):
+            fig(f"{name}_doodads{suffix}", fmt(doodads(digits, piop, zk)))
+        for a in KISHU_ARITHS:
+            fig(
+                f"app_recovery_kishu_{kishu_route(a).value}_doodads{suffix}",
+                millions(
+                    doodads(
+                        APP["recovery"][a][HashPolicy.BLAKE3], recovery_piop(kishu_route(a)), zk
+                    ),
+                    3,
+                ),
+            )
     fig("value_digits", VALUE_DIGITS)
     fig("mult_carry_digits", word_digits(MULT_CARRY_BITS))
     fig("column_sum_digits", word_digits(COLUMN_SUM_BITS))
     fig("sinsemilla_chunk_digits", fmt(SINSEMILLA_CHUNK_DIGITS_KISHU))
+    fig("sinsemilla_chunk_terms", fmt(SINSEMILLA_CHUNK_PIOP[0]))
     fig("sinsemilla_committed_products", SINSEMILLA_COMMITTED_PRODUCTS)
     fig("sinsemilla_cross_products", SINSEMILLA_CROSS_PRODUCTS)
     fig("mult_coefficients", MULT_COEFFICIENTS)
