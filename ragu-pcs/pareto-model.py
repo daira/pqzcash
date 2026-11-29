@@ -6389,6 +6389,7 @@ def define_figures():
         for name, digits, piop in (
             ("blake3_chained", BLAKE3_CHAINED_BITS, BLAKE3_CHAINED_PIOP),
             ("blake2b", BLAKE2B_BITS_KISHU, BLAKE2B_PIOP),
+            ("blake2s", BLAKE2S_BITS, BLAKE2S_PIOP),
             ("poseidon_fp64", FP64_POSEIDON_MULTS * FP64_DIGITS, POSEIDON_FP64_PIOP),
             ("sinsemilla_chunk", SINSEMILLA_CHUNK_DIGITS_KISHU, SINSEMILLA_CHUNK_PIOP),
             ("value", VALUE_DIGITS, word_range_piop(BITS_PER_VALUE)),
@@ -6443,6 +6444,7 @@ def define_figures():
         (SINSEMILLA_CHUNK_DIGITS_KISHU, SINSEMILLA_CHUNK_PIOP),
         (FP64_POSEIDON_MULTS * FP64_DIGITS, POSEIDON_FP64_PIOP),
         (BLAKE3_BITS, BLAKE3_PIOP),
+        (BLAKE2S_BITS, BLAKE2S_PIOP),
         (BLAKE2B_BITS_KISHU, BLAKE2B_PIOP),
         (
             fingerprint_step_digits(21),
@@ -6592,6 +6594,7 @@ def define_figures():
     )
     fig("keccak_bits", fmt(KECCAK_BITS))
     fig("blake2s_bits", fmt(BLAKE2S_BITS))
+    fig("blake2s_piop_terms", fmt(BLAKE2S_PIOP[0]))
     keccak_kishu = APP["leansphincs_keccak"][KISHU_ARITHS[0]][HashPolicy.BLAKE3]
     blake2s_kishu = APP["leansphincs_blake2s"][KISHU_ARITHS[0]][HashPolicy.BLAKE3]
     blake3_kishu = APP["leansphincs_blake3"][KISHU_ARITHS[0]][HashPolicy.BLAKE3]
