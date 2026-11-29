@@ -18,7 +18,7 @@ width. Every digit pays one product in the range check; a dibit pays one more an
 more. A product term of a constraint costs about <!--fig:constraint_term_mults-->9.8<!--/fig--> word
 multiplications, and a nonzero coefficient <!--fig:nonzero_small_mults-->2<!--/fig-->
 or <!--fig:nonzero_field_mults-->4<!--/fig-->. [A rough cost
-model](kishu-arithmetization.md#a-rough-cost-model) has these in a table, with the costs of a step
+model](kishu-made-of.md#a-rough-cost-model) has these in a table, with the costs of a step
 and of the merge.
 
 A nonzero coefficient costs less when it is small, as are the powers of two that assemble a word
@@ -35,7 +35,7 @@ carry, an amount, or an element of $\mathbb{F}_q$. A dibit or a bit takes the re
 is not a multiple of three. The commitment, the fold, and the mask cost the same per digit at any of
 these widths.
 
-[The range check](kishu-arithmetization.md#the-range-check) does depend on the width: it costs $b/2$
+[The range check](kishu-made-of.md#the-range-check) does depend on the width: it costs $b/2$
 products for a digit with an alphabet of $b$ values. That is one product a bit, two a dibit, and
 four a tribit. Three bits cost three digits' commitment and three products; a tribit costs one
 digit's commitment and four products. So a tribit holds three bits for a little over a third of
@@ -110,7 +110,7 @@ and <!--fig:blake2b_piop_terms-->38,272<!--/fig--> constraints.
 A Poseidon permutation over $\mathbb{F}_q$, at width 12 and rate 8 with the $x^3$ S-box,
 is <!--fig:fp64_poseidon_mults-->276<!--/fig--> multiplications, each a constraint of one term
 whose output is <!--fig:fp64_digits-->22<!--/fig--> digits. [The
-merge](kishu-arithmetization.md#the-merge) compares it with BLAKE3 as the transcript's hash.
+merge](kishu-made-of.md#the-merge) compares it with BLAKE3 as the transcript's hash.
 
 ## Arithmetic in a larger field
 
@@ -189,7 +189,7 @@ model.
 ## Costs
 
 The costs of the techniques above, in the units of [the arithmetization's cost
-model](kishu-arithmetization.md#a-rough-cost-model). A digit is one committed bit, dibit, or tribit.
+model](kishu-made-of.md#a-rough-cost-model). A digit is one committed bit, dibit, or tribit.
 A term is one product term of a constraint, or one product of the range check beyond the first.
 
 | What | Digits | Terms | Prover work |

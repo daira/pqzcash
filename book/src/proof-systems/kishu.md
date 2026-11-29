@@ -11,10 +11,11 @@ convention of Japanese dog breeds used by Akita and its predecessor Hachi, with 
 from Ragu.
 
 Kishu has not been implemented. [Kishu's Arithmetization](kishu/arithmetization.md) gives the
-arithmetization and its differences from Ragu's, with a rough cost model. [Writing Kishu
-Circuits](kishu/circuits.md) describes how a computation is expressed in it, and what hashes and
-arithmetic in a larger field cost. The frontier page's [Kishu section](pcs-frontier.md#kishu) prices
-it beside the competing schemes, but many details remain to be filled in.
+arithmetization and its differences from Ragu's. [What Kishu Is Made Of](kishu/made-of.md) describes
+the schemes it is built from, the range check, and the merge, with a rough cost model. [Writing
+Kishu Circuits](kishu/circuits.md) describes how a computation is expressed in it, and what hashes
+and arithmetic in a larger field cost. The frontier page's [Kishu section](pcs-frontier.md#kishu)
+prices it beside the competing schemes, but many details remain to be filled in.
 
 [Zero Knowledge for a Lattice Accumulation Step](kishu/zk-fiat-shamir-with-aborts.md) shows how
 the user's fold of an Akita accumulator is made zero-knowledge by rejection sampling, the masking

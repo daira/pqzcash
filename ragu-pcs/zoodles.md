@@ -39,7 +39,7 @@ circuit, <!--fig:zoodles_fee_digits-->28,941<!--/fig--> digits, and with them a
 outputs as fit. A spend uses <!--fig:zoodles_spend_digits-->37,344<!--/fig--> digits and an
 output <!--fig:zoodles_output_digits-->48,681<!--/fig--> digits, each with its merge
 of <!--fig:zoodles_merge_digits-->9,226<!--/fig--> digits (for more on the cost model of Kishu, see
-[Kishu's Arithmetization](kishu-arithmetization.md)).
+[What Kishu Is Made Of](kishu-made-of.md#a-rough-cost-model)).
 Therefore, <!--fig:zoodles_actions_per_step_21-->10<!--/fig--> actions, each a spend or an output,
 fit beside the merge in a step of
 $2^{21}$ digits, <!--fig:zoodles_actions_per_step_22-->50<!--/fig--> in one of $2^{22}$,

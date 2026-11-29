@@ -6,6 +6,7 @@
   - [The PCS Frontier](proof-systems/pcs-frontier.md)
   - [Kishu](proof-systems/kishu.md)
     - [Kishu's Arithmetization](proof-systems/kishu/arithmetization.md)
+    - [What Kishu Is Made Of](proof-systems/kishu/made-of.md)
     - [Writing Kishu Circuits](proof-systems/kishu/circuits.md)
     - [Zero Knowledge for a Lattice Accumulation Step](proof-systems/kishu/zk-fiat-shamir-with-aborts.md)
     - [Kishu's Soundness Obligations](proof-systems/kishu/kishu-soundness.md)
