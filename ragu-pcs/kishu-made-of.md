@@ -141,6 +141,12 @@ some of its digits, which can always be done by splitting some of the longer dig
 ones. (This is always more efficient than increasing $n$.) A circuit's compiler can do the splitting
 automatically, and warn that it has.
 
+The tribits are at the padded end because that is where a witness grows. One that grows within the
+same $n$ and $j$ gains positions in the tribit block, and tribits are the more useful of the two
+wider digits in the circuits priced so far. A circuit with too few tribits for its block loses
+nothing, since padding and bits cost the block's check nothing. One with slightly too many can take
+the next smaller block and hold each excess tribit as a bit and a dibit.
+
 **The check.** Because the alphabets are nested, a narrower digit passes a wider digit's check. So a
 range sum-check of Akita's kind runs over a whole block, with no selector for the positions that
 hold narrower digits. There are three claims. Write $[P]$ for 1 if $P$ holds and 0 otherwise.
