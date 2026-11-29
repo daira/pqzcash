@@ -21,7 +21,7 @@ concrete, not to be fast or secure.
    identity Σ s_i(s_i − 1) = 0 holds over the integers, so every entry is a bit. At q ≈ 2^64 and
    n = 2^12 the theorem admits Q0 up to 2^64.0; an honest source has E_x ≤ n = 2^12. The
    projection only has to separate energies 2^52 apart, which is why a cheap sketch suffices.
-4. **One quadratic sum-check** (draft equation 6). λ ∈ E^24 batches the 24 projection claims
+4. **One quadratic sum-check** (draft equation 6). λ ∈ E^24 batches the projection's 24 linear claims
    ⟨T_row, s⟩ = y_row with the defect: Σ_a ŝ(a)(ŝ(a) − 1) + ŝ(a) ŵ(a) = ⟨λ, y⟩ with
    w = T^T λ. Twelve rounds, three E elements each, final check c = v(v − 1 + ŵ(ρ)) with
    v = ŝ(ρ) from the oracle. The verifier evaluates ŵ(ρ) by the backward contraction through
@@ -29,7 +29,7 @@ concrete, not to be fast or secure.
    asserts it equals the materialized table's evaluation.
 5. **Linear claims with Pasta coefficients** (§6.3). The 255 bits are read as eight 32-bit limbs ⟨c_j, s⟩; each is an
    integer below 2^32 < q, so its F_q inner product is its integer inner product (no wrap, given
-   Booleanity and n ≤ 2^31). The limb claims join the same sum-check through weights μ_j, and the
+   Booleanity and n ≤ 2^31). The limbs' linear claims join the same sum-check through weights μ_j, and the
    verifier recomposes V = Σ 2^(32 j) v_j over the integers and reduces modulo p.
 6. **The comparison law** (draft equation 13, with CertifiedJL's constants K = 681/1250 and
    t = 25123/10000). `lower_tail` convolves the log-densities of Z_c = (b_c − X)^+ and gives the
@@ -39,7 +39,7 @@ concrete, not to be fast or secure.
 
 ## The four scenarios
 
-| scenario | energy check | sum-check | Pasta claim |
+| scenario | energy check | sum-check | linear claim over Pasta |
 |---|---|---|---|
 | honest | ok | ok | recomposes to the committed value |
 | two large entries whose defects cancel modulo q | **fails** (chain energies ≈ 2^127) | ok | ok |
@@ -62,7 +62,7 @@ non-Boolean source, and the projection is what rejects it.
 - The prover's packed-bit first layer and implicit-bit startup (draft §4.2), which are what make
   it 113 ms at 2^27 bits; the toy materializes everything.
 - The merge circuit: `frontend_merge_digits` in `pareto-model.py` prices absorbing the
-  sum-check transcript, the revealed coordinates and the claims, and the projection verifier's
+  sum-check transcript, the revealed coordinates and the evaluation claims, and the projection verifier's
   coefficient scan in the sum-check form.
 
 ## Mapping to the page's `bits_q64` row

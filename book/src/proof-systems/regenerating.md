@@ -293,7 +293,7 @@ of page numbers.
 
 ## Akita's binary groups
 
-`BINARY_MEASURED` is the Akita development branch's measurement of a binary-claim opening
+`BINARY_MEASURED` is the Akita development branch's measurement of an opening over a binary field
 (LayerZero-Labs/akita#285, `scripts/binary-full-size.sh` there at 8046b4cd2, the P128 root), typed.
 
 ## The applications

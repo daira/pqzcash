@@ -61,9 +61,9 @@ response at a variable width, and grinding nonces are priced separately.
 
 Re-pricing keeps everything about the schedule fixed: fold levels, witness lengths, digit bases,
 sum-check shapes, terminal shape, nonces. It changes only the width of a base-field atom and of a
-checking-field atom, and the claim extension degree used for the extension-opening reduction. So it
-prices "this schedule, serialized over that field". It is not the schedule that the planner would
-choose for that field. Two effects go the other way:
+checking-field atom, and the checking field's extension degree used for the extension-opening
+reduction. So it prices "this schedule, serialized over that field". It is not the schedule that the
+planner would choose for that field. Two effects go the other way:
 
 - Pallas has 85 base-8 digits per coefficient against 43 for the 128-bit field, so a natively
   planned Pasta witness is longer at every level, which adds sum-check rounds and possibly a level.
@@ -78,10 +78,10 @@ that follows from the byte formula alone.
 
 ## 3. Results
 
-The fp128 presets do not use any challenge extension and have a claim extension degree of one, so
-their geometry is the right template for a Pasta field, which would also use none. The fp32 and fp64
-presets carry extension-opening partials that a Pasta schedule would not have, so their Pallas
-columns overstate and are not quoted here.
+The fp128 presets do not use any challenge extension and have a checking-field extension degree of
+one, so their geometry is the right template for a Pasta field, which would also use none. The fp32
+and fp64 presets carry extension-opening partials that a Pasta schedule would not have, so their
+Pallas columns overstate and are not quoted here.
 
 Dense polynomials, fp128 template, bytes:
 
@@ -208,9 +208,9 @@ its outgoing message, the inner images $t_i = A_{\mathrm{term}}\, s_i$ of the te
 blocks. The terminal then reveals the partial evaluations $e_i$, grinds a nonce, and reveals the
 folded response $z = \sum_i c_i s_i$. The verifier checks three relations directly:
 $A_{\mathrm{term}}\, z = \sum_i c_i t_i$ in the ring, $\sum_i c_i e_i = a^{\top} G z$ for fold
-consistency, and the trace relation that ties the $e_i$ to the claimed value. One block of $t$ and
-of $e$ is recomputed from the others and checked against a digest. No outer commitment, range proof,
-or relation sum-check is run.
+consistency, and the trace relation that ties the $e_i$ to the claimed evaluation. One block of $t$
+and of $e$ is recomputed from the others and checked against a digest. No outer commitment, range
+proof, or relation sum-check is run.
 
 So the clear message per block is $(n_A + 1)\, d_A$ field elements: $n_A d_A$ coordinates of $t_i$
 and $d_A$ of $e_i$. In the shipped $2^{14}$ dense schedule that is 1,344 coordinates of $t$ against
@@ -243,8 +243,8 @@ with inner images at their SIS size, the fp128 schedules are already the planner
 
 ### 6.3 Decoupling the commitment modulus from the native field
 
-The same observation goes further. Nothing in the commitments needs the modulus to be the claim
-field. Binding needs Module-SIS modulo some $q_c$, and the ring relations modulo $q_c$ can be
+The same observation goes further. Nothing in the commitments needs the modulus to be the native
+field's. Binding needs Module-SIS modulo some $q_c$, and the ring relations modulo $q_c$ can be
 checked over $\mathbb{F}_p$ with an explicit quotient. The identity $A z - \sum_i c_i t_i = q_c\, k$
 holds over the integers, with $\lvert k \rvert$ around $2^{31}$ for Ragu-sized witnesses. An
 $\mathbb{F}_p$ identity among integers of size $2^{86}$ cannot wrap, so checking it modulo $p$
@@ -260,8 +260,8 @@ With $q_c = 2^{64} - 59$, Akita's own 64-bit modulus:
 - compressed images, outer commitments, and compression chains are the shipped 64-bit objects, with
   the shipped SIS tables, compression plans, ring dimensions, and challenge families, which also
   removes the fully-splitting-ring question for the challenge sets;
-- partials, sum-check messages, and claim values stay at 32 bytes, since they are $\mathbb{F}_p$
-  values;
+- partials, sum-check messages, and claimed evaluations stay at 32 bytes, since they are
+  $\mathbb{F}_p$ values;
 - the response $z$ is unchanged;
 - the merge circuit absorbs 64-bit commitment coordinates, three to a Pasta element.
 
@@ -286,9 +286,9 @@ roughly a sixth per level and lets the planner fold deeper.
 This is a protocol change, not a parameter: the relation rows gain the quotient terms, and the
 knowledge-soundness proof has to be redone with the no-wrap step. LaBinius (ePrint 2026/2103) is an
 implemented lattice commitment built on exactly this decoupling, a composite NTT-friendly commitment
-modulus under claims in another field, with an extraction that avoids reduction modulo the
-commitment modulus by working over the number field; its native field is binary rather than Pasta,
-but its soundness argument is the one to adapt. But it is a far smaller change than a 255-bit
+modulus under claimed evaluations in another field, with an extraction that avoids reduction modulo
+the commitment modulus by working over the number field; its native field is binary rather than
+Pasta, but its soundness argument is the one to adapt. But it is a far smaller change than a 255-bit
 profile, since every lattice object reuses the 64-bit profile, and it keeps Tachyon's circuits on
 Pasta. It gets most of what the consensus-layer two-field split would get, without the second proof
 system.
@@ -333,7 +333,7 @@ it exactly.
 ## 8. Conclusions for Ragu with Akita as a split-accumulation PCD scheme
 
 Take Ragu with Akita in place of Pedersen and IPA as a split-accumulation PCD scheme, with zero
-knowledge as an option provided by folding with a random claim ([the zk
+knowledge as an option provided by folding with a random evaluation claim ([the zk
 note](zk-fiat-shamir-with-aborts.md)). The scheme has four kinds of object, and the figures above
 price each of them. Ragu's circuits are about $2^{12}$ gates with committed vectors of $2^{14}$
 coefficients over Pasta, and every figure here is flat from that size upward, so the application's
@@ -345,9 +345,9 @@ accumulator points on each side that is 100 points of 32 bytes, plus 19 scalars
 3,812 bytes plus 64 per header element. Of the 95 components, 54 are endoscaling steps and 4 are
 challenge binders, which exist only because of the curve cycle, and several more are the bridge and
 nested stages. A lattice instance does not have any of those. It would list on the order of 15 to 20
-commitments, compressed to 128 bytes each, about 2.5 kbytes, plus the folded claims and the final
-claims of the range and norm obligations. With the zero-knowledge option there is one more claim
-group.
+commitments, compressed to 128 bytes each, about 2.5 kbytes, plus the folded evaluation claims and
+the final claims of the range and norm obligations. With the zero-knowledge option there is one more
+group of evaluation claims.
 
 **Accumulation proof, one per fold.** Akita's planner does not model Ragu's accumulation step, but
 one of Akita's own non-terminal levels is a fair proxy, since it sends the same kinds of object:
@@ -545,9 +545,10 @@ costs about a hundred times Pedersen-IPA's prover commitment work. WARP (ePrint 
 same opening count for Reed–Solomon codes; its linear-time prover needs linear-time codes and does
 not help, since hashing rather than encoding is the cost. Basefold is subsumed by WHIR over
 Reed–Solomon codes, and Zook (ePrint 2026/391) makes zero knowledge free at the IOP
-level. <!--guard:whir_gold_sixth_off:4b4110-->Moving everything to Goldilocks, with the claims in
-its cubic extension, cuts the prover by about <!--fig:whir_gold_prover_cut-->5<!--/fig--> times and
-the proof by a sixth, to <!--fig:whir_gold13_kb_min-->315 kbytes<!--/fig-->
+level. <!--guard:whir_gold_sixth_off:4b4110-->Moving everything to Goldilocks, with the claimed
+evaluations in its cubic extension, cuts the prover by
+about <!--fig:whir_gold_prover_cut-->5<!--/fig--> times and the proof by a sixth,
+to <!--fig:whir_gold13_kb_min-->315 kbytes<!--/fig-->
 to <!--fig:whir_gold13_kb_max-->787 kbytes<!--/fig--> at step rank 13.<!--/guard--> It grows the
 merge, because a Goldilocks Poseidon costs more gates per node. A hybrid with a Pasta witness
 committed as four 64-bit limbs gains nothing, unlike Akita's decoupled commitment modulus. The Pasta
@@ -556,13 +557,13 @@ less. So the hash-based route is dominated by Akita on every measure here. What 
 native Pasta field and a mature deployment base. To compete it would need a design with far larger
 step circuits and a cheaper hash. The binary-field systems of 2026, Flock (arXiv 2607.27491) and
 Binius64, show what that design looks like. They are Boolean circuits over $\mathbb{F}_2$ with
-claims in $\mathbb{F}_{2^{128}}$. Flock proves 82,000 BLAKE3 compressions per second on one core,
-with proofs of 205 to 395 kbytes at 100 bits. At that rate the Merkle hashes of an ARC merge are
-about 44 ms of proving, against 276 ms per node today. The price falls on the application: Pasta
-arithmetic, which the Ironwood recovery circuit is made of, then pays the embedding and simulation
-overhead that the small-field survey (ePrint 2026/1371, §5) describes. The Pareto page prices the
-binary-field route in its own terms, with FRI-Binius's measured commitment proofs at the merge's
-witness size and Flock's measured throughput as prover time. At rate 1/8 it comes
+claimed evaluations in $\mathbb{F}_{2^{128}}$. Flock proves 82,000 BLAKE3 compressions per second on
+one core, with proofs of 205 to 395 kbytes at 100 bits. At that rate the Merkle hashes of an ARC
+merge are about 44 ms of proving, against 276 ms per node today. The price falls on the application:
+Pasta arithmetic, which the Ironwood recovery circuit is made of, then pays the embedding and
+simulation overhead that the small-field survey (ePrint 2026/1371, §5) describes. The Pareto page
+prices the binary-field route in its own terms, with FRI-Binius's measured commitment proofs at the
+merge's witness size and Flock's measured throughput as prover time. At rate 1/8 it comes
 to <!--fig:f2_1_8_kb-->240 kbytes<!--/fig--> and the time
 of <!--fig:f2_1_8_prover-->1.0e9<!--/fig--> word multiplications per
 merge. <!--guard:gold_poseidon_dominates_f2_rate8:90a77a-->Akita over its 64‑bit field with Poseidon
@@ -617,22 +618,23 @@ hash-based family's row with native or relation Pasta arithmetic has both a smal
 cheaper prover; Kishu, described below, beats it on both.<!--/guard--> Akita's Pasta variants beat
 it on proof size, and its merge is a Boolean witness of the $\mathbb{F}_2$ family's size. BitZ does
 not support zero knowledge yet. Quang Dao notes that BitZ's arithmetization might in future be
-combined with a lattice backend such as Akita, which would keep its free range checks and claims
-over any ring while replacing the hash-based commitment. An internal research draft of September
-2026 (provisional) supplies the piece that needs: Booleanity of a committed bit table certified over
-the lattice's prime field by one quadratic identity plus an integer norm bound from a structured
-random projection, so that the exponent-lift GKR, <!--fig:bitz_gkr_share_pct-->80<!--/fig-->% of
-BitZ's prover, is not needed. Its single-threaded reduction at $2^{27}$ bits over $2^{64} - 59$
+combined with a lattice backend such as Akita, which would keep its free range checks and evaluation
+claims over any ring while replacing the hash-based commitment. An internal research draft of
+September 2026 (provisional) supplies the piece that needs: Booleanity of a committed bit table
+certified over the lattice's prime field by one quadratic identity plus an integer norm bound from a
+structured random projection, so that the exponent-lift
+GKR, <!--fig:bitz_gkr_share_pct-->80<!--/fig-->% of BitZ's prover, is not needed. Its
+single-threaded reduction at $2^{27}$ bits over $2^{64} - 59$
 takes <!--fig:bool_projection_prover_ms-->113<!--/fig--> ms to prove
 against <!--fig:bool_sumcheck_prover_ms-->438<!--/fig--> ms for the optimized conventional
 Booleanity sumcheck, with verifiers of <!--fig:bool_projection_verify_ms-->0.85<!--/fig-->
 and <!--fig:bool_sumcheck_verify_ms-->0.023<!--/fig--> ms. The page prices it
 at <!--fig:value_digits-->85<!--/fig--> digits per Pasta value over Akita's 64-bit modulus, bits
-where the circuit needs bits and tribits, digits of three bits, for integer words. Its claims are in
-that modulus's field, and a Pasta value is recomposed from 32-bit limbs proved as linear claims in
-the same sum-check, so it does not use the decoupled commitment. Its merge is Akita's, costed in
-digits: a committed bit is one digit, and its arithmetic is native over the 64-bit field and its
-quadratic extension, each product's output committed as
+where the circuit needs bits and tribits, digits of three bits, for integer words. Its claimed
+evaluations are in that modulus's field, and a Pasta value is recomposed from 32-bit limbs proved as
+linear claims in the same sum-check, so it does not use the decoupled commitment. Its merge is
+Akita's, costed in digits: a committed bit is one digit, and its arithmetic is native over the
+64-bit field and its quadratic extension, each product's output committed as
 tribits, <!--fig:e_mult_digits-->44<!--/fig--> digits. In a step of $2^{21}$ digits with BLAKE3 it
 comes to a proof of <!--fig:kishu21_blake3_kb-->74 kbytes<!--/fig-->, a merge prover
 of <!--fig:kishu21_blake3_prover-->3.0e7<!--/fig--> word multiplications for the merge's

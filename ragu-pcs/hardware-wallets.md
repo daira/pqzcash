@@ -58,9 +58,10 @@ $s$ under a challenge $c$. Rejection sampling makes the accepted $z$ independent
 mask covers the leaf's $2^{\text{step rank}}$ digits alone, since the wallet hands over no
 accumulator of its own. The transaction measure charges the user's handoff the host's merge that
 folds the leaf, and a small merge of the handoff's own: the challenge derivation, the commitment
-identity, and the claim fold. The decomposition and the range and norm proofs are deferred to the
-host (the zk note's [§5.8](zk-fiat-shamir-with-aborts.md#58-the-users-online-cost)). For a
-one-compression leaf the host's merge is most of the cost. <!--guard:qk_merge_and_fold:44a4b2-->The
+identity, and the fold of the evaluation claims. The decomposition and the range and norm proofs are
+deferred to the host (the zk note's [§5.8](zk-fiat-shamir-with-aborts.md#58-the-users-online-cost)).
+For a one-compression leaf the host's merge is most of the
+cost. <!--guard:qk_merge_and_fold:44a4b2-->The
 measure's <!--fig:tx_qk_kishu_zk_s-->0.0336<!--/fig--> s in a step
 of <!--fig:tx_qk_kishu_zk_rank-->$1.75 \times 2^{20}$<!--/fig--> digits
 is <!--fig:tx_qk_kishu_zk_merges_pct-->99<!--/fig--> percent merge
@@ -69,8 +70,8 @@ percent.<!--/guard-->
 
 The wallet need not prove that fold. The zk note's
 [§4.2](zk-fiat-shamir-with-aborts.md#42-what-the-proof-needs) lists the handoff merge's witness as
-simulatable: the hiding commitment, the mask's commitment, the challenge, the claims and the
-obligation transcripts. So the host can derive the challenge, prove the fold's merge and the
+simulatable: the hiding commitment, the mask's commitment, the challenge, the evaluation claims, and
+the obligation transcripts. So the host can derive the challenge, prove the fold's merge and the
 obligations (the zk note's [§5.8](zk-fiat-shamir-with-aborts.md#58-the-users-online-cost) deferral),
 and verify the leaf's sum-checks in its own merge. The wallet keeps what touches the secret. It
 commits to the leaf under the matrix that binds the masked response $z$, whose coordinates are

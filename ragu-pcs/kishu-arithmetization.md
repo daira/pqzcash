@@ -344,29 +344,30 @@ or <!--fig:nonzero_field_mults-->4<!--/fig--> for a field constant, the combinat
 entries. This is charged for the application's constraints and the merge's alike, and the PIOP's
 transcript is absorbed and its verifier run in the merge above.
 
-Its claims live in the 64-bit field itself, Akita's commitment modulus, and the verifier recomposes
-each Pasta value from 32-bit limbs proved as linear claims in the same sum-check. So Kishu does not
-use the decoupled commitment, and its soundness rests on Akita's own at the 64-bit profile and on
-the draft's Booleanity certificate. Its opening proof and decider are priced on the plan and
-measurement of Akita's 64‑bit variant, the same profile, at Kishu's digit count.
+Its claimed evaluations live in the 64-bit field itself, Akita's commitment modulus, and the
+verifier recomposes each Pasta value from 32-bit limbs proved as linear claims in the same
+sum-check. So Kishu does not use the decoupled commitment, and its soundness rests on Akita's own at
+the 64-bit profile and on the draft's Booleanity certificate. Its opening proof and decider are
+priced on the plan and measurement of Akita's 64‑bit variant, the same profile, at Kishu's digit
+count.
 
 ## Pasta multiplication by two routes
 
-Akita's claims are in one fixed field, so a Pasta multiplication $a \cdot b = k \cdot p + r$ over
-committed digits cannot be checked modulo that field alone: the prover could choose $r$. Kishu's
-rows therefore come in two routes, each a row. By the limb route the relation is checked coefficient
-by coefficient over 29-bit limbs, which are linear in the digits and cost nothing to commit. That
-is <!--fig:mult_coefficients-->17<!--/fig--> constraints of up to nine product terms each, bounded
-below half the modulus so that they hold over the integers, with a committed carry
-of <!--fig:mult_carry_bits-->34<!--/fig--> bits each. A multiplication is
+Akita's claimed evaluations are in one fixed field, so a Pasta multiplication
+$a \cdot b = k \cdot p + r$ over committed digits cannot be checked modulo that field alone: the
+prover could choose $r$. Kishu's rows therefore come in two routes, each a row. By the limb route
+the relation is checked coefficient by coefficient over 29-bit limbs, which are linear in the digits
+and cost nothing to commit. That is <!--fig:mult_coefficients-->17<!--/fig--> constraints of up to
+nine product terms each, bounded below half the modulus so that they hold over the integers, with a
+committed carry of <!--fig:mult_carry_bits-->34<!--/fig--> bits each. A multiplication is
 then <!--fig:mult_limbs_digits-->374<!--/fig--> digits and <!--fig:mult_limbs_terms-->98<!--/fig-->
 product terms. By the fingerprint route the relation is one constraint in each
 of <!--fig:fingerprint_instances-->3<!--/fig--> PIOP instances over random 52-bit primes, as BitZ
 checks it, at <!--fig:mult_fingerprint_digits-->170<!--/fig--> digits. The price is per step that
 has multiplications, so a step of hashes alone pays nothing and the routes tie on the path
 applications. Each instance's evaluation claim becomes about $\sqrt{2^{\text{step rank}}}$ integer
-column sums by BitZ's tensor split, each exact as one claim in the 64-bit field and committed as a
-word
+column sums by BitZ's tensor split, each exact as one linear claim in the 64-bit field and committed
+as a word
 of <!--fig:column_sum_bits-->61<!--/fig--> bits, <!--fig:column_sum_digits-->21<!--/fig--> digits.
 That is <!--fig:fingerprint_step_digits_21-->91,287<!--/fig--> digits a step at step rank 21, with
 three more transcripts for the merge above. So the recovery circuit
@@ -412,7 +413,7 @@ BLAKE3 splits a message into chunks of <!--fig:blake3_chunk_bytes-->1,024<!--/fi
 chain of compressions over its 64-byte blocks, and joins the chunks' outputs by a binary tree of
 parent compressions, one fewer than the chunks. Over a whole transcript the parents would
 be <!--fig:blake3_parent_overhead_pct-->6.25<!--/fig-->% more compressions, and that would compound,
-since the merge absorbs each step circuit's claim and a dearer merge needs more circuits.
+since the merge absorbs each step circuit's evaluation claim and a dearer merge needs more circuits.
 
 So the transcript is a Merkle–Damgård chain at the application level. Each link is a keyed BLAKE3
 call on one 64-byte block of the transcript, whose key is the previous call's output. Every call is
@@ -436,10 +437,10 @@ proved on the bits. So a multiplication there is one constraint, with no bit dec
 quotient. But every wire is committed as tribits: <!--fig:fp64_digits-->22<!--/fig--> digits for a
 field element and <!--fig:e_mult_digits-->44<!--/fig--> for a product in the extension. So the
 sum-check's arithmetic is <!--fig:sumcheck_gates-->400<!--/fig--> such products, each circuit's
-claim <!--fig:claim_gates-->4<!--/fig--> and the Booleanity sum-check's verifier
+evaluation claim <!--fig:claim_gates-->4<!--/fig--> and the Booleanity sum-check's verifier
 about <!--fig:bool_sumcheck_merge_mults-->3,000<!--/fig-->; the projection verifier
 scans <!--fig:bool_projection_scan-->3.1 million<!--/fig--> sampled coefficients, a digit each. The
-transcript's elements and each circuit's claim are elements of the
+transcript's elements and each circuit's claimed evaluation are elements of the
 extension, <!--fig:kishu_claim_bytes-->16<!--/fig--> bytes, and the Booleanity sum-check's own
 transcript is absorbed with them.
 
@@ -545,9 +546,10 @@ Tachyon's circuits fits. Kishu differs in these ways:
   with no Pasta arithmetic, suits it. Kishu is not specialized to Pasta at all. Given that, it does
   well on Pasta in prover time, as the frontier page's transaction measure shows, and it would do as
   well on any large-field arithmetic.
-- **The checking field is small.** Ragu's claims are Pallas elements; Kishu's are elements of the
-  64-bit field's quadratic extension, <!--fig:kishu_claim_bytes-->16<!--/fig--> bytes, so a Pasta
-  value is proved through limbs or a fingerprint.
+- **The checking field is small.** Ragu's claimed evaluations are Pallas elements; Kishu's are
+  elements of the 64-bit field's quadratic
+  extension, <!--fig:kishu_claim_bytes-->16<!--/fig--> bytes, so a Pasta value is proved through
+  limbs or a fingerprint.
 - **The step is larger and its size is a knob.** Ragu's step is fixed at $2^{13}$ coefficients;
   Kishu's is $2^{\text{step rank}}$ digits over a range of step ranks, and one Kishu step holds
   several of Tachyon's circuits, as the [Zoodles](zoodles.md) page's packing shows.

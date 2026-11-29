@@ -8889,7 +8889,7 @@ def define_figures():
     )
     guard(
         "akita_zk_decider_small",
-        "zero knowledge moves Akita's decider by under a tenth, one more circuit's claim at most",
+        "zero knowledge moves Akita's decider by under a tenth, one more circuit's evaluation claim at most",
         all(
             abs(z["verify"] / a["verify"] - 1) < 0.1
             for v in VARIANTS
