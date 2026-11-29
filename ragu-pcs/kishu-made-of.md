@@ -108,6 +108,7 @@ applied to it depends on the position's width.
 **The layout.** The positions are ordered by width, as [the circuit's
 definition](kishu-arithmetization.md#the-arithmetization) has them: tribits at $[0, \theta_1)$, bits
 at $[\theta_1, \theta_2)$, and dibits at $[\theta_2, N)$. The first tribit is the constant digit.
+The description below takes the number of positions to be a power of two, $N = 2^n$.
 
 Two blocks of positions follow from the thresholds. The tribit block is the first $2^j$ positions,
 with $j$ least such that $2^j \ge \theta_1$: the positions whose top $n - j$ index bits are 0. The

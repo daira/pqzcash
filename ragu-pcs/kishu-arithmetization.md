@@ -40,7 +40,7 @@ $\mathbf{v}_0 = 1$, and the public inputs follow, padded to length $m$ with zero
 A witness is a vector of $N$ small integers, $\mathbf{w} \in \mathbb{Z}^N$, read as elements of
 $\mathbb{F}_q$. The circuit fixes each position's alphabet: a bit, in $\{0, 1\}$; a dibit, in
 $\{0, \ldots, 3\}$; or a tribit, in $\{0, \ldots, 7\}$. The entries are called digits. More
-specifically, a circuit orders its $N = 2^n$ positions by width: tribits at $[0, \theta_1)$, bits at
+specifically, a circuit orders its $N$ positions by width: tribits at $[0, \theta_1)$, bits at
 $[\theta_1, \theta_2)$, and dibits at $[\theta_2, N)$. The first position must be a tribit with
 value 1, i.e. $\theta_1 > 0$ and $\mathbf{w}_0 = 1$. The order costs nothing, since digits can
 always be reordered.
@@ -115,9 +115,9 @@ keeping the left-hand side of each constraint within a range no larger than $q$.
 ## Relation to Ragu
 
 Ragu's arithmetization is the constraint system of Bootle et al. [\[BCC+16\]](#ref-bcc16), over the
-Pallas base field and with a fourth wire added to each gate. A circuit of $n$ gates has four wires a
+Pallas base field and with a fourth wire added to each gate. A circuit of $g$ gates has four wires a
 gate, each gate enforcing $\mathbf{a}_i \mathbf{b}_i = \mathbf{c}_i$ and
-$\mathbf{c}_i \mathbf{d}_i = 0$, and $4n$ linear constraints, each a fixed linear combination of all
+$\mathbf{c}_i \mathbf{d}_i = 0$, and $4g$ linear constraints, each a fixed linear combination of all
 the wires equal to an instance value ([Ragu's arithmetization
 chapter](https://tachyon.z.cash/ragu/protocol/construction/arithmetization.html)).
 
@@ -132,7 +132,7 @@ no gate. Constraints are over the 64-bit $\mathbb{F}_q$, not a Pallas-sized fiel
 are not gates of a fixed shape with a fixed number of linear constraints, but quadratic constraints
 with any number of products each, as above.
 
-Ragu commits a step's trace as one structured polynomial of degree below $4n$, by Pedersen, and
+Ragu commits a step's trace as one structured polynomial of degree below $4g$, by Pedersen, and
 checks the gates and constraints together by one revdot identity at random points, sound by
 Schwartz–Zippel in the field. A step of step rank $r$ commits $2^r$ coefficients, so
 $2^{r-2}$ gates: at step rank 13, Ragu's production step rank, 2,048 gates, which every one of
