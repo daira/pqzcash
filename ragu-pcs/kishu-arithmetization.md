@@ -124,7 +124,7 @@ constrained to equal it does in Kishu.
 
 ### Differences from Ragu
 
-Kishu's wires are digits of one to three bits rather than field elements, so a boolean value needs
+Kishu's wires are digits of one or three bits rather than field elements, so a boolean value needs
 no gate. Constraints are over the 64-bit $\mathbb{F}_q$, not a Pallas-sized field. Its constraints
 are not gates of a fixed shape with a fixed number of linear constraints, but quadratic constraints
 with any number of products each, as above.

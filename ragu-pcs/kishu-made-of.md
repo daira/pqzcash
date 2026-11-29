@@ -23,7 +23,8 @@ universal constraint systems [\[AGK+26\]](#ref-agk26). It commits the witness wi
 the circuit needs bits, and Akita's range check in a small power-of-2 base (e.g. base-8) to form
 integer words. So the committed vector is the witness itself, each digit shifted into Akita's
 alphabet by a fixed offset; the range check certifies it, and Akita's accumulation replaces BitZ's
-hashing-heavy proofs. A digit is therefore the unit in which this study counts a circuit's size.
+hashing-heavy proofs. A step's length is counted in digits, and a circuit's cost in doodads, by [the
+rule of thumb](#a-rough-cost-model) below.
 
 The arithmetizations of BitZ and Kishu are not the same. BitZ states integer relations and proves
 them by projecting to random prime fields. Kishu evaluates its constraints in $\mathbb{F}_q$,
