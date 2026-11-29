@@ -213,8 +213,8 @@ same profile, at Kishu's digit count.
 
 Kishu's merge is Akita's, costed in digits. A committed bit is one digit, so a BLAKE3 compression of
 the transcript is <!--fig:blake3_chained_bits-->11,216<!--/fig--> digits and the images' reductions
-one per bit. [Hashes](kishu-circuits.md#hashes) gives a compression's accounting, by what its
-output is used for.
+one per bit. [Conventional hashes](kishu-circuits.md#conventional-hashes) gives a compression's
+accounting, by what its output is used for.
 
 BLAKE3 splits a message into chunks of <!--fig:blake3_chunk_bytes-->1,024<!--/fig--> bytes, each a
 chain of compressions over its 64-byte blocks, and joins the chunks' outputs by a binary tree of

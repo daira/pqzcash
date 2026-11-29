@@ -93,7 +93,7 @@ obtained.
 
 So the circuits that suit Kishu are the hash-heavy ones.
 
-## Hashes
+## Conventional hashes
 
 A BLAKE3 compression is seven rounds of eight G functions. Every word of a G
 function is used once as a factor, in an XOR, and once linearly, in an addition, and only a factor
@@ -130,6 +130,8 @@ gives BLAKE2b <!--fig:blake2b_bits_kishu-->38,528<!--/fig--> digits
 and <!--fig:blake2b_piop_terms-->38,272<!--/fig-->
 constraints: <!--fig:blake2b_doodads-->140,843<!--/fig--> doodads,
 or <!--fig:blake2b_doodads_zk-->333,483<!--/fig--> with zero knowledge.
+
+## Poseidon
 
 A Poseidon permutation over $\mathbb{F}_q$, at width 12 and rate 8 with the $x^3$ S-box,
 is <!--fig:fp64_poseidon_mults-->276<!--/fig--> multiplications, each a constraint of one term whose
