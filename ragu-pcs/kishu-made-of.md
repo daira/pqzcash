@@ -247,7 +247,18 @@ So the transcript is a Merkle–Damgård chain at the application level. Each li
 call on one 64-byte block of the transcript, whose key is the previous call's output. Every call is
 BLAKE3 as specified, in its keyed mode, on a single block, so it is one compression, and the
 transcript takes exactly one compression a block. The key is the compression's chaining value, so
-each output but the last is consumed as one, and the last is data.
+each output but the last is consumed as one, and the last is the hash's output. The first call's key
+is fixed. It can be set to a 32-byte domain separator as a hedge against cross-protocol attacks.
+
+The last block of input must be strictly less than 64 bytes, so a transcript whose length is a
+multiple of 64 bytes ends with an empty block. This ensures that the last block is domain-separated
+from the other blocks' input, which is necessary for the security of the Merkle–Damgård mode. It
+also rules out length-extension attacks. A hash that pads its last block in the simple
+Merkle–Damgård way has inadequate domain separation: a padded block is still a possible full block.
+BLAKE3's keyed mode partitions the compression function's inputs by length and by mode, through its
+inputs $b$ and $d$, the number of input bytes in the block and the domain-separation flags
+([\[OANW20\]](#ref-oanw20), §2.2). So the output of a call on a short block is never the chaining
+value of a longer transcript.
 
 Under BLAKE3 every transcript
 element the prover supplies is first checked to be below the modulus, since a 64-bit decomposition
@@ -323,3 +334,6 @@ Knowledge for a Lattice Accumulation Step](zk-fiat-shamir-with-aborts.md) descri
   Mohammadtaghi Badakhshan, Markos Georghiades, Fengrun Liu, Jiapeng Zhang, Justin Thaler. Akita:
   a high-performance lattice-based polynomial commitment scheme.
   2026. <https://eprint.iacr.org/2026/1983>
+- <a id="ref-oanw20"></a>[OANW20] Jack O'Connor, Jean-Philippe Aumasson, Samuel Neves, Zooko
+  Wilcox-O'Hearn. BLAKE3: one function, fast everywhere. 2020.
+  <https://github.com/BLAKE3-team/BLAKE3-specs/blob/master/blake3.pdf>
