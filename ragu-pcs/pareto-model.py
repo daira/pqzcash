@@ -1662,8 +1662,11 @@ def kishu_route(arith):
 # the identity cases. A fixed-base multiplication has a window for each w bits of the scalar:
 # the window selects one of 2^w fixed points (`selection`) and adds it by a complete addition.
 # The estimate took the Orchard circuit's three-bit windows. Here a selection is cheap beside
-# an addition, so a wider window pays, and w is the width of least cost with zero knowledge
-# for each multiplication route (FIXED_BASE_WINDOW_CANDIDATES, which `--figures` lists). A
+# an addition, so wider windows pay. The scalar's bits are divided among the windows as evenly
+# as they go, so that the widths differ by at most a bit, which costs less than equal windows
+# and a short last one, a selection's cost about doubling with each bit. The number of windows
+# is the one of least cost with zero knowledge, for each scalar length and multiplication
+# route (FIXED_BASE_WINDOW_CANDIDATES, which `--figures` lists). A
 # variable-base multiplication takes 21 multiplications a bit: a doubling, a complete addition,
 # and the selection between them. Every addition inside a scalar multiplication is complete.
 # The scalar's bits are committed. Not counted: a short multiplication's sign, and a
@@ -1683,41 +1686,52 @@ CURVE_OPERATIONS = (
 FIXED_BASE_SCALAR_BITS = {"fixed_base_full": BITS_PER_VALUE, "fixed_base_short": SHORT_SCALAR_BITS}
 
 
-def curve_counts(name, route, window_bits=None):
-    """A curve operation's Pasta multiplications, fixed-base windows, the windows' width, and
-    committed scalar bits, by multiplication route."""
+MAX_WINDOW_BITS = 14  # the widest window tried
+
+
+def fixed_base_widths(bits, windows):
+    """The widths of `windows` windows over a scalar of `bits` bits, as even as they go."""
+    width, wider = divmod(bits, windows)
+    return {w: n for w, n in ((width + 1, wider), (width, windows - wider)) if n}
+
+
+def curve_counts(name, route, windows=None):
+    """A curve operation's Pasta multiplications, its fixed-base windows as a count for each
+    width, and its committed scalar bits, by multiplication route."""
     if name == "incomplete_addition":
-        return INCOMPLETE_ADDITION_MULTS, 0, 0, 0
+        return INCOMPLETE_ADDITION_MULTS, {}, 0
     if name == "complete_addition":
-        return COMPLETE_ADDITION_MULTS, 0, 0, 0
+        return COMPLETE_ADDITION_MULTS, {}, 0
     if name == "variable_base_full":
-        return BITS_PER_VALUE * VARIABLE_BASE_MULTS_PER_BIT, 0, 0, BITS_PER_VALUE
+        return BITS_PER_VALUE * VARIABLE_BASE_MULTS_PER_BIT, {}, BITS_PER_VALUE
     bits = FIXED_BASE_SCALAR_BITS[name]
-    width = window_bits or FIXED_BASE_WINDOW_BITS[route]
-    windows = ceil_div(bits, width)
-    return windows * COMPLETE_ADDITION_MULTS, windows, width, bits
+    windows = windows or FIXED_BASE_WINDOWS[route][name]
+    return windows * COMPLETE_ADDITION_MULTS, fixed_base_widths(bits, windows), bits
 
 
-def curve_operation(name, route, window_bits=None):
+def curve_operation(name, route, windows=None):
     """A curve operation's digits and constraint counts in Kishu, by multiplication route."""
-    mults, windows, width, bits = curve_counts(name, route, window_bits)
+    mults, widths, bits = curve_counts(name, route, windows)
     mult_digits, mult_piop = MULT_ROUTES[route]
-    selection_digits, selection_piop = selection(width) if windows else (0, ())
     return (
-        mults * mult_digits + windows * selection_digits + bits,
-        piop_sum((mults, mult_piop), (windows, selection_piop)),
+        mults * mult_digits + sum(n * selection(w)[0] for w, n in widths.items()) + bits,
+        piop_sum((mults, mult_piop), *((n, selection(w)[1]) for w, n in widths.items())),
     )
 
 
 FIXED_BASE_WINDOW_CANDIDATES = {
     route: {
-        width: doodads(*curve_operation("fixed_base_full", route, width), True)
-        for width in range(1, 13)
+        name: {
+            windows: doodads(*curve_operation(name, route, windows), True)
+            for windows in range(ceil_div(bits, MAX_WINDOW_BITS), bits + 1)
+        }
+        for name, bits in FIXED_BASE_SCALAR_BITS.items()
     }
     for route in MULT_ROUTES
 }
-FIXED_BASE_WINDOW_BITS = {
-    route: min(costs, key=costs.get) for route, costs in FIXED_BASE_WINDOW_CANDIDATES.items()
+FIXED_BASE_WINDOWS = {
+    route: {name: min(costs, key=costs.get) for name, costs in candidates.items()}
+    for route, candidates in FIXED_BASE_WINDOW_CANDIDATES.items()
 }
 # The recovery circuit has five fixed-base multiplications. In Kishu's digits each takes the
 # route's windows in place of the estimate's, so it has fewer complete additions than the
@@ -1726,12 +1740,15 @@ RECOVERY_FIXED_BASE_MULTIPLICATIONS = 5
 
 
 def recovery_kishu_windows(route):
-    return RECOVERY_FIXED_BASE_MULTIPLICATIONS * curve_counts("fixed_base_full", route)[1]
+    """The recovery circuit's fixed-base windows in Kishu, as a count for each width."""
+    widths = curve_counts("fixed_base_full", route)[1]
+    return {w: RECOVERY_FIXED_BASE_MULTIPLICATIONS * n for w, n in widths.items()}
 
 
 def recovery_kishu_mults(route):
     estimate = RECOVERY_FIXED_BASE_MULTIPLICATIONS * ceil_div(BITS_PER_VALUE, ESTIMATE_WINDOW_BITS)
-    return RECOVERY_MULTS - (estimate - recovery_kishu_windows(route)) * COMPLETE_ADDITION_MULTS
+    windows = sum(recovery_kishu_windows(route).values())
+    return RECOVERY_MULTS - (estimate - windows) * COMPLETE_ADDITION_MULTS
 
 
 def fingerprint_step_sums(log_len):
@@ -1911,11 +1928,10 @@ def recovery_cost(field, hp):
         mult = RECOVERY_MULT[field]
     if field in KISHU_ARITHS:
         route = kishu_route(field)
-        width = FIXED_BASE_WINDOW_BITS[route]
         return (
             RECOVERY_BITS[CostUnit.BITS_KISHU]
             + recovery_kishu_mults(route) * mult
-            + recovery_kishu_windows(route) * selection(width)[0]
+            + sum(n * selection(w)[0] for w, n in recovery_kishu_windows(route).items())
             + recovery_path(field, hp)
         )
     return RECOVERY_BITS[unit] + RECOVERY_MULTS * mult + recovery_path(field, hp)
@@ -2525,7 +2541,7 @@ def recovery_piop(route):
         (160, SINSEMILLA_CHUNK_PIOP),
         (1, REDUCTIONS_PIOP),
         (recovery_kishu_mults(route), MULT_ROUTES[route][1]),
-        (recovery_kishu_windows(route), selection(FIXED_BASE_WINDOW_BITS[route])[1]),
+        *((n, selection(w)[1]) for w, n in recovery_kishu_windows(route).items()),
     )
 
 
@@ -6508,18 +6524,19 @@ def define_figures():
     fig("sinsemilla_chunk_nonzeros", fmt(SINSEMILLA_CHUNK_PIOP[5]))
     for name in CURVE_OPERATIONS:
         for route in MULT_ROUTES:
-            mults, windows, _, _ = curve_counts(name, route)
+            mults, widths, _ = curve_counts(name, route)
             fig(f"curve_{name}_mults_{route.value}", fmt(mults))
-            if windows:
-                fig(f"curve_{name}_windows_{route.value}", windows)
+            if widths:
+                fig(f"curve_{name}_windows_{route.value}", sum(widths.values()))
+                fig(
+                    f"curve_{name}_widths_{route.value}",
+                    " and ".join(f"{n} of {w}\u00a0bits" for w, n in widths.items()),
+                )
             for zk, suffix in ((False, ""), (True, "_zk")):
                 fig(
                     f"curve_{name}_doodads_{route.value}{suffix}",
                     fmt(doodads(*curve_operation(name, route), zk)),
                 )
-    for route, width in FIXED_BASE_WINDOW_BITS.items():
-        fig(f"curve_fixed_base_window_bits_{route.value}", width)
-        fig(f"curve_fixed_base_window_points_{route.value}", fmt(2**width))
     fig("curve_variable_base_mults_per_bit", VARIABLE_BASE_MULTS_PER_BIT)
     estimate_curve_mults = (
         RECOVERY_FIXED_BASE_MULTIPLICATIONS
@@ -10012,9 +10029,10 @@ if "--figures" in sys.argv:
     for floor, bases in DEVICE_VECTOR_CANDIDATES.items():
         for base, vector in bases.items():
             print(f"wallet vector at floor {floor}, base {base}: {vector}")
-    for route, costs in FIXED_BASE_WINDOW_CANDIDATES.items():
-        for width, cost in costs.items():
-            print(f"fixed-base window of {width} bits, {route.value} route: {cost} doodads with zk")
+    for route, candidates in FIXED_BASE_WINDOW_CANDIDATES.items():
+        for name, costs in candidates.items():
+            for windows, cost in costs.items():
+                print(f"{name} in {windows} windows, {route.value} route: {cost} doodads with zk")
 used, marked, stale, stale_guards, dangling, marker_led = set(), set(), [], [], [], []
 for name in PROSE_FILES:
     path = HERE / name

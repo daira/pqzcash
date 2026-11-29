@@ -90,7 +90,7 @@ obtained.
 | the fingerprint route's column sums, for a step of $2^{21}$ digits | <!--fig:fingerprint_step_digits_21-->91,287<!--/fig--> | | <!--fig:fingerprint_step_21_doodads-->356,454<!--/fig--> | <!--fig:fingerprint_step_21_doodads_zk-->812,889<!--/fig--> |
 | a Keccak-f[1600] permutation, as in SHA-3 | <!--fig:keccak_bits-->92,160<!--/fig--> | <!--fig:keccak_piop_terms-->184,320<!--/fig--> | <!--fig:keccak_doodads-->491,520<!--/fig--> | <!--fig:keccak_doodads_zk-->952,320<!--/fig--> |
 | the recovery circuit by the fingerprint route | <!--fig:app_recovery_kishu_fingerprint-->2.2 million<!--/fig--> | | <!--fig:app_recovery_kishu_fingerprint_doodads-->10.1 million<!--/fig--> | <!--fig:app_recovery_kishu_fingerprint_doodads_zk-->21.2 million<!--/fig--> |
-| the recovery circuit by the limb route | <!--fig:app_recovery_kishu_limbs-->4.2 million<!--/fig--> | | <!--fig:app_recovery_kishu_limbs_doodads-->19.8 million<!--/fig--> | <!--fig:app_recovery_kishu_limbs_doodads_zk-->40.9 million<!--/fig--> |
+| the recovery circuit by the limb route | <!--fig:app_recovery_kishu_limbs-->4.2 million<!--/fig--> | | <!--fig:app_recovery_kishu_limbs_doodads-->19.7 million<!--/fig--> | <!--fig:app_recovery_kishu_limbs_doodads_zk-->40.6 million<!--/fig--> |
 
 So the circuits that suit Kishu are the hash-heavy ones.
 
@@ -189,13 +189,13 @@ or <!--fig:fingerprint_step_21_doodads-->356,454<!--/fig--> doodads, with three 
 the merge above. So the recovery circuit
 is <!--fig:app_recovery_kishu_limbs-->4.2 million<!--/fig--> digits by the limb route
 and <!--fig:app_recovery_kishu_fingerprint-->2.2 million<!--/fig--> by the fingerprint
-route: <!--fig:app_recovery_kishu_limbs_doodads-->19.8 million<!--/fig-->
+route: <!--fig:app_recovery_kishu_limbs_doodads-->19.7 million<!--/fig-->
 and <!--fig:app_recovery_kishu_fingerprint_doodads-->10.1 million<!--/fig--> doodads,
-or <!--fig:app_recovery_kishu_limbs_doodads_zk-->40.9 million<!--/fig-->
+or <!--fig:app_recovery_kishu_limbs_doodads_zk-->40.6 million<!--/fig-->
 and <!--fig:app_recovery_kishu_fingerprint_doodads_zk-->21.2 million<!--/fig--> with zero knowledge.
-Its constraint PIOPs take <!--fig:piop_recovery_kishu_limbs_s-->0.0139<!--/fig-->
-and <!--fig:piop_recovery_kishu_fingerprint_s-->0.00711<!--/fig--> s on one core. The range checks
-of its tribits take <!--fig:range_recovery_kishu_limbs_s-->0.0263<!--/fig-->
+Its constraint PIOPs take <!--fig:piop_recovery_kishu_limbs_s-->0.0140<!--/fig-->
+and <!--fig:piop_recovery_kishu_fingerprint_s-->0.00693<!--/fig--> s on one core. The range checks
+of its tribits take <!--fig:range_recovery_kishu_limbs_s-->0.0261<!--/fig-->
 and <!--fig:range_recovery_kishu_fingerprint_s-->0.0129<!--/fig--> s more, beyond the one product a
 digit that every digit pays.
 
@@ -228,8 +228,8 @@ The modelling assumptions:
 
 | Scalar multiplication | Field muls | Doodads,<br>fingerprint route | With zk | Doodads,<br>limb route | With zk |
 |---|---:|---:|---:|---:|---:|
-| [fixed-base, short](https://zcash.github.io/halo2/design/gadgets/ecc/fixed-base-scalar-mul.html#short-signed-scalar) | <!--fig:curve_fixed_base_short_mults_fingerprint-->105<!--/fig--> or <!--fig:curve_fixed_base_short_mults_limbs-->90<!--/fig--> | <!--fig:curve_fixed_base_short_doodads_fingerprint-->108,110<!--/fig--> | <!--fig:curve_fixed_base_short_doodads_fingerprint_zk-->205,450<!--/fig--> | <!--fig:curve_fixed_base_short_doodads_limbs-->200,115<!--/fig--> | <!--fig:curve_fixed_base_short_doodads_limbs_zk-->376,325<!--/fig--> |
-| [fixed-base, full-width](https://zcash.github.io/halo2/design/gadgets/ecc/fixed-base-scalar-mul.html#full-width-scalar) | <!--fig:curve_fixed_base_full_mults_fingerprint-->390<!--/fig--> or <!--fig:curve_fixed_base_full_mults_limbs-->360<!--/fig--> | <!--fig:curve_fixed_base_full_doodads_fingerprint-->401,588<!--/fig--> | <!--fig:curve_fixed_base_full_doodads_fingerprint_zk-->763,223<!--/fig--> | <!--fig:curve_fixed_base_full_doodads_limbs-->800,457<!--/fig--> | <!--fig:curve_fixed_base_full_doodads_limbs_zk-->1,505,292<!--/fig--> |
+| [fixed-base, short](https://zcash.github.io/halo2/design/gadgets/ecc/fixed-base-scalar-mul.html#short-signed-scalar) | <!--fig:curve_fixed_base_short_mults_fingerprint-->105<!--/fig--> or <!--fig:curve_fixed_base_short_mults_limbs-->90<!--/fig--> | <!--fig:curve_fixed_base_short_doodads_fingerprint-->94,993<!--/fig--> | <!--fig:curve_fixed_base_short_doodads_fingerprint_zk-->191,883<!--/fig--> | <!--fig:curve_fixed_base_short_doodads_limbs-->192,515<!--/fig--> | <!--fig:curve_fixed_base_short_doodads_limbs_zk-->368,415<!--/fig--> |
+| [fixed-base, full-width](https://zcash.github.io/halo2/design/gadgets/ecc/fixed-base-scalar-mul.html#full-width-scalar) | <!--fig:curve_fixed_base_full_mults_fingerprint-->390<!--/fig--> or <!--fig:curve_fixed_base_full_mults_limbs-->345<!--/fig--> | <!--fig:curve_fixed_base_full_doodads_fingerprint-->390,657<!--/fig--> | <!--fig:curve_fixed_base_full_doodads_fingerprint_zk-->751,917<!--/fig--> | <!--fig:curve_fixed_base_full_doodads_limbs-->783,251<!--/fig--> | <!--fig:curve_fixed_base_full_doodads_limbs_zk-->1,459,081<!--/fig--> |
 | [variable-base, full-width](https://zcash.github.io/halo2/design/gadgets/ecc/var-base-scalar-mul.html) | <!--fig:curve_variable_base_full_mults_fingerprint-->5,355<!--/fig--> | <!--fig:curve_variable_base_full_doodads_fingerprint-->3,668,685<!--/fig--> | <!--fig:curve_variable_base_full_doodads_fingerprint_zk-->8,221,710<!--/fig--> | <!--fig:curve_variable_base_full_doodads_limbs-->8,704,170<!--/fig--> | <!--fig:curve_variable_base_full_doodads_limbs_zk-->18,719,295<!--/fig--> |
 
 The modelling assumptions:
@@ -240,14 +240,18 @@ The modelling assumptions:
   a table of fixed points by its bits and adds it. The selection is costed as [the recovery
   circuit](#the-recovery-circuit)'s Sinsemilla chunk is, and it is cheap beside a complete addition.
   The Orchard circuit uses windows of three bits, but for Kishu it pays to use wider windows. The
-  model takes the width of least cost with zero knowledge. By the fingerprint route that
-  is <!--fig:curve_fixed_base_window_bits_fingerprint-->10<!--/fig--> bits, a table
-  of <!--fig:curve_fixed_base_window_points_fingerprint-->1,024<!--/fig--> points, which
-  makes <!--fig:curve_fixed_base_full_windows_fingerprint-->26<!--/fig--> windows for a full-width
-  scalar. By the limb route it
-  is <!--fig:curve_fixed_base_window_bits_limbs-->11<!--/fig--> bits, <!--fig:curve_fixed_base_window_points_limbs-->2,048<!--/fig-->
-  points, and <!--fig:curve_fixed_base_full_windows_limbs-->24<!--/fig--> windows. A short scalar is
-  of 64 bits, and its sign is not counted.
+  scalar's bits are divided among the windows as evenly as they go, so that the widths differ by at
+  most a bit. That costs less than equal windows with a short last one, since a selection's cost
+  about doubles with each bit. The model takes the number of windows of least cost with zero
+  knowledge. For a full-width scalar that
+  is <!--fig:curve_fixed_base_full_windows_fingerprint-->26<!--/fig--> windows by the fingerprint
+  route, <!--fig:curve_fixed_base_full_widths_fingerprint-->21 of 10 bits and 5 of 9 bits<!--/fig-->,
+  and <!--fig:curve_fixed_base_full_windows_limbs-->23<!--/fig--> windows by the limb
+  route, <!--fig:curve_fixed_base_full_widths_limbs-->2 of 12 bits and 21 of 11 bits<!--/fig-->. A
+  short scalar is of 64 bits, and its windows are divided the same
+  way: <!--fig:curve_fixed_base_short_windows_fingerprint-->7<!--/fig--> by the fingerprint route
+  and <!--fig:curve_fixed_base_short_windows_limbs-->6<!--/fig--> by the limb route. Its sign is not
+  counted.
 - A variable-base multiplication takes <!--fig:curve_variable_base_mults_per_bit-->21<!--/fig-->
   field multiplications a bit: a doubling, a complete addition, and the selection between them. Its
   overflow check is not counted.
@@ -258,7 +262,7 @@ circuit. <!--guard:curve_operations_match_recovery:b85340-->That estimate's fiel
 are those of five fixed-base multiplications at windows of three bits, a variable-base
 multiplication, and 160 complete additions for the Sinsemilla chunks, at the counts above. With the
 wider windows the circuit has fewer: <!--fig:recovery_kishu_mults_fingerprint-->10,075<!--/fig--> by
-the fingerprint route and <!--fig:recovery_kishu_mults_limbs-->9,925<!--/fig--> by the limb
+the fingerprint route and <!--fig:recovery_kishu_mults_limbs-->9,850<!--/fig--> by the limb
 route.<!--/guard-->
 
 ## The recovery circuit
@@ -287,7 +291,7 @@ at the widths that [Curve operations](#curve-operations) gives. Costed component
 this arithmetization, with a committed bit at 2 doodads and a multiplication
 at <!--fig:mult_limbs_doodads-->1,625<!--/fig--> doodads by the limb route
 or <!--fig:mult_fingerprint_doodads-->685<!--/fig--> by the fingerprint route, the recovery circuit
-is <!--fig:app_recovery_kishu_limbs_doodads-->19.8 million<!--/fig-->
+is <!--fig:app_recovery_kishu_limbs_doodads-->19.7 million<!--/fig-->
 or <!--fig:app_recovery_kishu_fingerprint_doodads-->10.1 million<!--/fig--> doodads,
 in <!--fig:app_recovery_kishu_limbs-->4.2 million<!--/fig-->
 or <!--fig:app_recovery_kishu_fingerprint-->2.2 million<!--/fig--> digits. In Pasta arithmetic it
