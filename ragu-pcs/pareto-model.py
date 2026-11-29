@@ -6547,12 +6547,13 @@ def define_figures():
     )
     guard(
         "curve_operations_match_recovery",
-        "the recovery circuit's five fixed-base multiplications at three-bit windows, its variable-base multiplication, and its 160 Sinsemilla additions, at the curve operations' counts, are within a twentieth of the estimate's multiplications; in Kishu the fixed-base windows are wider, so the circuit has fewer",
+        "in Kishu the recovery circuit's fixed-base multiplications use the wide windows, and the circuit has fewer field multiplications than the other arithmetizations' count, which is at windows of three bits and is within a twentieth of five fixed-base multiplications, a variable-base one, and 160 complete additions at the curve operations' counts",
         abs(estimate_curve_mults / RECOVERY_MULTS - 1) < 0.05
         and all(recovery_kishu_mults(route) < RECOVERY_MULTS for route in MULT_ROUTES),
     )
     for route in MULT_ROUTES:
         fig(f"recovery_kishu_mults_{route.value}", fmt(recovery_kishu_mults(route)))
+    fig("recovery_estimate_mults", fmt(RECOVERY_MULTS))
     # The costs table of "Writing Kishu Circuits", in its rows' order.
     costs_table = (
         (0, (32, 0, 0)),

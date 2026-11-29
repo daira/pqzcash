@@ -257,13 +257,15 @@ The modelling assumptions:
   overflow check is not counted.
 - The scalar's bits are committed.
 
-The counts agree with the estimate behind the recovery
-circuit. <!--guard:curve_operations_match_recovery:b85340-->That estimate's field multiplications
-are those of five fixed-base multiplications at windows of three bits, a variable-base
-multiplication, and 160 complete additions for the Sinsemilla chunks, at the counts above. With the
-wider windows the circuit has fewer: <!--fig:recovery_kishu_mults_fingerprint-->10,075<!--/fig--> by
-the fingerprint route and <!--fig:recovery_kishu_mults_limbs-->9,850<!--/fig--> by the limb
-route.<!--/guard-->
+The recovery circuit's curve arithmetic is five full-width fixed-base multiplications, one
+variable-base multiplication, and 160 complete additions for its Sinsemilla
+chunks. <!--guard:curve_operations_match_recovery:b8c4b1-->In Kishu its fixed-base multiplications
+use the wide windows above, and the circuit
+has <!--fig:recovery_kishu_mults_fingerprint-->10,075<!--/fig--> field multiplications by the
+fingerprint route and <!--fig:recovery_kishu_mults_limbs-->9,850<!--/fig--> by the limb route. The
+other arithmetizations' rows on the frontier page keep the Orchard circuit's windows of three bits,
+at which the circuit has <!--fig:recovery_estimate_mults-->14,500<!--/fig--> field
+multiplications.<!--/guard-->
 
 ## The recovery circuit
 
