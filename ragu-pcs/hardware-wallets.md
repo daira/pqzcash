@@ -62,11 +62,11 @@ identity, and the fold of the evaluation claims. The decomposition and the range
 deferred to the host (the zk note's [§5.8](zk-fiat-shamir-with-aborts.md#58-the-users-online-cost)).
 For a one-compression leaf the host's merge is most of the
 cost. <!--guard:qk_merge_and_fold:732196-->The
-measure's <!--fig:tx_qk_kishu_zk_s-->0.0332<!--/fig--> s in a step
+measure's <!--fig:tx_qk_kishu_zk_s-->0.0328<!--/fig--> s in a step
 of <!--fig:tx_qk_kishu_zk_rank-->$1.75 \times 2^{20}$<!--/fig--> digits
-is <!--fig:tx_qk_kishu_zk_merges_pct-->91.9<!--/fig--> percent merge
-and <!--fig:tx_qk_kishu_zk_fold_pct-->7.61<!--/fig--> percent fold, and the circuit itself
-is <!--fig:tx_qk_kishu_zk_circuit_pct-->0.456<!--/fig--> percent.<!--/guard-->
+is <!--fig:tx_qk_kishu_zk_merges_pct-->91.8<!--/fig--> percent merge
+and <!--fig:tx_qk_kishu_zk_fold_pct-->7.70<!--/fig--> percent fold, and the circuit itself
+is <!--fig:tx_qk_kishu_zk_circuit_pct-->0.461<!--/fig--> percent.<!--/guard-->
 
 The wallet need not prove that fold. The zk note's
 [§4.2](zk-fiat-shamir-with-aborts.md#42-what-the-proof-needs) lists the handoff merge's witness as

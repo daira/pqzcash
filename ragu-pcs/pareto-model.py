@@ -2056,14 +2056,16 @@ STAGE_VALUE_COEFFICIENTS[LatticeVariant.KISHU] = (
 FP64_POSEIDON_RATE_BYTES = 8 * 8  # width 12, rate 8, 8-byte words
 assert BLAKE3_BLOCK % FP64_POSEIDON_RATE_BYTES == 0  # circuit_slope spans whole blocks of either
 FP64_POSEIDON_MULTS = 138 * 2  # 8 full and 42 partial rounds of x^3 (calc_round_numbers.py)
-# A 64-bit value is a canonical F_q element only below q = 2^64 - 59, so a prover-supplied
-# word whose bytes BLAKE3 hashes is first checked to be below q: the difference q - 1 - w is
-# committed as a 64-bit word with one linear constraint, as many digits as the word. Poseidon
-# absorbs the field elements themselves and needs none. In BitZ's bits the check is the
-# conjunction of bits 63 to 6, the test on the low six bits, and one constraint forbidding
-# both, about 63 committed bits.
-RANGE_CHECK_DIGITS = word_digits(FP64_BITS)
-RANGE_CHECK_BITS = 57 + 5 + 1
+# A prover-supplied word that BLAKE3 hashes is 64 bits, and 59 values of F_q, with q = 2^64 - 59,
+# have two 64-bit representations. The merge does not check that a word is the canonical one.
+# It reads a word's value as the linear form of its bits, so the bits that are hashed determine
+# one field element, which is what Fiat-Shamir needs: a query to the hash fixes the message it
+# is a query for. A second representation of a value is a second query for the same message,
+# and costs the prover a query like any other attempt, so it is no grinding advantage; where a
+# challenge is behind a proof of work, each representation needs its own. An honest prover
+# supplies canonical words, so that the transcript can be recomputed outside the circuit.
+# Canonicity matters where equal field values are taken to mean equal bit strings, as in the
+# recovery circuit's static cap, which compares a digest's limbs with a table's entries.
 
 
 # Two constraints per S-box, their linear forms over about fifty state words after the partial
@@ -2071,7 +2073,6 @@ RANGE_CHECK_BITS = 57 + 5 + 1
 POSEIDON_FP64_PIOP = piop_sum(
     (1, (FP64_POSEIDON_MULTS, 0, 138 * 100)), (FP64_POSEIDON_MULTS, word_range_piop(FP64_BITS))
 )
-RANGE_CHECK_PIOP = piop_sum((1, (1, 2, 0)), (1, word_range_piop(FP64_BITS)))
 # Three field products by Karatsuba; the output's two values' range checks.
 E_MULT_PIOP = piop_sum((1, (3, 12, 0)), (2, word_range_piop(FP64_BITS)))
 # At the 165-bit level Kishu's claims are in the cubic extension of F_q, 192 bits: an
@@ -2110,11 +2111,9 @@ def absorb_calls(bytes_, block, whole):
     return ceil_div(bytes_, block) if whole else bytes_ / block
 
 
-def absorb_digits(bytes_, hp, checked_words=0, range_check=RANGE_CHECK_DIGITS, whole=False):
-    """Digits to absorb `bytes_` of transcript under policy `hp`, with `checked_words`
-    prover-supplied words range-checked before BLAKE3 hashes them, at `range_check` digits
-    each: Kishu's by default, RANGE_CHECK_BITS for BitZ. `whole` says the bytes are a
-    transcript of their own and not a share of the merge's."""
+def absorb_digits(bytes_, hp, whole=False):
+    """Digits to absorb `bytes_` of transcript under policy `hp`. `whole` says the bytes are
+    a transcript of their own and not a share of the merge's."""
     if hp == HashPolicy.POSEIDON:
         calls = absorb_calls(bytes_, FP64_POSEIDON_RATE_BYTES, whole)
         return calls * FP64_POSEIDON_MULTS * FP64_DIGITS
@@ -2127,10 +2126,10 @@ def absorb_digits(bytes_, hp, checked_words=0, range_check=RANGE_CHECK_DIGITS, w
         TranscriptHash.BLAKE3: blake3,
         TranscriptHash.SHA3_384: lambda: sha3_384_permutations(bytes_, whole) * KECCAK_BITS,
     }[TRANSCRIPT_HASH[hp]]()
-    return hashing + checked_words * range_check
+    return hashing
 
 
-def absorb_piop(bytes_, hp, checked_words=0, whole=False):
+def absorb_piop(bytes_, hp, whole=False):
     if hp == HashPolicy.POSEIDON:
         return piop_sum((absorb_calls(bytes_, FP64_POSEIDON_RATE_BYTES, whole), POSEIDON_FP64_PIOP))
 
@@ -2142,7 +2141,7 @@ def absorb_piop(bytes_, hp, checked_words=0, whole=False):
         TranscriptHash.BLAKE3: blake3,
         TranscriptHash.SHA3_384: lambda: ((sha3_384_permutations(bytes_, whole), KECCAK_PIOP),),
     }[TRANSCRIPT_HASH[hp]]()
-    return piop_sum(*hashing, (checked_words, RANGE_CHECK_PIOP))
+    return piop_sum(*hashing)
 
 
 # A Tachyon transaction keeps Tachyon's own proof tree (tachyon-zcash/tachyon 73031f7,
@@ -2492,8 +2491,7 @@ def zoodles_opening_cost(field, hp):
         return transcript_compressions(BITZ_CLAIM_BYTES, False) * BLAKE3_ANDS + fold
     if field in KISHU_ARITHS:
         bytes_ = CLAIM_BYTES[LatticeVariant.KISHU]
-        checked = bytes_ // 8 if hp == HashPolicy.BLAKE3 else 0
-        return absorb_digits(bytes_, hp, checked) + fold
+        return absorb_digits(bytes_, hp) + fold
     if field == Arithmetization.BOOLEAN:
         return (
             transcript_compressions(CLAIM_BYTES[LatticeVariant.FP128], False) * BLAKE3_ANDS + fold
@@ -2540,7 +2538,7 @@ def zoodles_node_piop(node, auth):
         *parts,
         (blake3, BLAKE3_PIOP),
         (3 * roots + CLAIM_GATES * openings, E_MULT_PIOP),
-        (openings, absorb_piop(claim_bytes, HashPolicy.BLAKE3, claim_bytes // 8)),
+        (openings, absorb_piop(claim_bytes, HashPolicy.BLAKE3)),
         *((1, range_check_piop(bits)) for bits in widths),
     )
 
@@ -2788,7 +2786,7 @@ def migration_node_piop(route, node):
     claim_bytes = CLAIM_BYTES[LatticeVariant.KISHU]
     join = (
         (3 * roots + CLAIM_GATES * openings, E_MULT_PIOP),
-        (openings, absorb_piop(claim_bytes, HashPolicy.BLAKE3, claim_bytes // 8)),
+        (openings, absorb_piop(claim_bytes, HashPolicy.BLAKE3)),
     )
     if node == "IronwoodRecovery":
         return piop_sum((1, recovery_piop(route)), *join)
@@ -4840,8 +4838,8 @@ for mode in ("arc", "rec"):
 # reductions one per bit; the sum-check's arithmetic is 400 multiplications in E, each
 # circuit's claim four and the Booleanity sum-check's verifier about 3,000, at 128 digits each.
 # The transcript's elements and the claims are E values of 16 bytes (CLAIM_BYTES[LatticeVariant.KISHU]),
-# the Booleanity sum-check's own transcript is absorbed with them, and under BLAKE3 every
-# prover-supplied word is range-checked before hashing (RANGE_CHECK_DIGITS).
+# and the Booleanity sum-check's own transcript is absorbed with them. A prover-supplied word
+# is not checked to be canonical (the comment above absorb_digits says why).
 # Under the Poseidon option the transcript is hashed by Poseidon over F_q at width 12 and rate
 # 8, eight 8-byte words a permutation, with the x^3 S-box, a permutation of F_q since 3 does
 # not divide q - 1. Its round numbers are R_F = 8 and R_P = 42 at 128 bits with the security
@@ -4907,16 +4905,15 @@ def frontend_merge(K, circuits, step_rank, hp, bool_mults, bool_bits, bool_bytes
         + bool_bytes
         + rounds * PIOP_ROUND_ELEMENTS * claim_bytes(LatticeVariant.KISHU, hp)
     )
-    checked = 0 if hp == HashPolicy.POSEIDON else ceil_div(absorbed - K * image_bytes(hp), 8)
     mults = SUMCHECK_GATES + CLAIM_GATES * circuits + bool_mults + rounds * PIOP_ROUND_MULTS
     digits = (
-        absorb_digits(absorbed, hp, checked, whole=True)
+        absorb_digits(absorbed, hp, whole=True)
         + 2 * K * fold_gates_per_image(hp)
         + mults * e_mult_digits(hp)
         + bool_bits
     )
     piop = piop_sum(
-        (1, absorb_piop(absorbed, hp, checked, whole=True)),
+        (1, absorb_piop(absorbed, hp, whole=True)),
         (2 * K * fold_gates_per_image(hp), BIT_GATE_PIOP),
         (mults, e_mult_piop(hp)),
         (bool_bits, BIT_GATE_PIOP),
@@ -4934,8 +4931,7 @@ def kishu_step_overhead_digits(log_len, hp):
     merge above."""
     rounds = piop_rounds(2**log_len)
     transcript = rounds * PIOP_ROUND_ELEMENTS * claim_bytes(LatticeVariant.KISHU, hp)
-    checked = 0 if hp == HashPolicy.POSEIDON else ceil_div(transcript, 8)
-    return absorb_digits(transcript, hp, checked) + rounds * PIOP_ROUND_MULTS * e_mult_digits(hp)
+    return absorb_digits(transcript, hp) + rounds * PIOP_ROUND_MULTS * e_mult_digits(hp)
 
 
 def fingerprint_step_extra_digits(log_len, hp):
@@ -4945,10 +4941,9 @@ def fingerprint_step_extra_digits(log_len, hp):
     tie there."""
     rounds = piop_rounds(2**log_len)
     transcripts = FINGERPRINT_INSTANCES * rounds * PIOP_ROUND_ELEMENTS * FINGERPRINT_PRIME_BYTES
-    checked = 0 if hp == HashPolicy.POSEIDON else ceil_div(transcripts, 8)
     return (
         fingerprint_step_digits(log_len)
-        + absorb_digits(transcripts, hp, checked)
+        + absorb_digits(transcripts, hp)
         + FINGERPRINT_INSTANCES * rounds * PIOP_ROUND_MULTS * e_mult_digits(hp)
     )
 
@@ -4990,19 +4985,14 @@ def handoff_merge_digits(K, circuits, hp):
     rows): its digits and its PIOP's word multiplications, for the mask's K images and claim
     evaluations absorbed, the images' reductions, and the claims' fold."""
     absorbed = K * image_bytes(hp) + circuits * claim_bytes(LatticeVariant.KISHU, hp)
-    checked = (
-        0
-        if hp == HashPolicy.POSEIDON
-        else ceil_div(circuits * claim_bytes(LatticeVariant.KISHU, hp), 8)
-    )
     mults = CLAIM_GATES * circuits
     digits = (
-        absorb_digits(absorbed, hp, checked, whole=True)
+        absorb_digits(absorbed, hp, whole=True)
         + K * fold_gates_per_image(hp)
         + mults * e_mult_digits(hp)
     )
     piop = piop_sum(
-        (1, absorb_piop(absorbed, hp, checked, whole=True)),
+        (1, absorb_piop(absorbed, hp, whole=True)),
         (K * fold_gates_per_image(hp), BIT_GATE_PIOP),
         (mults, e_mult_piop(hp)),
     )
@@ -6232,9 +6222,7 @@ def define_figures():
         / DIGITS[LatticeVariant.PASTA_Q64]
         + BOOL_CHECK["sumcheck"][0]
     )
-    blake3_64b = (BLAKE3_BITS + 8 * RANGE_CHECK_DIGITS) * per_digit_default + piop_word_mults(
-        piop_sum((1, BLAKE3_PIOP), (8, RANGE_CHECK_PIOP))
-    )
+    blake3_64b = BLAKE3_BITS * per_digit_default + piop_word_mults(BLAKE3_PIOP)
     poseidon_64b = FP64_POSEIDON_MULTS * FP64_DIGITS * per_digit_default + piop_word_mults(
         POSEIDON_FP64_PIOP
     )
@@ -8806,7 +8794,6 @@ def define_figures():
     fig("e_mult_digits", E_MULT_DIGITS)
     fig("fp64_poseidon_mults", FP64_POSEIDON_MULTS)
     fig("kishu_claim_bytes", CLAIM_BYTES[LatticeVariant.KISHU])
-    fig("range_check_digits", RANGE_CHECK_DIGITS)
     poseidon_of_blake3 = (
         FP64_POSEIDON_MULTS * FP64_DIGITS / FP64_POSEIDON_RATE_BYTES / (BLAKE3_BITS / BLAKE3_BLOCK)
     )

@@ -649,7 +649,7 @@ prover <!--fig:kishu_vs_bitz_prover_min-->38<!--/fig-->
 to <!--fig:kishu_vs_bitz_prover_max-->64<!--/fig-->
 times. <!--guard:kishu_blake3_dominates_pasta_q64:c39183-->Against the 64-bit Akita variant, which
 commits every wire of a hash gate as a 255-bit value, its merge prover under BLAKE3
-is <!--fig:kishu_vs_pasta_q64_blake3_prover-->190<!--/fig--> times smaller, so under conventional
+is <!--fig:kishu_vs_pasta_q64_blake3_prover-->200<!--/fig--> times smaller, so under conventional
 hashes it dominates that variant on every measure but the merge's count, whose units
 differ.<!--/guard--> Quang Dao thinks the prover is likely overestimated here: the commitment rows
 are sized by the loose security analysis, with its grinding, and a tighter analysis would cut them,

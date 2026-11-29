@@ -414,7 +414,7 @@ attempts per fold.
   nanoseconds. These are costs at Pasta's modulus. What a post-quantum Zcash would prove with such a
   fold is a migration, which [the frontier page](pareto-template.html#transaction-prover) prices
   with Kishu, whose commitments are at a 64-bit modulus. Recovering one or four Tachyon or Ironwood
-  notes into a Zoodles note takes <!--fig:zk_note_migration_min_s-->0.0154<!--/fig-->
+  notes into a Zoodles note takes <!--fig:zk_note_migration_min_s-->0.0153<!--/fig-->
   to <!--fig:zk_note_migration_max_s-->0.155<!--/fig--> s of prover there without zero knowledge,
   and <!--fig:zk_note_migration_zk_min_s-->0.0586<!--/fig-->
   to <!--fig:zk_note_migration_zk_max_s-->0.404<!--/fig--> s with

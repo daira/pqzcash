@@ -260,9 +260,16 @@ inputs $b$ and $d$, the number of input bytes in the block and the domain-separa
 ([\[OANW20\]](#ref-oanw20), §2.2). So the output of a call on a short block is never the chaining
 value of a longer transcript.
 
-Under BLAKE3 every transcript
-element the prover supplies is first checked to be below the modulus, since a 64-bit decomposition
-is canonical only there, about <!--fig:range_check_digits-->22<!--/fig--> digits a word.
+The merge does not check that a transcript word the prover supplies is canonical, though 59 values
+of $\mathbb{F}_q$ have two representations in 64 bits. It reads a word's value as the linear form of
+its bits, so the bits that are hashed determine one field element. That is what soundness needs of a
+transcript: a query to the hash fixes the message it is a query for. A second representation of a
+value is a second query for the same message, which costs the prover a query like any other attempt,
+so it gives no advantage in grinding; where a challenge is behind a proof of work, each
+representation needs its own. An honest prover supplies canonical words, so that the transcript can
+be recomputed outside the circuit. Canonicity matters where equal field values are taken to mean
+equal bit strings, as in the [static cap](recovery-ironwood.md#a-static-cap-for-the-merkle-path) of
+the recovery circuit, which compares a digest's limbs with a table's entries.
 
 The merge's arithmetic is over the 64-bit field and its quadratic extension, which is the PIOP's own
 field. As in BitZ, the constraint PIOP runs over the ring itself, and only the final linear claim is
@@ -288,9 +295,9 @@ with <!--fig:poseidon_fp64_piop_nonzeros-->13,800<!--/fig--> nonzeros of field c
 BLAKE3 compression is <!--fig:blake3_piop_terms-->11,120<!--/fig-->
 with <!--fig:blake3_piop_nonzeros-->37,760<!--/fig--> of small ones, and these are charged at the
 rates above. <!--guard:hash_blake3_dearer_by_under_half:00ba86-->Per 64 bytes absorbed, commitments
-and constraints together, BLAKE3 costs <!--fig:blake3_64b_mults-->430,000<!--/fig--> word
+and constraints together, BLAKE3 costs <!--fig:blake3_64b_mults-->420,000<!--/fig--> word
 multiplications and Poseidon <!--fig:poseidon_64b_mults-->310,000<!--/fig-->, so BLAKE3 is the
-dearer by <!--fig:hash_64b_within_pct-->37<!--/fig-->%.<!--/guard--> The rates behind both figures
+dearer by <!--fig:hash_64b_within_pct-->35<!--/fig-->%.<!--/guard--> The rates behind both figures
 are rough, and that margin is within what they could move. So both hashes are kept as variants of
 Kishu on the frontier page, each a family of its own in the list and the plot. The BLAKE3 rows
 appear under either hash option and the Poseidon rows under the arithmetic-hash option, and the
