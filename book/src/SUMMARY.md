@@ -10,7 +10,7 @@
     - [Kishu's Soundness Obligations](proof-systems/kishu/kishu-soundness.md)
   - [Other Schemes](proof-systems/other-schemes.md)
     - [Akita Proof Sizes at a Pasta Modulus](proof-systems/other-schemes/pasta-proof-size.md)
-    - [The Pasta-Claims Variant's Soundness Obligation](proof-systems/other-schemes/pasta-q64-soundness.md)
+    - [The Soundness Obligation of Akita over Pasta with Commitments Modulo 2⁶⁴ − 59](proof-systems/other-schemes/pasta-q64-soundness.md)
   - [Regenerating the Study's Numbers](proof-systems/regenerating.md)
   - [Names for the Structures of a Proof System](proof-systems/naming-survey.md)
 - [Zoodles](zoodles.md) <!-- todo -->

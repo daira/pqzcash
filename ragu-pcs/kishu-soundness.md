@@ -1,11 +1,12 @@
 # The soundness obligations behind Kishu: the statements
 
 Statements drafted 2026-11-14, to be reviewed before any proof is attempted. Sources: the
-Booleanity-by-projection draft "Efficient Booleanity Checking via Structured Modular Projections"
-of 2026-09-23 (§2 Theorem 1, §4 equation 6, §5 the certificate), and
-[`spike/booleanity_spike.py`](spike/booleanity_spike.py) (the limb protocol). The Pasta-claims
-Akita variant has a different obligation, which is not Kishu's; it is the subject of
-[The soundness obligation behind the Pasta-claims Akita variant](pasta-q64-soundness.md).
+Booleanity-by-projection draft "Efficient Booleanity Checking via Structured Modular Projections" of
+2026-09-23 (§2 Theorem 1, §4 equation 6, §5 the certificate), and
+[`spike/booleanity_spike.py`](spike/booleanity_spike.py) (the limb protocol). Akita over Pasta with
+commitments over $\mathbb{F}_{2^{64} - 59}$ has a different obligation, which is not Kishu's; it is
+the subject of [The soundness obligation of Akita over Pasta with commitments over
+$\mathbb{F}_{2^{64} - 59}$](pasta-q64-soundness.md).
 
 ## 1. Kishu's obligations
 
@@ -19,19 +20,19 @@ commitment: a value's digits are read as eight 32-bit limbs
 $v_j = \langle c_j, s\rangle$, proved as linear claims in the same sum-check, and the verifier
 recomposes $V = \sum_j 2^{32j} v_j$ over the integers and reduces modulo $p$.
 
-So Kishu's obligations are: (B1) Akita's knowledge soundness at its 64-bit profile with claims
-in $E$, which the paper proves in the classical ROM; (B2) the soundness of the range check,
-the Booleanity check on the bit positions and Akita's paired predicate on the dibits and
-tribits; and (B4), for the fingerprint route only, the soundness of checking an integer
-relation in three instances over random 52-bit primes. (B4) is BitZ's argument, separate from
-the range check. The limb route asks nothing more of the proof system. The correctness of its
-Pasta arithmetic is a circuit-level matter: each constraint's sides are kept within a range no
-larger than $q$. Lemma B3 below only states what the limb reading of a value means. The
-PCS frontier page's Kishu paragraph once said that
-Kishu carries "the same open soundness obligation" as the Pasta-claims Akita variant, whose
-claims are $\mathbb{F}_p$ values over the 64-bit commitment. It was corrected on 2026-11-14
-(commit c8aa3302edbb5377e925a85e6552223c53f1934b): that variant's obligation, Theorem A on its
-own page, is Kishu's fallback's, not Kishu's.
+So Kishu's obligations are: (B1) Akita's knowledge soundness at its 64-bit profile with claims in
+$E$, which the paper proves in the classical ROM; (B2) the soundness of the range check, the
+Booleanity check on the bit positions and Akita's paired predicate on the dibits and tribits; and
+(B4), for the fingerprint route only, the soundness of checking an integer relation in three
+instances over random 52-bit primes. (B4) is BitZ's argument, separate from the range check. The
+limb route asks nothing more of the proof system. The correctness of its Pasta arithmetic is a
+circuit-level matter: each constraint's sides are kept within a range no larger than $q$. Lemma B3
+below only states what the limb reading of a value means. The PCS frontier page's Kishu paragraph
+once said that Kishu carries "the same open soundness obligation" as Akita over Pasta with
+commitments over $\mathbb{F}_{2^{64} - 59}$, whose claimed evaluations are $\mathbb{F}_p$ values
+over the 64-bit commitment. It was corrected on 2026-11-14 (commit
+c8aa3302edbb5377e925a85e6552223c53f1934b): that variant's obligation, Theorem A on its own page, is
+Kishu's fallback's, not Kishu's.
 
 Which Booleanity check (B2) is about. The frontier's Kishu rows use the conventional weighted
 sum-check, the draft's §3 baseline, not its projection. In recursion the projection's verifier is
@@ -49,10 +50,10 @@ verifier that runs natively.
 **Lemma L (no wrap).** Let $F$ be a prime field of size $r$, and let $u, v \in \mathbb{Z}$ with
 $\lvert u \rvert, \lvert v \rvert < r/2$. If $u \equiv v \pmod r$ then $u = v$.
 
-This is the same Lemma L as on the Pasta-claims variant's page, repeated so that each page
-stands alone; here only Theorem B′ needs it. Theorem 1 of the draft is Lemma L applied to
-$u = D_x = \sum_i x_i(x_i-1)$ and $v = 0$, with the bound
-$0 \le D_x \le E_x + \sqrt{nE_x} < Q_0 + \sqrt{nQ_0} < q$ from Cauchy–Schwarz.
+This is the same Lemma L as on the page for Akita over Pasta with commitments over
+$\mathbb{F}_{2^{64} - 59}$, repeated so that each page stands alone; here only Theorem B′ needs it.
+Theorem 1 of the draft is Lemma L applied to $u = D_x = \sum_i x_i(x_i-1)$ and $v = 0$, with the
+bound $0 \le D_x \le E_x + \sqrt{nE_x} < Q_0 + \sqrt{nQ_0} < q$ from Cauchy–Schwarz.
 
 ## 3. Kishu's statements
 
@@ -120,7 +121,7 @@ Neither Theorem B nor B′ covers:
   unchanged by Kishu.
 
 So Kishu's soundness reduces to Akita's at its native profile plus a standard sum-check
-argument. The decoupled commitment modulus of the Pasta-claims variant is not involved, and
+argument. The decoupled commitment modulus of Akita over Pasta is not involved, and
 neither is the draft's certificate.
 
 ## 4. What to do next, once the statements are reviewed

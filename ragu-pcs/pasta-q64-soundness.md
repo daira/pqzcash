@@ -1,4 +1,4 @@
-# The soundness obligation behind the Pasta-claims Akita variant: the statement
+# The soundness obligation of Akita over Pasta with commitments over $\mathbb{F}_{2^{64} - 59}$: the statement
 
 Statement drafted 2026-11-14, to be reviewed before any proof is attempted. Sources: [§6.3 of the
 Akita proof sizes at a Pasta
@@ -8,15 +8,15 @@ ones, the subject of [The soundness obligations behind Kishu](kishu-soundness.md
 
 ## 1. The design and its obligation
 
-**Akita with Pasta claims over the 64-bit commitment (`pasta_q64`).** The native field is
-Pallas's field $\mathbb{F}_p$. The witness is the balanced base-8 digit vector of the
+**Akita over Pasta with commitments over $\mathbb{F}_{2^{64} - 59}$ (`pasta_q64`).** The native
+field is Pallas's field $\mathbb{F}_p$. The witness is the balanced base-8 digit vector of the
 $\mathbb{F}_p$ coefficients, 85 digits each, committed under Akita's Ajtai matrix over
-$R_{q_c} = \mathbb{Z}_{q_c}[X]/(X^{64}+1)$ with $q_c = 2^{64}-59$. The sum-checks, the partials
-and the claim values are $\mathbb{F}_p$ values. The ring relations modulo $q_c$ are checked
-over $\mathbb{F}_p$ with explicit quotient witnesses: $Az - \sum_i c_i t_i = q_c k$ over the
-integers, $k$ carried as digits. This is the decoupling of
-[§6.3](pasta-proof-size.md#63-decoupling-the-commitment-modulus-from-the-native-field), a
-protocol change whose knowledge-soundness proof has to be redone with the no-wrap step.
+$R_{q_c} = \mathbb{Z}_{q_c}[X]/(X^{64}+1)$ with $q_c = 2^{64}-59$. The sum-checks, the partials and
+the claim values are $\mathbb{F}_p$ values. The ring relations modulo $q_c$ are checked over
+$\mathbb{F}_p$ with explicit quotient witnesses: $Az - \sum_i c_i t_i = q_c k$ over the integers,
+$k$ carried as digits. This is the decoupling of
+[§6.3](pasta-proof-size.md#63-decoupling-the-commitment-modulus-from-the-native-field), a protocol
+change whose knowledge-soundness proof has to be redone with the no-wrap step.
 
 Kishu does not use this decoupling: its native field is the commitment modulus's own, so its
 obligations are Akita's own at the 64-bit profile, a Booleanity check, and a limb lemma, stated

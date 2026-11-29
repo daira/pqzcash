@@ -137,8 +137,7 @@ code { font-family: var(--mono); font-size: 0.92em; }
   <p class="lede">This page costs Ragu over a wide range of parameters — with its pre-quantum
   Pedersen-IPA decider, and adapted to various post-quantum PCD schemes. The lattice-based scheme
   Akita is considered under five field and modulus choices, and with an experimental BitZ-style
-  arithmetization over it, called Kishu. For hash-based schemes, we consider: WHIR over Pasta, over
-  Goldilocks, and with Pasta claims in 64‑bit limbs; a Plonky3-style FRI over Goldilocks; the
+  arithmetization over it, called Kishu. For hash-based schemes, we consider: WHIR over Pasta, over Goldilocks, and over Pasta with commitments over Goldilocks; a Plonky3-style FRI over Goldilocks; the
   Flock/Binius-style binary-field family; and BitZ, each with ARC accumulation and with its own
   recursion. A further experimental draft is Flock-style Boolean circuits over Akita's binary
   groups.<!--model-commit--></p>
@@ -534,8 +533,7 @@ code { font-family: var(--mono); font-size: 0.92em; }
   <h3 id="accumulation-prover">Accumulation prover</h3>
   <p>The prover commitment work below plus the fold's own sum-checks, and for Kishu the merge's own
   constraint PIOP. Akita's two norm and range sum-checks run over the accumulator in digits, at
-  about five multiplications in the checking field per digit a pass (Pasta's field for the Pasta-claims
-  variant, the 64‑bit field for Kishu). The accumulator is the batch group and the five stage
+  about five multiplications in the checking field per digit a pass (Pasta's field for Akita over Pasta, the 64‑bit field for Kishu). The accumulator is the batch group and the five stage
   groups. For the Akita variants the batch is every step circuit's witness in one committed vector
   of circuits × $2^{\text{step rank}}$ coefficients, since the merge absorbs one image for it and the
   decider opens it at that length. For Kishu it is the step's one witness. A stage polynomial holds its
@@ -582,7 +580,7 @@ code { font-family: var(--mono); font-size: 0.92em; }
   field's elements, and its Merkle tree; under their own recursion only the previous proof. BitZ and
   the $\mathbb{F}_2$ family hold the packed codeword with a tree of 256‑byte leaves, and the
   binary-groups row the packed bits.</p>
-  <p>At step rank 17 Akita with Pasta claims holds
+  <p>At step rank 17 Akita over Pasta with commitments over $\mathbb{F}_{2^{64} - 59}$ holds
   about <!--fig:memory_pasta_q64_rank17-->29.4 Mbytes<!--/fig-->, Kishu at step rank 21
   about <!--fig:memory_kishu_rank21-->5.6 Mbytes<!--/fig-->, and Pedersen-IPA at step rank
   13 <!--fig:memory_pedersen_rank13-->25 Mbytes<!--/fig-->.</p>
@@ -599,8 +597,7 @@ code { font-family: var(--mono); font-size: 0.92em; }
   step's witness and the commitment's working set are small beside these. The other rows hold two
   accumulators, the output over one of them.</p>
   <p>Kishu at step rank 21 peaks at <!--fig:peak_kishu_rank21_zk-->35 Mbytes<!--/fig--> with zero
-  knowledge and <!--fig:peak_kishu_rank21-->28 Mbytes<!--/fig--> without; Akita with Pasta claims at
-  step rank 17 at <!--fig:peak_pasta_q64_rank17-->238 Mbytes<!--/fig-->; and Pedersen-IPA at step rank 13
+  knowledge and <!--fig:peak_kishu_rank21-->28 Mbytes<!--/fig--> without; Akita over Pasta with commitments over $\mathbb{F}_{2^{64} - 59}$ at step rank 17 at <!--fig:peak_pasta_q64_rank17-->238 Mbytes<!--/fig-->; and Pedersen-IPA at step rank 13
   at <!--fig:peak_pedersen_rank13-->50 Mbytes<!--/fig-->, two uncompressed proofs.</p>
   <h3 id="prover-work">Prover commitment work</h3>
   <p>Native 64‑bit word multiplications for one step's commitments, with every committed polynomial
@@ -652,8 +649,7 @@ code { font-family: var(--mono); font-size: 0.92em; }
   of both instances. For Akita it is the sum-check messages of the range and norm checks, about 120
   elements for two sum-checks of about 20 rounds with three elements each, counted as one atom each.
   Then each compressed commitment image: 128 bytes at the variant's atom width, which is 8 atoms at
-  a 128‑bit field, 16 at the 64‑bit field, 4 on Pasta, and 6 for Pasta claims with 64‑bit commitment
-  coordinates, three coordinates to an atom. Then one atom per step circuit's claim, and 18 more
+  a 128‑bit field, 16 at the 64‑bit field, 4 on Pasta, and 6 over Pasta with 64‑bit commitment coordinates, three coordinates to an atom. Then one atom per step circuit's claim, and 18 more
   with zero knowledge. The folding arithmetic is not included, and for Pedersen-IPA neither is the
   endoscaling arithmetic, which is what a higher endoscaling count costs in gates.</p>
   <p>For the hash-based families, with ARC or with their own recursion, the merge absorbs only the
@@ -810,8 +806,7 @@ code { font-family: var(--mono); font-size: 0.92em; }
   of the witness in size, 314 kbytes at $2^{18}$ elements and 3.0 Mbytes at $2^{24}$; LaBRADOR
   compresses it to 75 to 88 kbytes at ten times the prover, with a verifier of 77 to 713 ms, all at
   100 bits. For this study its importance is that it is a worked, implemented instance of the
-  decoupled commitment modulus that the Pasta-claims-with-64‑bit-commitments variant assumes for
-  Akita, with a soundness argument to adapt. It gives a decider only, with no accumulation or
+  decoupled commitment modulus that Akita over Pasta with commitments over $\mathbb{F}_{2^{64} - 59}$ assumes, with a soundness argument to adapt. It gives a decider only, with no accumulation or
   recursion layer, and Akita's own development has since replaced its root reduction with binary
   groups, which <a href="#binary-groups">the next section</a> plots.</p>
   <h3 id="binary-groups">Flock-style circuits over Akita's binary groups (experimental)</h3>
@@ -873,8 +868,7 @@ code { font-family: var(--mono); font-size: 0.92em; }
   Pallas multiplication in a Boolean circuit is about <!--fig:bool_mult_ands-->120,000<!--/fig--> of
   them. So the recovery circuit costs
   about <!--fig:flock_akita_mults_per_pasta_gate-->24,000<!--/fig--> word multiplications per Pasta
-  gate in this family, against <!--fig:pasta_q64_mults_per_pasta_gate-->3,700<!--/fig--> for Akita with
-  Pasta claims over 64‑bit commitments. The family would suit an application that is a Boolean
+  gate in this family, against <!--fig:pasta_q64_mults_per_pasta_gate-->3,700<!--/fig--> for Akita over Pasta with commitments over $\mathbb{F}_{2^{64} - 59}$. The family would suit an application that is a Boolean
   circuit in its own right, such as the batches of hashes that Flock targets; the recovery circuit,
   which is Pasta arithmetic, is not one.</p>
   <p>Not modelled: zero knowledge, since the groups are not hiding; the 147‑bit floor; and the
@@ -920,8 +914,7 @@ code { font-family: var(--mono); font-size: 0.92em; }
   about <!--fig:whir_gold_prover_cut-->5<!--/fig--> times and its proof by a sixth, and grows its
   merge, since a Goldilocks Poseidon costs more gates per
   node.<!--/guard--> <span id="limb-hybrid">The limb hybrid is WHIR with the Pasta witness committed
-  as four 64‑bit limbs per coefficient, tested over Goldilocks, with a Pasta merge circuit: the
-  family list's "Pasta claims, 64‑bit limbs" rows.</span> Unlike Akita's 64‑bit commitment variant
+  as four 64‑bit limbs per coefficient, tested over Goldilocks, with a Pasta merge circuit: the family list's "WHIR over Pasta (commitments over Goldilocks)" rows.</span> Unlike Akita's 64‑bit commitment variant
   it gains nothing: the Pasta merge circuit forces Pasta's hash on the trees, and four limbs per
   coefficient is more hashing, not less. WHIR over Pasta is dominated by Akita's Pasta variants,
   which is a like-for-like comparison.</p>
@@ -1830,8 +1823,7 @@ code { font-family: var(--mono); font-size: 0.92em; }
   reason. The proof grows by <!--fig:akita16_more_kb_small_min-->4<!--/fig-->
   to <!--fig:akita16_more_kb_small_max-->4<!--/fig--> kbytes at the small fields and
   by <!--fig:akita16_more_kb_pasta_min-->10<!--/fig-->
-  to <!--fig:akita16_more_kb_pasta_max-->11<!--/fig--> kbytes with Pasta claims, from the
-  per-circuit claims, and the atoms by <!--fig:akita16_more_atoms_min-->49<!--/fig-->
+  to <!--fig:akita16_more_kb_pasta_max-->11<!--/fig--> kbytes over Pasta, from the per-circuit evaluation claims, and the atoms by <!--fig:akita16_more_atoms_min-->49<!--/fig-->
   to <!--fig:akita16_more_atoms_max-->120<!--/fig-->.<!--/guard--> The per-step commitment cost and
   the decider are unchanged. The lever that would recover most of this is to aggregate the step
   circuits' claims before absorption, a design change.</p>
@@ -2071,13 +2063,12 @@ code { font-family: var(--mono); font-size: 0.92em; }
   sparse ring product and the transfer of the masked witness. An Orchard-style action has the
   recovery circuit's mix, with one path check and no BLAKE2b.</p>
   <h4 id="tx-results">Results</h4>
-  <p><!--guard:bitz_recovery_one_step,pasta_q64_recovery_sumchecks:20f117-->For the recovery circuit, per
+  <p><!--guard:bitz_recovery_one_step,pasta_q64_recovery_sumchecks:103e88-->For the recovery circuit, per
   note on one core, Kishu takes <!--fig:tx_recovery_kishu_s-->0.0465<!--/fig--> s in a step of <!--fig:tx_recovery_kishu_rank-->$1.625 \times 2^{22}$<!--/fig--> digits,
   in <!--fig:tx_recovery_kishu_steps-->1<!--/fig--> merges by
   the <!--fig:tx_recovery_kishu_route-->fingerprint<!--/fig--> route, and BitZ with
   ARC <!--fig:tx_recovery_bitz_s-->0.504<!--/fig--> s at
-  step rank <!--fig:tx_recovery_bitz_rank-->23<!--/fig-->, where one step holds the circuit; Akita with
-  Pasta claims over 64‑bit commitments takes about <!--fig:tx_recovery_pasta_q64_s-->25.1<!--/fig--> s at
+  step rank <!--fig:tx_recovery_bitz_rank-->23<!--/fig-->, where one step holds the circuit; Akita over Pasta with commitments over $\mathbb{F}_{2^{64} - 59}$ takes about <!--fig:tx_recovery_pasta_q64_s-->25.1<!--/fig--> s at
   step rank <!--fig:tx_recovery_pasta_q64_rank-->17<!--/fig--> with Poseidon, nearly all of it the fold's
   sum-checks over the accumulator's <!--fig:digits_pasta_q64-->85<!--/fig--> digits per coefficient in
   Pasta's field, and <!--fig:tx_recovery_pasta_q64_blake3_s-->1,430<!--/fig--> s at
@@ -2091,8 +2082,7 @@ code { font-family: var(--mono); font-size: 0.92em; }
   with <!--fig:tx_recovery_pedersen_best_E-->72<!--/fig--> endoscalings per step.<!--/guard--></p>
   <p><!--guard:bitz_recovery_zk_unchanged:84fbf1-->With zero knowledge Kishu's best
   is <!--fig:tx_recovery_kishu_zk_s-->0.119<!--/fig--> s in a step of <!--fig:tx_recovery_kishu_zk_rank-->$1.875 \times 2^{21}$<!--/fig--> digits by
-  the <!--fig:tx_recovery_kishu_zk_route-->fingerprint<!--/fig--> route, and Akita with Pasta claims
-  about <!--fig:tx_recovery_pasta_q64_zk_s-->25.7<!--/fig--> s at
+  the <!--fig:tx_recovery_kishu_zk_route-->fingerprint<!--/fig--> route, and Akita over Pasta with commitments over $\mathbb{F}_{2^{64} - 59}$ about <!--fig:tx_recovery_pasta_q64_zk_s-->25.7<!--/fig--> s at
   step rank <!--fig:tx_recovery_pasta_q64_zk_rank-->17<!--/fig-->. BitZ stays
   at <!--fig:tx_recovery_bitz_zk_s-->0.505<!--/fig--> s, having no rejection-sampling fold,
   with <!--fig:tx_recovery_bitz_zk_more_kb-->21 kbytes<!--/fig--> more proof.<!--/guard--></p>
@@ -2146,8 +2136,7 @@ code { font-family: var(--mono); font-size: 0.92em; }
   is <!--fig:tx_tachyon2_tachyon_tree_s-->11.7<!--/fig--> s, and at step rank 15
   with <!--fig:tx_tachyon2_pedersen15_E-->16<!--/fig--> endoscalings per
   step <!--fig:tx_tachyon2_pedersen15_steps-->3<!--/fig-->
-  fuses, <!--fig:tx_tachyon2_pedersen15_s-->6.33<!--/fig--> s; Akita with Pasta claims over 64‑bit
-  commitments <!--fig:tx_tachyon2_pasta_q64_s-->3.08<!--/fig--> s at
+  fuses, <!--fig:tx_tachyon2_pedersen15_s-->6.33<!--/fig--> s; Akita over Pasta with commitments over $\mathbb{F}_{2^{64} - 59}$ <!--fig:tx_tachyon2_pasta_q64_s-->3.08<!--/fig--> s at
   step rank <!--fig:tx_tachyon2_pasta_q64_rank-->15<!--/fig--> with Poseidon;
   BitZ <!--fig:tx_tachyon2_bitz_s-->1.18<!--/fig--> s at
   step rank <!--fig:tx_tachyon2_bitz_rank-->20<!--/fig-->;
@@ -2157,14 +2146,12 @@ code { font-family: var(--mono); font-size: 0.92em; }
   64‑bit field <!--fig:tx_tachyon2_fp64_s-->1.15<!--/fig--> s
   in <!--fig:tx_tachyon2_fp64_steps-->36<!--/fig--> steps with Poseidon; and the
   $\mathbb{F}_2$ family <!--fig:tx_tachyon2_f2_s-->9.97<!--/fig--> s
-  in <!--fig:tx_tachyon2_f2_steps-->31<!--/fig-->. <!--guard:bitz_tachyon2_zk_unchanged:9728d1-->With
-  zero knowledge Akita with Pasta claims takes <!--fig:tx_tachyon2_pasta_q64_zk_s-->4.33<!--/fig--> s and
+  in <!--fig:tx_tachyon2_f2_steps-->31<!--/fig-->. <!--guard:bitz_tachyon2_zk_unchanged:9728d1-->With zero knowledge Akita over Pasta with commitments over $\mathbb{F}_{2^{64} - 59}$ takes <!--fig:tx_tachyon2_pasta_q64_zk_s-->4.33<!--/fig--> s and
   Kishu <!--fig:tx_tachyon2_kishu_zk_s-->0.108<!--/fig--> s, and BitZ is unchanged.<!--/guard--></p>
   <p>Sixteen tachyactions take: Pedersen-IPA <!--fig:tx_tachyon16_pedersen_s-->51.1<!--/fig--> s
   in <!--fig:tx_tachyon16_pedersen_steps-->35<!--/fig--> steps at step rank 13,
   or <!--fig:tx_tachyon16_pedersen15_s-->19.0<!--/fig--> s
-  in <!--fig:tx_tachyon16_pedersen15_steps-->9<!--/fig--> steps at step rank 15; Akita with Pasta
-  claims <!--fig:tx_tachyon16_pasta_q64_s-->5.58<!--/fig--> s;
+  in <!--fig:tx_tachyon16_pedersen15_steps-->9<!--/fig--> steps at step rank 15; Akita over Pasta with commitments over $\mathbb{F}_{2^{64} - 59}$ <!--fig:tx_tachyon16_pasta_q64_s-->5.58<!--/fig--> s;
   BitZ <!--fig:tx_tachyon16_bitz_s-->1.32<!--/fig--> s;
   Kishu <!--fig:tx_tachyon16_kishu_s-->0.130<!--/fig--> s;
   Akita over its 64‑bit field <!--fig:tx_tachyon16_fp64_s-->7.17<!--/fig--> s.</p>
@@ -2253,14 +2240,14 @@ code { font-family: var(--mono); font-size: 0.92em; }
   <p>The floor is 147 rather than 150 because the compression chain is built from rank-one maps. At
   the catalog's geometry its first map, at ring dimension 16 and width 4,096, certifies at 147.3 bits. A 150-bit floor allows that map a width of 3,806, so the chain itself would have to change, as it
   does at the <a href="#level-3">165‑bit level</a>.</p>
-  <p><!--guard:matrix_moves_147_blake3_wide,kishu_masked_matrix_same_at_150,matrix_moves_150_unmasked:717f5d-->The
+  <p><!--guard:matrix_moves_147_blake3_wide,kishu_masked_matrix_same_at_150,matrix_moves_150_unmasked:f2a140-->The
   accumulation matrix agrees about where the floor's cost begins. Of
   the <!--fig:matrix_rows_both_floors-->574<!--/fig--> lattice rows shown at both
   floors, <!--fig:matrix_moves_147-->154<!--/fig--> take a larger matrix at 147 bits than at 128:
   BLAKE3 rows of the Akita variants, whose merges' many circuits make wide accumulators,
   and <!--fig:matrix_moves_147_kishu-->144<!--/fig--> Kishu rows of $2^{23}$ digits or more
   without zero knowledge, the longest accumulators of all. At 150 bits <!--fig:matrix_moves_150-->26<!--/fig--> more would move, each an unmasked matrix from degree
-  512 to 1,024: those of the Pasta-claims rows with 64‑bit commitments,
+  512 to 1,024: those of the rows of Akita over Pasta with commitments over $\mathbb{F}_{2^{64} - 59}$,
   and <!--fig:matrix_moves_150_kishu-->24<!--/fig--> of Kishu's rows without zero knowledge, from a
   step of <!--fig:matrix_moves_150_kishu_from-->$1.375 \times 2^{23}$<!--/fig--> digits. Kishu's masked
   matrices are the same at 147 and 150 bits.<!--/guard--></p>

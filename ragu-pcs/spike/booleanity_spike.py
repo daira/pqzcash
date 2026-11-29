@@ -1,4 +1,4 @@
-"""A toy of the draft frontend "BitZ over Akita": Booleanity by projection, and Pasta claims.
+"""A toy of the draft frontend "BitZ over Akita": Booleanity by projection, and linear claims over Pasta.
 
 Follows "Efficient Booleanity Checking via Structured Modular Projections" (internal draft,
 2026-09-23): a bit source s in F_q^n, q = 2^64 - 59, is certified Boolean by
@@ -12,8 +12,7 @@ Follows "Efficient Booleanity Checking via Structured Modular Projections" (inte
      zero together, under one batching vector lambda, ending in one evaluation s~(rho) that the
      polynomial commitment opens.
 
-On top of that, the decoupled-modulus bridge of pasta-proof-size.md section 6.3 for the study's
-"Pasta claims": a Pasta field element is 255 committed bits, and a linear claim <c, s> with
+On top of that, the decoupled-modulus bridge of pasta-proof-size.md section 6.3 for the study's variant over Pasta: a Pasta field element is 255 committed bits, and a linear claim <c, s> with
 Pasta coefficients is proved as 32-bit limbs <c_j, s>, each an integer below q (no wrap, given
 Booleanity and n <= 2^31), batched into the same sum-check; the verifier recomposes the limbs
 over the integers and reduces modulo p.

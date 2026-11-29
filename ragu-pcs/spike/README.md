@@ -27,7 +27,7 @@ concrete, not to be fast or secure.
    v = ŝ(ρ) from the oracle. The verifier evaluates ŵ(ρ) by the backward contraction through
    the cores (draft §4.1): about 10,000 coefficient operations instead of n, and the spike
    asserts it equals the materialized table's evaluation.
-5. **Pasta claims** (§6.3). The 255 bits are read as eight 32-bit limbs ⟨c_j, s⟩; each is an
+5. **Linear claims with Pasta coefficients** (§6.3). The 255 bits are read as eight 32-bit limbs ⟨c_j, s⟩; each is an
    integer below 2^32 < q, so its F_q inner product is its integer inner product (no wrap, given
    Booleanity and n ≤ 2^31). The limb claims join the same sum-check through weights μ_j, and the
    verifier recomposes V = Σ 2^(32 j) v_j over the integers and reduces modulo p.

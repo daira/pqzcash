@@ -770,7 +770,7 @@ ACCUMULATION_SUMCHECKS = 2
 SUMCHECK_FIELD_MULTS_PER_DIGIT = 5
 FOLD_FIELD_MULTS_PER_DIGIT = 1
 
-# The sum-checks run in the checking field, which for the decoupled Pasta-claims variant is
+# The sum-checks run in the checking field, which for Akita over Pasta with commitments over 𝔽_{2⁶⁴ − 59} is
 # Pasta's field (pasta-proof-size.md §6.3: every sum-check message is an F_p value), not the
 # 64-bit commitment modulus; Kishu's claims are in the 64-bit field itself (its Pasta values
 # come from 32-bit limbs), so it passes the commitment field's rate.
@@ -5148,7 +5148,7 @@ for (check, (_, bool_bytes, bool_verify_ms, bool_mults, bool_bits)), hp in itert
                 atoms = akita_atoms(LatticeVariant.KISHU, K, circuits, zk)
                 # Kishu's claims are at the 64-bit profile in a small extension, as the Goldilocks
                 # variant's are, so its opening and decider follow that variant's plan and
-                # measurement at Kishu's digit count; the Pasta-claims plan's extra bytes are
+                # measurement at Kishu's digit count; the extra bytes of the plan over Pasta are
                 # Pasta-width elements that Kishu does not have.
                 log_len = step_rank + math.log2(circuits) - math.log2(DIGITS[LatticeVariant.FP64])
                 module_rank_scale = MODULE_RANK_SCALE[floor][LatticeVariant.FP64]
@@ -6838,7 +6838,7 @@ def define_figures():
     fig("tx_recovery_pasta_q64_blake3_rank", p_blake3["step_rank"])
     guard(
         "pasta_q64_recovery_sumchecks",
-        "the Pasta-claims row's recovery prover is nearly all the fold's sum-checks",
+        "the recovery prover of Akita over Pasta with commitments over 𝔽_{2⁶⁴ − 59} is nearly all the fold's sum-checks",
         tx_steps(p, "recovery", HashPolicy.POSEIDON) * (p["accumulation_prover"] - p["prover"])
         > 0.8 * w,
     )
@@ -7406,8 +7406,7 @@ def define_figures():
         ),
     )
 
-    # Peak fuse memory (the axes list): Kishu at step rank 21 with and without zero knowledge, Akita
-    # with Pasta claims at step rank 17, and Pedersen-IPA at step rank 13.
+    # Peak fuse memory (the axes list): Kishu at step rank 21 with and without zero knowledge, Akita over Pasta with commitments over 𝔽_{2⁶⁴ − 59} at step rank 17, and Pedersen-IPA at step rank 13.
     kishu21 = dict(
         step_rank=21, hashes=HashPolicy.BLAKE3, check="sumcheck", route=KishuMulRoute.LIMBS
     )
@@ -9075,7 +9074,7 @@ def define_figures():
     )
     guard(
         "matrix_moves_150_unmasked",
-        "at a 150-bit floor the only accumulation matrices to move are unmasked ones, from degree 512 to 1,024: those of the Pasta-claims rows with 64-bit commitments and of Kishu's longest steps without zero knowledge",
+        "at a 150-bit floor the only accumulation matrices to move are unmasked ones, from degree 512 to 1,024: those of the rows of Akita over Pasta with commitments over 𝔽_{2⁶⁴ − 59} and of Kishu's longest steps without zero knowledge",
         len(kishu_moves150) < len(moves150)
         and all(
             key[0] in (Family.AKITA_PASTA_Q64, *KISHU)

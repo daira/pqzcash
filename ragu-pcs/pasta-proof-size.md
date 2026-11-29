@@ -375,7 +375,7 @@ produces for a third party. At $2^{14}$ to $2^{16}$ coefficients:
 | commitment modulus | opening proof |
 |---|---|
 | 128-bit field, or the 64‑bit field for both field and commitments | 65 to 67 kbytes |
-| Pasta claims, 64-bit commitments ([§6.3](#63-decoupling-the-commitment-modulus-from-the-native-field)) | 71 to 74 kbytes |
+| Akita over Pasta, commitments over $\mathbb{F}_{2^{64} - 59}$ ([§6.3](#63-decoupling-the-commitment-modulus-from-the-native-field)) | 71 to 74 kbytes |
 | Pasta for everything ([§6.2](#62-inner-images-are-sis-sized-not-field-sized)) | 83 to 87 kbytes |
 
 Today's compressed proof, counted from the structs at step rank 13,
@@ -455,12 +455,12 @@ compressed proof.
 
 **Groups.** The planner was run for one final group of $2^{14}$ plus $K$ separately committed groups
 of $2^{14}$ under the decoupled pricing ([`estimates/`](estimates/) does not include them; the
-re-plan scripts under [`scripts/`](scripts/) reproduce them). Opening bytes at Pasta claims with
-64-bit commitments: $K = 0$: 70,725; 1: 74,212; 2: 75,562; 4: 76,804; 8: 77,445; 12: 78,580. The
-first extra group costs 3.5 kbytes, each further one about 0.4 kbytes. At Pasta for everything the
-first extra group costs 14 kbytes, because every partial is a 32-byte atom. So how Ragu's stage
-polynomials are grouped is the one Ragu parameter that reaches into Akita, and it matters little
-under decoupling.
+re-plan scripts under [`scripts/`](scripts/) reproduce them). Opening bytes over Pasta with
+commitments over $\mathbb{F}_{2^{64} - 59}$: $K = 0$: 70,725; 1: 74,212; 2: 75,562; 4: 76,804; 8:
+77,445; 12: 78,580. The first extra group costs 3.5 kbytes, each further one about 0.4 kbytes. At
+Pasta for everything the first extra group costs 14 kbytes, because every partial is a 32-byte atom.
+So how Ragu's stage polynomials are grouped is the one Ragu parameter that reaches into Akita, and
+it matters little under decoupling.
 
 **Prover commitment work.** Comparing Pedersen and Ajtai commitment work in native 64-bit word
 multiplications per coefficient, dense polynomials assumed:
@@ -470,7 +470,7 @@ multiplications per coefficient, dense polynomials assumed:
 | Pedersen over Pasta, step rank 14 | <!--fig:pedersen_per_coeff_14-->5,200<!--/fig--> | Ragu's fuse measured at step rank 13, 1.46 s on one core for 96 commitments of $2^{13}$ coefficients, scaled by Pippenger's 255/rank mixed additions per coefficient |
 | Ajtai, Pasta modulus | <!--fig:ajtai_per_coeff_pasta-->15,000<!--/fig--> | 85 digits, rows/64 + 3 multiplications per digit by NTT, 32 word multiplications each |
 | Ajtai, 128-bit field | <!--fig:ajtai_per_coeff_fp128-->1,900<!--/fig--> | 43 digits, 8 word multiplications each |
-| Ajtai, Pasta claims with 64-bit commitments | <!--fig:ajtai_per_coeff_pasta_q64-->940<!--/fig--> | 85 digits, 2 word multiplications each |
+| Ajtai, over Pasta with commitments over $\mathbb{F}_{2^{64} - 59}$ | <!--fig:ajtai_per_coeff_pasta_q64-->940<!--/fig--> | 85 digits, 2 word multiplications each |
 | Ajtai, 64‑bit field | <!--fig:ajtai_per_coeff_fp64-->180<!--/fig--> | 22 digits, 1.5 word multiplications each |
 
 So at a 255-bit commitment modulus the Ajtai prover does more wide multiplications per coefficient
