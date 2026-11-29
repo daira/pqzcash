@@ -6070,3 +6070,72 @@ Scratch under `work/`: the scripts that made each pass (the sweeps, the two page
 probes `alpha-probe.py`, `zk-share-probe.py`, and `qk-merge-probe.py`, which run the model in
 a namespace and rewrite the page's generated files as a side effect, and the headless-Firefox
 test page for the plot.
+
+## 2026-11-29, 20:50 UTC: doodads, and what is open on dibits
+
+Branch `naming-consistency`, PR #10 (a draft). The user pushed at 24ea50e; four commits are
+local past it (tip b1c4203), tree clean. The PR's description is still the one from the first
+third of the branch; rewrite it after the next push (the live text equalled the posted copy at
+19:27 UTC).
+
+**Committed since the last entry.**
+
+- The table's merge column and the hover text name each family's unit (`MERGE_UNIT` in the
+  model): digits for Kishu, ANDs for the three Flock families (a recursive row's "witness bits"
+  are its AND gates), bits for BitZ, gates otherwise.
+- The table's width limits were on columns 9 and 10, the text columns before three numeric ones
+  were added; they are on 13 and 14.
+- **Doodads** (the user's name): a unit of about ten word multiplications. The rule of thumb, in
+  the user's form: **a digit costs one doodad for each of its bits plus one for the digit, or
+  six for the digit with zero knowledge; a product term costs 5/3**, which covers its
+  coefficients. With the term at 5/3 the rule is within 2.5% of the model's cost for every
+  transaction circuit (it was 7% to 35% low with the term at one, by how much of a circuit is
+  hashing). The guard `digit_cost_rule` holds each digit width, a BLAKE3 compression, and a
+  Keccak permutation to within a twentieth. "Writing Kishu Circuits" states costs by the rule
+  only.
+
+**TO DO, the user's instruction: use doodads in place of digits wherever digits were a proxy
+for cost, with every whole circuit's doodads rounded to an integer** (the 5/3 itself stays a
+fraction). Not started. What it needs:
+
+- The model does not track a circuit's bits of information. A circuit's doodads are (total
+  bits of its committed values) + (its digits, or six times them with zero knowledge) + 5/3 of
+  its product terms. Total bits = digits + dibits + 2 tribits. The PIOP tuples carry only the
+  range check's surplus products, dibits + 2.25 tribits. The clean way: a fifth part of a PIOP
+  tuple for a word's bits beyond one a digit, beside `word_range_products`; `piop_word_mults`
+  and `piop_range_word_mults` then have to take the fourth part by index, not `sum(rest)`.
+- Step lengths and capacities stay in digits, since a step holds digits.
+- Candidates to restate: a BLAKE3, BLAKE2b, or Keccak compression; a Poseidon permutation; a
+  Pasta multiplication by each route; a Sinsemilla chunk; the recovery circuit; the two cost
+  tables; the "Differences from Ragu" list. My suggestion was to leave the frontier table's
+  merge column in digits, as a size; the user has not ruled on that.
+
+**The distribution of widths** (probe `work/digit-widths-probe.py`, by differencing model
+runs): the applications are bimodal. Recovery is 85% to 88% tribits; Tachyon 54% to 70%; the
+hash circuits (Merkle path, leanSPHINCS, preimage, Zoodles) 98% to 100% bits. **Dibits: zero to
+four in any application.** They arise only as a word's two-bit remainder, and no word in the
+model has one. A two-bit carry of a three-addend addition could be a dibit (112 in a BLAKE3
+compression, a third of a percent).
+
+**OPEN: the user wants to get rid of dibits, and the wallet is in the way.** The hardware
+wallet's device vector holds its sum-check mask elements as dibits at the 147-bit floor, 33 a
+value, chosen as the widest digits that keep its masked matrix at 1,024 rows, judged by the
+vector's exact ℓ2 norm with a dibit's magnitude taken as 2, which is the BALANCED alphabet. The
+Kishu pages now commit dibits unbalanced, in {0,...,3}, magnitude 3. Tried: with the magnitude
+corrected to 3 (and 32 dibits a value), the model no longer finds dibits admissible at 147 and
+falls back to bits, 64 a value: the device's vector goes from 19,840 to 23,312 digits, its
+response from 54.6 to 61.2 kbytes, its QR transfer from 55 to 61 s, and the guard
+`device_element_widths` fails. That change is NOT committed; it is saved as
+`work/wallet-unbalanced-dibits.patch`, and the tree is as at b1c4203. So as committed, the
+wallet's figures are computed under the old convention while the Kishu pages state the new
+one. The user asked whether there is a workaround for the wallet circuit alone, even an ugly
+one; to answer next.
+
+**Other findings of the session, not yet acted on.**
+
+- The frontier table shows hash-based families in both the stand-alone page and the book's
+  build (27 rows by default, 14 with the lattice families off); the user's report of their not
+  showing was not reproduced.
+- `work/rule-fit-probe.py` compares the rule with the model for every application.
+- The global shell-quoting memory would gain a rule, one here-document to a command; it was
+  not written, because that file is a link into another repository. The user has not said.
