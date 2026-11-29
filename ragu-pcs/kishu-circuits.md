@@ -88,6 +88,7 @@ obtained.
 | a BLAKE2s compression | <!--fig:blake2s_bits-->16,096<!--/fig--> | <!--fig:blake2s_piop_terms-->16,032<!--/fig--> | <!--fig:blake2s_doodads-->58,912<!--/fig--> | <!--fig:blake2s_doodads_zk-->139,392<!--/fig--> |
 | a BLAKE2b compression | <!--fig:blake2b_bits_kishu-->38,528<!--/fig--> | <!--fig:blake2b_piop_terms-->38,272<!--/fig--> | <!--fig:blake2b_doodads-->140,843<!--/fig--> | <!--fig:blake2b_doodads_zk-->333,483<!--/fig--> |
 | the fingerprint route's column sums, for a step of $2^{21}$ digits | <!--fig:fingerprint_step_digits_21-->91,287<!--/fig--> | | <!--fig:fingerprint_step_21_doodads-->356,454<!--/fig--> | <!--fig:fingerprint_step_21_doodads_zk-->812,889<!--/fig--> |
+| a Keccak-f[1600] permutation, as in SHA-3 | <!--fig:keccak_bits-->92,160<!--/fig--> | <!--fig:keccak_piop_terms-->184,320<!--/fig--> | <!--fig:keccak_doodads-->491,520<!--/fig--> | <!--fig:keccak_doodads_zk-->952,320<!--/fig--> |
 | the recovery circuit by the fingerprint route | <!--fig:app_recovery_kishu_fingerprint-->2.2 million<!--/fig--> | | <!--fig:app_recovery_kishu_fingerprint_doodads-->10.1 million<!--/fig--> | <!--fig:app_recovery_kishu_fingerprint_doodads_zk-->21.2 million<!--/fig--> |
 | the recovery circuit by the limb route | <!--fig:app_recovery_kishu_limbs-->4.2 million<!--/fig--> | | <!--fig:app_recovery_kishu_limbs_doodads-->19.8 million<!--/fig--> | <!--fig:app_recovery_kishu_limbs_doodads_zk-->40.9 million<!--/fig--> |
 
@@ -130,6 +131,17 @@ gives BLAKE2b <!--fig:blake2b_bits_kishu-->38,528<!--/fig--> digits
 and <!--fig:blake2b_piop_terms-->38,272<!--/fig-->
 constraints: <!--fig:blake2b_doodads-->140,843<!--/fig--> doodads,
 or <!--fig:blake2b_doodads_zk-->333,483<!--/fig--> with zero knowledge.
+
+SHA-3's permutation, Keccak-f[1600], has no additions: it is XORs, rotations, and one AND a bit in
+each round. Each of its <!--fig:keccak_rounds-->24<!--/fig--> rounds
+commits <!--fig:keccak_round_lanes-->60<!--/fig--> lanes of 64 bits: in the step $\theta$, two
+parity lanes for each of the five columns and then the 25 lanes of the state; and the 25 output
+lanes of the step $\chi$. Each committed bit is certified against three inputs at two terms. The
+steps $\rho$ and $\pi$ are wiring, and $\iota$ is a constant. So a permutation
+is <!--fig:keccak_bits-->92,160<!--/fig--> digits and <!--fig:keccak_piop_terms-->184,320<!--/fig-->
+terms: <!--fig:keccak_doodads-->491,520<!--/fig--> doodads,
+or <!--fig:keccak_doodads_zk-->952,320<!--/fig--> with zero knowledge. SHA3-256 absorbs 136 bytes a
+permutation, where a BLAKE3 compression takes 64.
 
 ## Poseidon
 
