@@ -2,8 +2,8 @@
 
 [Kishu's Arithmetization](kishu-arithmetization.md) defines what a node's circuit is written over.
 This page describes how Kishu realizes it: the schemes it is built from, how the witness is
-committed and range-checked, and what its units and its merge cost, by which the [frontier
-page](pareto-template.html#kishu) prices it. Every figure is the model's ([Regenerating the Study's
+committed and range-checked, and what its units and its merge cost, as the [frontier
+page](pareto-template.html#kishu) shows it. Every figure is the model's ([Regenerating the Study's
 Numbers](REGENERATING.md)).
 
 Kishu is an arithmetization in [BitZ](pareto-template.html#bitz)'s style over
@@ -20,14 +20,16 @@ it commits the bits and proves an evaluation claim over any ring by lifting it t
 
 Kishu takes BitZ's view of the witness as small integers and the constraint style of Zinc+'s
 universal constraint systems [\[AGK+26\]](#ref-agk26). It commits the witness with Akita: bits where
-the circuit needs bits as factors, and Akita's own base-8 digits for integer words. So the committed
-vector is the witness itself, each digit shifted into Akita's alphabet by a fixed offset; the range
-check certifies it, and Akita's accumulation replaces BitZ's hashing-heavy proofs. A digit is
-therefore the unit in which this study counts a circuit's size. The two arithmetizations are not the
-same. BitZ states integer relations and proves them by projecting to random prime fields. Kishu
-evaluates its constraints in $\mathbb{F}_q$, Akita's commitment modulus. It reaches the integers
-either by keeping each constraint's sides within a range no larger than $q$, the limb route, or by
-random-prime instances as BitZ does, the fingerprint route.
+the circuit needs bits, and Akita's range check in a small power-of-2 base (e.g. base-8) to form
+integer words. So the committed vector is the witness itself, each digit shifted into Akita's
+alphabet by a fixed offset; the range check certifies it, and Akita's accumulation replaces BitZ's
+hashing-heavy proofs. A digit is therefore the unit in which this study counts a circuit's size.
+
+The arithmetizations of BitZ and Kishu are not the same. BitZ states integer relations and proves
+them by projecting to random prime fields. Kishu evaluates its constraints in $\mathbb{F}_q$,
+Akita's commitment modulus. It reaches the integers either by keeping each constraint's sides within
+a range no larger than $q$, the limb route, or by random-prime instances as BitZ does, the
+fingerprint route.
 
 The piece that such a combination needs is a range check over the lattice's own prime field, to
 certify that every digit lies in its alphabet. For the wider digits that is Akita's own range
