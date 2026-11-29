@@ -184,9 +184,9 @@ alone pays nothing and the routes tie on the path applications. Each instance's 
 becomes about $\sqrt{2^{\text{step rank}}}$ integer column sums by BitZ's tensor split, each exact
 as one linear claim in the 64-bit field and committed as a word
 of <!--fig:column_sum_bits-->61<!--/fig--> bits, <!--fig:column_sum_digits-->21<!--/fig--> digits.
-That is <!--fig:fingerprint_step_digits_21-->91,287<!--/fig--> digits a step at step rank
-21, <!--fig:fingerprint_step_21_doodads-->356,454<!--/fig--> doodads, with three more transcripts
-for the merge above. So the recovery circuit
+For a step of rank 21 that is <!--fig:fingerprint_step_digits_21-->91,287<!--/fig--> digits,
+or <!--fig:fingerprint_step_21_doodads-->356,454<!--/fig--> doodads, with three more transcripts for
+the merge above. So the recovery circuit
 is <!--fig:app_recovery_kishu_limbs-->4.2 million<!--/fig--> digits by the limb route
 and <!--fig:app_recovery_kishu_fingerprint-->2.2 million<!--/fig--> by the fingerprint
 route: <!--fig:app_recovery_kishu_limbs_doodads-->19.8 million<!--/fig-->
