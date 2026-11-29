@@ -263,9 +263,10 @@ chunks. <!--guard:curve_operations_match_recovery:b8c4b1-->In Kishu its fixed-ba
 use the wide windows above, and the circuit
 has <!--fig:recovery_kishu_mults_fingerprint-->10,075<!--/fig--> field multiplications by the
 fingerprint route and <!--fig:recovery_kishu_mults_limbs-->9,850<!--/fig--> by the limb route. The
-other arithmetizations' rows on the frontier page keep the Orchard circuit's windows of three bits,
-at which the circuit has <!--fig:recovery_estimate_mults-->14,500<!--/fig--> field
-multiplications.<!--/guard-->
+other arithmetizations' rows on the frontier page have not had their scalar multiplications
+optimized to the same extent as Kishu; they keep the Orchard circuit's windows of three bits, and
+their costs for selection have not been fully modelled. With the smaller windows, the circuit
+has <!--fig:recovery_estimate_mults-->14,500<!--/fig--> field multiplications.<!--/guard-->
 
 ## The recovery circuit
 
