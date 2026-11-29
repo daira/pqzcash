@@ -34,13 +34,14 @@ two column vectors over the field $\mathbb{F}_q$. A matrix in $\mathbb{F}_q^{r \
 rows and $c$ columns, so that premultiplying by it takes a column vector in $\mathbb{F}_q^c$ to one
 in $\mathbb{F}_q^r$.
 
-Consider a Kishu circuit over $\mathbb{F}_q$ with $m$ constraints. The public inputs, padded to
-length $m$ with zeros, form the instance vector $\mathbf{v} \in \mathbb{F}_q^m$. A witness is a
+Consider a Kishu circuit over $\mathbb{F}_q$ with $m$ constraints. Its instance vector
+$\mathbf{v} \in \mathbb{F}_q^m$ is indexed from 0. The first entry is the constant one,
+$\mathbf{v}_0 = 1$, and the public inputs follow, padded to length $m$ with zeros. A witness is a
 vector of $N$ small integers, $\mathbf{w} \in \mathbb{Z}^N$, read as elements of $\mathbb{F}_q$. The
 circuit fixes each position's alphabet: a bit, in $\{0, 1\}$; a dibit, in $\{0, \ldots, 3\}$; or a
 tribit, in $\{0, \ldots, 7\}$. The entries are called digits.
 
-The circuit is defined by, for each constraint index $j$,
+The circuit is defined by, for each constraint index $j \in \{0, \ldots, m - 1\}$,
 
 - fixed (typically sparse) coefficient matrices
   $\mathbf{A}_j, \mathbf{B}_j \in \mathbb{F}_q^{t_j \times N}$, where $t_j \geq 0$; and
@@ -54,9 +55,11 @@ In words: each row of $\mathbf{A}_j$ and the matching row of $\mathbf{B}_j$ give
 combinations of the digits in $\mathbb{F}_q$, which are multiplied. These products are added up over
 the $t_j$ rows, together with one more linear combination of the digits given by $\mathbf{c}_j$. The
 total must equal the constraint's entry of $\mathbf{v}$. So a constraint is a polynomial of degree
-at most two in the digits, with no constant term, set equal to zero or to a public input. Leaving
-out the constant term loses no generality: if one public input is the constant 1 and one witness bit
-is constrained to equal it, a constant term in any constraint is a multiple of that bit.
+at most two in the digits, with no constant term, set equal to its entry of the instance: the
+constant one at index 0, then a public input, or zero. Leaving out the constant term loses no
+generality. The constraint at index 0 can be $\mathbf{w}_i = \mathbf{v}_0$ for a digit position $i$
+of the witness, which fixes that digit to one, and a constant term in any other constraint is then a
+multiple of $\mathbf{w}_i$.
 
 That every entry of $\mathbf{w}$ lies in its alphabet is enforced for the whole witness at once by
 [the range check](#the-range-check), not by a constraint per digit.
@@ -76,8 +79,8 @@ where
 $\mathbf{c}'_j = \mathbf{c}_j + (\mathbf{A}_j \mathbf{o})^{\mathsf{T}} \mathbf{B}_j + (\mathbf{B}_j \mathbf{o})^{\mathsf{T}} \mathbf{A}_j$
 and $k_j = \innerprod{\mathbf{A}_j \mathbf{o}}{\mathbf{B}_j \mathbf{o}} + \mathbf{c}_j \mathbf{o}$.
 The products' offset terms are linear in $\mathbf{w}'$, so they are absorbed into the coefficient
-row, and the constant $k_j$ is a multiple of the constant bit as before. So the offsets are a detail
-of the implementation, cancelled in the coefficients when the circuit is compiled, and the
+row, and the constant $k_j$ is a multiple of the constant digit as before. So the offsets are a
+detail of the implementation, cancelled in the coefficients when the circuit is compiled, and the
 arithmetization does not depend on the commitment scheme's alphabets.
 
 ### The range check
@@ -183,9 +186,9 @@ varies with $j$ is the same as padding $\mathbf{A}_j$ and $\mathbf{B}_j$ with ze
 fixed number.
 
 CCS puts the constant 1 and the public inputs inside $\mathbf{z}$, where they can enter the
-products. Here the witness is small digits and the public inputs stand on the right-hand side. A
-constant or an input that a product needs is first copied into witness digits by a linear
-constraint. CCS allows degrees above two; here the degree is two.
+products. Here the witness is small digits, and the constant 1 and the public inputs stand on the
+right-hand side. A constant or an input that a product needs is first copied into witness digits by
+a linear constraint. CCS allows degrees above two; here the degree is two.
 
 ### Relation to Universal Constraint Systems
 
@@ -214,7 +217,8 @@ Kishu's wires are digits of one to three bits rather than field elements, so a b
 no gate. Constraints are over the 64-bit $\mathbb{F}_q$, not a Pallas-sized field. Its constraints
 are not gates of a fixed shape with a fixed number of linear constraints, but quadratic constraints
 with any number of products each, as above. In both Ragu and Kishu, the public inputs enter as
-instance values.
+instance values, after a first entry that is the constant one. Ragu's `ONE` wire holds that constant
+for its later constraints, as a witness digit constrained to equal it does in Kishu.
 
 ## What Kishu is made of
 
