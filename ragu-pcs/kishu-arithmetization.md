@@ -40,10 +40,9 @@ $\mathbf{v}_0 = 1$, and the public inputs follow, padded to length $m$ with zero
 A witness is a vector of $N$ small integers, $\mathbf{w} \in \mathbb{Z}^N$, read as elements of
 $\mathbb{F}_q$. The circuit fixes each position's alphabet: a bit, in $\{0, 1\}$; a dibit, in
 $\{0, \ldots, 3\}$; or a tribit, in $\{0, \ldots, 7\}$. The entries are called digits. More
-specifically, a circuit orders its $N$ positions by width: tribits at $[0, \theta_1)$, bits at
-$[\theta_1, \theta_2)$, and dibits at $[\theta_2, N)$. The first position must be a tribit with
-value 1, i.e. $\theta_1 > 0$ and $\mathbf{w}_0 = 1$. The order costs nothing, since digits can
-always be reordered.
+specifically, a circuit orders its $N$ positions by width: dibits at $[0, \theta_1)$, bits at
+$[\theta_1, \theta_2)$, and tribits at $[\theta_2, N)$. The first digit must have value 1, i.e.
+$\mathbf{w}_0 = 1$. The order costs nothing, since digits can always be reordered.
 
 The circuit is defined by the positions $\theta_1$ and $\theta_2$, and for each constraint index
 $j \in \{0, \ldots, m - 1\}$,
@@ -64,9 +63,7 @@ at most two in the digits, with no constant term, set equal to its entry of the 
 constant one at index 0, then a public input, or zero. Leaving out the constant term loses no
 generality. The constraint at index 0 is $\mathbf{w}_0 = \mathbf{v}_0$, which fixes the first digit
 to one, and a constant term in any other constraint is then a multiple of that digit, the constant
-digit. That the first position is a tribit, and not a bit, matters where the witness is committed,
-as [Committing the witness using Akita](kishu-made-of.md#committing-the-witness-using-akita)
-explains.
+digit.
 
 That every digit of $\mathbf{w}$ lies in its alphabet is enforced for the whole witness at once by
 [the range check](kishu-made-of.md#the-range-check), not by a constraint per digit.

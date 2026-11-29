@@ -68,10 +68,14 @@ and an application.
 In order to avoid complicating [the description of Kishu's
 arithmetization](kishu-arithmetization.md#the-arithmetization), alphabets start at zero for all
 digit widths, whatever the commitment scheme does. A scheme may hold a digit in another alphabet of
-the same size. Akita holds its digits balanced, and Kishu commits every digit that way: a digit with
-an alphabet of $b$ values is held as $w' \in \{-b/2, \ldots, b/2 - 1\}$. That is a fixed shift of
-each digit, $\mathbf{w} = \mathbf{w}' + \mathbf{o}$, where a digit's offset in $\mathbf{o}$ is
-$b/2$: 1 for a bit, 2 for a dibit, and 4 for a tribit.
+the same size. Akita holds its base-8 digits balanced, in $\{-4, \ldots, 3\}$, and Kishu commits a
+tribit that way. It commits a bit and a dibit as they are, in $\{0, 1\}$ and $\{0, \ldots, 3\}$.
+Every committed value then lies in a tribit's alphabet, so the commitment is as secure as it is for
+a witness of tribits: the range check confines a tribit to its alphabet and no further, so the
+commitment's security already has to hold for every vector of such values.
+
+That is a fixed shift of each digit, $\mathbf{w} = \mathbf{w}' + \mathbf{o}$, where a digit's offset
+in $\mathbf{o}$ is 4 for a tribit and 0 for a bit or a dibit.
 
 Substituting the shift leaves a constraint of the same form in the committed digits $\mathbf{w}'$,
 with the same $\mathbf{A}_j$ and $\mathbf{B}_j$:
@@ -84,92 +88,101 @@ and $k_j = \innerprod{\mathbf{A}_j \mathbf{o}}{\mathbf{B}_j \mathbf{o}} + \mathb
 The products' offset terms are linear in $\mathbf{w}'$, so they are absorbed into the coefficient
 row.
 
-The constant $k_j$ is absorbed through the constant digit $\mathbf{w}_0 = 1$. That digit is a
-tribit, with offset 4, so its committed value is $\mathbf{w}'_0 = -3$. Subtracting $k_j / 3$ from
-the first entry of $\mathbf{c}'_j$ therefore removes the constant. A bit would not serve as the
-constant digit: its offset is 1, so its committed value would be zero, and in general no multiple of
-zero is $k_j$.
+The constant $k_j$ is absorbed through the constant digit $\mathbf{w}_0 = 1$. Its committed value
+$\mathbf{w}'_0$ is 1 if the first position holds a bit or a dibit, and $-3$ if it holds a tribit.
+Either way it is a known nonzero constant, and adding $k_j / \mathbf{w}'_0$ to the first entry of
+$\mathbf{c}'_j$ removes the constant from the constraint.
 
 So the offsets are a detail of the implementation, cancelled in the coefficients when the circuit is
-compiled. The one trace that the commitment scheme's alphabets leave in the arithmetization is that
-the constant digit is not a bit.
+compiled, and the arithmetization does not depend on the commitment scheme's alphabets.
 
 ## The range check
 
-The range check is Akita's, extended to digits of several widths in one witness. Akita checks one
-alphabet for a whole table, and its smallest alphabet has four values. Kishu's bits follow the same
-pattern at two values.
-
-**The range image.** Every digit is committed balanced, as described above in [Committing the
-witness using Akita](#committing-the-witness-using-akita). The balanced values $k$ and $-1-k$ give
-the same product $w'(w'+1) = k(k+1)$. Define the range image of position $x$ as
-$S(x) = w'(x)\,(w'(x)+1)$. Then $w'(x)$ is in the alphabet of $b$ values exactly when
-$R_b(S(x)) = 0$, where
-
-$$R_b(T) = \prod_{k=0}^{b/2-1} \bigl(T - k(k+1)\bigr).$$
-
-So $R_2(T) = T$, $R_4(T) = T(T-2)$, and $R_8(T) = T(T-2)(T-6)(T-12)$. The balanced alphabets are
-nested, which is why the range image is the same formula at every position. Only the polynomial
-applied to it depends on the position's width.
+The range check follows Akita's, extended to digits of several widths in one witness. Akita checks
+one alphabet for a whole table, and its smallest alphabet has four values. Kishu checks three
+alphabets, each inside the next.
 
 **The layout.** The positions are ordered by width, as [the circuit's
-definition](kishu-arithmetization.md#the-arithmetization) has them: tribits at $[0, \theta_1)$, bits
-at $[\theta_1, \theta_2)$, and dibits at $[\theta_2, N)$. The first tribit is the constant digit.
-The description below takes the number of positions to be a power of two, $N = 2^n$.
+definition](kishu-arithmetization.md#the-arithmetization) has them: dibits at $[0, \theta_1)$, bits
+at $[\theta_1, \theta_2)$, and tribits at $[\theta_2, N)$. Without loss of generality, the
+description below takes the number of positions to be a power of two, $N = 2^n$. If it is not, then
+we can virtually zero-pad the committed witness vector $\mathbf{w}'$ to a power of two (it does not
+matter what this makes $\mathbf{w}$ for those positions, because they are never accessed).
 
-Two blocks of positions follow from the thresholds. The tribit block is the first $2^j$ positions,
-with $j$ least such that $2^j \ge \theta_1$: the positions whose top $n - j$ index bits are 0. The
-dibit block is the last $2^k$ positions, with $k$ least such that $N - 2^k \le \theta_2$: the
-positions whose top $n - k$ index bits are 1. A block may hold bits besides its own digits.
+**The vanishing polynomials.** The check works on each digit's committed value $\mathbf{w}'_i$,
+which is in $\{0, 1\}$ for a bit, $\{0, \ldots, 3\}$ for a dibit, and $\{-4, \ldots, 3\}$ for a
+tribit. Write $w'(x)$ for the committed value at position $x$. Let $R_b$ be the polynomial that
+vanishes exactly on the alphabet of $b$ values. These polynomials are nested:
+
+$$R_2(T) = T\,(T - 1), \qquad R_4(T) = R_2(T)\,R_2(T - 2), \qquad R_8(T) = R_4(T)\,R_4(T + 4).$$
+
+So a value in a narrower alphabet is a root of every wider alphabet's polynomial.
+
+**The bit image.** Define the bit image of position $x$ as $a(x) = R_2(w'(x)) = w'(x)\,(w'(x) - 1)$.
+The other two polynomials are products of factors that are linear in $a$ and $w'$:
+
+$$R_4(w') = a\,(a - 4w' + 6), \qquad R_8(w') = a\,(a - 4w' + 6)\,(a + 8w' + 12)\,(a + 4w' + 2).$$
+
+So, given the bit image, a dibit's polynomial takes one product more and a tribit's three more.
+
+**The blocks.** Two blocks of positions follow from the thresholds. The dibit block is the first
+$2^k$ positions, with $k$ least such that $2^k \ge \theta_1$: the positions whose top $n - k$ index
+bits are 0. The tribit block is the last $2^j$ positions, with $j$ least such that
+$2^n - 2^j \le \theta_2$: the positions whose top $n - j$ index bits are 1. Where the witness was
+padded, the padding is in this block, and the block is as large as the padded length makes it. A
+block may hold bits besides its own digits.
 
 The two blocks differ in their top index bit, and so are disjoint, unless $j = n$ or $k = n$. Where
 they overlap, a position in both is checked as a dibit, so it has to hold a dibit or a bit. So the
-tribits have to lie outside the dibit block: $\theta_1 \le N - 2^k$. That always holds when $j < n$
-and $k < n$. With $j = n$ it asks that the dibit block fit after the tribits, and with $k = n$ that
-there be no tribits. A circuit for which that condition fails has to forgo the optimization for some
-of its digits, which can always be done by splitting some of the longer digits into shorter ones.
-(This is always more efficient than increasing $n$.)
+tribits have to lie outside the dibit block: $2^k \le \theta_2$. That always holds when $j < n$ and
+$k < n$. With $j = n$ it asks that the dibit block end before the tribits begin, and with $k = n$
+that there be no tribits. A circuit for which that condition fails has to forgo the optimization for
+some of its digits, which can always be done by splitting some of the longer digits into shorter
+ones. (This is always more efficient than increasing $n$.) A circuit's compiler can do the splitting
+automatically, and warn that it has.
 
-**The check.** Because the alphabets are nested, a narrower digit passes a wider digit's check: a
-bit or a dibit has range image 0 or 2, and those are roots of $R_8$. So each of Akita's range
-sum-checks runs over a whole block, unchanged, with no selector for the positions that hold
-narrower digits. There are three claims. Write $[P]$ for 1 if $P$ holds and 0 otherwise.
+**The check.** Because the alphabets are nested, a narrower digit passes a wider digit's check. So a
+range sum-check of Akita's kind runs over a whole block, with no selector for the positions that
+hold narrower digits. There are three claims. Write $[P]$ for 1 if $P$ holds and 0 otherwise.
 
-1. For the tribit block, Akita's range sum-check at basis 8. The verifier draws a point $\tau_8$,
-   and the prover shows
-   $$0 = \sum_{x < 2^j} \operatorname{eq}(\tau_8, x)\; R_8\bigl(S(x)\bigr).$$
-   The table $S$ is virtual: it is not committed. The sum-check ends at a point $r_8$, with a value
-   $s_8$ that the prover sends for $\widetilde S$ there. A circuit whose only tribit is the constant
-   digit has no such claim: the constraint at index 0 fixes that digit's value, which certifies it.
+1. For the tribit block, a range sum-check at basis 8. The verifier draws a point $\tau_8$, and the
+   prover shows
+   $$0 = \sum_{x \ge 2^n - 2^j} \operatorname{eq}(\tau_8, x)\; R_8\bigl(w'(x)\bigr),$$
+   with $R_8$ in its factored form. The table $a$ is virtual: it is not committed. The sum-check
+   ends at a point $r_8$, with values $s_8$ and $t_8$ that the prover sends for $\widetilde a$ and
+   $\widetilde{w'}$ there. A circuit with no tribits has no such claim.
 2. For the dibit block, the same at basis 4, with a point $\tau_4$:
-   $$0 = \sum_{x \ge N - 2^k} \operatorname{eq}(\tau_4, x)\; R_4\bigl(S(x)\bigr),$$
-   ending at a point $r_4$ with a value $s_4$. A circuit with no dibits has no such claim.
-3. One term more in the constraint sum-check, for a fresh point $\tau'$ and batching scalars
-   $\alpha$ and $\alpha_4$:
-   $$\sum_{x < N} \Bigl(\alpha \operatorname{eq}(\tau', x)\,[\theta_1 \le x < \theta_2] + \operatorname{eq}(\bar r_8, x) + \alpha_4 \operatorname{eq}(\bar r_4, x)\Bigr)\; w'(x)\,\bigl(w'(x) + 1\bigr) = s_8 + \alpha_4\, s_4.$$
-   Here $\bar r_8$ is $r_8$ with its remaining high coordinates set to 0, and $\bar r_4$ is $r_4$
-   with them set to 1, so that each equality weight is the block's own and zero outside the block.
-   The first part of the sum says that every bit has range image zero, which is the Booleanity
-   check. The other two parts tie $s_8$ and $s_4$ to the committed witness.
+   $$0 = \sum_{x < 2^k} \operatorname{eq}(\tau_4, x)\; R_4\bigl(w'(x)\bigr),$$
+   ending at a point $r_4$ with values $s_4$ and $t_4$. A circuit with no dibits has no such claim.
+3. Two terms more in the constraint sum-check, for a fresh point $\tau'$ and batching scalars
+   $\alpha$, $\alpha_4$, $\beta_8$, and $\beta_4$:
+   $$\sum_{x < N} \Bigl(\alpha \operatorname{eq}(\tau', x)\,[\theta_1 \le x < \theta_2] + \operatorname{eq}(\bar r_8, x) + \alpha_4 \operatorname{eq}(\bar r_4, x)\Bigr)\; w'(x)\,\bigl(w'(x) - 1\bigr) = s_8 + \alpha_4\, s_4,$$
+   $$\sum_{x < N} \Bigl(\beta_8 \operatorname{eq}(\bar r_8, x) + \beta_4 \operatorname{eq}(\bar r_4, x)\Bigr)\; w'(x) = \beta_8\, t_8 + \beta_4\, t_4.$$
+   Here $\bar r_8$ is $r_8$ with its remaining high coordinates set to 1, and $\bar r_4$ is $r_4$
+   with them set to 0, so that each equality weight is the block's own and zero outside the block.
+   The first part of the first sum says that every bit has bit image zero, which is the Booleanity
+   check. Its other two parts tie $s_8$ and $s_4$ to the committed witness. The second sum, which is
+   linear in the witness and has no product, ties $t_8$ and $t_4$ to it.
 
-The bits that share a block cost its sum-check nothing. Their range image is zero, so to the
-block's check they are a run of zeros beside its own digits, which the prover skips.
+The bits that share a block cost its sum-check nothing. Their bit image is zero, and it is a factor
+of both wider polynomials, so to the block's check they are a run of zeros beside its own digits,
+which the prover skips.
 
 **Who checks it.** A step's proofs are verified by the merge of the next step. That merge takes
 $\theta_1$ and $\theta_2$ as private inputs, bound to the circuit's description as the coefficient
 matrices are. Only the Booleanity weight reads them. Its multilinear extension at the constraint
 sum-check's final point $\rho$ is
 $\sum_{\theta_1 \le x < \theta_2} \operatorname{eq}(\tau', x) \operatorname{eq}(\rho, x)$, which
-takes a number of multiplications linear in $n$, since an interval is a union of at most $2n$
-blocks on each of which the sum is a product. Nothing that depends on the thresholds is folded.
+takes a number of multiplications linear in $n$, since an interval is a union of at most $2n$ blocks
+on each of which the sum is a product. Nothing that depends on the thresholds is folded.
 
-**Its cost.** Every digit pays one product, in the third claim. A dibit pays one more, in the
-second, and a tribit three more, in the first.
+**Its cost.** Every digit pays one product, for its bit image in the third claim. A dibit pays one
+more, in the second, and a tribit three more, in the first.
 
-**Its soundness.** In $\mathbb{F}_q$, $w'(w'+1) = k(k+1)$ forces $w' = k$ or $w' = -1-k$, so no
-lift to the integers is needed. The first two claims are Akita's, with its error: at most
-$6j/\lvert E \rvert$ for the tribit block, $j$ for the random point and five for each variable of
-the sum-check, and $4k/\lvert E \rvert$ for the dibit block. [Kishu's Soundness
+**Its soundness.** Each $R_b$ has $b$ distinct roots in $\mathbb{F}_q$ and no others, so no lift to
+the integers is needed. The first two claims have the degrees of Akita's range sum-checks, and so
+its error: at most $6j/\lvert E \rvert$ for the tribit block, $j$ for the random point and five for
+each variable of the sum-check, and $4k/\lvert E \rvert$ for the dibit block. [Kishu's Soundness
 Obligations](kishu-soundness.md) states the bits' part as its Theorem B. The statement for dibits
 and tribits in a mixed witness is not yet written there.
 
