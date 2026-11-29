@@ -209,7 +209,7 @@ implementation. Each operation's name links to its description in the Halo 2 boo
 is costed as a Pasta multiplication by either route above. The fingerprint route's further price for
 each step is not in these figures.
 
-| Addition | Field multiplications | Doodads, fingerprint route | With zero knowledge | Doodads, limb route | With zero knowledge |
+| Addition | Field<br>multiplications | Doodads,<br>fingerprint route | With zk | Doodads,<br>limb route | With zk |
 |---|---:|---:|---:|---:|---:|
 | [incomplete](https://zcash.github.io/halo2/design/gadgets/ecc/addition.html#incomplete-addition) | <!--fig:curve_incomplete_addition_mults_fingerprint-->3<!--/fig--> | <!--fig:curve_incomplete_addition_doodads_fingerprint-->2,055<!--/fig--> | <!--fig:curve_incomplete_addition_doodads_fingerprint_zk-->4,605<!--/fig--> | <!--fig:curve_incomplete_addition_doodads_limbs-->4,876<!--/fig--> | <!--fig:curve_incomplete_addition_doodads_limbs_zk-->10,486<!--/fig--> |
 | [complete](https://zcash.github.io/halo2/design/gadgets/ecc/addition.html#complete-addition) | <!--fig:curve_complete_addition_mults_fingerprint-->15<!--/fig--> | <!--fig:curve_complete_addition_doodads_fingerprint-->10,275<!--/fig--> | <!--fig:curve_complete_addition_doodads_fingerprint_zk-->23,025<!--/fig--> | <!--fig:curve_complete_addition_doodads_limbs-->24,380<!--/fig--> | <!--fig:curve_complete_addition_doodads_limbs_zk-->52,430<!--/fig--> |
@@ -221,10 +221,10 @@ The modelling assumptions:
 - A complete addition takes both slopes, with their inverses as multiplication checks; the selection
   between them; the sum's coordinates; and the identity cases.
 
-| Scalar multiplication | Field multiplications | Doodads, fingerprint route | With zero knowledge | Doodads, limb route | With zero knowledge |
+| Scalar multiplication | Field<br>multiplications | Doodads,<br>fingerprint route | With zk | Doodads,<br>limb route | With zk |
 |---|---:|---:|---:|---:|---:|
-| [fixed-base, full-width](https://zcash.github.io/halo2/design/gadgets/ecc/fixed-base-scalar-mul.html#full-width-scalar) | <!--fig:curve_fixed_base_full_mults_fingerprint-->390<!--/fig--> or <!--fig:curve_fixed_base_full_mults_limbs-->360<!--/fig--> | <!--fig:curve_fixed_base_full_doodads_fingerprint-->401,588<!--/fig--> | <!--fig:curve_fixed_base_full_doodads_fingerprint_zk-->763,223<!--/fig--> | <!--fig:curve_fixed_base_full_doodads_limbs-->800,457<!--/fig--> | <!--fig:curve_fixed_base_full_doodads_limbs_zk-->1,505,292<!--/fig--> |
 | [fixed-base, short](https://zcash.github.io/halo2/design/gadgets/ecc/fixed-base-scalar-mul.html#short-signed-scalar) | <!--fig:curve_fixed_base_short_mults_fingerprint-->105<!--/fig--> or <!--fig:curve_fixed_base_short_mults_limbs-->90<!--/fig--> | <!--fig:curve_fixed_base_short_doodads_fingerprint-->108,110<!--/fig--> | <!--fig:curve_fixed_base_short_doodads_fingerprint_zk-->205,450<!--/fig--> | <!--fig:curve_fixed_base_short_doodads_limbs-->200,115<!--/fig--> | <!--fig:curve_fixed_base_short_doodads_limbs_zk-->376,325<!--/fig--> |
+| [fixed-base, full-width](https://zcash.github.io/halo2/design/gadgets/ecc/fixed-base-scalar-mul.html#full-width-scalar) | <!--fig:curve_fixed_base_full_mults_fingerprint-->390<!--/fig--> or <!--fig:curve_fixed_base_full_mults_limbs-->360<!--/fig--> | <!--fig:curve_fixed_base_full_doodads_fingerprint-->401,588<!--/fig--> | <!--fig:curve_fixed_base_full_doodads_fingerprint_zk-->763,223<!--/fig--> | <!--fig:curve_fixed_base_full_doodads_limbs-->800,457<!--/fig--> | <!--fig:curve_fixed_base_full_doodads_limbs_zk-->1,505,292<!--/fig--> |
 | [variable-base, full-width](https://zcash.github.io/halo2/design/gadgets/ecc/var-base-scalar-mul.html) | <!--fig:curve_variable_base_full_mults_fingerprint-->5,355<!--/fig--> | <!--fig:curve_variable_base_full_doodads_fingerprint-->3,668,685<!--/fig--> | <!--fig:curve_variable_base_full_doodads_fingerprint_zk-->8,221,710<!--/fig--> | <!--fig:curve_variable_base_full_doodads_limbs-->8,704,170<!--/fig--> | <!--fig:curve_variable_base_full_doodads_limbs_zk-->18,719,295<!--/fig--> |
 
 The modelling assumptions:
@@ -234,8 +234,8 @@ The modelling assumptions:
 - A fixed-base multiplication has a window for each few bits of the scalar. A window selects one of
   a table of fixed points by its bits and adds it. The selection is costed as [the recovery
   circuit](#the-recovery-circuit)'s Sinsemilla chunk is, and it is cheap beside a complete addition.
-  So a wide window pays, where the Orchard circuit's windows are of three bits. The model takes the
-  width of least cost with zero knowledge. By the fingerprint route that
+  The Orchard circuit uses windows of three bits, but for Kishu it pays to use wider windows. The
+  model takes the width of least cost with zero knowledge. By the fingerprint route that
   is <!--fig:curve_fixed_base_window_bits_fingerprint-->10<!--/fig--> bits, a table
   of <!--fig:curve_fixed_base_window_points_fingerprint-->1,024<!--/fig--> points, which
   makes <!--fig:curve_fixed_base_full_windows_fingerprint-->26<!--/fig--> windows for a full-width
