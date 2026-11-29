@@ -68,7 +68,7 @@ digit. That the first position is a tribit, and not a bit, matters where the wit
 as [Committing the witness using Akita](kishu-made-of.md#committing-the-witness-using-akita)
 explains.
 
-That every entry of $\mathbf{w}$ lies in its alphabet is enforced for the whole witness at once by
+That every digit of $\mathbf{w}$ lies in its alphabet is enforced for the whole witness at once by
 [the range check](kishu-made-of.md#the-range-check), not by a constraint per digit.
 
 ### Relation to R1CS
@@ -112,7 +112,7 @@ constraints in $\mathbb{F}_q$ itself. Its fingerprint route is Zinc's method, th
 in instances over random primes; its limb route is not, holding the relations over the integers by
 keeping the left-hand side of each constraint within a range no larger than $q$.
 
-### Relation to Ragu
+## Relation to Ragu
 
 Ragu's arithmetization is the constraint system of Bootle et al. [\[BCC+16\]](#ref-bcc16), over the
 Pallas base field and with a fourth wire added to each gate. A circuit of $n$ gates has four wires a
@@ -121,27 +121,28 @@ $\mathbf{c}_i \mathbf{d}_i = 0$, and $4n$ linear constraints, each a fixed linea
 the wires equal to an instance value ([Ragu's arithmetization
 chapter](https://tachyon.z.cash/ragu/protocol/construction/arithmetization.html)).
 
+In both Ragu and Kishu, the public inputs enter as instance values, after a first entry that is the
+constant one. Ragu's `ONE` wire holds that constant for its later constraints, as a witness digit
+constrained to equal it does in Kishu.
+
+### Differences from Ragu
+
 Kishu's wires are digits of one to three bits rather than field elements, so a boolean value needs
 no gate. Constraints are over the 64-bit $\mathbb{F}_q$, not a Pallas-sized field. Its constraints
 are not gates of a fixed shape with a fixed number of linear constraints, but quadratic constraints
-with any number of products each, as above. In both Ragu and Kishu, the public inputs enter as
-instance values, after a first entry that is the constant one. Ragu's `ONE` wire holds that constant
-for its later constraints, as a witness digit constrained to equal it does in Kishu.
+with any number of products each, as above.
 
-## Differences from Ragu
-
-[Relation to Ragu](#relation-to-ragu) above gives the differences in the arithmetization itself.
-Beyond it, Ragu commits a step's trace as one structured polynomial of degree below $4n$, by
-Pedersen, and checks the gates and constraints together by one revdot identity at random points,
-sound by Schwartz–Zippel in the field. A step of step rank $r$ commits $2^r$ coefficients, so
+Ragu commits a step's trace as one structured polynomial of degree below $4n$, by Pedersen, and
+checks the gates and constraints together by one revdot identity at random points, sound by
+Schwartz–Zippel in the field. A step of step rank $r$ commits $2^r$ coefficients, so
 $2^{r-2}$ gates: at step rank 13, Ragu's production step rank, 2,048 gates, which every one of
 Tachyon's circuits fits. Kishu differs in these ways:
 
 - **A value's digits cost less than a coefficient.** Ragu's gate costs about one Pallas
   multiplication of Pedersen work per wire, about <!--fig:pedersen_per_coeff_13-->5,600<!--/fig-->
   word multiplications a coefficient at step rank 13. Kishu's digit
-  costs <!--fig:kishu_digit_mults-->11.0<!--/fig--> to commit, so a Pasta
-  value's <!--fig:value_digits-->85<!--/fig--> tribits
+  costs <!--fig:kishu_digit_mults-->11.0<!--/fig--> 64-bit word multiplications to commit, so a
+  Pasta value's <!--fig:value_digits-->85<!--/fig--> tribits
   cost <!--fig:kishu_value_commit_mults-->935<!--/fig-->, well under one coefficient.
 - **Constraints are a sum-check, not a gate identity.** Ragu's constraints are the fixed gate shape
   and linear combinations, checked by one polynomial identity over the field. Kishu's are a
