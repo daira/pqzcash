@@ -2095,6 +2095,8 @@ def element_square_counts(base):
 
 
 _RANDOMNESS_SQUARE_BOUNDS = {}
+# Every base tried for the wallet's vector at each floor, for `--figures` to list.
+DEVICE_VECTOR_CANDIDATES = {}
 
 
 def randomness_square_bound(base, elements, pad):
@@ -6534,13 +6536,11 @@ def define_figures():
                 rounds = math.ceil(math.log2(digits))
             # The leaf's digits at their worst case: a one in every bit, and the constant
             # digit, a tribit committed as -3, taken to be among them.
-            square = leaf - 1 + 9 + randomness_square_bound(base, mask_elements, pad)
-            log_l2 = math.log2(square) / 2
+            randomness = randomness_square_bound(base, mask_elements, pad)
+            log_l2 = math.log2(leaf - 1 + 9 + randomness) / 2
             cost, rank_, degree_, _ = accumulation_matrix(
                 LatticeVariant.PASTA_Q64, floor, masked_log_beta_inf_l2(log_l2), math.log2(digits)
             )
-            if rank_ * degree_ != HIDING_PADDING_SWEEP_ROWS[floor]:
-                continue
             z_bits = math.ceil(
                 math.log2(MASK_TAIL)
                 + math.log2(MASK_ALPHA)
@@ -6558,6 +6558,11 @@ def define_figures():
                 z_bits=z_bits,
                 z_bytes=digits * z_bits / 8,
             )
+            DEVICE_VECTOR_CANDIDATES.setdefault(floor, {})[base] = vector | dict(
+                randomness_square_bound=randomness
+            )
+            if vector["rows"] != HIDING_PADDING_SWEEP_ROWS[floor]:
+                continue
             if best is None or vector["z_bytes"] < best["z_bytes"]:
                 best = vector
         if best is None:
@@ -9768,6 +9773,9 @@ if "--figures" in sys.argv:
         print(f"guard {name}: {text}")
     for app, row in KISHU_ZK_ALPHA.items():
         print(f"kishu zk optimum {app}: {row}")
+    for floor, bases in DEVICE_VECTOR_CANDIDATES.items():
+        for base, vector in bases.items():
+            print(f"wallet vector at floor {floor}, base {base}: {vector}")
 used, marked, stale, stale_guards, dangling, marker_led = set(), set(), [], [], [], []
 for name in PROSE_FILES:
     path = HERE / name

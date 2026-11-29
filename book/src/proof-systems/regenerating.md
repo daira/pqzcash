@@ -37,6 +37,11 @@ python pareto-model.py --fill     # also write the current values and hashes bac
 python pareto-model.py --figures  # list every figure and every guard
 ```
 
+`--figures` also lists the candidates behind two choices that the model makes: the mask's width
+that minimises each of Kishu's zero-knowledge transactions, and, for the hardware wallet's vector at
+each floor, every base tried for its masking coefficients, with the vector's digits, the bound on
+its randomness's squared norm, its matrix's rows, and its response's size.
+
 A new number in the text gets a `fig()` in `define_figures()` and a marker where it is quoted; a
 qualitative statement that the model can check gets a `guard()` and a marker around its sentence.
 `--fill` prints each changed figure as old → new and each changed guard with its new text, which is
