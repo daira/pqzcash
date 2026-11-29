@@ -631,7 +631,7 @@ Booleanity sumcheck, with verifiers of <!--fig:bool_projection_verify_ms-->0.85<
 and <!--fig:bool_sumcheck_verify_ms-->0.023<!--/fig--> ms. The page prices it
 at <!--fig:value_digits-->85<!--/fig--> digits per Pasta value over Akita's 64-bit modulus, bits
 where the circuit needs bits and tribits, digits of three bits, for integer words. Its claimed
-evaluations are in that modulus's field, and a Pasta value is recomposed from 32-bit limbs proved as
+evaluations are in that modulus's field, and a Pasta value is recomposed from 29-bit limbs proved as
 linear claims in the same sum-check, so it does not use the decoupled commitment. Its merge is
 Akita's, costed in digits: a committed bit is one digit, and its arithmetic is native over the
 64-bit field and its quadratic extension, each product's output committed as

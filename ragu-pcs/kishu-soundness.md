@@ -15,9 +15,9 @@ modulus. There is no decoupling of the commitment modulus from the native field:
 committed as any small digit vector is, bits where the circuit needs bits and Akita's own
 base-8 digits for integer words, and the evaluation claims are Akita's ordinary ones at the 64-bit
 profile, over the quadratic extension $E = \mathbb{F}_q[u]/(u^2-2)$ that the draft's sum-check uses.
-The Pasta values never reach the commitment: a value's digits are read as eight 32-bit limbs
+The Pasta values never reach the commitment: a value's digits are read as nine 29-bit limbs
 $v_j = \langle c_j, s\rangle$, proved as linear claims in the same sum-check, and the verifier
-recomposes $V = \sum_j 2^{32j} v_j$ over the integers and reduces modulo $p$.
+recomposes $V = \sum_j 2^{29j} v_j$ over the integers and reduces modulo $p$.
 
 So Kishu's obligations are: (B1) Akita's knowledge soundness at its 64-bit profile with claimed
 evaluations in $E$, which the paper proves in the classical ROM; (B2) the soundness of the range
@@ -56,18 +56,18 @@ bound $0 \le D_x \le E_x + \sqrt{nE_x} < Q_0 + \sqrt{nQ_0} < q$ from Cauchy–Sc
 ## 3. Kishu's statements
 
 **Lemma B3 (limbs).** Let $s \in \{0,1\}^n$ with $n \le 2^{31}$, and let $c_j \in \mathbb{Z}^n$
-have entries $2^{i - 32j}$ at positions $i \in [32j, 32j+32)$ and zero elsewhere. Then the
-integer $v_j = \langle c_j, s \rangle$ satisfies $0 \le v_j < 2^{32}$, so its value in
-$\mathbb{F}_q$ is its integer value, $V = \sum_{j} 2^{32j} v_j$ is the integer whose bits are
+have entries $2^{i - 29j}$ at positions $i \in [29j, 29j+29)$ and zero elsewhere. Then the
+integer $v_j = \langle c_j, s \rangle$ satisfies $0 \le v_j < 2^{29}$, so its value in
+$\mathbb{F}_q$ is its integer value, $V = \sum_{j} 2^{29j} v_j$ is the integer whose bits are
 $s_0, \ldots, s_{254}$, and $V \bmod p$ is the Pasta value those bits encode.
 
-Proof sketch: each $v_j$ is a sum of at most 32 distinct powers of two below $2^{32}$, and
-$2^{32} < q$; Lemma L is not even needed, the integer is below $q$ outright. The hypothesis
+Proof sketch: each $v_j$ is a sum of at most 29 distinct powers of two below $2^{29}$, and
+$2^{29} < q$; Lemma L is not even needed, the integer is below $q$ outright. The hypothesis
 $n \le 2^{31}$ is only what makes the general linear claims of equation 6 (the projection rows,
-entries in $\{-1,0,1\}$) have integer magnitude below $q/2$ as well. The lemma is stated for a
-value held in bits. For a value held in tribits the limb is the same linear reading over digits
-in $\{-4, \ldots, 3\}$ plus the offset constant, and its range follows from the alphabet. The
-statement should be redone for that reading when the proofs are attempted.
+entries in $\{-1,0,1\}$) have integer magnitude below $q/2$ as well. The lemma is stated for a value
+held in bits. For a value held in tribits the limb is the same linear reading over digits in
+$\{-4, \ldots, 3\}$ plus the offset constant, and its range follows from the alphabet. The statement
+should be redone for that reading when the proofs are attempted.
 
 **Theorem B (Kishu's claim reduction, sum-check form).** Fix $s \in \mathbb{F}_q^n$
 authenticated by an Akita commitment at the 64-bit profile. Suppose the verifier accepts the
