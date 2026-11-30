@@ -234,12 +234,11 @@ No source has a general term. The nearest usages are:
 
 ## Implications for this study's names
 
-- **Native ring**, or **native field** where it is one, for the ring that an arithmetization's
-  polynomial constraints are over, which is the ring that a circuit is defined over. It is the
-  circuit frameworks' term, Ragu's, and CompElliptic's. Not "base field", which is three things, nor
-  "coefficient field", which is about the commitment. One collision to watch: Akita's book says
-  "native ring" for a row's own ring dimension, so a page that quotes Akita has to say which is
-  meant.
+- **Native ring**, or **native field** where it is one, for the ring that an arithmetization
+  specifies a circuit's polynomial constraints to be defined over. It is the circuit frameworks'
+  term, Ragu's, and CompElliptic's. Not "base field", which is three things, nor "coefficient
+  field", which is about the commitment. One collision to watch: Akita's book says "native ring" for
+  a row's own ring dimension, so a page that quotes Akita has to say which is meant.
 - **Non-native** for arithmetic outside the native ring, as CompElliptic has it. "Foreign field" is
   acceptable when quoting BitZ.
 - **Commitment space** for the output space of a commitment scheme: typically a ring, a curve group,
