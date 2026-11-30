@@ -230,7 +230,7 @@ model](kishu-made-of.md#a-rough-cost-model) says. Its cost is close to linear in
 each further point of the table adds <!--fig:selection_doodads_per_point-->3.6<!--/fig--> doodads,
 the nonzeros of the <!--fig:selection_limb_constraints-->18<!--/fig--> limb constraints. The rest is
 the two committed coordinates, and the constraints' terms and the committed subset products, which
-grow with the square root of the table.
+grow with the square root of the table size.
 
 | Bits | Points in the table | Doodads | With zk | Doodads<br>per point | With zk |
 |---:|---:|---:|---:|---:|---:|
