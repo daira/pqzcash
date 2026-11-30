@@ -201,6 +201,26 @@ The transfer cannot be avoided by moving the fold elsewhere: split accumulation 
 hold a witness of the wallet's accumulator, and that witness is $z$. A wallet on today's QR settings
 is better served by the signature of the [next section](#a-hash-based-signature).
 
+#### On two devices
+
+The two device rates can be matched to devices. The Ledger Nano Gen5's secure element is an
+ST33K1M5 [\[Led25\]](#ref-led25), the chip of the Nano S+ that the benchmark measured
+[\[LedHW\]](#ref-ledhw), and a Ledger app runs on the secure element. So the secure-element rate
+applies to it without a further assumption. ST gives the family's core as a Cortex-M35P clocked at
+63 MHz [\[ST33\]](#ref-st33). The Keystone 3 Pro's firmware runs on a Megahunt MH1903
+microcontroller, and its secure elements hold keys and run no application code
+[\[Key3\]](#ref-key3). The MCU-class rate is taken for it. That is the less certain of the two: the
+MH1903's clock is not confirmed here, and its core's multiplier may be slower than the M35P's.
+
+| Device | Where the work runs | Assumed rate | Online | Idle time | Transfer of the response |
+|---|---|---|---:|---:|---|
+| Ledger Nano Gen5 | secure element, ST33K1M5 | <!--fig:device_se_rate-->3 million<!--/fig--> word multiplications a second | <!--fig:qk_device_secure_element_s-->0.20<!--/fig--> s | <!--fig:qk_device_idle_secure_element_s-->0.28<!--/fig--> s | <!--fig:qk_device_link_s-->2.4<!--/fig--> s over USB |
+| Keystone 3 Pro | microcontroller, MH1903 | <!--fig:device_mcu_rate-->10 million<!--/fig--> word multiplications a second | <!--fig:qk_device_mcu_s-->0.060<!--/fig--> s | <!--fig:qk_device_idle_mcu_s-->0.083<!--/fig--> s | <!--fig:qk_qr_current_s-->51<!--/fig--> s by animated QR code |
+
+The computation is not the constraint on either device; the transfer is. The Keystone is air-gapped,
+with only its QR codes, and the Ledger also has Bluetooth and NFC, which are not priced here. Both
+rates are a scaling from hashing, not a measurement of 64-bit modular multiplication on these cores.
+
 ### A hash-based signature
 
 leanSPHINCS fits the QR channel: a signature
@@ -242,8 +262,16 @@ makes the members' signatures identical. The verifier's cost in the host's trans
 
 - <a id="ref-eip8288"></a>[EIP-8288] Vitalik Buterin, Thomas Coratger. EIP-8288: in-mempool
   signature and proof aggregation. Draft, 2026. <https://eips.ethereum.org/EIPS/eip-8288>
+- <a id="ref-key3"></a>[Key3] Keystone. Keystone 3 firmware.
+  <https://github.com/KeystoneHQ/keystone3-firmware>
+- <a id="ref-led25"></a>[Led25] Ledger. Ledger Nano Gen5. 2025.
+  <https://shop.ledger.com/products/ledger-nano-gen5>
+- <a id="ref-ledhw"></a>[LedHW] Ledger. Hardware architecture. Ledger developer documentation.
+  <https://developers.ledger.com/docs/device-app/explanation/ledger-os/hardware-architecture>
 - <a id="ref-lit26"></a>[Lit26] Ivan Litteri. Dependency frames for leanSPHINCS signatures. Draft
   EIP-8504, 2026. <https://github.com/ethereum/EIPs/pull/12672>
+- <a id="ref-st33"></a>[ST33] STMicroelectronics. ST33K1M5M data brief.
+  <https://www.st.com/resource/en/data_brief/st33k1m5m.pdf>
 - <a id="ref-wam26"></a>[Wam26] Tom Wambsgans. leanSPHINCS: a hash-based stateless signature scheme
   for post-quantum Ethereum, with security proofs in Lean 4. 2026. <https://sphincs.art/>; the
   hardware-wallet benchmark at <https://github.com/TomWambsgans/hardware-wallet-benchmark>

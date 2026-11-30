@@ -7013,6 +7013,11 @@ def define_figures():
     fig(
         "qk_device_secure_element_s", sig(device_online / DEVICE_WORD_MULTS_PER_S["secure_element"])
     )
+    fig("qk_device_idle_mcu_s", sig(device_idle / DEVICE_WORD_MULTS_PER_S["mcu"]))
+    fig(
+        "qk_device_idle_secure_element_s",
+        sig(device_idle / DEVICE_WORD_MULTS_PER_S["secure_element"]),
+    )
     fig("device_link_kbytes_s", round(DEVICE_LINK_BYTES_PER_S["measured"] / 1000))
     fig("qk_device_link_s", sig(z_bytes / DEVICE_LINK_BYTES_PER_S["measured"]))
     fig("qk_device_link_pipelined_s", sig(z_bytes / DEVICE_LINK_BYTES_PER_S["pipelined"]))
