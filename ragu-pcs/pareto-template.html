@@ -2535,6 +2535,103 @@ let plotWidthRendered = 0;
 // projection changes and not the view direction.
 let carryCamera = false;
 document.getElementById('ortho').addEventListener('change', () => { carryCamera = true; });
+// Under the orthographic projection Plotly zooms by a fixed step, a tenth, for every wheel
+// event, whatever the event's size, and a trackpad sends many events for one gesture. So the
+// zoom is far too quick there, and coarse. This takes the wheel events before Plotly's own
+// listener, on the canvas below, sees them, and rescales the scene itself, by a step in
+// proportion to the event's size: exp(-ORTHO_WHEEL_RATE) a pixel scrolled. A fast swipe sends
+// large events, and they count in full up to ORTHO_WHEEL_CAP pixels, so that the zoom
+// accelerates with the swipe. A mouse wheel that reports lines, as Firefox's does, has a line
+// counted as the pixels that make its three-line notch Plotly's step of a tenth. Then it saves the
+// zoom into the layout and reports it, as Plotly does after its own step. An event that is
+// more horizontal than vertical rotates the view about the axis through the screen, by the
+// camera's own formula, as it does under the perspective projection. A gesture is one or the
+// other: its first ORTHO_WHEEL_LOCK pixels decide which, by the larger of the two directions,
+// and it stays that until the wheel has been still for ORTHO_WHEEL_PAUSE milliseconds.
+const ORTHO_WHEEL_RATE = 0.006;
+const ORTHO_WHEEL_CAP = 50;
+const ORTHO_WHEEL_LINE = Math.log(1.1) / 3 / ORTHO_WHEEL_RATE;
+const ORTHO_WHEEL_LOCK = 4;
+const ORTHO_WHEEL_PAUSE = 200;
+// The zoom stays between these scales of the scene, where 1 is the scale it is first drawn at.
+const ORTHO_ZOOM_OUT_LIMIT = 0.75;
+const ORTHO_ZOOM_IN_LIMIT = 6;
+// The rotation has a notch where the scene's vertical axis is upright on the screen. A rotation
+// that reaches upright stops there, and leaves only after ORTHO_ROLL_NOTCH more pixels of scroll.
+const ORTHO_ROLL_NOTCH = 30;
+const ORTHO_ROLL_HELD = 0.002;
+let orthoWheel = { kind: null, last: 0, x: 0, y: 0, notch: 0 };
+// The view's roll in radians: the angle on the screen between the camera's up and the scene's
+// vertical axis, zero when upright; null where the view looks straight along that axis.
+function orthoRoll(c) {
+  const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+  const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+  const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+  const unit = a => { const n = Math.hypot(...a); return n < 1e-9 ? null : a.map(v => v / n); };
+  const flat = (a, v) => unit(sub(a, v.map(k => k * dot(a, v))));
+  const v = unit(sub([c.eye.x, c.eye.y, c.eye.z], [c.center.x, c.center.y, c.center.z]));
+  if (!v) return null;
+  const upright = flat([0, 0, 1], v), up = flat([c.up.x, c.up.y, c.up.z], v);
+  if (!upright || !up) return null;
+  return Math.atan2(dot(v, cross(upright, up)), dot(upright, up));
+}
+function listenForOrthoWheel(gd) {
+  gd.addEventListener('wheel', ev => {
+    if (!document.getElementById('ortho').checked) return;
+    if (document.querySelector('input[name=view]:checked').value !== '3d') return;
+    const scene = gd._fullLayout.scene && gd._fullLayout.scene._scene;
+    if (!scene || !scene.glplot) return;
+    ev.stopImmediatePropagation();
+    ev.preventDefault();
+    const lines = ev.deltaMode === 1 ? ORTHO_WHEEL_LINE : 1;
+    let dx = ev.deltaX * lines, dy = ev.deltaY * lines;
+    const now = performance.now();
+    if (now - orthoWheel.last > ORTHO_WHEEL_PAUSE) orthoWheel = { kind: null, last: now, x: 0, y: 0, notch: 0 };
+    orthoWheel.last = now;
+    if (orthoWheel.kind === null) {
+      // Not yet decided: gather the gesture's first pixels, and apply them once it is.
+      dx = orthoWheel.x += dx;
+      dy = orthoWheel.y += dy;
+      if (Math.max(Math.abs(dx), Math.abs(dy)) < ORTHO_WHEEL_LOCK) return;
+      orthoWheel.kind = Math.abs(dx) > Math.abs(dy) ? 'rotate' : 'zoom';
+    }
+    const update = {};
+    if (orthoWheel.kind === 'rotate') {
+      const camera = scene.camera;
+      const roll = orthoRoll(scene.getCamera());
+      if (roll !== null && Math.abs(roll) < ORTHO_ROLL_HELD) {
+        // In the notch: scroll is gathered, and nothing turns until there is enough of it.
+        orthoWheel.notch += dx;
+        if (Math.abs(orthoWheel.notch) < ORTHO_ROLL_NOTCH) return;
+        orthoWheel.notch = 0;
+      }
+      camera.view.rotate(now, 0, 0, -dx * (camera.flipX ? 1 : -1) * Math.PI * camera.rotateSpeed / window.innerWidth);
+      const after = orthoRoll(scene.getCamera());
+      if (roll !== null && after !== null && Math.abs(roll) >= ORTHO_ROLL_HELD && Math.abs(roll) < Math.PI / 2 && roll * after <= 0) {
+        // The turn passed upright: stop exactly there.
+        const c = scene.getCamera();
+        camera.lookAt([c.eye.x, c.eye.y, c.eye.z], [c.center.x, c.center.y, c.center.z], [0, 0, 1]);
+        orthoWheel.notch = 0;
+      }
+      update['scene.camera'] = scene.getCamera();
+    } else {
+      const a = scene.glplot.getAspectratio();
+      const scale = Math.max(a.x, a.y, a.z);
+      const wanted = Math.exp(-ORTHO_WHEEL_RATE * Math.max(-ORTHO_WHEEL_CAP, Math.min(ORTHO_WHEEL_CAP, dy)));
+      // A step that would cross a limit is shortened to land on it; one already past it does nothing.
+      const step = wanted < 1
+        ? Math.max(wanted, Math.min(1, ORTHO_ZOOM_OUT_LIMIT / scale))
+        : Math.min(wanted, Math.max(1, ORTHO_ZOOM_IN_LIMIT / scale));
+      scene.glplot.setAspectratio({ x: step * a.x, y: step * a.y, z: step * a.z });
+      update['scene.aspectratio'] = scene.glplot.getAspectratio();
+      if (gd.layout.scene.aspectmode !== 'manual') {
+        scene.fullSceneLayout.aspectmode = gd.layout.scene.aspectmode = update['scene.aspectmode'] = 'manual';
+      }
+    }
+    scene.saveLayout(gd.layout);
+    gd.emit('plotly_relayout', update);
+  }, { capture: true, passive: false });
+}
 const third = () => measureOf('third');
 // The measures in work units, which the unit option converts.
 const WORK_MEASURES = ['prover', 'accumulation_prover', 'verify', 'transaction_second', 'transaction_third'];
@@ -2968,7 +3065,7 @@ function render() {
   pinKey = view === '2d' ? 'annotations' : 'scene.annotations';
   (view === '2d' ? layout : layout.scene).annotations = pinned ? [pinAnnotation(pinned)] : [];
   Plotly.react('plot', traces, layout, { responsive: true, displaylogo: false }).then(gd => {
-    if (!pinListening) { listenForPins(gd); pinListening = true; }
+    if (!pinListening) { listenForPins(gd); listenForOrthoWheel(gd); pinListening = true; }
   });
   plotWidthRendered = plotWidth();
   // The plot's box changes width without a window resize when the book's sidebar opens or
