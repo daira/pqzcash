@@ -7473,6 +7473,10 @@ def define_figures():
         return actual / (2 * bits + DOODADS_PER_TERM * piop[0])
 
     fig("digit_rule_unit_mults", sig(rule_unit, 2))
+    # A doodad as time on one core, at the page's rate of word multiplications.
+    fig("word_mults_per_s_billions", round(WORD_MULTS_PER_MS / 1e6))
+    fig("doodad_ns", sig(rule_unit / WORD_MULTS_PER_MS * 1e6, 2))
+    fig("million_doodads_ms", sig(rule_unit * 1e6 / WORD_MULTS_PER_MS, 2))
     # A selection's cost by its table's size, for the circuits page.
     SELECTION_TABLE_BITS = (3, 6, 9, 10, 11, 12)
     for width in SELECTION_TABLE_BITS:
