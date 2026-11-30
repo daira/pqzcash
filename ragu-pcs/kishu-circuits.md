@@ -258,15 +258,28 @@ The modelling assumptions:
 - The scalar's bits are committed.
 
 The recovery circuit's curve arithmetic is five full-width fixed-base multiplications, one
-variable-base multiplication, and 160 complete additions for its Sinsemilla
-chunks. <!--guard:curve_operations_match_recovery:b8c4b1-->In Kishu its fixed-base multiplications
-use the wide windows above, and the circuit
-has <!--fig:recovery_kishu_mults_fingerprint-->10,075<!--/fig--> field multiplications by the
-fingerprint route and <!--fig:recovery_kishu_mults_limbs-->9,850<!--/fig--> by the limb route. The
-other arithmetizations' rows on the frontier page have not had their scalar multiplications
+variable-base multiplication, and 160 complete additions for its Sinsemilla chunks. Each window of a
+fixed-base multiplication costs it a complete
+addition. <!--guard:curve_operations_match_recovery:c495ee-->So its count of field multiplications
+falls with the number of windows, which differs by arithmetization.<!--/guard-->
+
+| Arithmetization | Windows for a full-width scalar | Field muls in the recovery circuit |
+|---|---|---:|
+| Boolean circuits, the Flock rows | <!--fig:recovery_boolean_windows-->19<!--/fig-->: <!--fig:recovery_boolean_widths-->8 of 14 bits and 11 of 13 bits<!--/fig--> | <!--fig:recovery_boolean_mults-->9,550<!--/fig--> |
+| Kishu, limb route | <!--fig:curve_fixed_base_full_windows_limbs-->23<!--/fig-->: <!--fig:curve_fixed_base_full_widths_limbs-->2 of 12 bits and 21 of 11 bits<!--/fig--> | <!--fig:recovery_kishu_mults_limbs-->9,850<!--/fig--> |
+| BitZ | <!--fig:recovery_bitz_windows-->25<!--/fig-->: <!--fig:recovery_bitz_widths-->5 of 11 bits and 20 of 10 bits<!--/fig--> | <!--fig:recovery_bitz_mults-->10,000<!--/fig--> |
+| Kishu, fingerprint route | <!--fig:curve_fixed_base_full_windows_fingerprint-->26<!--/fig-->: <!--fig:curve_fixed_base_full_widths_fingerprint-->21 of 10 bits and 5 of 9 bits<!--/fig--> | <!--fig:recovery_kishu_mults_fingerprint-->10,075<!--/fig--> |
+| over a prime field | <!--fig:recovery_estimate_windows-->85<!--/fig--> of <!--fig:estimate_window_bits-->3<!--/fig--> bits | <!--fig:recovery_estimate_mults-->14,500<!--/fig--> |
+
+In a Boolean circuit and in BitZ a selection costs only the subset products of a window's bits, as
+AND gates. Their windows are capped at <!--fig:max_window_bits-->14<!--/fig--> bits, the widest that
+Kishu tries, because a count of AND gates does not see the cost of the XORs that assemble a
+coordinate from a large table. BitZ's windows are narrower than a Boolean circuit's because its
+multiplication is cheaper, so a selection's cost matters sooner.
+
+The rows of the arithmetizations over prime fields have not had their scalar multiplications
 optimized to the same extent as Kishu; they keep the Orchard circuit's windows of three bits, and
-their costs for selection have not been fully modelled. With the smaller windows, the circuit
-has <!--fig:recovery_estimate_mults-->14,500<!--/fig--> field multiplications.<!--/guard-->
+their costs for selection have not been fully modelled.
 
 ## The recovery circuit
 

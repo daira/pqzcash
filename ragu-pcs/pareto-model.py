@@ -1337,7 +1337,9 @@ def mult_ands(n):
 # field, 1.73 billion AND gates (the multiplications are all of it), 8.4 million committed
 # bits in BitZ's arithmetization and as many digits in Kishu's, against the
 # reference with a Poseidon path; per Pasta gate 29, 19, 3,100 and 15, or 16, 11, 1,700 and 8
-# with a BLAKE3 path, which raises the reference to 1.05 million gates. The hashes
+# with a BLAKE3 path, which raises the reference to 1.05 million gates. Those counts are the
+# estimate's, at fixed-base windows of three bits; Kishu, the Boolean circuits, and BitZ take
+# wider windows and so have fewer multiplications (recovery_cost). The hashes
 # are what makes the bit arithmetizations cheap: a field multiplication alone would put a
 # Pasta gate at 510 bits. The page's transaction measure takes an application, the recovery
 # circuit or a number of Merkle path checks (APPLICATIONS, in each arithmetization's unit
@@ -1915,17 +1917,69 @@ def recovery_path(field, hp):
     return hashed + gate_cap_selection(levels)
 
 
+# The recovery circuit's fixed-base multiplications in the arithmetizations whose bit logic
+# is AND gates, the Boolean circuits' and BitZ's. Selecting one of 2^w fixed points costs
+# only the subset products of the window's bits, 2^w - 1 - w AND gates shared by every bit of
+# both coordinates, each of which is then an XOR of products. That is cheap beside a complete
+# addition, so these rows take wide windows as Kishu's do: the scalar's bits divided among
+# the windows as evenly as they go, and the number of windows of least cost, with no window
+# wider than MAX_WINDOW_BITS. The cap stands in for a cost that the count of AND gates does
+# not see: at w bits each coordinate bit is an XOR of up to 2^w terms, which a prover has to
+# evaluate, and without the cap the count would keep rewarding wider windows.
+AND_LOGIC_ARITHS = (Arithmetization.BOOLEAN, Arithmetization.BITZ)
+
+
+def and_selection(window_bits):
+    """AND gates to select one of 2^window_bits fixed points by a window's bits."""
+    return 2**window_bits - 1 - window_bits
+
+
+def recovery_mult(field):
+    """A Pasta multiplication of the recovery circuit in `field`'s unit, off Kishu."""
+    if field == Arithmetization.PASTA:
+        return RECOVERY_CURVE_PASTA / RECOVERY_MULTS
+    if field == Arithmetization.BOOLEAN:
+        return (1 + BOOL_REDUCTION) * mult_ands(255)
+    return RECOVERY_MULT[field]
+
+
+def and_logic_window_candidates(field):
+    """The cost of a full-width fixed-base multiplication in `field`'s unit, by its number of
+    windows."""
+    addition = COMPLETE_ADDITION_MULTS * recovery_mult(field)
+    return {
+        windows: windows * addition
+        + sum(n * and_selection(w) for w, n in fixed_base_widths(BITS_PER_VALUE, windows).items())
+        for windows in range(ceil_div(BITS_PER_VALUE, MAX_WINDOW_BITS), BITS_PER_VALUE + 1)
+    }
+
+
+def and_logic_windows(field):
+    """The recovery circuit's fixed-base windows in `field`, as a count for each width."""
+    costs = and_logic_window_candidates(field)
+    widths = fixed_base_widths(BITS_PER_VALUE, min(costs, key=costs.get))
+    return {w: RECOVERY_FIXED_BASE_MULTIPLICATIONS * n for w, n in widths.items()}
+
+
+def and_logic_recovery_mults(field):
+    estimate = RECOVERY_FIXED_BASE_MULTIPLICATIONS * ceil_div(BITS_PER_VALUE, ESTIMATE_WINDOW_BITS)
+    windows = sum(and_logic_windows(field).values())
+    return RECOVERY_MULTS - (estimate - windows) * COMPLETE_ADDITION_MULTS
+
+
 def recovery_cost(field, hp):
     """The reference circuit in the unit of `field`'s arithmetization, its Merkle path under
     policy `hp` where the field has a Poseidon; the bit arithmetizations hash it with BLAKE3
     under either."""
     unit = logic_unit(field)
-    if field == Arithmetization.PASTA:
-        mult = RECOVERY_CURVE_PASTA / RECOVERY_MULTS
-    elif field == Arithmetization.BOOLEAN:
-        mult = (1 + BOOL_REDUCTION) * mult_ands(255)
-    else:
-        mult = RECOVERY_MULT[field]
+    mult = recovery_mult(field)
+    if field in AND_LOGIC_ARITHS:
+        return (
+            RECOVERY_BITS[unit]
+            + and_logic_recovery_mults(field) * mult
+            + sum(n * and_selection(w) for w, n in and_logic_windows(field).items())
+            + recovery_path(field, hp)
+        )
     if field in KISHU_ARITHS:
         route = kishu_route(field)
         return (
@@ -6547,13 +6601,35 @@ def define_figures():
     )
     guard(
         "curve_operations_match_recovery",
-        "in Kishu the recovery circuit's fixed-base multiplications use the wide windows, and the circuit has fewer field multiplications than the other arithmetizations' count, which is at windows of three bits and is within a twentieth of five fixed-base multiplications, a variable-base one, and 160 complete additions at the curve operations' counts",
+        "the recovery circuit's field multiplications fall with its fixed-base windows, fewest in the Boolean circuits, then Kishu by the limb route, BitZ, and Kishu by the fingerprint route, and most at the prime fields' windows of three bits, whose count is within a twentieth of five fixed-base multiplications, a variable-base one, and 160 complete additions at the curve operations' counts",
         abs(estimate_curve_mults / RECOVERY_MULTS - 1) < 0.05
-        and all(recovery_kishu_mults(route) < RECOVERY_MULTS for route in MULT_ROUTES),
+        and all(recovery_kishu_mults(route) < RECOVERY_MULTS for route in MULT_ROUTES)
+        and all(and_logic_recovery_mults(field) < RECOVERY_MULTS for field in AND_LOGIC_ARITHS)
+        and and_logic_recovery_mults(Arithmetization.BOOLEAN)
+        < recovery_kishu_mults(KishuMulRoute.LIMBS)
+        < and_logic_recovery_mults(Arithmetization.BITZ)
+        < recovery_kishu_mults(KishuMulRoute.FINGERPRINT),
     )
     for route in MULT_ROUTES:
         fig(f"recovery_kishu_mults_{route.value}", fmt(recovery_kishu_mults(route)))
     fig("recovery_estimate_mults", fmt(RECOVERY_MULTS))
+    for field in AND_LOGIC_ARITHS:
+        windows = and_logic_windows(field)
+        fig(
+            f"recovery_{field.value}_windows",
+            sum(windows.values()) // RECOVERY_FIXED_BASE_MULTIPLICATIONS,
+        )
+        fig(
+            f"recovery_{field.value}_widths",
+            " and ".join(
+                f"{n // RECOVERY_FIXED_BASE_MULTIPLICATIONS} of {w}\u00a0bits"
+                for w, n in windows.items()
+            ),
+        )
+        fig(f"recovery_{field.value}_mults", fmt(and_logic_recovery_mults(field)))
+    fig("max_window_bits", MAX_WINDOW_BITS)
+    fig("recovery_estimate_windows", ceil_div(BITS_PER_VALUE, ESTIMATE_WINDOW_BITS))
+    fig("estimate_window_bits", ESTIMATE_WINDOW_BITS)
     # The costs table of "Writing Kishu Circuits", in its rows' order.
     costs_table = (
         (0, (32, 0, 0)),
@@ -10034,6 +10110,9 @@ if "--figures" in sys.argv:
         for name, costs in candidates.items():
             for windows, cost in costs.items():
                 print(f"{name} in {windows} windows, {route.value} route: {cost} doodads with zk")
+    for field in AND_LOGIC_ARITHS:
+        for windows, cost in and_logic_window_candidates(field).items():
+            print(f"fixed_base_full in {windows} windows, {field.value}: {round(cost)}")
 used, marked, stale, stale_guards, dangling, marker_led = set(), set(), [], [], [], []
 for name in PROSE_FILES:
     path = HERE / name

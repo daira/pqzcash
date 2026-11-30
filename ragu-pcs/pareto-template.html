@@ -859,10 +859,10 @@ code { font-family: var(--mono); font-size: 0.92em; }
   <p>The decider is the measured verifier at the paper's
   slope, <!--fig:flock_akita_decider_ms-->5.40<!--/fig--> ms, where the $\mathbb{F}_2$ family's
   is <!--fig:f2_decider_ms_min-->0.404<!--/fig--> ms. In the transaction measure a Pasta gate of the
-  recovery circuit is about <!--fig:ands_per_pasta_gate-->2,210<!--/fig--> AND gates here, since a
+  recovery circuit is about <!--fig:ands_per_pasta_gate-->1,460<!--/fig--> AND gates here, since a
   Pallas multiplication in a Boolean circuit is about <!--fig:bool_mult_ands-->120,000<!--/fig--> of
   them. So the recovery circuit costs
-  about <!--fig:flock_akita_mults_per_pasta_gate-->24,000<!--/fig--> word multiplications per Pasta
+  about <!--fig:flock_akita_mults_per_pasta_gate-->16,000<!--/fig--> word multiplications per Pasta
   gate in this family, against <!--fig:pasta_q64_mults_per_pasta_gate-->3,700<!--/fig--> for Akita over Pasta with commitments over $\mathbb{F}_{2^{64} - 59}$. The family would suit an application that is a Boolean
   circuit in its own right, such as the batches of hashes that Flock targets; the recovery circuit,
   which is Pasta arithmetic, is not one.</p>
@@ -1101,7 +1101,7 @@ code { font-family: var(--mono); font-size: 0.92em; }
   small field, pays the embedding and simulation overhead that the small-field
   survey <a href="#ref-ska26">[Ska26, §5]</a> quantifies, and the Ironwood recovery circuit is Pasta
   arithmetic. The transaction measure prices that at
-  about <!--fig:ands_per_pasta_gate-->2,210<!--/fig--> AND gates per Pasta gate.</p>
+  about <!--fig:ands_per_pasta_gate-->1,460<!--/fig--> AND gates per Pasta gate.</p>
   <h3 id="bitz">BitZ</h3>
   <p>BitZ <a href="#ref-bgk26">[BGK+26]</a> removes that price. It is a hash-based commitment for
   multilinears over any finitely generated ring. The witness is bit-decomposed and committed packed
@@ -1115,7 +1115,7 @@ code { font-family: var(--mono); font-size: 0.92em; }
   relation, <!--fig:bitz_gate_value_bits-->255<!--/fig--> bits of value and as many of
   quotient, <!--fig:bitz_gate_bits-->510<!--/fig--> committed bits. Bit logic is counted as a
   Boolean circuit's AND gates, one committed bit each, since XOR is linear over the binary field and
-  costs nothing. So the recovery circuit is about <!--fig:app_recovery_bitz-->8.0 million<!--/fig--> bits, as the <a href="#transaction-prover">Transaction prover section</a>
+  costs nothing. So the recovery circuit is about <!--fig:app_recovery_bitz-->5.8 million<!--/fig--> bits, as the <a href="#transaction-prover">Transaction prover section</a>
   counts. <!--guard:bitz_merge_mostly_hashing:66a186-->A step of step rank $r$ commits $2^r$ bits of
   application witness, beside the Merkle hashing of the merge, which is most of its
   witness.<!--/guard--> The merge is a hybrid circuit: the Merkle hashing over $\mathbb{F}_2$ as for
@@ -1875,12 +1875,12 @@ code { font-family: var(--mono); font-size: 0.92em; }
   <p>In a Boolean circuit a multiplication is about <!--fig:bool_mult_ands-->120,000<!--/fig--> AND
   gates, the 255‑bit product by Karatsuba and Toom–Cook and a Montgomery reduction by a prime of no
   special form. A 64‑bit addition is 64 ANDs and an XOR is free, so the hashes cost half their Pasta
-  gates. The circuit is <!--fig:app_recovery_boolean-->1.73 billion<!--/fig--> AND gates, the
+  gates. The circuit is <!--fig:app_recovery_boolean-->1.14 billion<!--/fig--> AND gates, the
   multiplications nearly all of it.</p>
   <p>In BitZ's integer arithmetization a multiplication is <!--fig:bitz_gate_bits-->510<!--/fig-->
   committed bits, the value and the quotient, checked as one integer relation, while a hash gate is
   one bit and a 64‑bit addition 65, so the circuit
-  is <!--fig:app_recovery_bitz-->8.0 million<!--/fig--> bits. In Kishu over Akita the claimed evaluations are in one fixed field, so a multiplication is either <!--fig:mult_limbs_digits-->374<!--/fig--> digits
+  is <!--fig:app_recovery_bitz-->5.8 million<!--/fig--> bits. In Kishu over Akita the claimed evaluations are in one fixed field, so a multiplication is either <!--fig:mult_limbs_digits-->374<!--/fig--> digits
   by the limb route or <!--fig:mult_fingerprint_digits-->170<!--/fig--> by the fingerprint route,
   which pays per step instead. The circuit
   is <!--fig:app_recovery_kishu_limbs-->4.2 million<!--/fig-->
