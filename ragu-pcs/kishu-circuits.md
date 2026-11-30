@@ -227,9 +227,10 @@ $2^w$ in all.
 These linear forms are far larger than the few coefficients that the rule of thumb allows a term. So
 a selection's terms and nonzeros are counted precisely, as [A rough cost
 model](kishu-made-of.md#a-rough-cost-model) says. Its cost is close to linear in the table's size:
-about <!--fig:selection_doodads_per_point-->3.6<!--/fig--> doodads for each point of the table,
-which is the nonzeros of the <!--fig:selection_limb_constraints-->18<!--/fig--> limb constraints, on
-top of the two committed coordinates.
+each further point of the table adds <!--fig:selection_doodads_per_point-->3.6<!--/fig--> doodads,
+the nonzeros of the <!--fig:selection_limb_constraints-->18<!--/fig--> limb constraints. The rest is
+the two committed coordinates, and the constraints' terms and the committed subset products, which
+grow with the square root of the table.
 
 | Bits | Points in the table | Doodads | With zk | Doodads<br>per point | With zk |
 |---:|---:|---:|---:|---:|---:|
