@@ -234,7 +234,7 @@ S+ that the benchmark measured [\[LedHW\]](#ref-ledhw), and a Ledger app runs on
 So the secure-element rate applies to it without a further assumption. ST gives the family's core as
 a Cortex-M35P clocked at 63 MHz, with <!--fig:st33_user_ram_kib-->64<!--/fig--> KiB of user RAM
 [\[ST33\]](#ref-st33). The operating system shares that memory, and an app's part of it was not
-found, so the table gives the whole chip and the least that the wallet could do with. A Ledger
+found, so the table gives the least that the wallet could do with. A Ledger
 device transfers the response over USB, at the benchmark's
 measured <!--fig:device_link_kbytes_s-->21<!--/fig--> kbytes a second, or
 in <!--fig:qk_device_link_pipelined_s-->0.88<!--/fig--> s with a pipelined transport; its Bluetooth
@@ -250,14 +250,13 @@ codes alone.
 | Device | Memory for the wallet | Mask | Rounds<br>streamed | Memory used | Online | Idle time | Transfer of the response |
 |---|---|---|---:|---:|---:|---:|---|
 | Keystone 3 Pro | <!--fig:keystone_ram_kbytes-->200 kbytes<!--/fig-->, assumed | held | <!--fig:keystone_streamed-->3<!--/fig--> | <!--fig:keystone_memory_kbytes-->193 kbytes<!--/fig--> | <!--fig:keystone_online_s-->0.081<!--/fig--> s | <!--fig:qk_device_idle_mcu_s-->0.083<!--/fig--> s | <!--fig:qk_qr_current_s-->51<!--/fig--> s by QR code |
-| Ledger Nano Gen5 or S+ | the chip's <!--fig:st33_user_ram_kib-->64<!--/fig--> KiB | from a seed | <!--fig:ledger_streamed-->6<!--/fig--> | <!--fig:ledger_memory_kbytes-->56 kbytes<!--/fig--> | <!--fig:ledger_online_s-->0.70<!--/fig--> s | <!--fig:qk_device_idle_secure_element_s-->0.28<!--/fig--> s | <!--fig:qk_device_link_s-->2.4<!--/fig--> s over USB |
-| Ledger Nano Gen5 or S+ | the least that the wallet needs | from a seed | all but the last | <!--fig:wallet_least_kbytes-->44 kbytes<!--/fig--> | <!--fig:ledger_least_online_s-->1.2<!--/fig--> s | <!--fig:qk_device_idle_secure_element_s-->0.28<!--/fig--> s | <!--fig:qk_device_link_s-->2.4<!--/fig--> s over USB |
+| Ledger Nano Gen5 or S+ | the least that the wallet needs | from a seed | all but<br>the last | <!--fig:wallet_least_kbytes-->44 kbytes<!--/fig--> | <!--fig:ledger_least_online_s-->1.2<!--/fig--> s | <!--fig:qk_device_idle_secure_element_s-->0.28<!--/fig--> s | <!--fig:qk_device_link_s-->2.4<!--/fig--> s over USB |
 
 Taken together, <!--guard:wallet_memory_fits:ba97be-->the Keystone can run the wallet with the mask
 held and a few rounds streamed. The Ledger devices could run it only with the mask from a seed, and
 even the least memory is over half of what the chip has.<!--/guard--> An app does not get most of a
-chip's memory, so a Ledger device is ruled out as the prover of a Kishu leaf: memory, more than
-time, is what decides whether a secure element can be the prover. A Ledger device can sign with
+chip's memory, so a Ledger device is likely ruled out as the prover of a Kishu leaf: memory, more
+than time, is what decides whether a secure element can be the prover. A Ledger device can sign with
 leanSPHINCS, as [\[Wam26\]](#ref-wam26)'s benchmark on the Nano S+ shows, which is the route of [A
 hash-based signature](#a-hash-based-signature).
 

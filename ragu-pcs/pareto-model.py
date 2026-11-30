@@ -7092,9 +7092,6 @@ def define_figures():
         wallet_rounds - 1
     )
     fig("st33_user_ram_kib", ST33_USER_RAM // KIB)
-    fig("ledger_streamed", ledger["streamed"])
-    fig("ledger_memory_kbytes", kb(ledger["memory"]))
-    fig("ledger_online_s", sig(ledger["online"] / DEVICE_WORD_MULTS_PER_S["secure_element"]))
     fig("wallet_least_kbytes", kb(least))
     fig(
         "ledger_least_online_s",
