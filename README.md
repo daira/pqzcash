@@ -1,23 +1,18 @@
 # Post-Quantum Zcash
 
-This repository holds design work towards post-quantum security for Zcash: the candidate
-proof systems and commitment schemes, and the analyses that compare them. It will
-eventually include formal verification of the claims made about them. The book is the
-primary document. The models, data and notes that it draws on live beside it in this
-repository: the study of commitment schemes for Ragu is under `ragu-pcs/`, and the book's
-Proof Systems section presents it.
+This repository holds work towards a proposed design for post-quantum security of Zcash.
+It is one of several complementary efforts, and no decision has been taken on whether
+to adopt this design. Doing so would require community consensus.
 
-## Building the Lean package
+Several candidate proof systems and commitment schemes are described here, with
+comparative analyses. Not all of them are practically deployable. This repo will
+eventually include formal verification of the claims made about candidate designs.
+It is a strength of Zcash that almost all of its cryptographic design has been carried
+out in public.
 
-The Lean package `PQZcash` is where the formal verification will live; it is empty so far.
-Building a Lean development re-elaborates every proof, so a successful build is the
-verification. Install [`elan`](https://github.com/leanprover/elan), the Lean toolchain
-manager, which reads [`lean-toolchain`](lean-toolchain) and installs the pinned toolchain
-automatically. Then, from the repository root:
-
-```sh
-lake build --wfail   # verify every proof; --wfail makes warnings fail, as CI does
-```
+The book is the primary document. The models, data and notes that it draws on live
+beside it in this repository: the study of commitment schemes for Ragu is under
+`ragu-pcs/`, and the book's Proof Systems section presents it.
 
 ## Documentation
 
