@@ -67,17 +67,19 @@ Signing is a SmallWood proof, about <!--fig:capss_kishu_poseidon_sign_calls-->40
 permutations over the 64-bit field with Merkle trees of $2^{10}$ to $2^{14}$ leaves. At the page's
 assumed rate for an MCU-class device that is
 about <!--fig:capss_device_sign_s_est-->1.1<!--/fig--> s, and a few times that on a secure element.
-So a device can sign with it, where it could not make a Kishu leaf. The trees' memory, $2^{12}$
-leaves of 32 bytes, is a secure element's whole budget. The signature, about 20 kbytes, fits a QR
-channel at four or five times leanSPHINCS's scanning time.
+Its trees need about <!--fig:capss_tree_kbytes-->131 kbytes<!--/fig--> of memory, $2^{12}$ leaves of
+32 bytes. That is more than a Ledger's secure element has, and within what a Keystone or a Trezor is
+assumed to have, by the figures of [Hardware Wallets](hardware-wallets.md#the-wallets-memory); it is
+also more than the least that a Kishu leaf needs. The signature, about 20 kbytes, fits a QR channel
+at four or five times leanSPHINCS's scanning time.
 
 ## Against the other two methods
 
 - **In the circuit.** Parity with leanSPHINCS within a factor of two or so, on the estimates above,
   rather than a gain.
-- **On the device.** Seconds of signing at the MCU rate and tens of kilobytes of memory, against
-  hashing alone and under a second of grinding for leanSPHINCS; still feasible, which a Kishu leaf
-  is not.
+- **On the device.** Seconds of signing at the MCU rate and over a hundred kilobytes of memory,
+  against hashing alone and under a second of grinding for leanSPHINCS; feasible on a device with
+  that memory.
 - **The assumption.** The hash preimage and leanSPHINCS rest on a bit-oriented hash. CAPSS rests on
   an arithmetization-oriented permutation, the class whose margins the algebraic attacks have cut
   and which the frontier page excludes from its default hash policy for future-proofing. Poseidon is

@@ -161,7 +161,7 @@ packed.
 
 That amount of prover work, apart from being quoted for a much more powerful device than a typical
 hardware wallet, is for a prover with memory to spare. A hardware wallet does not have that. So the
-wallet's memory comes first below, then the transfer of its response, and then its times on two
+wallet's memory comes first below, then the transfer of its response, and then its times on three
 devices, in the memory that each has.
 
 #### The wallet's memory
@@ -187,9 +187,21 @@ them <!--fig:wallet_full_kbytes-->882 kbytes<!--/fig-->.
 A device with less memory streams the sum-checks' first rounds. A streamed round keeps no table and
 recomputes its sums in one pass over the whole vector, and the prover switches to tables at the
 first round whose tables fit. Each streamed round costs a pass, where a round with tables costs half
-of the round before it. A device that cannot hold even the mask regenerates it from a seed, which
-takes two more sampling passes: one for the rejection test, since no part of the response may leave
-the device before the test, and one to write the response out.
+of the round before it.
+
+A device that cannot hold even the mask keeps only a seed for it. The mask is the output of a
+pseudorandom generator on the seed, and the device expands the seed three times:
+
+1. In idle time it expands the seed and commits to the mask as its coordinates are produced. It
+   keeps the seed and the commitment.
+2. Once the challenge is known, it expands the seed again and runs the rejection test over the
+   response's coordinates, keeping none of them. No part of the response may leave the device before
+   the test passes.
+3. If the test passes, it expands the seed a third time and writes the response out to the host, a
+   coordinate at a time.
+
+If the test fails, the device discards the seed and starts again with a fresh one, as it would with
+a stored mask. So a mask from a seed costs two sampling passes more than a stored one.
 
 #### Over an animated QR code
 
@@ -221,7 +233,7 @@ The transfer cannot be avoided by moving the fold elsewhere: split accumulation 
 hold a witness of the wallet's accumulator, and that witness is $z$. A wallet on today's QR settings
 is better served by the signature of the [next section](#a-hash-based-signature).
 
-#### On two devices
+#### On three devices
 
 The device rates are assumptions, scaled from the hash rates that [\[Wam26\]](#ref-wam26)'s
 hardware-wallet benchmark measured on a Ledger Nano
@@ -247,18 +259,31 @@ multiplier may be slower than the M35P's. The MH1903 has 1 MiB of SRAM, and the 
 for the wallet is an assumption. The Keystone is air-gapped, and transfers the response by its QR
 codes alone.
 
-| Device | Memory for the wallet | Mask | Rounds<br>streamed | Memory used | Online | Idle time | Transfer of the response |
-|---|---|---|---:|---:|---:|---:|---|
-| Keystone 3 Pro | <!--fig:keystone_ram_kbytes-->200 kbytes<!--/fig-->, assumed | held | <!--fig:keystone_streamed-->3<!--/fig--> | <!--fig:keystone_memory_kbytes-->193 kbytes<!--/fig--> | <!--fig:keystone_online_s-->0.081<!--/fig--> s | <!--fig:qk_device_idle_mcu_s-->0.083<!--/fig--> s | <!--fig:qk_qr_current_s-->51<!--/fig--> s by QR code |
-| Ledger Nano Gen5 or S+ | least the<br>wallet needs | from a seed | all but<br>the last | <!--fig:wallet_least_kbytes-->44 kbytes<!--/fig--> | <!--fig:ledger_least_online_s-->1.2<!--/fig--> s | <!--fig:qk_device_idle_secure_element_s-->0.28<!--/fig--> s | <!--fig:qk_device_link_s-->2.4<!--/fig--> s over USB |
+The Trezor Safe 3, Safe 5, and Safe 7 run their firmware on STM32U5 microcontrollers, with
+Cortex-M33 cores [\[TrzFW\]](#ref-trzfw), beside a secure element, or two in the Safe 7
+[\[Trz7\]](#ref-trz7). That core is of the same generation as the ST33K1M5's, and the STM32U5 family
+is clocked at up to 160 MHz [\[STU5\]](#ref-stu5). So its rate is taken as the secure element's
+scaled by the two clocks, <!--fig:trezor_rate-->7.6 million<!--/fig--> word multiplications a
+second. Each device's exact part and its memory are not confirmed here, and the memory free for the
+wallet is an assumption. They transfer the response over USB, taken at the Ledger's measured rate;
+the Safe 7's Bluetooth is not priced here.
+
+| Device | Wallet<br>memory | Rounds<br>streamed | Memory used | Online | Idle time | Transfer of the response |
+|---|---|---:|---:|---:|---:|---|
+| Keystone 3 Pro | <!--fig:keystone_ram_kbytes-->200 kbytes<!--/fig-->, assumed | <!--fig:keystone_streamed-->3<!--/fig--> | <!--fig:keystone_memory_kbytes-->193 kbytes<!--/fig--> | <!--fig:keystone_online_s-->0.081<!--/fig--> s | <!--fig:qk_device_idle_mcu_s-->0.083<!--/fig--> s | <!--fig:qk_qr_current_s-->51<!--/fig--> s by<br>QR code |
+| Trezor Safe 3, 5, or 7 | <!--fig:trezor_ram_kbytes-->200 kbytes<!--/fig-->, assumed | <!--fig:trezor_streamed-->3<!--/fig--> | <!--fig:trezor_memory_kbytes-->193 kbytes<!--/fig--> | <!--fig:trezor_online_s-->0.11<!--/fig--> s | <!--fig:trezor_idle_s-->0.11<!--/fig--> s | <!--fig:qk_device_link_s-->2.4<!--/fig--> s<br>over USB |
+| Ledger Nano Gen5 or S+ | least the<br>wallet needs | all but<br>the last | <!--fig:wallet_least_kbytes-->44 kbytes<!--/fig--> | <!--fig:ledger_least_online_s-->1.2<!--/fig--> s | <!--fig:qk_device_idle_secure_element_s-->0.28<!--/fig--> s | <!--fig:qk_device_link_s-->2.4<!--/fig--> s<br>over USB |
+
+In the Keystone's and the Trezor's rows the mask is held in memory. In the Ledger's row it is
+regenerated from a seed, since the mask alone would take most of that chip's memory.
 
 Taken together, <!--guard:wallet_memory_fits:ba97be-->the Keystone can run the wallet with the mask
 held and a few rounds streamed. The Ledger devices could run it only with the mask from a seed, and
 even the least memory is over half of what the chip has.<!--/guard--> An app does not get most of a
 chip's memory, so a Ledger device is likely ruled out as the prover of a Kishu leaf: memory, more
-than time, is what decides whether a secure element can be the prover. A Ledger device can sign with
-leanSPHINCS, as [\[Wam26\]](#ref-wam26)'s benchmark on the Nano S+ shows, which is the route of [A
-hash-based signature](#a-hash-based-signature).
+than time, is what decides whether a secure element can be the prover. A Ledger device can instead
+sign with leanSPHINCS, as [\[Wam26\]](#ref-wam26)'s benchmark on the Nano S+ shows, which is the
+route of [A hash-based signature](#a-hash-based-signature).
 
 So a Kishu signature of knowledge is within reach of a wallet with a few hundred kilobytes of
 memory, and there the transfer is by far the larger part of it.
@@ -314,6 +339,12 @@ makes the members' signatures identical. The verifier's cost in the host's trans
   EIP-8504, 2026. <https://github.com/ethereum/EIPs/pull/12672>
 - <a id="ref-st33"></a>[ST33] STMicroelectronics. ST33K1M5M data brief.
   <https://www.st.com/resource/en/data_brief/st33k1m5m.pdf>
+- <a id="ref-stu5"></a>[STU5] STMicroelectronics. STM32U5 series.
+  <https://www.st.com/en/microcontrollers-microprocessors/stm32u5-series.html>
+- <a id="ref-trz7"></a>[Trz7] Trezor. How Trezor Safe 7's three hardware layers protect your
+  wallet. <https://trezor.io/guides/trezor-devices/trezor-safe-7/how-trezor-safe-7-s-three-hardware-layers-protect-your-wallet>
+- <a id="ref-trzfw"></a>[TrzFW] Trezor. Trezor firmware documentation: embedded architecture.
+  <https://docs.trezor.io/trezor-firmware/core/embed-arch/embed-arch.html>
 - <a id="ref-wam26"></a>[Wam26] Tom Wambsgans. leanSPHINCS: a hash-based stateless signature scheme
   for post-quantum Ethereum, with security proofs in Lean 4. 2026. <https://sphincs.art/>; the
   hardware-wallet benchmark at <https://github.com/TomWambsgans/hardware-wallet-benchmark>

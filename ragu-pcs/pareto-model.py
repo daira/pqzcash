@@ -6801,6 +6801,10 @@ def define_figures():
         "capss_device_sign_s_est",
         sig(capss_sign_64 * FP64_POSEIDON_MULTS / DEVICE_WORD_MULTS_PER_S["mcu"], 2),
     )
+    # A CAPSS signer's Merkle trees held in memory, taken at 2^12 leaves of 32 bytes, between
+    # the paper's 2^10 and 2^14.
+    CAPSS_TREE_LEAVES_LOG, CAPSS_LEAF_BYTES = 12, 32
+    fig("capss_tree_kbytes", kb(2**CAPSS_TREE_LEAVES_LOG * CAPSS_LEAF_BYTES))
     fig("keccak_bits", fmt(KECCAK_BITS))
     fig("keccak_piop_terms", fmt(KECCAK_PIOP[0]))
     fig("keccak_round_lanes", KECCAK_ROUND_LANES)
@@ -7091,6 +7095,20 @@ def define_figures():
     least = sum(v for part, v in wallet_fixed.items() if part != "mask") + wallet_tables(
         wallet_rounds - 1
     )
+    # The Trezor Safe 3, 5, and 7 run their firmware on an STM32U5, a Cortex-M33 at up to 160 MHz, a core of
+    # the same generation as the ST33K1M5's Cortex-M35P at 63 MHz. So its rate is taken as the
+    # secure element's scaled by the clocks. The exact part and its RAM are not confirmed; the
+    # memory free for the wallet is ASSUMED to be the Keystone's.
+    ST33_CLOCK_MHZ, STM32U5_CLOCK_MHZ = 63, 160
+    trezor_rate = DEVICE_WORD_MULTS_PER_S["secure_element"] * STM32U5_CLOCK_MHZ / ST33_CLOCK_MHZ
+    TREZOR_FREE_RAM = KEYSTONE_FREE_RAM
+    trezor = wallet_in(TREZOR_FREE_RAM)
+    fig("trezor_rate", f"{sig(trezor_rate / 1e6, 2)}\u00a0million")
+    fig("trezor_ram_kbytes", kb(TREZOR_FREE_RAM))
+    fig("trezor_streamed", trezor["streamed"])
+    fig("trezor_memory_kbytes", kb(trezor["memory"]))
+    fig("trezor_online_s", sig(trezor["online"] / trezor_rate))
+    fig("trezor_idle_s", sig(device_idle / trezor_rate))
     fig("st33_user_ram_kib", ST33_USER_RAM // KIB)
     fig("wallet_least_kbytes", kb(least))
     fig(
