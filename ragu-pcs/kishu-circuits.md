@@ -237,14 +237,14 @@ The modelling assumptions:
 - Every addition inside a scalar multiplication is complete, as [\[ZIP-2005\]](#ref-zip2005)
   requires of the recovery circuit.
 - A fixed-base multiplication has a window for each few bits of the scalar. A window selects one of
-  a table of fixed points by its bits and adds it. The selection is costed as [the recovery
-  circuit](#the-recovery-circuit)'s Sinsemilla chunk is, and it is cheap beside a complete addition.
-  The Orchard circuit uses windows of three bits, but for Kishu it pays to use wider windows. The
-  scalar's bits are divided among the windows as evenly as they go, so that the widths differ by at
-  most a bit. That costs less than equal windows with a short last one, since a selection's cost
-  about doubles with each bit. The model takes the number of windows of least cost with zero
-  knowledge. For a full-width scalar that
-  is <!--fig:curve_fixed_base_full_windows_fingerprint-->26<!--/fig--> windows by the fingerprint
+  a table of fixed points by its bits and adds it. The selection is costed as a
+  [Sinsemilla](#sinsemilla) chunk's is, and it is cheap beside a complete addition. The Orchard
+  circuit uses windows of three bits, but for Kishu it pays to use wider windows. The scalar's bits
+  are divided among the windows as evenly as they go, so that the widths differ by at most a bit.
+  That costs less than equal windows with a short last one, since a selection's cost about doubles
+  with each bit. The model takes the number of windows of least cost with zero knowledge. For a
+  full-width scalar that is <!--fig:curve_fixed_base_full_windows_fingerprint-->26<!--/fig-->
+  windows by the fingerprint
   route, <!--fig:curve_fixed_base_full_widths_fingerprint-->21 of 10 bits and 5 of 9 bits<!--/fig-->,
   and <!--fig:curve_fixed_base_full_windows_limbs-->23<!--/fig--> windows by the limb
   route, <!--fig:curve_fixed_base_full_widths_limbs-->2 of 12 bits and 21 of 11 bits<!--/fig-->. A
@@ -281,20 +281,14 @@ The rows of the arithmetizations over prime fields have not had their scalar mul
 optimized to the same extent as Kishu; they keep the Orchard circuit's windows of three bits, and
 their costs for selection have not been fully modelled.
 
-## The recovery circuit
+## Sinsemilla
 
-The Ironwood recovery circuit itself is hash-heavy: its expensive parts are seven BLAKE2b-512
-compressions (the cost section of [\[ZIP-2005\]](#ref-zip2005); beside two Sinsemilla commitments,
-two full-width Pallas scalar multiplications, a Merkle path, and a BLAKE3 compression in the
-quantum-key signature). In Kishu a bit-oriented hash is one bit per wire against many Pasta gates
-per round in the others, and the integer arithmetic simulates $\mathbb{F}_p$ without a bit
-decomposition per operation, with range checks free. A Sinsemilla chunk selects one of 1,024
-generators by ten bits. A coordinate of the selected point is a 255-bit value, which one constraint
-in $\mathbb{F}_q$ cannot pin, so it is committed and checked limb by limb. Each limb is a fixed
-linear form in the subset products of the bits, and it is an exact integer, since exactly one
-generator is selected. Only a product that is a factor of another is committed:
-the <!--fig:sinsemilla_committed_products-->52<!--/fig--> subsets within each half of the bits. A
-subset spanning both halves is the product of one from each half. So each of
+A Sinsemilla chunk selects one of 1,024 generators by ten bits. A coordinate of the selected point
+is a 255-bit value, which one constraint in $\mathbb{F}_q$ cannot pin, so it is committed and
+checked limb by limb. Each limb is a fixed linear form in the subset products of the bits, and it is
+an exact integer, since exactly one generator is selected. Only a product that is a factor of
+another is committed: the <!--fig:sinsemilla_committed_products-->52<!--/fig--> subsets within each
+half of the bits. A subset spanning both halves is the product of one from each half. So each of
 the <!--fig:sinsemilla_limb_constraints-->18<!--/fig--> limb constraints
 has <!--fig:sinsemilla_limb_terms-->31<!--/fig--> terms, a subset of one half times a linear form in
 the subsets of the other, with a nonzero coefficient for every subset of the ten bits. A chunk is
@@ -302,8 +296,20 @@ then <!--fig:sinsemilla_chunk_digits-->222<!--/fig--> digits with its
 coordinates, <!--fig:sinsemilla_chunk_terms-->610<!--/fig--> terms,
 and <!--fig:sinsemilla_chunk_nonzeros-->18,612<!--/fig--> nonzeros, which
 is <!--fig:sinsemilla_chunk_doodads-->5,151<!--/fig--> doodads with its terms and nonzeros counted
-precisely. The circuit's five fixed-base multiplications select their windows' points the same way,
-at the widths that [Curve operations](#curve-operations) gives. Costed component by component in
+precisely.
+
+The chunk's point is then added to the running sum by a complete addition, as [Curve
+operations](#curve-operations) costs it. A window of a fixed-base multiplication selects its point
+in the same way, at that section's widths.
+
+## The recovery circuit
+
+The Ironwood recovery circuit itself is hash-heavy: its expensive parts are seven BLAKE2b-512
+compressions (the cost section of [\[ZIP-2005\]](#ref-zip2005); beside two Sinsemilla commitments,
+two full-width Pallas scalar multiplications, a Merkle path, and a BLAKE3 compression in the
+quantum-key signature). In Kishu a bit-oriented hash is one bit per wire against many Pasta gates
+per round in the others, and the integer arithmetic simulates $\mathbb{F}_p$ without a bit
+decomposition per operation, with range checks free. Costed component by component in
 this arithmetization, with a committed bit at 2 doodads and a multiplication
 at <!--fig:mult_limbs_doodads-->1,625<!--/fig--> doodads by the limb route
 or <!--fig:mult_fingerprint_doodads-->685<!--/fig--> by the fingerprint route, the recovery circuit
