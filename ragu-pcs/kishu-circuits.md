@@ -17,12 +17,15 @@ ten word multiplications on the prover. A digit costs one doodad for each of its
 the digit: 2 for a bit and 4 for a tribit. With zero knowledge the digit's part is six in place of
 one: 7 and 9. A product term of a constraint costs 5/3 of a doodad, which covers its
 coefficients.<!--/guard--> Where a constraint's linear combinations are very large, its terms are
-counted at one doodad and its nonzero coefficients at a fifth of a doodad each. At the frontier
-page's rate of <!--fig:word_mults_per_s_billions-->3<!--/fig--> billion word multiplications a
-second on one core, a doodad is about <!--fig:doodad_ns-->3.5<!--/fig--> ns, so a million doodads
-are about <!--fig:million_doodads_ms-->3.5<!--/fig--> ms of the prover's time. [A rough cost
+counted at one doodad and its nonzero coefficients at a fifth of a doodad each. [A rough cost
 model](kishu-made-of.md#a-rough-cost-model) has the costs that the rule approximates, with those of
 a step and of the merge.
+
+At the frontier page's rate of <!--fig:word_mults_per_s_billions-->3<!--/fig--> billion word
+multiplications a second on one core, a doodad is about <!--fig:doodad_ns-->3.5<!--/fig--> ns, so a
+million doodads are about <!--fig:million_doodads_ms-->3.5<!--/fig--> ms of single-core work for the
+prover. Proving should scale very well across multiple cores, but Kishu is not yet implemented and
+so this has not been demonstrated.
 
 A nonzero coefficient costs less when it is small, as are the powers of two that assemble a word
 from its digits. A sum-check could take higher degrees at a cost per degree, but the model charges
