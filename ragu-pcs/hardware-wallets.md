@@ -214,7 +214,7 @@ MH1903's clock is not confirmed here, and its core's multiplier may be slower th
 
 | Device | Where the work runs | Assumed rate | Online | Idle time | Transfer of the response |
 |---|---|---|---:|---:|---|
-| Ledger Nano Gen5 | secure element, ST33K1M5 | <!--fig:device_se_rate-->3 million<!--/fig--> word multiplications a second | <!--fig:qk_device_secure_element_s-->0.20<!--/fig--> s | <!--fig:qk_device_idle_secure_element_s-->0.28<!--/fig--> s | <!--fig:qk_device_link_s-->2.4<!--/fig--> s over USB |
+| Ledger Nano Gen5 or S+ | secure element, ST33K1M5 | <!--fig:device_se_rate-->3 million<!--/fig--> word multiplications a second | <!--fig:qk_device_secure_element_s-->0.20<!--/fig--> s | <!--fig:qk_device_idle_secure_element_s-->0.28<!--/fig--> s | <!--fig:qk_device_link_s-->2.4<!--/fig--> s over USB |
 | Keystone 3 Pro | microcontroller, MH1903 | <!--fig:device_mcu_rate-->10 million<!--/fig--> word multiplications a second | <!--fig:qk_device_mcu_s-->0.060<!--/fig--> s | <!--fig:qk_device_idle_mcu_s-->0.083<!--/fig--> s | <!--fig:qk_qr_current_s-->51<!--/fig--> s by animated QR code |
 
 The computation is not the constraint on either device; the transfer is. The Keystone is air-gapped,
