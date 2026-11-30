@@ -385,8 +385,7 @@ to <!--fig:kishu_max_step-->$1.875 \times 2^{25}$<!--/fig--> digits. A transact
 holds the application alone. In each later step the merge's digits take the first part, and the
 application's nodes fill the rest, as many as fit, as the [Zoodles](zoodles.md) page's packing
 shows. Zero knowledge asks nothing of the circuit's writer: the scheme hides the witness, and no
-randomizer or blinding wire is needed. Not available: lookup arguments, which the study does not
-model.
+randomizer or blinding wire is needed.
 
 ## References
 
