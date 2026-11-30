@@ -6390,3 +6390,27 @@ and the page now says so. That count of leaves is not checked against the CAPSS 
 - The zk note's batch of precomputed candidate masks is not in the memory count: four seeds
   and four commitments would take the Ledger's least need to about 60 kbytes.
 - The earlier entries' open items stand.
+
+## 2026-11-30, 05:19 UTC: the stack merged; a follow-up for notes under one key
+
+PRs #10, #11, and #12 are merged. The entry above was written before the merge and was not in
+it, so it arrives with this follow-up, branch `shared-ivk`.
+
+**Several notes under one incoming viewing key** (the user's idea). The authorization up to
+ivk is proved once, by a node that passes ivk in its header to the notes' nodes, so the link
+costs nothing. The key's part of the recovery circuit: four of the seven BLAKE2b compressions
+(the key derivations and the internal rivk), the BLAKE3 compression of the quantum key,
+Commit^ivk's 51 chunks, and two fixed-base multiplications, [ask] G and [rivk] R; four of the
+six reductions. A note's part is the rest. In Kishu the key's part is 20% of the circuit.
+`recovery_key_units(field)` gives it in every arithmetization; for the prime fields its share
+of the bit logic is from the estimate's Pasta gate counts. The page has `recovery_shared2` and
+`recovery_shared4` as applications, and `ironwood_zoodles4` takes its inputs to be under one
+key. Four notes: Kishu with zero knowledge 0.316 to 0.272 s, Flock 351 to 314 s, BitZ no
+change, which is NOT explained (perhaps the same number of steps; to check). Notes to one
+diversified address also share [ivk] g_d, not counted.
+
+**A lesson.** A first version registered the applications only for the length of a measure
+and removed them. `best_for` appends each measure to `tx_checks`, which the page's self-check
+replays in the browser, so the page's data named an application it did not have, and the plot
+did not render. The model's check passed: nothing runs the page's script. That is the case for
+the queued structural check.
