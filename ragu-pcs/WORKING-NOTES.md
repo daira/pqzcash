@@ -6323,3 +6323,70 @@ would gain from wider ones belongs with the queued page on their assumed optimiz
 fingerprint route's selections are costed limb by limb, as the limb route's are; under the
 fingerprint route a coordinate could be an expression reduced modulo each random prime, with
 no limb constraints, which is not modelled. The items listed in the previous entry stand.
+
+## 2026-11-30, 03:43 UTC: the work divided into three pull requests; the wallet on devices
+
+**Three stacked pull requests, all drafts**, where there was one. No commit was rewritten:
+only branch names moved.
+
+- PR #10, branch `naming-consistency`, 23 commits to a0a14cf: the naming survey, the model's
+  keys as enumerations, the families renamed, guards, the "claim" sweep. Based on main.
+- PR #11, branch `kishu-arithmetization`, 22 commits to 24ea50e: Kishu's pages split in three,
+  the arithmetization redefined, the range check restated, and the model changes with them.
+  Based on #10's branch.
+- PR #12, branch `kishu-costs`, the rest: doodads, two widths, selections and wide windows,
+  the wallet. Based on #11's branch. Work continues here.
+
+They merge in that order. Three late naming edits (the Proof Systems page's link to the
+vocabulary, the native ring's definition) are in #12 by date though they are #10's by subject;
+moving them would have changed the hashes that these notes cite. A local branch `naming-terms`
+at a0a14cf is a leftover of the split.
+
+**Since the last entry, all in #12.**
+
+- The Boolean circuits of the Flock rows and BitZ take wide fixed-base windows too, by the
+  same method, capped at 14 bits because a count of AND gates does not see the XORs that
+  assemble a coordinate from a large table. The recovery circuit is 1.14 billion AND gates
+  (it was 1.73) and 5.8 million in BitZ (it was 8.0). The arithmetizations over prime fields
+  keep three-bit windows, and the page says that they are not optimized.
+- "Selecting a fixed point" is a section of the circuits page, with its cost by table size and
+  a qualitative comparison with Halo 2's lookups: a lookup's cost is flat in the table's size,
+  a selection's grows with it, and every selection pays for its whole table. The recovery
+  circuit's 160 Sinsemilla chunks pay 589,824 doodads for one table, 5.9% of the circuit, the
+  only table used many times; so a lookup argument would gain little, and is not modelled.
+  Pasta arithmetic in Kishu is cheaper than under Ragu's commitments, only not to the extent
+  that bit operations are (the user's correction).
+- A doodad is about 3.5 ns on one core.
+- A failed check of the wallet's norm bound is reported as a likely implementation error, not
+  resampled (the user).
+
+**The wallet's memory, and devices** (the hardware wallets page). The model counts what the
+wallet holds, as an estimate: the mask 51 kbytes, the witness 3, two commitments 16.4, working
+buffers 24.6, and the sum-checks' tables 786 in a prover with memory to spare. A device with
+less streams the sum-checks' first rounds, a pass over the vector each. One that cannot hold
+the mask keeps a seed and expands it three times: to commit, for the rejection test, and to
+write the response out. The page takes memory before any device time.
+
+- Keystone 3 Pro: MH1903, 1 MiB of SRAM (the user), 200 kbytes ASSUMED free; the mask held,
+  3 rounds streamed, 0.081 s online; transfer by QR code, 51 s.
+- Trezor Safe 3, 5, and 7: an STM32U5 with a Cortex-M33, costed at the secure element's rate
+  scaled by the clocks, 160 MHz over 63, 7.6 million word multiplications a second; 200 kbytes
+  assumed; 0.11 s online. The exact parts and their memory are not confirmed.
+- Ledger Nano Gen5 or S+: the ST33K1M5, the chip that the benchmark measured, with 64 KiB of
+  user RAM shared with the operating system. The wallet's least need is 44 kbytes, with the
+  mask from a seed and every round but the last streamed, 1.2 s. Likely ruled out; its route
+  is the hash-based signature.
+
+The CAPSS page claimed that a device could sign with CAPSS where it could not make a Kishu
+leaf. Its signer's trees are 131 kbytes at the page's own count, more than the leaf's least,
+and the page now says so. That count of leaves is not checked against the CAPSS paper.
+
+**Open, added here.**
+
+- The transaction a wallet user would make, the host's recovery statement with the wallet's
+  leaf folded in, is not an application of the model. The leaf needs a merge of about 1.2
+  million digits, which does not fit beside the recovery circuit in its step. The user chose
+  the memory count first; this is next.
+- The zk note's batch of precomputed candidate masks is not in the memory count: four seeds
+  and four commitments would take the Ledger's least need to about 60 kbytes.
+- The earlier entries' open items stand.
