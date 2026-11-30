@@ -187,7 +187,7 @@ them <!--fig:wallet_full_kbytes-->882 kbytes<!--/fig-->.
 A device with less memory streams the sum-checks' first rounds. A streamed round keeps no table and
 recomputes its sums in one pass over the whole vector, and the prover switches to tables at the
 first round whose tables fit. Each streamed round costs a pass, where a round with tables costs half
-of the round before it. A device that cannot hold the mask either regenerates it from a seed, which
+of the round before it. A device that cannot hold even the mask regenerates it from a seed, which
 takes two more sampling passes: one for the rejection test, since no part of the response may leave
 the device before the test, and one to write the response out.
 

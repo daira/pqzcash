@@ -7022,7 +7022,7 @@ def define_figures():
     # factors) of half the vector's padded length, an element of the extension each. Where
     # those do not fit, the prover streams its first rounds: a streamed round keeps no table
     # and recomputes its sums in one pass over the whole vector, and the prover switches to
-    # tables at the first round whose tables fit. A device that cannot hold the mask either
+    # tables at the first round whose tables fit. A device that cannot hold even the mask
     # regenerates it from a seed, which takes two sampling passes more, for the rejection test
     # and for writing the response out.
     WALLET_MATRIX_BUFFERS = 3
