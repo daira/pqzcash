@@ -199,6 +199,56 @@ of its tribits take <!--fig:range_recovery_kishu_limbs_s-->0.0261<!--/fig-->
 and <!--fig:range_recovery_kishu_fingerprint_s-->0.0129<!--/fig--> s more, beyond the one product a
 digit that every digit pays.
 
+### Selecting a fixed point
+
+Sinsemilla and fixed-base scalar multiplication both select one of a table of fixed curve points by
+some bits of the witness. For $w$ bits the table has $2^w$ points.
+
+A coordinate of the selected point is a 255-bit value, which one constraint in $\mathbb{F}_q$
+cannot pin. So both coordinates are committed, as tribits, and each is checked limb by limb, in the
+nine limbs of the limb route. A limb of the selected coordinate is a fixed linear form in the subset
+products of the $w$ bits, with one small coefficient for each subset. It is an exact integer, since
+exactly one point is selected, so the limb's constraint holds over the integers.
+
+Only a subset product that is a factor of another has to be committed. The bits are split into two
+halves, and the subset products within each half are committed as bits, at one term each. A subset
+that spans both halves is the product of one from each half, and is not committed. A limb's
+constraint is then a sum of products: for each nonempty subset of the smaller half, that subset's
+product times a linear form in the subsets of the other half. So it has
+$2^{\lfloor w/2 \rfloor} - 1$ terms, and a nonzero coefficient for every subset of the $w$ bits,
+$2^w$ in all.
+
+These linear forms are far larger than the few coefficients that the rule of thumb allows a term. So
+a selection's terms and nonzeros are counted precisely, as [A rough cost
+model](kishu-made-of.md#a-rough-cost-model) says. Its cost is close to linear in the table's size:
+about <!--fig:selection_doodads_per_point-->3.6<!--/fig--> doodads for each point of the table,
+which is the nonzeros of the <!--fig:selection_limb_constraints-->18<!--/fig--> limb constraints, on
+top of the two committed coordinates.
+
+| Bits | Points in the table | Doodads | With zk |
+|---:|---:|---:|---:|
+| 3 | <!--fig:selection_3_points-->8<!--/fig--> | <!--fig:selection_3_doodads-->766<!--/fig--> | <!--fig:selection_3_doodads_zk-->1,621<!--/fig--> |
+| 6 | <!--fig:selection_6_points-->64<!--/fig--> | <!--fig:selection_6_doodads-->1,102<!--/fig--> | <!--fig:selection_6_doodads_zk-->1,992<!--/fig--> |
+| 9 | <!--fig:selection_9_points-->512<!--/fig--> | <!--fig:selection_9_doodads-->2,965<!--/fig--> | <!--fig:selection_9_doodads_zk-->4,000<!--/fig--> |
+| 10 | <!--fig:selection_10_points-->1,024<!--/fig--> | <!--fig:selection_10_doodads-->5,151<!--/fig--> | <!--fig:selection_10_doodads_zk-->6,261<!--/fig--> |
+| 11 | <!--fig:selection_11_points-->2,048<!--/fig--> | <!--fig:selection_11_doodads-->8,951<!--/fig--> | <!--fig:selection_11_doodads_zk-->10,216<!--/fig--> |
+| 12 | <!--fig:selection_12_points-->4,096<!--/fig--> | <!--fig:selection_12_doodads-->17,014<!--/fig--> | <!--fig:selection_12_doodads_zk-->18,434<!--/fig--> |
+
+**Compared with a lookup in Halo 2.** The Orchard circuit selects a Sinsemilla generator with Halo
+2's [lookup argument](https://zcash.github.io/halo2/design/proving-system/lookup.html)
+[\[Halo2\]](#ref-halo2). There a lookup costs about as much as a few of the circuit's other
+constraints, whatever the table's size, so long as the table fits in the circuit's rows: the prover
+commits the cells that are looked up, and the argument adds a fixed number of committed columns. The
+looked-up coordinates are native to Halo 2's field, and need no limbs. So in Halo 2 a selection from
+a large table is cheap relative to arithmetic, and a table's size is limited only by the circuit's.
+
+Kishu has no lookup argument, and a selection is built from the same constraints as everything else.
+Its cost grows in proportion to the table, so a table's size is a trade: a wider window of a scalar
+multiplication saves complete additions and pays for a larger selection. But the comparison with
+arithmetic goes the same way as in Halo 2, for a different reason. A selection here is cheap beside
+a complete addition because arithmetic in Pasta's field is expensive in Kishu, not because selection
+is cheap in itself.
+
 ### Curve operations
 
 The elliptic-curve operations of the Orchard and Ironwood circuits, as this page's techniques would
@@ -237,14 +287,14 @@ The modelling assumptions:
 - Every addition inside a scalar multiplication is complete, as [\[ZIP-2005\]](#ref-zip2005)
   requires of the recovery circuit.
 - A fixed-base multiplication has a window for each few bits of the scalar. A window selects one of
-  a table of fixed points by its bits and adds it. The selection is costed as a
-  [Sinsemilla](#sinsemilla) chunk's is, and it is cheap beside a complete addition. The Orchard
-  circuit uses windows of three bits, but for Kishu it pays to use wider windows. The scalar's bits
-  are divided among the windows as evenly as they go, so that the widths differ by at most a bit.
-  That costs less than equal windows with a short last one, since a selection's cost about doubles
-  with each bit. The model takes the number of windows of least cost with zero knowledge. For a
-  full-width scalar that is <!--fig:curve_fixed_base_full_windows_fingerprint-->26<!--/fig-->
-  windows by the fingerprint
+  a table of fixed points by its bits and adds it. The selection is as [Selecting a fixed
+  point](#selecting-a-fixed-point) describes, and it is cheap beside a complete addition. The
+  Orchard circuit uses windows of three bits, but for Kishu it pays to use wider windows. The
+  scalar's bits are divided among the windows as evenly as they go, so that the widths differ by at
+  most a bit. That costs less than equal windows with a short last one, since a selection's cost
+  about doubles with each bit. The model takes the number of windows of least cost with zero
+  knowledge. For a full-width scalar that
+  is <!--fig:curve_fixed_base_full_windows_fingerprint-->26<!--/fig--> windows by the fingerprint
   route, <!--fig:curve_fixed_base_full_widths_fingerprint-->21 of 10 bits and 5 of 9 bits<!--/fig-->,
   and <!--fig:curve_fixed_base_full_windows_limbs-->23<!--/fig--> windows by the limb
   route, <!--fig:curve_fixed_base_full_widths_limbs-->2 of 12 bits and 21 of 11 bits<!--/fig-->. A
@@ -283,24 +333,18 @@ their costs for selection have not been fully modelled.
 
 ## Sinsemilla
 
-A Sinsemilla chunk selects one of 1,024 generators by ten bits. A coordinate of the selected point
-is a 255-bit value, which one constraint in $\mathbb{F}_q$ cannot pin, so it is committed and
-checked limb by limb. Each limb is a fixed linear form in the subset products of the bits, and it is
-an exact integer, since exactly one generator is selected. Only a product that is a factor of
-another is committed: the <!--fig:sinsemilla_committed_products-->52<!--/fig--> subsets within each
-half of the bits. A subset spanning both halves is the product of one from each half. So each of
-the <!--fig:sinsemilla_limb_constraints-->18<!--/fig--> limb constraints
-has <!--fig:sinsemilla_limb_terms-->31<!--/fig--> terms, a subset of one half times a linear form in
-the subsets of the other, with a nonzero coefficient for every subset of the ten bits. A chunk is
+A Sinsemilla chunk selects one of 1,024 generators by ten bits, as [Selecting a fixed
+point](#selecting-a-fixed-point) describes. The committed products are
+the <!--fig:sinsemilla_committed_products-->52<!--/fig--> subsets within the two halves of five
+bits, and each of the <!--fig:sinsemilla_limb_constraints-->18<!--/fig--> limb constraints
+has <!--fig:sinsemilla_limb_terms-->31<!--/fig--> terms. A chunk is
 then <!--fig:sinsemilla_chunk_digits-->222<!--/fig--> digits with its
 coordinates, <!--fig:sinsemilla_chunk_terms-->610<!--/fig--> terms,
 and <!--fig:sinsemilla_chunk_nonzeros-->18,612<!--/fig--> nonzeros, which
-is <!--fig:sinsemilla_chunk_doodads-->5,151<!--/fig--> doodads with its terms and nonzeros counted
-precisely.
+is <!--fig:sinsemilla_chunk_doodads-->5,151<!--/fig--> doodads.
 
 The chunk's point is then added to the running sum by a complete addition, as [Curve
-operations](#curve-operations) costs it. A window of a fixed-base multiplication selects its point
-in the same way, at that section's widths.
+operations](#curve-operations) costs it.
 
 ## The recovery circuit
 

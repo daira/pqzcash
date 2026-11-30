@@ -294,10 +294,10 @@ for each of its bits, plus one for the digit: 2 for a bit and 4 for a tribit. Wi
 the digit's part is six in place of one: 7 and 9. A product term of a constraint costs 5/3 of a
 doodad, which covers its coefficients.<!--/guard--> The 5/3 is a heuristic: it allows a term a few
 coefficients, as a hash's terms have. Where a constraint's linear combinations are very large, as in
-[selecting one of many fixed points](kishu-circuits.md#sinsemilla), the count is precise
-instead: one doodad for each of the constraint's terms, and a fifth of a doodad for each of its
-nonzero coefficients, which is a nonzero's two word multiplications. The model's own costs, which
-the rule approximates to within a twentieth, are in the table.
+[selecting one of many fixed points](kishu-circuits.md#selecting-a-fixed-point), the count is
+precise instead: one doodad for each of the constraint's terms, and a fifth of a doodad for each of
+its nonzero coefficients, which is a nonzero's two word multiplications. The model's own costs,
+which the rule approximates to within a twentieth, are in the table.
 
 | What | Digits | Terms | Prover work |
 |---|---|---|---|

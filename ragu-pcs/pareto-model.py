@@ -7450,6 +7450,14 @@ def define_figures():
         return actual / (2 * bits + DOODADS_PER_TERM * piop[0])
 
     fig("digit_rule_unit_mults", sig(rule_unit, 2))
+    # A selection's cost by its table's size, for the circuits page.
+    SELECTION_TABLE_BITS = (3, 6, 9, 10, 11, 12)
+    for width in SELECTION_TABLE_BITS:
+        fig(f"selection_{width}_points", fmt(2**width))
+        fig(f"selection_{width}_doodads", fmt(doodads(*selection(width))))
+        fig(f"selection_{width}_doodads_zk", fmt(doodads(*selection(width), True)))
+    fig("selection_limb_constraints", 2 * SELECTION_LIMBS)
+    fig("selection_doodads_per_point", sig(2 * SELECTION_LIMBS * DOODADS_PER_NONZERO, 2))
     guard(
         "digit_cost_rule",
         "a doodad is about ten word multiplications; a digit costs its bits plus one doodad, or its bits plus six with zero knowledge, and a product term 5/3; each digit's cost, a BLAKE3 compression's, and a Keccak permutation's are within a twentieth of the rule",
