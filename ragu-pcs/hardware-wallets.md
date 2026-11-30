@@ -159,7 +159,8 @@ at <!--fig:qk_device_z_bits-->21<!--/fig--> bits a coordinate. No merge circuit
 sit on the device, and the witness is <!--fig:qk_device_witness_kbytes-->3.0 kbytes<!--/fig-->
 packed.
 
-Those times are for a prover with memory to spare, which a hardware wallet does not have. So the
+That amount of prover work, apart from being quoted for a much more powerful device than a typical
+hardware wallet, is for a prover with memory to spare. A hardware wallet does not have that. So the
 wallet's memory comes first below, then the transfer of its response, and then its times on two
 devices, in the memory that each has.
 
