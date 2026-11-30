@@ -3392,6 +3392,9 @@ APPLICATION_MULTS = (
 OWN_LAST_STEPS = {f"tachyon{n}": 2 for n in TACHYON_TRANSACTIONS}
 # Ironwood recovery transactions of several notes under one incoming viewing key, with the
 # key's part of the circuit proved once (recovery_key_part).
+APPLICATIONS["recovery_wallet"] = APPLICATIONS["recovery"]
+PIOP_WORK["recovery_wallet"] = PIOP_WORK["recovery"]
+APPLICATION_MULTS["recovery_wallet"] = True
 RECOVERY_SHARED_NOTES = (2, 4)
 for _notes in RECOVERY_SHARED_NOTES:
     APPLICATIONS[f"recovery_shared{_notes}"] = {
@@ -3410,6 +3413,18 @@ for _notes in RECOVERY_SHARED_NOTES:
 # that folds the leaf is the host's (DATA.leaf_handoff; the hardware-wallets chapter). Every
 # other application's user chain has merges, and its last accumulator is what the fold masks.
 LEAF_HANDOFF = {"qk"}
+# The applications that take in such a leaf beside a circuit of their own: the transaction
+# that a hardware wallet's user makes, the host's Recovery Statement with the wallet's leaf
+# folded in (DATA.wallet_handoff). The wallet proves the quantum key's BLAKE3 compression and
+# the host the rest, so the circuit's units are the recovery circuit's, charged whoever proves
+# them. What the handoff adds is a step of its own, which holds only the merge that takes in
+# the wallet's leaf with the circuit's accumulator, and the handoff's fold beside the host's
+# own. (A merge in the circuit's first step instead would lengthen the step that the mask
+# covers, and costs more.) The added step has no multiplications, so the fingerprint route's
+# per-step work is not charged for it. The handoff's fold is taken over a whole step's
+# digits, as the device statement's is, which is more than the wallet's vector: an upper
+# estimate.
+WALLET_HANDOFF = {"recovery_wallet"}
 
 # The arithmetization of each family's application circuit, for `step_gates`; Kishu's rows
 # set theirs by multiplication route.
@@ -6257,13 +6272,16 @@ def tx_packing(p, app, policy, count=1):
     extra = leaf_extra(p, app)
     if not isinstance(units, list):
         packed = max(1, math.ceil((units * count - extra) / cap))
-        return packed, packed
+        return packed + (1 if app in WALLET_HANDOFF else 0), packed
     return pack_nodes(units, cap, OWN_LAST_STEPS.get(app, 0), extra)
 
 
 def app_fold(p, app):
     """The application's masking fold: over the leaf alone for a bare leaf handed over without
-    a fuse (LEAF_HANDOFF), over the chain's accumulator otherwise."""
+    a fuse (LEAF_HANDOFF), over the chain's accumulator otherwise, and both for a transaction
+    that takes such a leaf in (WALLET_HANDOFF)."""
+    if app in WALLET_HANDOFF:
+        return p["fold"] + p["fold_leaf"]
     return p["fold_leaf"] if app in LEAF_HANDOFF else p["fold"]
 
 
@@ -6296,7 +6314,9 @@ def tx_parts(p, app, policy, count=1):
     return dict(
         application=application,
         merges=merge,
-        route=steps * p.get("route_step", 0) if APPLICATION_MULTS[app] else 0,
+        route=(packed if app in WALLET_HANDOFF else steps) * p.get("route_step", 0)
+        if APPLICATION_MULTS[app]
+        else 0,
         fold=app_fold(p, app),
         piop=PIOP_WORK.get(app, {}).get(p["arith"], 0) * count,
     )
@@ -6968,6 +6988,26 @@ def define_figures():
         fig(f"tx_{app}_kishu_zk_s", secs(w))
         fig(f"tx_{app}_kishu_zk_rank", tex_step(step_rank_text(p)))
         if app == "qk":
+            # The transaction that a wallet's user makes: the recovery circuit with the
+            # wallet's leaf taken in.
+            wallet_row, wallet_work = kishu_best("recovery_wallet", zk=True)
+            _, alone = kishu_best("recovery", zk=True)
+            wallet_parts = tx_parts(wallet_row, "recovery_wallet", HashPolicy.BLAKE3)
+            assert sum(wallet_parts.values()) == wallet_work
+            fig("tx_recovery_wallet_kishu_zk_s", secs(wallet_work))
+            fig("tx_recovery_wallet_kishu_zk_rank", tex_step(step_rank_text(wallet_row)))
+            fig(
+                "tx_recovery_wallet_kishu_zk_steps",
+                tx_steps(wallet_row, "recovery_wallet", HashPolicy.BLAKE3),
+            )
+            fig("tx_recovery_wallet_over_alone_pct", round(100 * (wallet_work / alone - 1)))
+            fig("tx_recovery_wallet_merge_s", secs(wallet_parts["merges"]))
+            fig("tx_recovery_wallet_fold_leaf_s", secs(wallet_row["fold_leaf"]))
+            guard(
+                "wallet_handoff_costs",
+                "a zero-knowledge Kishu recovery transaction that takes in a wallet's leaf costs between a quarter and three quarters more than the recovery transaction alone",
+                1.25 < wallet_work / alone < 1.75,
+            )
             parts = tx_parts(p, app, HashPolicy.BLAKE3)
             assert sum(parts.values()) == w
             merges, circuit = parts["merges"], parts["application"] + parts["piop"]
@@ -10200,6 +10240,7 @@ data = dict(
     has_mults=APPLICATION_MULTS,
     own_last_steps=OWN_LAST_STEPS,
     leaf_handoff=sorted(LEAF_HANDOFF),
+    wallet_handoff=sorted(WALLET_HANDOFF),
     change_level=CHANGE_LEVEL,
     frontier_tolerance=FRONTIER_TOLERANCE,
     tachyon_header=TACHYON_HEADER,

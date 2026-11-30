@@ -288,6 +288,26 @@ route of [A hash-based signature](#a-hash-based-signature).
 So a Kishu signature of knowledge is within reach of a wallet with a few hundred kilobytes of
 memory, and there the transfer is by far the larger part of it.
 
+#### The host's work
+
+The transaction that a wallet's user makes is the host's Recovery Statement with the wallet's leaf
+folded in. The wallet proves the quantum key's BLAKE3 compression and the host proves the rest, so
+the circuit is the recovery circuit's, whoever proves each part. What the handoff adds for the host
+is a step of its own, which holds only the merge that takes in the wallet's leaf with the circuit's
+accumulator, and the handoff's fold beside the fold of the host's own accumulator. A merge in the
+circuit's first step instead would lengthen the step that the mask covers, and costs more.
+
+The frontier page has this as an application. With zero knowledge it
+takes <!--fig:tx_recovery_wallet_kishu_zk_s-->0.141<!--/fig--> s in Kishu,
+in <!--fig:tx_recovery_wallet_kishu_zk_steps-->2<!--/fig--> steps
+of <!--fig:tx_recovery_wallet_kishu_zk_rank-->$1.5 \times 2^{21}$<!--/fig--> digits. <!--guard:wallet_handoff_costs:caaaa9-->That
+is <!--fig:tx_recovery_wallet_over_alone_pct-->54<!--/fig--> percent more than the recovery
+transaction alone.<!--/guard--> Most of the difference is the merge, whose sum-checks run over the
+recovery circuit's digits: it is <!--fig:tx_recovery_wallet_merge_s-->0.0468<!--/fig--> s of that,
+and the handoff's fold <!--fig:tx_recovery_wallet_fold_leaf_s-->0.00253<!--/fig--> s. The handoff's
+fold is taken over a whole step's digits, as the device statement's is, which is more than the
+wallet's vector. So the figure is an upper estimate.
+
 ### A hash-based signature
 
 leanSPHINCS fits the QR channel: a signature
