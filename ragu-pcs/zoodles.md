@@ -35,15 +35,15 @@ the maximum-fee note's value less the fee, as Tachyon's does.
 
 What changes in the tree is the packing: Tachyon gives each circuit a step of its own, whereas a
 Kishu step, one committed witness of a chosen length in digits, holds its own merge, the fee
-circuit, <!--fig:zoodles_fee_digits-->28,941<!--/fig--> digits, and with them as many spends and
-outputs as fit. A spend uses <!--fig:zoodles_spend_digits-->37,344<!--/fig--> digits and an
-output <!--fig:zoodles_output_digits-->48,681<!--/fig--> digits, each with its merge
-of <!--fig:zoodles_merge_digits-->9,226<!--/fig--> digits (for more on the cost model of Kishu, see
-[Kishu's Arithmetization](kishu-arithmetization.md)).
-Therefore, <!--fig:zoodles_actions_per_step_21-->10<!--/fig--> actions, each a spend or an output,
+circuit, <!--fig:zoodles_fee_digits-->28,853<!--/fig--> digits, and with them as many spends and
+outputs as fit. A spend uses <!--fig:zoodles_spend_digits-->37,301<!--/fig--> digits and an
+output <!--fig:zoodles_output_digits-->48,637<!--/fig--> digits, each with its merge
+of <!--fig:zoodles_merge_digits-->9,094<!--/fig--> digits (for more on the cost model of Kishu, see
+[What Kishu Is Made Of](kishu-made-of.md#a-rough-cost-model)).
+Therefore, <!--fig:zoodles_actions_per_step_21-->11<!--/fig--> actions, each a spend or an output,
 fit beside the merge in a step of
 $2^{21}$ digits, <!--fig:zoodles_actions_per_step_22-->50<!--/fig--> in one of $2^{22}$,
-and <!--fig:zoodles_actions_per_step_23-->130<!--/fig--> in one of $2^{23}$. A transaction's first
+and <!--fig:zoodles_actions_per_step_23-->131<!--/fig--> in one of $2^{23}$. A transaction's first
 step holds no merge, so it has that much more room. A transaction of two inputs and two outputs is
 four actions, and in a step
 of <!--fig:tx_zoodles_preimage_kishu_zk_rank-->$1.625 \times 2^{20}$<!--/fig--> digits it fits
@@ -57,9 +57,9 @@ spend.
 The arithmetic inside the nodes also changes. In Tachyon the set polynomials are Pedersen vector
 commitments and the bridge hash is a Pedersen hash onto Pallas. In Zoodles the set polynomials are
 the proof system's own committed vectors with evaluation claims. A root then costs one
-multiplication in a 256-bit extension of the claim field, and an opening one more claim, absorbed by
-the merge above. The bridge hash is a BLAKE3 hash of the commitment, computed natively. The tree's
-nodes hash <!--fig:zoodles_blake3-->16<!--/fig--> BLAKE3 compressions in all,
+multiplication in a 256-bit extension of the checking field, and an opening one more evaluation
+claim, absorbed by the merge above. The bridge hash is a BLAKE3 hash of the commitment, computed
+natively. The tree's nodes hash <!--fig:zoodles_blake3-->16<!--/fig--> BLAKE3 compressions in all,
 with <!--fig:zoodles_roots-->12<!--/fig--> roots and <!--fig:zoodles_openings-->15<!--/fig-->
 openings. The curve goes.
 
@@ -146,18 +146,18 @@ beside it, and [The epoch's tachygram set](zoodles-epoch-set.md) compares the re
 ## Cost
 
 On one core, in Kishu, for two inputs and two outputs: a transaction authorized by preimage
-is <!--fig:app_zoodles_preimage_kishu-->240,013<!--/fig--> committed digits and
+is <!--fig:app_zoodles_preimage_kishu-->239,355<!--/fig--> committed digits and
 takes <!--fig:tx_zoodles_preimage_kishu_zk_s-->0.0312<!--/fig--> s with zero knowledge in a step
 of <!--fig:tx_zoodles_preimage_kishu_zk_rank-->$1.625 \times 2^{20}$<!--/fig--> digits,
-or <!--fig:tx_zoodles_preimage_kishu_s-->0.00241<!--/fig--> s without. One authorized by leanSPHINCS
+or <!--fig:tx_zoodles_preimage_kishu_s-->0.00239<!--/fig--> s without. One authorized by leanSPHINCS
 with BLAKE3 is <!--fig:app_zoodles_leansphincs_blake3_kishu-->3.67 million<!--/fig--> digits
 and <!--fig:tx_zoodles_leansphincs_blake3_kishu_zk_s-->0.110<!--/fig--> s with zero knowledge in a
 step
 of <!--fig:tx_zoodles_leansphincs_blake3_kishu_zk_rank-->$1.875 \times 2^{21}$<!--/fig--> digits,
 in <!--fig:tx_zoodles_leansphincs_blake3_kishu_zk_steps-->1<!--/fig--> steps; the frontier page has
 the BLAKE2s and Keccak variants. Tachyon's own four tachyactions in Kishu with zero knowledge
-take <!--fig:tx_tachyon4_kishu_zk_s-->0.125<!--/fig--> s, so Zoodles by preimage
-is <!--fig:zoodles_preimage_of_tachyon_pct-->25<!--/fig--> percent of them; on Pedersen-IPA they
+take <!--fig:tx_tachyon4_kishu_zk_s-->0.121<!--/fig--> s, so Zoodles by preimage
+is <!--fig:zoodles_preimage_of_tachyon_pct-->26<!--/fig--> percent of them; on Pedersen-IPA they
 take <!--fig:tx_tachyon4_pedersen_s-->8.44<!--/fig--> s. At these step ranks a step commits
 $2^{\text{step rank}}$ bits, between a quarter and the whole of Ragu's $2^{13}$ Pallas coefficients
 in bits, which is the fifth bullet above. The [frontier
@@ -191,8 +191,8 @@ prices.
   set products, with the fee logic beside the spends and outputs it fuses, is circuit layout that
   Tachyon's one-circuit-per-step design does not have.
 - The set polynomials over a 64-bit field need a quartic extension, or four polynomials, for 256-bit
-  tachygrams, and an opening is priced as one more claim. A committed online vector per step would
-  add a group to the fold.
+  tachygrams, and an opening is priced as one more evaluation claim. A committed online vector per
+  step would add a group to the fold.
 
 ## Acknowledgements
 

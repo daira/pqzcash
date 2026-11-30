@@ -24,15 +24,16 @@ accumulation prover needs the witnesses of everything it folds, and in Tachyon t
 that prover. So the user has to hand over an accumulator whose witness does not depend on the user's
 secrets, and the intended mechanism is one fold by the user with a random partner.
 
-Ragu's fold is the PCS aggregation of its book. Take claims $(\bar C_i, x_i, y_i)$ on polynomials
-$p_i$ with blinding factors $\gamma_i$. The prover commits to $f = \sum_i \alpha^i q_i$ with
-$q_i = (p_i - y_i)/(X - x_i)$ and sends the evaluations $p_i(u)$ at a fresh point $u$. The folded
-witness is $p = f + \sum_i \beta^i p_i$ with blinding $\gamma = \gamma_f + \sum_i \beta^i \gamma_i$.
-A Pedersen commitment $\sum_j p_j G_j + \gamma H$ commits to any vector in $\mathbb{F}^n$, so $p$ is
-an opening of the folded commitment $\bar F + \sum_i \beta^i \bar C_i$ whatever the $p_i$ are.
+Ragu's fold is the PCS aggregation of its book. Take evaluation claims, each with the commitment it
+is about, $(\bar C_i, x_i, y_i)$ on polynomials $p_i$ with blinding factors $\gamma_i$. The prover
+commits to $f = \sum_i \alpha^i q_i$ with $q_i = (p_i - y_i)/(X - x_i)$ and sends the evaluations
+$p_i(u)$ at a fresh point $u$. The folded witness is $p = f + \sum_i \beta^i p_i$ with blinding
+$\gamma = \gamma_f + \sum_i \beta^i \gamma_i$. A Pedersen commitment $\sum_j p_j G_j + \gamma H$
+commits to any vector in $\mathbb{F}^n$, so $p$ is an opening of the folded commitment
+$\bar F + \sum_i \beta^i \bar C_i$ whatever the $p_i$ are.
 
-Now let one folded claim be on a uniformly random polynomial $r$ with a trivially true claim. Then
-$r$ enters $p$ through $\beta^k r$ and its own quotient $\alpha^k q_r$. The map
+Now let one folded evaluation claim be on a uniformly random polynomial $r$, and trivially true.
+Then $r$ enters $p$ through $\beta^k r$ and its own quotient $\alpha^k q_r$. The map
 $r \mapsto \beta^k r + \alpha^k q_r$ is a linear bijection of $\mathbb{F}^n$: if it vanished,
 $r(X)\,(\beta^k (X - x_r) + \alpha^k)$ would equal the constant $\alpha^k r(x_r)$, which forces
 $r = 0$. Two qualifications. The aggregator also holds the folded instance, which forces $p(u) = v$,
@@ -49,14 +50,14 @@ Ragu's rerandomization is randomized since its pull request #1006 (tachyon-zcash
 ef7668fb6bbf5df0b77e92760fdb52af726ebaf1, 2026-11), by a mechanism that differs in shape from the
 random partner above: the randomness is the fuse's own, and the partner proof is public. Every fuse
 draws three polynomials a side whose coefficients are all uniformly random: two fold randomizers
-$a_r$ and $b_r$, which the fold takes as claims of its own with
+$a_r$ and $b_r$, which the fold takes as evaluation claims of its own with
 $c_r = \operatorname{revdot}(a_r, b_r)$ as the target, and a mask that the batch folds into $p$.
 None is kept; the proof holds their commitments and evaluations in its stages. The randomizers hide
 a child's quotient coefficients only from an observer who does not know the child's polynomials,
 since the folded $A$ and $B$ are stored in full and determine $a_r$ and $b_r$ given the other
-claims. So `Application::rerandomize` fuses its input twice, each time with the public bootstrap
-proof as the right child: the first pass's folded $A$ and $B$ and batched $p$ are uniform by its
-randomizers and are not shown, and the second pass's output holds only the first pass's fresh
+evaluation claims. So `Application::rerandomize` fuses its input twice, each time with the public
+bootstrap proof as the right child: the first pass's folded $A$ and $B$ and batched $p$ are uniform
+by its randomizers and are not shown, and the second pass's output holds only the first pass's fresh
 commitments, its challenges, and values the module's documentation accounts for one by one. A test
 checks the local rank of the quotient coefficients' movement under the randomizer for a few inputs;
 Ragu's book says the hiding argument has not been audited, and the code says that neither the rank
@@ -163,9 +164,18 @@ a signature, that is 5 bits; at $N \approx 2^{22}$ it is 11.
 - $A \in R_q^{n \times m}$: the commitment matrix, shared by every commitment in the accumulation
   chain.
 - $s \in R_q^m$: the concatenation of the user's secret committed vectors as digit vectors. Several
-  staged commitments concatenate, and $C_s = As$ is their sum, since Ajtai commitments add.
+  staged commitments concatenate, and $C_s = As$ is their sum, since Ajtai commitments add. Besides
+  the circuit's witness, $s$ may hold digits that are the protocol's own randomness: the hiding
+  padding of [§4.2](#42-what-the-proof-needs), and the coefficients of masking polynomials where a
+  sum-check over $s$ is revealed, as on the [hardware wallets page](hardware-wallets.md). The mask's
+  width $\sigma$ is set for a bound on the norm of the honest $s$ ([§2.4](#24-the-cost-in-norm)),
+  and the obligations of step 7 are on the response. So nothing in the protocol needs those digits
+  to be range-checked. Where part of $s$ is the prover's own randomness, the bound may hold only up
+  to a small probability over that randomness, which then joins the statistical error of
+  [§4.2](#42-what-the-proof-needs).
 - $(x_i, v_i)_i$: the NARK's evaluation claims, that the polynomial recomposed from $s$ evaluates to
-  $v_i$ at $x_i$. Several commitments each carry their own claim list and are handled alike.
+  $v_i$ at $x_i$. Several commitments each carry their own list of evaluation claims and are handled
+  alike.
 - $\mathcal{C} \subset R_q$: the challenge set, of small elements with invertible pairwise
   differences, of size at least $2^{128}$ times the extraction slack ([§5.4](#54-other-costs)).
 - $H$: the transcript hash, modeled as a random oracle; in the merge circuit it must be
@@ -175,9 +185,9 @@ a signature, that is 5 bits; at $N \approx 2^{22}$ it is 11.
 ### 3.2 Steps
 
 1. Mask. Sample $y \leftarrow D^N_\sigma$ and commit $C_y = Ay$ directly, not through digits
-   ([§4.2](#42-what-the-proof-needs)). For each claim point $x_i$ compute $u_i$, the evaluation at
-   $x_i$ of the polynomial recomposed from $y$, so that $(C_y, x_i, u_i)$ is a valid claim. This is
-   the random partner: a random claim, not a proof of a random instance
+   ([§4.2](#42-what-the-proof-needs)). For each evaluation point $x_i$ compute $u_i$, the evaluation
+   at $x_i$ of the polynomial recomposed from $y$, so that $(C_y, x_i, u_i)$ is a valid evaluation
+   claim. This is the random partner: a random evaluation claim, not a proof of a random instance
    ([§4.3](#43-the-one-fold-suffices-statement-and-what-the-random-partner-has-to-be)).
 2. Challenge. $c = H(\text{instance}, C_s, (x_i, v_i)_i, C_y, (u_i)_i)$, mapped into $\mathcal{C}$.
 3. Response. $z = y + cs$ in the ring, as integer vectors.
@@ -186,13 +196,13 @@ a signature, that is 5 bits; at $N \approx 2^{22}$ it is 11.
    step 1 in the rare case that a coordinate of $z$ exceeds $14\sigma$, so that $J$ is fixed.
 5. Decomposition. Write $z = \sum_{j<J} b^j z_j$ with each $z_j \in \{-4, \ldots, 3\}^N$, and commit
    $C_{z_j} = A z_j$.
-6. Claim fold. For each $i$ the folded claim is $(C_z, x_i, u_i + c \cdot v_i)$ with
-   $C_z = \sum_j b^j C_{z_j}$, the addition in Akita's packing. Akita arranges its folds so that
-   evaluation commutes with multiplication by a subring challenge, and the same arrangement is
-   assumed here. Claims stay at their own points: moving them to a common point first, as
+6. Fold of the evaluation claims. For each $i$ the folded one is $(C_z, x_i, u_i + c \cdot v_i)$
+   with $C_z = \sum_j b^j C_{z_j}$, the addition in Akita's packing. Akita arranges its folds so
+   that evaluation commutes with multiplication by a subring challenge, and the same arrangement is
+   assumed here. Evaluation claims stay at their own points: moving them to a common point first, as
    [LatticeFold](#ref-bc24)-style folds do, would run a sum-check over the unmasked $s$ and need its
-   own masking. The claim count does not grow, and the aggregator's later folds reduce the claims to
-   a common point on masked data.
+   own masking. Their number does not grow, and the aggregator's later folds reduce them to a common
+   point on masked data.
 7. Obligations. Prove that each $z_j$ has digits in the alphabet and that $\|z\|_2$ is at most its
    certified bound, as Akita certifies its folded responses, by sum-checks absorbed into the
    transcript. The $\ell_2$ bound matters for soundness ([§5.2](#52-the-module-sis-bound)).
@@ -205,17 +215,17 @@ The merge circuit that verifies the fold checks:
 - the commitment identity $\sum_j b^j C_{z_j} = C_y + c \cdot C_s$, which is ring-linear in the
   commitment vectors and holds because $z = y + cs$ and $z = \sum_j b^j z_j$ both hold over the
   integers;
-- the claim fold, which is field arithmetic;
+- the fold of the evaluation claims, which is field arithmetic;
 - the sum-check transcripts of step 7, whose final evaluation claims join the accumulator.
 
 Absorbing $C_y$ and the $C_{z_j}$ is where the commitment rank enters the circuit cost; the
 compressed-commitment deferral discussed separately makes that cost rank-insensitive and does not
 change anything here.
 
-The aggregator receives the output accumulator, instance $(C_{z_j})_j$ with the folded claims and
-the obligations' final claims and witness $(z_j)_j$, together with the merge NARK that verifies the
-fold, instance and witness. The merge NARK's witness is the merge circuit's trace: transcript
-values, commitments, and verifier arithmetic on them.
+The aggregator receives the output accumulator, instance $(C_{z_j})_j$ with the folded evaluation
+claims and the obligations' final claims and witness $(z_j)_j$, together with the merge NARK that
+verifies the fold, instance and witness. The merge NARK's witness is the merge circuit's trace:
+transcript values, commitments, and verifier arithmetic on them.
 
 ## 4. Why it is zero knowledge
 
@@ -247,8 +257,8 @@ Given the public instance and the output, the simulator:
   enormous margin at $N$ and $\sigma$ in the millions. So the real $C_y$ has high min-entropy and
   the adversary has not queried $H$ at it except with negligible probability.
 - Everything else published is a function of $z$, $c$, and public values: the $C_{z_j}$, the
-  $u_i = z(x_i) - c \cdot v_i$, the folded claims, and the obligation transcripts, which are proofs
-  about $z$. None needs masking of its own.
+  $u_i = z(x_i) - c \cdot v_i$, the folded evaluation claims, and the obligation transcripts, which
+  are proofs about $z$. None needs masking of its own.
 - $C_s$ must be hiding. An Ajtai commitment is deterministic, and
   $A \cdot \mathrm{digits}(\text{trace})$ of a trace driven by a few hundred secret bits is not
   statistically hiding. Appending uniformly random digits $\rho$ to the committed vector fixes this
@@ -265,8 +275,8 @@ Given the public instance and the output, the simulator:
   of the trace and do not. The standard fix is one random coefficient in the trace polynomial per
   evaluation revealed over its lifetime.
 - The merge NARK's witness, handed to the aggregator, contains $C_s$ (hiding by the previous item),
-  $C_y$, $c$, the claims, and the obligation transcripts, all simulatable, so it does not carry any
-  further information.
+  $C_y$, $c$, the evaluation claims, and the obligation transcripts, all simulatable, so it does not
+  carry any further information.
 
 ### 4.3 The "one fold suffices" statement, and what the random partner has to be
 
@@ -288,9 +298,9 @@ inputs, not a uniform vector, and then $p + \beta r$ is not uniform. For a circu
 powers of its one input, $p = (x, x^2, x^3, \ldots)$ and $r = (y, y^2, y^3, \ldots)$ give
 $w_j = x^j + \beta y^j$. That is $n$ equations in the two unknowns $x$ and $y$, which determine $x$
 for $n \ge 3$; more random instances add unknowns but add equations faster. The partner must be a
-uniformly random vector with a trivially true claim, folded as an extra claim rather than as a
-proof. The lattice setting has the same requirement in another form: the rejection-sampling theorem
-needs a fresh Gaussian $y$, and a random trace is not one.
+uniformly random vector with a trivially true evaluation claim, folded as one more such claim rather
+than as a proof. The lattice setting has the same requirement in another form: the
+rejection-sampling theorem needs a fresh Gaussian $y$, and a random trace is not one.
 
 ## 5. Costs
 
@@ -412,15 +422,15 @@ attempts per fold.
   nanoseconds. These are costs at Pasta's modulus. What a post-quantum Zcash would prove with such a
   fold is a migration, which [the frontier page](pareto-template.html#transaction-prover) prices
   with Kishu, whose commitments are at a 64-bit modulus. Recovering one or four Tachyon or Ironwood
-  notes into a Zoodles note takes <!--fig:zk_note_migration_min_s-->0.0164<!--/fig-->
-  to <!--fig:zk_note_migration_max_s-->0.180<!--/fig--> s of prover there without zero knowledge,
-  and <!--fig:zk_note_migration_zk_min_s-->0.0599<!--/fig-->
-  to <!--fig:zk_note_migration_zk_max_s-->0.430<!--/fig--> s with
-  it. <!--claim:kishu_migration_zk_overhead:ba9fd7-->So zero knowledge
-  adds <!--fig:zk_note_zk_over_plain_pct_min-->140<!--/fig-->
-  to <!--fig:zk_note_zk_over_plain_pct_max-->270<!--/fig--> percent to such a transaction, more than
+  notes into a Zoodles note takes <!--fig:zk_note_migration_min_s-->0.0153<!--/fig-->
+  to <!--fig:zk_note_migration_max_s-->0.125<!--/fig--> s of prover there without zero knowledge,
+  and <!--fig:zk_note_migration_zk_min_s-->0.0586<!--/fig-->
+  to <!--fig:zk_note_migration_zk_max_s-->0.333<!--/fig--> s with
+  it. <!--guard:kishu_migration_zk_overhead:ba9fd7-->So zero knowledge
+  adds <!--fig:zk_note_zk_over_plain_pct_min-->170<!--/fig-->
+  to <!--fig:zk_note_zk_over_plain_pct_max-->280<!--/fig--> percent to such a transaction, more than
   the whole prover without it: unmasked, a migration that fits one step has no merge at
-  all.<!--/claim--> [§5.8](#58-the-users-online-cost) moves the attempts and the obligations off the
+  all.<!--/guard--> [§5.8](#58-the-users-online-cost) moves the attempts and the obligations off the
   device's critical path. The merge circuit sees only the accepted attempt.
 - Challenge set. $d = 512$ is the accumulation matrix's ring dimension in Akita's catalog at this
   geometry, so weight-20 ternary challenges there cost nothing and give $2^{138}$ choices. In
@@ -532,10 +542,10 @@ digits: <!--fig:note_linf_unmasked_beta-->$2^{14.7}$<!--/fig--> against $2^{27}$
 page](pareto-template.html) sizes the accumulation matrix this way, at each row's own accumulator,
 from Akita's width tables at the catalog's bound ladder and at the catalog's ring degrees of 512 and
 1,024 ([its security-floor
-section](pareto-template.html#security-floor)). <!--claim:note_linf_pasta_unchanged:4d31e0-->At this
+section](pareto-template.html#security-floor)). <!--guard:note_linf_pasta_unchanged:4d31e0-->At this
 example's $N = 2^{22}$ digits and its 128-bit floor, over the Pasta modulus the masked matrix
 is <!--fig:note_linf_pasta_masked-->module rank 1 at degree 512<!--/fig-->, the unmasked matrix's
-own, so on that route the mask costs the Pasta rows nothing on the matrix.<!--/claim--> At the
+own, so on that route the mask costs the Pasta rows nothing on the matrix.<!--/guard--> At the
 64-bit modulus it is <!--fig:note_linf_q64_masked-->module rank 2 at degree 1,024<!--/fig-->
 against <!--fig:note_linf_q64_plain-->module rank 1 at degree 512<!--/fig-->, a factor
 of <!--fig:note_linf_q64_factor-->1.27<!--/fig--> on the commitment rate against this section's 2.45
@@ -609,8 +619,8 @@ ways around it:
   $\sum_b c_b B_b t_b$ from the one outer commitment. So the accumulator would carry $B$ commitments
   per committed vector instead of one: compressed, 128 bytes each, 32 kbytes per vector at
   $B = 256$, six vectors per step, and the merge absorbs them all, about 12,000 atoms against 180.
-  The claims split the same way, into per-block partials, $B$ per claim point, which Akita's
-  terminal already uses. At $B = 16$ the saving is two bits and one digit, and the cost 16
+  The evaluation claims split the same way, into per-block partials, $B$ per evaluation point, which
+  Akita's terminal already uses. At $B = 16$ the saving is two bits and one digit, and the cost 16
   commitments per vector and about 700 more atoms in the zero-knowledge layer's merge. Not
   attractive.
 - One challenge, candidate masks. Keep one $c$, but sample $k$ candidate masks per block before the
@@ -634,10 +644,10 @@ accumulator and merge, not the final proof.
 
 ### 5.8 The user's online cost
 
-The <!--claim:mask_fold_phone_seconds:a8efc2-->fold of
+The <!--guard:mask_fold_phone_seconds:a8efc2-->fold of
 [§3](#3-the-protocol-a-zero-knowledge-user-fold) runs once per transaction on the user's device:
 the <!--fig:zk_note_fold_s-->0.335<!--/fig--> s of [§5.4](#54-other-costs) on a fast core, a few
-seconds on a phone, which is still worth moving off the critical path.<!--/claim--> Two changes move
+seconds on a phone, which is still worth moving off the critical path.<!--/guard--> Two changes move
 nearly all of it.
 
 - Precomputed candidate masks. The masks depend on neither the witness nor the transaction, so the
@@ -660,18 +670,18 @@ nearly all of it.
   computed homomorphically, and the aggregator commits the slices and proves the obligations in its
   own fold, whose merge circuit checks them as
   [§3.3](#33-what-the-verifier-checks-and-what-the-aggregator-receives) describes. The user's merge
-  circuit checks only the challenge derivation, the commitment identity and the claim fold.
-  Cross-transaction aggregation is not trusted for privacy, and this changes nothing for it: the
-  aggregator received the slices before, which together are $z$, and it receives $z$ now, which
-  rejection sampling makes independent of $s$; the obligations it now proves are about $z$, which it
-  holds, and they guard the decider against a malformed $z$ rather than the transaction against the
-  aggregator, so it checks $z$'s norm on receipt and refuses a bad one. This is the deferral of
-  [open point 7](#7-open-points), and it takes nine commitments of $N$ digits and the sum-checks off
-  the device.
+  circuit checks only the challenge derivation, the commitment identity, and the fold of the
+  evaluation claims. Cross-transaction aggregation is not trusted for privacy, and this changes
+  nothing for it: the aggregator received the slices before, which together are $z$, and it receives
+  $z$ now, which rejection sampling makes independent of $s$; the obligations it now proves are
+  about $z$, which it holds, and they guard the decider against a malformed $z$ rather than the
+  transaction against the aggregator, so it checks $z$'s norm on receipt and refuses a bad one. This
+  is the deferral of [open point 7](#7-open-points), and it takes nine commitments of $N$ digits and
+  the sum-checks off the device.
 
 What remains online is $z = y + cs$: a ring product by a sparse ternary challenge, 32 additions per
 coordinate, and one vector addition, about $2^{27}$ additions, a tenth of a second on a phone core;
-the evaluations $u_i$ of the chosen mask at the claim points; and the transfer of $z$,
+the evaluations $u_i$ of the chosen mask at the evaluation points; and the transfer of $z$,
 about <!--fig:note_z_mb-->14 Mbytes<!--/fig--> at <!--fig:note_zinf_bits-->27<!--/fig--> bits per
 coordinate, 13 Mbytes at $\alpha = 12$ and 12 Mbytes with [§5.7](#57-masking-in-blocks)'s blocks.
 The transfer is the cost that does not move, since the information content of $z$ is set by the
@@ -700,27 +710,27 @@ nothing requires the $A$ identities to cover the $A'$ rows. If it went through, 
 twice per transaction and nowhere else: one more wide commitment, about a third of the masking fold
 of [§5.4](#54-other-costs), and every step's commitments would return to the unmasked matrix's rate.
 
-**The switch must be proved.** It is not enough that the user computes $C'_s$ honestly. The claims
-$(x_i, v_i)$ folded at the handoff do not bind $s$. A dishonest user can choose a short $s' \ne s$
-with $s'(x_i) = v_i$ at the few claim points, which is a system of a few equations in $N$ unknowns,
-commit $s'$ under $A'$, and hand over a masked $s'$ whose claims pass at the decider. Only the
-commitment binds the witness, so the switch has to prove that the vector $C'_s$ binds is the vector
-$C_s$ binds.
+**The switch must be proved.** It is not enough that the user computes $C'_s$ honestly. The
+evaluation claims $(x_i, v_i)$ folded at the handoff do not bind $s$. A dishonest user can choose a
+short $s' \ne s$ with $s'(x_i) = v_i$ at the few evaluation points, which is a system of a few
+equations in $N$ unknowns, commit $s'$ under $A'$, and hand over a masked $s'$ whose evaluation
+claims pass at the decider. Only the commitment binds the witness, so the switch has to prove that
+the vector $C'_s$ binds is the vector $C_s$ binds.
 
 **Where it stalls.** Accumulation never recomputes a commitment: binding transfers through fold
 identities that are linear in the commitments, and that is what a change of matrix forfeits, since
 no linear map takes $As$ to $A's$. The direct proof of $A' s = C'_s$ for a committed $s$ is a
 sum-check: the verifier draws $r$, and the prover shows
 $\langle A'^{\mathsf T} r, s \rangle = \langle r, C'_s \rangle$. That reduces to an evaluation of
-$s$'s multilinear extension, which the accumulator carries as a claim, together with an evaluation
-of the multilinear extension of $A'^{\mathsf T} r$ at the sum-check's point, which the verifier must
-compute itself. For a pseudo-random $A'$ that evaluation is a dense sum over $N$ entries, so the
-merge circuit that verifies the switch does $\Theta(N)$ work, about as much as committing the
-witness again. Stacking the matrices instead, so that one commitment carries both blocks and the
-chain checks only the $A$ block, is the prefix construction of [§5.2](#52-the-module-sis-bound): a
-cheating prover fills the unchecked block freely. So the switch costs either a linear-size verifier
-or a matrix with structure that makes $A'^{\mathsf T} r$'s multilinear extension succinct, and
-Akita's matrices, expanded from seeds, have no such structure.
+$s$'s multilinear extension, which the accumulator carries as an evaluation claim, together with an
+evaluation of the multilinear extension of $A'^{\mathsf T} r$ at the sum-check's point, which the
+verifier must compute itself. For a pseudo-random $A'$ that evaluation is a dense sum over $N$
+entries, so the merge circuit that verifies the switch does $\Theta(N)$ work, about as much as
+committing the witness again. Stacking the matrices instead, so that one commitment carries both
+blocks and the chain checks only the $A$ block, is the prefix construction of
+[§5.2](#52-the-module-sis-bound): a cheating prover fills the unchecked block freely. So the switch
+costs either a linear-size verifier or a matrix with structure that makes $A'^{\mathsf T} r$'s
+multilinear extension succinct, and Akita's matrices, expanded from seeds, have no such structure.
 
 **The form that would work, and what it costs.** An opening at the boundary: fold the user's witness
 down through Akita's own levels to a terminal response short enough that the verifier recomputes its
@@ -772,7 +782,7 @@ the right one.
 
 The pinned lattice estimator costs every attack on that instance under the ADPS16 quantum model that
 the page's Module-SIS instances use
-([`scripts/knapsack-lwe-check.py`](scripts/knapsack-lwe-check.py)). <!--claim:hiding_padding_secure:9dc0b4-->The
+([`scripts/knapsack-lwe-check.py`](scripts/knapsack-lwe-check.py)). <!--guard:hiding_padding_secure:9dc0b4-->The
 cheapest is the dual hybrid attack, which exploits the binary secret; the primal attacks are about a
 hundred bits dearer, so a primal estimate alone overstates the margin. At [the frontier
 page's](pareto-template.html#transaction-prover) matrix for the wallet's
@@ -784,7 +794,7 @@ of <!--fig:hiding_padding_bits_128-->4,400<!--/fig--> bits <!--fig:hiding_paddi
 so the page takes the least padding on the sweep's grid, 50 bits where the floors are crossed, that
 reaches each floor. The padding's hardness falls with the rows: at this note's 1,385 Euclidean rows
 5,000 bits give <!--fig:hiding_padding_attack_bits_1385-->140<!--/fig--> bits, and at 2,048 rows
-they would fall short of the 128-bit floor.<!--/claim--> Fewer rows mean a larger secret dimension
+they would fall short of the 128-bit floor.<!--/guard--> Fewer rows mean a larger secret dimension
 $k - m$ and fewer samples, both of which help the padding. Whether the dual attack's analysis holds
 in the regime it is scored in has been disputed ([Ducas and Pulles](#ref-dp23), CRYPTO 2023), so the
 estimator may credit the attacker with more than the attack delivers; keeping its figure is the
@@ -811,16 +821,16 @@ both.
 
 ## 7. Open points
 
-1. Ragu's fuses now fold two randomizer polynomials as claims of their own and batch a mask, and its
-   rerandomization runs two passes with a public partner
+1. Ragu's fuses now fold two randomizer polynomials as evaluation claims of their own and batch a
+   mask, and its rerandomization runs two passes with a public partner
    ([§1.1](#11-what-the-aggregator-sees-and-what-ragus-fold-does)). Its hiding argument is a
    per-value accounting with a rank test as evidence, and Ragu's book and code say the joint
    distribution is not established. This study does not adopt that argument. Its route is the
    one-fold statement of
    [§4.3](#43-the-one-fold-suffices-statement-and-what-the-random-partner-has-to-be), a single fold
-   of the user's last accumulator with a uniformly random claim under hiding commitments, with a
-   simulator for everything the aggregator receives: the DL version to be proved first, since its
-   proof is short and fixes the statement, then the lattice version with rejection sampling.
+   of the user's last accumulator with a uniformly random evaluation claim under hiding commitments,
+   with a simulator for everything the aggregator receives: the DL version to be proved first, since
+   its proof is short and fixes the statement, then the lattice version with rejection sampling.
 2. Add a random coefficient to the trace polynomial per evaluation revealed over its lifetime
    ([§4.2](#42-what-the-proof-needs)). Ragu's traces and stages now carry three free coefficients
    each, which its documentation says a parent's commitment and two evaluations use up; the

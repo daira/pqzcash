@@ -5760,3 +5760,566 @@ Kishu, which the user accepted: about 147 table selections with a Jubjub additio
 for the position), about 4,300 multiplications in Jubjub's base field (3,300 of them the
 variable-base [ivk] g_d), two BLAKE2s compressions, and the path. Every family emulates that
 field, Pasta included.
+
+## 2026-11-28, 11:30 UTC: PR #9 merged; what its last stretch found
+
+PR #9 merged (main 7cdeaf7). The branch `migration-and-cleanups` starts from it. This entry
+records what the entry of 01:00 does not have.
+
+**The range check, as the arithmetization page now has it.** No selectors. The balanced
+alphabets are nested, so a narrower digit passes a wider digit's check. Positions are ordered
+tribits, bits, dibits, with thresholds θ1 and θ2 (not t, which clashed with t_j). Akita's
+basis-8 sum-check runs unchanged over the first 2^j positions and its basis-4 one over the
+last 2^k; bits may share either block, and their zero range image costs the block's check
+nothing. One term in the constraint sum-check is the bits' Booleanity and binds both range
+images, with the equality points extended by zeros and by ones. The blocks differ in their top
+index bit unless j = n or k = n (the user's way of seeing it); the tribits must lie outside
+the dibit block, and a circuit that cannot arrange that splits some longer digits into shorter
+ones (the user's sentence). Errors are Akita's: 6j/|E| and 4k/|E|. STILL OWED: Theorem B
+restated for a mixed witness.
+
+**The 165-bit level's claim field.** Akita's planner gives each challenge its own loss factor
+(akita-params, transcript_grinding/plan.rs). The largest is the ring-switch challenge's,
+2d - 1 for an inner ring of dimension d: 4,095 at d = 2,048, the largest in the level's plan
+for the 64-bit modulus (the dA of the planned catalog's policies; 1,024 for the 128-bit one).
+So the level needs at least 177 bits, not 172, and the cubic extension leaves 15 bits. Powers
+batches are small (at most 8 claims), so the worry recorded earlier does not arise. The other
+factors are from the planner's formulas; the plan's own list was not printed.
+
+**Akita's 64-bit field is 2^64 - 59, never Goldilocks.** Akita's fold needs short challenge
+differences to be invertible, which its paper gets from a ring that barely splits
+(q ≡ 5 mod 8, Lyubashevsky–Seiler); modulo Goldilocks the ring splits completely. The paper's
+Table 16 has the verifier at 3.9 ms for p64 and 4.2 ms for p128. The row's label is "Akita,
+64-bit field". STILL TO DO: the estimator patch and the tracked estimates still carry a
+Goldilocks modulus (the user: leave the patches for now); the model's key for the variant is
+still the string "goldilocks", which also names the arithmetization that the 64-bit Akita
+rows share with WHIR over Goldilocks and Plonky3. A stash on `security-192` renames the
+variant's key to fp64 and passes the model's checks; the user wants the two meanings sorted
+out properly ("a general hazard of using strings rather than typesafe enums").
+
+**The page was hiding rows.** The step-rank control matched a row's step rank to a ticked box
+exactly, so Kishu's rows between doublings were never shown, and nothing at step rank 25. A
+box now covers [2^r, 2^(r+1)), and the model fails if a row has no box. The model's
+self-check of transaction figures could not see this, since it compares values row by row.
+
+**The text's Kishu figures are at the page's default hashes** (BLAKE3; `kishu_best` no longer
+takes the better of the two transcript variants). **The recovery path** is in a tree of 27
+levels (the user's assumption for each pool at the freeze; a node at height 3,619,230 has
+about 1.4 million Ironwood commitments, 50.5 million Orchard, 74.0 million Sapling), with the
+static cap in every arithmetization's rows: 14 levels for Kishu, 9 or 14 over Pasta. Kishu's
+recovery transaction with zero knowledge is 0.119 s. The rehash keys each node by its
+position; the tree's hash still has to be collision-resistant (the user). Arity above two
+does not help with BLAKE3 (a compression is two children); it would with Poseidon.
+
+**Also in #9:** labels without "Pasta claims" for Kishu and BitZ; every lattice row's
+description names its claim field; floor labels name their unit only; step counts in the
+hover text and the table; the SLH-DSA entries without "(for illustration only)".
+
+NEXT, in the user's order: the key naming and whether to use enumerations; an online
+transaction-prover measure (the total less the mask's sampling and commitments); Sapling
+recovery as a transaction type (a reduced Spend statement: no value commitment integrity; the
+tree rehashed with a cap; a public RedJubjub signature and a revealed nullifier for each
+note, and the total value); Akita's fields (Goldilocks out of the patch; rows for 2^32 - 99);
+the page's controls.
+
+## 2026-11-28, 21:30 UTC: the naming survey, and the names made consistent with it
+
+Branch `naming-consistency` (renamed from `migration-and-cleanups`; the migration transactions
+are a later branch). Local, unpushed. The user changed the plan when the cleanup turned out far
+larger than expected: this branch makes the book and the model use one vocabulary.
+
+**The vocabulary** is on a new page of the book, 1.6, "Names for the Structures of a Proof
+System" (`book/src/proof-systems/naming-survey.md`), in the form of CompElliptic's naming
+survey. It states the user's model of the roles and what papers and libraries call each. The
+terms, with the user's rulings:
+
+- **native ring** or **native field**: what an arithmetization's constraints are over. Not
+  "base field": in Zcash's specifications a curve's base field is the field its equation is
+  over, and "the native field is the base field of Pallas" relates two different things. Uses
+  of "base field" are right or wrong by context.
+- **non-native** for arithmetic outside it.
+- **message space** and **commitment space** for a commitment scheme's two ends; the
+  commitment space is the output (the user: the codomain, so not "commitment domain"; not
+  "commitment group", since a code's words are not group elements in a way that matters).
+  **Commitment ring**, with its **modulus**, when it is a ring; a lattice scheme's messages and
+  commitments are both over it. **Commitment alphabet** for the ring elements that may appear
+  in a message, whose members are **digits**. A code's alphabet is on the commitment space's
+  side and is a different thing.
+- **checking field** (the user's choice, a coinage) for the field in which the polynomial
+  identities are checked. The native ring maps into it by a ring homomorphism into an arbitrary
+  field: the identity, an inclusion into an extension, a reduction modulo each of a set of
+  random primes (Zinc's projection; BitZ; Kishu's fingerprint route), or a composite. So the
+  native ring need not be a field. Rejected: extension field (names no role), challenge field
+  (names where challenges are drawn from), opening and evaluation field, claim field, secure
+  and soundness field, internal ring (a ring object in a category; the model's first term).
+- **challenge space** for what a challenge is drawn from ("challenge set" can be read as the
+  challenges of one run, or as a set of bad challenges).
+- **evaluation claim** for a point and a value, and **claimed evaluation** for the value. A
+  bare **claim** is what a statement makes. "Claim field" had TWO meanings on the pages, the
+  native field and the checking field, which is what had confused the user.
+
+**The model's keys are enumerations** (5d65374 and three commits after): Family,
+LatticeVariant, Arithmetization, CostUnit, HashUnit, PastaArithmetic, WhirField, Modulus,
+RankMapping, HashPolicy, TranscriptHash, ApplicationHash, KishuMulRoute, HashVariant. Plain
+enumerations, so a table indexed by the wrong kind of key fails. Where two kinds met there is
+now a named mapping. An agent did the conversion and two rename passes, each checked by me: the
+model passes without a fill, and a script shows the page's data equal to a saved baseline under
+the substitution of names (`work/rename-check.py`, `work/rename2-check.py`).
+
+**Families are named by one pattern** (ce9f83b; the user's names): the scheme, "over" its native
+field, the commitments in parentheses where they are over something else, and "with ARC" or
+"with recursion". Keys: ragu_pedersen, akita_fp128, akita_fp64, akita_pasta_q64,
+akita_pasta_sis, akita_pasta, kishu_fp64_blake3, kishu_fp64_poseidon, flock_akita_q128,
+whir_pasta_arc, whir_gold_arc, whir_pasta_gold_arc, plonky3_gold_arc, flock_arc, bitz_arc, and
+six `_rec`. Labels write a field as 𝔽_{2⁶⁴ − 59} and Pasta's as "Pasta 𝔽_qℙ" (the user's
+notation). Kishu keeps a family for each transcript hash, where every other family has the hash
+as a row setting, because it is useful to see which points are which (the user; a comment in
+the source says so). akita_pasta_sis and akita_pasta are two estimates of one scheme, both kept.
+
+**fp names a native field and q a commitment modulus** (9803fb3), as Akita's presets and tables
+do. The lattice variant is fp64; the arithmetization and cost unit shared with the rows over
+Goldilocks are field64, and the 128-bit ones field128; Kishu's arithmetizations are kishu_limbs
+and kishu_fingerprint; q64 in a figure's name is now only a modulus.
+
+**Done on the pages:** "claim field" and "challenge field" replaced by native field or checking
+field as each sentence meant (4afa952, 509e20b); a row's description says "a 128-bit checking
+field".
+
+**STILL TO DO on this branch**, in rough order:
+
+1. The sweep of bare "claim" (about 190 uses) to evaluation claim and claimed evaluation. Three
+   decisions are the user's: what to call a linear form's value proved in a sum-check ("linear
+   claim"?); whether the model's guarded statements, which the tooling calls claims, are
+   renamed; and the titles and prose that say "Pasta claims" or "Pasta-claims variant" (the
+   families' labels are done, the prose and one page title are not).
+2. "Base field" to "native field" where it means that (about 12 of 27 uses, mostly on the Pasta
+   proof-size page); "challenge set" to "challenge space" (13 uses); a check of "alphabet".
+3. The `CLAIM_…` identifiers in the model, once the prose term is settled.
+4. Literal figure names that still carry old family words (tx_recovery_pedersen_*, whir13_*),
+   and app_recovery_goldilocks_* and its two siblings, which name field64 and now sit beside
+   field128 names. Comments and guarded statements' texts that still say Goldilocks for Akita's
+   64-bit variant. Twelve comment lines say F_q where the native field is meant.
+5. Labels show their underscores literally; they reach the page through innerHTML and Plotly's
+   trace names, which would render subscripts.
+6. The page's script keeps its own copies of the family keys in four tables and two
+   comparisons, unchecked against the data's families.
+7. A `--check` option for the model that writes nothing (the user's request). The plain run
+   already rewrites no tracked file, but writes the page's generated files.
+
+**Things the agent found in the model that look wrong, NOT changed and not yet checked:**
+Kishu reads three variants' tables (its own for claims, pasta_q64's for commitment cost and
+digits, fp64's for opening bytes and the decider), so one length uses 22 digits a coefficient
+where the commitments use 85; RECOVERY_BITS for committed bits is never read, so BitZ's
+recovery circuit is counted as a Boolean circuit; the verifier time takes fp128's measurement
+times four for any variant but two; ZOODLES_ROOT_MULTS defaults to 3 silently for three
+arithmetizations; two hashes' gates are priced at their bit counts; CAPSS's estimates use the
+fp64 constants for Goldilocks, which is numerically harmless.
+
+**For the migration branch, after this one:** transactions for Sapling, Orchard, Sprout (which
+is post-quantum as it stands, being hashes only), and transparent P2PKH (zcash/zips#1302), each
+with a tree of 27 levels and a cap. The user accepted my statements for Sapling, Orchard, and
+Sprout. Counts of SHA-256 (15,592 digits, 22,712 terms) and RIPEMD-160 (13,962 and 8,517) in
+Kishu's arithmetization are drafted in `work/migration-hash-counts.md`, unreviewed. Also queued:
+an online transaction-prover measure; Akita's fields (Goldilocks out of the estimator patch,
+rows for 2^32 - 99); the page's controls; Theorem B for a mixed witness.
+
+**Since, on the same branch** (PR #10, a draft): item 5 above is done, with the labels'
+subscripts as `<sub>` and `<sup>` tags and their double-struck letters named in one font. The
+plot's hover text is laid out with fixed line breaks, and a click on a point pins its text.
+Lessons from that: Plotly's 3D click event is raised inside its drawing loop, so a handler
+defers what it does; a layout update in 3D carries the live camera or the view snaps back;
+headless Firefox has WebGL, and a page's load can be held open by a slow local image so that
+its screenshot is taken after a scripted test.
+
+**To check (the user):** how efficient Kishu is over the field of 2^32 - 99 elements, beside
+the rows for Akita over that field that are already queued.
+
+**Queued (the user):** in a recovery transaction where the same sk, or the same (qsk, ak, nk),
+is used for several inputs, the authorization up to and including ivk can be shared between
+them.
+
+**To look into (the user, on reading `peak_fuse_bytes`):** whether a fuse's peak memory can be
+reduced by combining the fold's first and second sum-check rounds. The model has the first
+round streaming over the packed digits, and then holds the second round's table: half the
+accumulator's digits as checking-field elements. If the prover binds two variables in one pass
+over the packed digits, the first table it holds is a quarter of the digits. What to check: the
+cost of that pass (a round polynomial in two variables, or the two rounds' polynomials from one
+stream with the first challenge not yet known), and whether Akita's small-value rounds, which
+already run from class tables, give this for free.
+
+**Other state.** A stash on `security-192` renames the old goldilocks key by hand; the
+enumerations supersede it, and it is the user's to drop. Drafts under `work/`: the families'
+table by role (`families-table.md`), the pairing write-up (`paired-booleanity.md`, for Quang
+Dao and Justin Thaler), and the mixed-alphabet draft that the arithmetization page superseded.
+The Akita clone has `packed-range-check` with the Stage 1 timing harness. A rule learnt today:
+a commit goes in a tool call of its own, after the result of the edit and build before it has
+been read; twice a commit sent beside a failed edit went through with the old text.
+
+## 2026-11-29, 17:50 UTC: the terms swept, Kishu's pages split, and the range check restated
+
+Branch `naming-consistency`, PR #10 (a draft). Everything below is committed; the user reviews
+and merges.
+
+**The naming sweep, finished for "claim".**
+
+- The model's checked statements are **guards**: `guard(name, text, holds)` and
+  `<!--guard:NAME:HASH-->`. A bare "claim" is a statement's.
+- "Pasta claims" named an Akita variant by its checking field. It is called by its family:
+  **Akita over Pasta with commitments over F_{2^64 - 59}**. Not "64-bit commitments" (the
+  user): the field is what messages and commitments are over, not a commitment's size. A
+  sidebar title takes plain text only (mdbook drops tags and shows `~` and `^` literally), so
+  the page's entry there says "Commitments Modulo 2⁶⁴ − 59".
+- Bare "claim" became **evaluation claim**, **claimed evaluation**, or **linear claim** by what
+  each sentence meant, 105 uses. Left as "claim": a security claim, a false claim, proximity
+  claims, claim reduction, and a sum-check's claims.
+- NOT done: "base field" where it means the native field; "challenge set"; the model's
+  `CLAIM_…` identifiers; leftover figure names; a check of the page script's family tables;
+  a `--check` flag.
+
+**Kishu's pages are three** (the user's split): *Kishu's Arithmetization* (the definition and
+its relations to R1CS, CCS, UCS, and Ragu), *What Kishu Is Made Of* (the schemes, committing
+the witness using Akita, the range check, digits and constraints, the merge, the cost table),
+and *Writing Kishu Circuits* (digit widths, integer arithmetic, hashes, arithmetic in a larger
+field, the recovery circuit, their costs). The last says at its head that nothing on it is part
+of Kishu as a proof system: the limb and fingerprint routes are a circuit writer's techniques.
+A Pasta value's limbs are of 29 bits; the "eight 32-bit limbs recomposed by the verifier" was
+the earlier spike's mechanism and is gone from the pages (the spike's own notes keep it).
+
+**The arithmetization, as now defined** (the user's rulings):
+
+- The instance is of field elements, with the constant one first, v_0 = 1, as Ragu's is.
+- A circuit orders its N positions by width: **dibits, then bits, then tribits**, with
+  thresholds θ1 and θ2 that are part of its definition. N need not be a power of two.
+- The first digit has value one, w_0 = 1, whatever its width (the constraint at index 0).
+- A bit and a dibit are **committed as they are**, in {0,1} and {0,...,3}, and a tribit
+  balanced, in {-4,...,3}. So every committed value is in a tribit's alphabet, which is as
+  secure as a witness of tribits: the range check confines a tribit no further, so security
+  already has to hold for every such vector (the user's argument). The offset is 4 at a tribit
+  and 0 elsewhere. The constant left by the substitution, s_j, is absorbed through the constant
+  digit, whose committed value is 1 or -3.
+- Why this order: tribits are at the padded end, where a witness grows.
+
+**The range check, restated on committed values.** The alphabets are nested as sets, so
+R_2(T) = T(T - 1), R_4(T) = R_2(T) R_2(T - 2), R_8(T) = R_4(T) R_4(T + 4). With the bit image
+a = w'(w' - 1): R_4 = a(a - 4w' + 6), and R_8 = M(M - 16a - 32w' + 72) with M = a(a + 4w' + 2),
+which is two multiplications beyond the image and keeps a as a factor, so bits sharing a block
+are still free. (A grouping by balanced pairs, u(u + 4S + 12) with S = a + 2w', also takes two
+but loses the factor a: as a polynomial in the tables it is a different summand.) The dibit
+block is the first 2^k positions and the tribit block the last 2^ℓ of the padded length. A
+block's sum-check ends needing w' at its point as well as a; a second, linear term in the
+constraint sum-check binds it.
+
+**Model changes.**
+
+- A tribit's range check is charged **3.25 products** where it was 4: one for the image, and
+  2.25 for the block's sum-check (6 evaluation points of 3 multiplications against the measured
+  product's 4 of 2). TO REFINE against a measurement: Akita's basis-8 Stage 1 alone is 4.8 ns a
+  digit at 2^24 and 9.1 at 2^20, against 7.4 ns for 2.25 products, so small tribit blocks may be
+  underpriced. Effects: the recovery transaction -14% plain and -5.0% with zero knowledge
+  (0.119 s to 0.113 s); Poseidon in the merge -11%, so BLAKE3 is the dearer by 37%.
+- `tx_parts` gives a transaction's parts, of which `tx_work` is the sum. Two paragraphs had
+  shares that did not sum to their totals, from a whole step's prover and accumulation prover,
+  an accounting from before a step became one witness: the recovery paragraph's "steps" (the
+  fold is the larger part, 0.0613 s of 0.113 s, not the smaller) and the device statement's
+  merge share (91.9%, not 99%). A guard written from the same stale quantity as its sentence
+  certifies nothing: both guards had passed.
+- The Booleanity projection is framed as an optimization where zero knowledge is not needed.
+  It is not always cheaper: for a Tachyon transaction of two tachyactions the projection row
+  is 170 ms and the sum-check row 71 ms, since the projection's verifier, in each merge, scans
+  3.1 million coefficients. Of the 73 ms that zero knowledge adds to a recovery transaction,
+  about 8 ms is the sum-check in place of the projection; the rest is the mask.
+
+**The transcript chain.** Its last block must be shorter than 64 bytes (an empty block after a
+transcript of whole blocks), so that the last call is domain-separated from the others by the
+compression function's length input; that rules out length extension, since an output on a
+short block is never a chaining value (the user; the BLAKE3 paper's §2.2). The first call's
+key is fixed and can be a 32-byte domain separator. The page gives no example string, at the
+user's wish, until the protocol is defined.
+
+**No canonicity check on a transcript word** (the user's argument). The merge had checked each
+prover-supplied word hashed by BLAKE3 to be below q, at 22 digits. Soundness needs only that
+the hashed bits determine one field element, which the linear form of the bits gives. A second
+representation of a value is a second query for the same message: no grinding advantage, and
+behind a proof of work it needs its own nonce. Canonicity matters where equal field values are
+taken to mean equal bit strings, as in the static cap. The check as the model had it was also
+unsound (one relation on two 64-bit values modulo q admits a wrap). Effects: BLAKE3 in the
+merge -2.3% (dearer than Poseidon by 35%); a step of 2^21 digits holds 11 Zoodles actions where
+it held 10. TO CHECK before the migration branch builds on it: that the static cap's condition,
+cap limbs in [59, q), suffices for its comparison of 64-bit limbs, which has the same shape.
+
+**α stays at 48** (the user). Each doubling adds a bit to a masked coordinate: the wallet's
+response goes 54.6, 57.0, 59.5 kbytes at 48, 96, 192. What bounds α is that the model's masked
+bounds are looked up in the estimator's certified ladder, which ends just above what 48 needs
+(the model stops at 96 with "beyond the estimator's ladder"); moving it means a pipeline run.
+
+**Open, for the user:**
+
+1. The soundness page's Lemma B3 and the limb terms in Theorems B and B′ describe the spike's
+   reading of a Pasta value through linear claims. With arithmetic in a larger field a circuit
+   technique, they are not Kishu's obligations. Theorem B for a witness of mixed widths is
+   still to write, now on committed values.
+2. Whether the Booleanity projection can be made zero-knowledge at all. It reveals integer
+   inner products, which a field mask cannot hide; not examined against the draft.
+3. The nonzero's rate (2 or 4 word multiplications) is derived, not measured, and a word counts
+   as one entry on the assumption of a layout with a word's bits in a row, which has not been
+   reconciled with ordering the witness by width.
+4. The model prices each digit at its own width's rate and has no notion of the range check's
+   blocks.
+
+Scratch under `work/`: the scripts that made each pass (the sweeps, the two page splits), the
+probes `alpha-probe.py`, `zk-share-probe.py`, and `qk-merge-probe.py`, which run the model in
+a namespace and rewrite the page's generated files as a side effect, and the headless-Firefox
+test page for the plot.
+
+## 2026-11-29, 20:50 UTC: doodads, and what is open on dibits
+
+Branch `naming-consistency`, PR #10 (a draft). The user pushed at 24ea50e; four commits are
+local past it (tip b1c4203), tree clean. The PR's description is still the one from the first
+third of the branch; rewrite it after the next push (the live text equalled the posted copy at
+19:27 UTC).
+
+**Committed since the last entry.**
+
+- The table's merge column and the hover text name each family's unit (`MERGE_UNIT` in the
+  model): digits for Kishu, ANDs for the three Flock families (a recursive row's "witness bits"
+  are its AND gates), bits for BitZ, gates otherwise.
+- The table's width limits were on columns 9 and 10, the text columns before three numeric ones
+  were added; they are on 13 and 14.
+- **Doodads** (the user's name): a unit of about ten word multiplications. The rule of thumb, in
+  the user's form: **a digit costs one doodad for each of its bits plus one for the digit, or
+  six for the digit with zero knowledge; a product term costs 5/3**, which covers its
+  coefficients. With the term at 5/3 the rule is within 2.5% of the model's cost for every
+  transaction circuit (it was 7% to 35% low with the term at one, by how much of a circuit is
+  hashing). The guard `digit_cost_rule` holds each digit width, a BLAKE3 compression, and a
+  Keccak permutation to within a twentieth. "Writing Kishu Circuits" states costs by the rule
+  only.
+
+**TO DO, the user's instruction: use doodads in place of digits wherever digits were a proxy
+for cost, with every whole circuit's doodads rounded to an integer** (the 5/3 itself stays a
+fraction). Not started. What it needs:
+
+- The model does not track a circuit's bits of information. A circuit's doodads are (total
+  bits of its committed values) + (its digits, or six times them with zero knowledge) + 5/3 of
+  its product terms. Total bits = digits + dibits + 2 tribits. The PIOP tuples carry only the
+  range check's surplus products, dibits + 2.25 tribits. The clean way: a fifth part of a PIOP
+  tuple for a word's bits beyond one a digit, beside `word_range_products`; `piop_word_mults`
+  and `piop_range_word_mults` then have to take the fourth part by index, not `sum(rest)`.
+- Step lengths and capacities stay in digits, since a step holds digits.
+- Candidates to restate: a BLAKE3, BLAKE2b, or Keccak compression; a Poseidon permutation; a
+  Pasta multiplication by each route; a Sinsemilla chunk; the recovery circuit; the two cost
+  tables; the "Differences from Ragu" list. My suggestion was to leave the frontier table's
+  merge column in digits, as a size; the user has not ruled on that.
+
+**The distribution of widths** (probe `work/digit-widths-probe.py`, by differencing model
+runs): the applications are bimodal. Recovery is 85% to 88% tribits; Tachyon 54% to 70%; the
+hash circuits (Merkle path, leanSPHINCS, preimage, Zoodles) 98% to 100% bits. **Dibits: zero to
+four in any application.** They arise only as a word's two-bit remainder, and no word in the
+model has one. A two-bit carry of a three-addend addition could be a dibit (112 in a BLAKE3
+compression, a third of a percent).
+
+**OPEN: the user wants to get rid of dibits, and the wallet is in the way.** The hardware
+wallet's device vector holds its sum-check mask elements as dibits at the 147-bit floor, 33 a
+value, chosen as the widest digits that keep its masked matrix at 1,024 rows, judged by the
+vector's exact ℓ2 norm with a dibit's magnitude taken as 2, which is the BALANCED alphabet. The
+Kishu pages now commit dibits unbalanced, in {0,...,3}, magnitude 3. Tried: with the magnitude
+corrected to 3 (and 32 dibits a value), the model no longer finds dibits admissible at 147 and
+falls back to bits, 64 a value: the device's vector goes from 19,840 to 23,312 digits, its
+response from 54.6 to 61.2 kbytes, its QR transfer from 55 to 61 s, and the guard
+`device_element_widths` fails. That change is NOT committed; it is saved as
+`work/wallet-unbalanced-dibits.patch`, and the tree is as at b1c4203. So as committed, the
+wallet's figures are computed under the old convention while the Kishu pages state the new
+one. The user asked whether there is a workaround for the wallet circuit alone, even an ugly
+one; to answer next.
+
+**Removing dibits: the conclusions so far** (2026-11-29, after the entry above; nothing here is
+on a page or in the model yet).
+
+*The workaround for the wallet.* Hold the wallet's sum-check mask elements in TRIBIT positions,
+and have the honest wallet use only the values -2 to 1 in them. A tribit is committed balanced,
+in {-4,...,3}, which contains the balanced dibit's {-2,...,1}. So a balanced dibit needs no
+width of its own: it is a tribit position that an honest prover keeps small. The wallet's
+vector then has the norm the model already assumes (magnitude 2 for those digits, 33 a value),
+and its committed figures stand: 19,840 digits, 1,024 rows, a response of 54.6 kbytes.
+
+*Why that should be sound, and its effect on the wallet's zero-knowledge argument.*
+
+- Those digits are the wallet's own mask, randomness that it chooses. Soundness needs only
+  that the committed digits determine a field element, which any tribits do. A wallet that
+  used the full alphabet would have chosen a different mask and gained nothing.
+- The norm that the commitment's security rests on is checked on the masked response z, not
+  on the witness. A wallet whose witness was larger than it claimed would produce a response
+  that fails that check, or would have to be rejected more often.
+- Zero knowledge is the wallet's own interest. The rejection sampling gives the right
+  distribution when the witness is as small as the mask's width was chosen for, and an honest
+  wallet's is. So the small alphabet is a promise that the honest prover keeps for its own
+  benefit, not a constraint that anyone enforces.
+- The general point: sizing a matrix by a vector's exact ℓ2 norm was always a statement about
+  the honest witness, and a range check was never what delivered it. This is the mirror image
+  of the argument for committing narrow digits unbalanced: there, a narrow digit may sit
+  anywhere inside the wide alphabet, since security has to cover the whole box; here, an
+  honest prover may use less than the whole box, since nothing requires it to fill it. A
+  width is only the degree of a range check.
+- TO VERIFY before relying on it: that the zk note (its sections 3 and 4.2) places the norm
+  obligation on the response alone, with nothing that bounds the witness's digits by their
+  declared alphabet; and that the hiding padding's sweep, which fixed 1,024 rows, does not
+  depend on the mask elements' declared width. Not re-read against this use.
+
+*Its cost.* Each such digit is range-checked as a tribit, 3.25 products where a dibit took 2:
+the mask elements times 33 digits times 1.25 products more of the wallet's online work.
+Expected to be a percent or two of 0.22 ms; not run.
+
+*What dropping dibits from Kishu then changes.*
+
+- Two widths, bits and tribits: one threshold in a circuit's definition, and one block in the
+  range check, with tribits at the padded end as now.
+- The constant digit is the first bit, committed as 1; the shift's constant s_j is absorbed by
+  adding it to that entry, and the "1 or -3" case goes.
+- The range check loses R_4, its sum-check, the second values s_4 and t_4, the condition that
+  keeps tribits out of the dibit block, and the paragraph on what a compiler does when it
+  fails.
+- The rule of thumb loses a case: a bit is 2 doodads and a tribit 4 (7 and 9 with zero
+  knowledge).
+- A word's two-bit remainder becomes two bits. No word in the model has one, so no
+  transaction figure moves. The two-bit carries that could have been dibits stay bits, which
+  is what the model already has.
+- In the model: `RANGE_PRODUCTS`, `word_digits` and `word_range_products` (the remainder
+  rule), the wallet's `element_widths` and its guard `device_element_widths`, whose text says
+  "balanced dibits at the 147-bit floor".
+- On the pages: the three Kishu pages, the hardware-wallets page (which says "balanced
+  dibits"), and the soundness page's statement of the range check for a mixed witness, still
+  to write, which becomes a statement for two widths.
+
+*Why not simply use bits in the wallet.* Tried: with dibits committed unbalanced the model
+falls back to bits, 64 a value, and the response grows from 54.6 to 61.2 kbytes, 12% more on a
+QR link that is already the constraint. The tribit-position workaround avoids that.
+
+**Other findings of the session, not yet acted on.**
+
+- The frontier table shows hash-based families in both the stand-alone page and the book's
+  build (27 rows by default, 14 with the lattice families off); the user's report of their not
+  showing was not reproduced.
+- `work/rule-fit-probe.py` compares the rule with the model for every application.
+- The global shell-quoting memory would gain a rule, one here-document to a command; it was
+  not written, because that file is a link into another repository. The user has not said.
+
+## 2026-11-29, 23:02 UTC: two widths, the wallet at a tail bound, and doodads on the circuits page
+
+Branch `naming-consistency`, PR #10 (a draft). The user pushed at 24ea50e; everything since is
+local, tip d2c7737 before this entry, tree clean. The user is reviewing the dibit removal, so
+nothing below it is rewritten: every change is a new commit. The PR's description is still to
+rewrite after the next push.
+
+**Dibits are gone, and tribits are first** (the user's rulings). A witness has two widths,
+tribits at [0, θ) and bits at [θ, N), one threshold. The first digit is a tribit of value one,
+so w'_0 = -3 always and the shift's constant is absorbed by adding -s_j/3 to the first entry.
+The range check has one block, the first 2^ℓ positions with 2^ℓ ≥ θ, and two claims; the
+block depends on the number of tribits alone, not on the padded length. A circuit whose only
+tribit is the constant digit has no tribit claim, since constraint 0 fixes that digit. A
+word's two-bit remainder is two bits: one word in the Zoodles spend had one (37,300 to 37,301
+digits), nothing else moved. The rule of thumb is 2 and 4 doodads, 7 and 9 with zero
+knowledge. The soundness page's statement for a witness of both widths is still unwritten.
+
+**The wallet's vector, as a specialization of the zk protocol** (the user's framing). The
+secret vector is s = (w, ρ, g): the circuit's witness (the leaf's bits), the hiding padding,
+and the digits of the sum-check masking coefficients. The last two are the zero-knowledge
+layer's own randomness. No claim of the range check covers g's digits: the Booleanity weight
+is an interval, so a position outside it and outside the block is simply under no claim.
+Soundness needs only that the committed digits determine each coefficient, which binding
+gives, by the norm check on the response; the zk note's sections 3 and 4.2 put every range
+and norm obligation on the response's digits, never on s. So g's digit set is the zk layer's
+choice, not a width of Kishu.
+
+- The sum-check rounds are counted over the whole vector, mask digits included: 15 at the
+  147-bit floor, 120 coefficients, where the model had 14 and 112 (a generosity, fixed).
+- The mask's width is set for a bound on the honest vector's norm. The leaf's bits stay at
+  their worst case. The padding and the coefficients are taken at a bound that their squared
+  norm exceeds with probability at most 2^-128: a Chernoff bound from the exact distribution
+  of a coefficient's squared digits (a digit DP over the representatives of least absolute
+  value), computed in the model. The wallet checks the bound; the failure is a term of the
+  statistical error, like the note's 14σ cut. It is NOT a resampling step with a real failure
+  rate: that would condition the padding and the masks on a norm event, and a test on the
+  actual ‖cs‖ would bias the published challenge by the secret.
+- The base is the one of least response among those keeping 1,024 rows: base 5 at both
+  floors, 28 digits a coefficient, because its norm brings a coordinate from 22 bits to 21.
+  At 147: 19,504 digits, 51.2 kbytes (it was 54.6 with balanced dibits and the miscounted
+  rounds). Base 8 would be 51.7 kbytes and base 7 52.0, both at 22 bits. `--figures` lists
+  every base tried at each floor (`DEVICE_VECTOR_CANDIDATES`).
+
+**Doodads on "Writing Kishu Circuits".** The model has `doodads(digits, piop, zk)`: a
+circuit's tribits are read off its range-check products (only tribits have any), so no fifth
+PIOP part was needed. The page gives doodads wherever digits stood for cost, and keeps digits
+where they say how much of a step is filled. The costs table has doodad columns, sorted by
+doodads under a guard. A BLAKE3 compression is 41,221 doodads (97,941 with zero knowledge);
+the recovery circuit 12.3 or 25.9 million by the fingerprint or limb route.
+
+**Curve operations, PROVISIONAL** (the user's request): tables for incomplete and complete
+addition and for fixed-base (full-width, short) and variable-base scalar multiplication, in
+doodads by both routes, linked to the Halo 2 book. Counts from the recovery-circuit estimate:
+3 and 15 field multiplications an addition, 21 a bit of a variable-base multiplication, a
+three-bit window's selection as four committed product bits with the point's coordinates
+committed. Every addition inside a scalar multiplication is complete; no Zoodles circuit uses
+incomplete additions (the user). A guard holds the counts to within a twentieth of
+`RECOVERY_MULTS`.
+
+**Found and not yet acted on.**
+
+- The recovery circuit in Kishu's digits charges `RECOVERY_MULTS` multiplications and nothing
+  for its fixed-base windows' selections: 425 windows at 174 digits, about 74,000 digits, 2.5%
+  of the fingerprint-route circuit. A generosity; the user has been told.
+- `device_vector` passes the default challenge weight to `masked_log_beta_inf_l2` at every
+  floor, where the response's width uses the floor's own. It matters only at the 165-bit
+  level; not checked.
+- About forty sites in Kishu's code name `LatticeVariant.PASTA_Q64` where they mean the 64-bit
+  commitment modulus (the user asked why). The fix: key what depends only on the modulus by
+  `Modulus.Q64`, and give `KISHU` its own entries in the tables it shares. Not done; the user
+  has not said to.
+- A general Kishu step's mask is sized for DIGIT_MAX √N, every digit at magnitude 4. With the
+  threshold in the circuit's definition the worst case is exactly 16θ + (N - θ), so a step of
+  hashes, nearly all bits, could take a mask up to two bits narrower. The user's idea, asked
+  as whether the wallet's approach helps zero knowledge in general; not modelled.
+- Two bits in one tribit with a degree-two XOR: none exists. A quadratic that vanishes on the
+  graph of XOR over an encoding {t_0, ..., t_3} forces the encoding to be an affine image of
+  {0, a², b², (a + b)²}, with (Z - X - Y)² = 4XY, and the least such set, {0, 1, 4, 9}, needs
+  ten consecutive values.
+
+Scratch under `work/`: the scripts of each pass (`drop-dibits-*.py`, `wallet-*.py`,
+`doodad*.py`, `curve-operations.py`), and their logs.
+
+## 2026-11-29, 23:52 UTC: selections costed limb by limb, and wide fixed-base windows
+
+Branch `naming-consistency`, tip 080961b before this entry, tree clean, all local past the
+user's push at 24ea50e.
+
+**Selecting a fixed point was mis-costed, and is corrected.** A coordinate of a curve point is
+a 255-bit value, which one constraint in the 64-bit field cannot pin. The model had a
+Sinsemilla chunk's coordinates as one constraint each (961 terms), and charged the recovery
+circuit nothing for its fixed-base windows' selections. `selection(window_bits)` now costs a
+selection limb by limb: the subset products within each half of the bits committed, the two
+coordinates committed, and 18 limb constraints, each with a term for every nonempty subset of
+the smaller half times a linear form in the other half's subsets, and a nonzero for every
+subset of all the bits. A Sinsemilla chunk is `selection(10)`: 222 digits, 610 terms, 18,612
+nonzeros, 5,151 doodads (it was 4,074).
+
+**Large linear combinations are counted precisely** (the user: the 5/3 is a heuristic). A PIOP
+tuple has six parts; the last two are the terms and nonzeros of constraints with very large
+combinations, at one doodad a term and a fifth a nonzero. Both cost-model descriptions say so.
+
+**Fixed-base windows are wide in Kishu, and evenly divided** (the user's intuition, confirmed:
+1.5% and 3.1% cheaper than equal windows with a short last one). The model chooses the number
+of windows by cost with zero knowledge, for each scalar length and route: a full-width scalar
+in 26 windows by the fingerprint route (21 of 10 bits, 5 of 9) and 23 by the limb route. The
+recovery circuit in Kishu takes them: 10,075 or 9,850 field multiplications where the
+estimate has 14,500 at three-bit windows, which the other arithmetizations keep. The circuit
+is 2.2 or 4.2 million digits (it was 2.9 and 5.9), and the zero-knowledge recovery transaction
+0.0918 s (it was 0.113), in a step of 1.5 x 2^21 digits. `--figures` lists the candidates.
+
+**The circuits page**: the costs table comes before the sections that derive it, sorted by
+doodads without zero knowledge, with rows for a multiplication in the 64-bit field, BLAKE2s,
+and Keccak-f[1600]; "Conventional hashes" (with SHA-3) and "Poseidon" are sections; the curve
+tables say "zk" and "Field muls", short multiplication first.
+
+**Open.** The other arithmetizations' recovery circuit keeps three-bit windows; whether they
+would gain from wider ones belongs with the queued page on their assumed optimizations. The
+fingerprint route's selections are costed limb by limb, as the limb route's are; under the
+fingerprint route a coordinate could be an expression reduced modulo each random prime, with
+no limb constraints, which is not modelled. The items listed in the previous entry stand.

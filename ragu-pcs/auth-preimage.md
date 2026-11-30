@@ -73,8 +73,8 @@ real prover, and extracts a preimage from the forgery. A zero-knowledge proof is
 indistinguishable [\[FS90\]](#ref-fs90). So when a second preimage exists, the forger's view is the
 same whichever preimage the reduction holds, and the extracted one differs from the reduction's with
 probability about a half. Then the reduction holds a
-collision. <!--claim:sok_loss_small:10a6c1-->The loss is a factor of
-about <!--fig:sok_loss_factor-->3.2<!--/fig-->.<!--/claim--> This is the two-witness form that
+collision. <!--guard:sok_loss_small:10a6c1-->The loss is a factor of
+about <!--fig:sok_loss_factor-->3.2<!--/fig-->.<!--/guard--> This is the two-witness form that
 [\[KW03\]](#ref-kw03) used for tight signature reductions, with the hash's own non-injectivity
 standing in for the second key, so the circuit does not change. It needs zero knowledge and
 knowledge soundness with auxiliary input, the honest signatures on other messages being that input.

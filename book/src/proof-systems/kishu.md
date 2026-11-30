@@ -1,19 +1,21 @@
 # Kishu
 
-Kishu is the draft lattice route in the comparison: Ragu's proof-carrying-data arrangement and
-split accumulation, arithmetization ideas from [BitZ](https://eprint.iacr.org/2026/2141), and
+Kishu is the draft lattice route in the comparison: Ragu's proof-carrying-data arrangement and split
+accumulation, arithmetization ideas from [BitZ](https://eprint.iacr.org/2026/2141), and
 [Akita](https://eprint.iacr.org/2026/1983) as the polynomial commitment scheme. Each wire is
 committed as small digits under Akita's 64-bit modulus, bits where the circuit needs bits and
-tribits, digits of three bits, for integer words. The constraints and the range check are
-sum-checks over that field's quadratic extension, and Pasta values enter as 32-bit limbs or
-through a fingerprint rather than as claims in the Pasta field. The name follows the naming
-convention of Japanese dog breeds used by Akita and its predecessor Hachi, with a nod to the
-"u" from Ragu.
+tribits, digits of three bits, for integer words. The constraints and the range check are sum-checks
+over that field's quadratic extension, and Pasta values enter as 29-bit limbs or through a
+fingerprint rather than as claimed evaluations in the Pasta field. The name follows the naming
+convention of Japanese dog breeds used by Akita and its predecessor Hachi, with a nod to the "u"
+from Ragu.
 
 Kishu has not been implemented. [Kishu's Arithmetization](kishu/arithmetization.md) gives the
-arithmetization and its differences from Ragu's, with a rough cost model. The frontier page's
-[Kishu section](pcs-frontier.md#kishu) prices it beside the competing schemes, but many details
-remain to be filled in.
+arithmetization and its differences from Ragu's. [What Kishu Is Made Of](kishu/made-of.md) describes
+the schemes it is built from, the range check, and the merge, with a rough cost model. [Writing
+Kishu Circuits](kishu/circuits.md) describes how a computation is expressed in it, and what hashes
+and arithmetic in a larger field cost. The frontier page's [Kishu section](pcs-frontier.md#kishu)
+prices it beside the competing schemes, but many details remain to be filled in.
 
 [Zero Knowledge for a Lattice Accumulation Step](kishu/zk-fiat-shamir-with-aborts.md) shows how
 the user's fold of an Akita accumulator is made zero-knowledge by rejection sampling, the masking

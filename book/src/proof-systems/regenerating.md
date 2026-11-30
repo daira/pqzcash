@@ -6,7 +6,7 @@ specification; a constant computed by a script in [`scripts/`](../../../ragu-pcs
 external checkout; or the model's own arithmetic. This file says how to redo the first two kinds.
 Paths are relative to [`ragu-pcs/`](../../../ragu-pcs/).
 
-## The page's figures and claims
+## The page's figures and guards
 
 `python pareto-model.py` writes `pareto.html`, the standalone page, and the same page for the book
 in four files that the book's chapter includes and serves: `pareto-book.html` (the text),
@@ -17,29 +17,34 @@ dark), `pareto.js` and `pareto-data.js`. Every figure that the text quotes sits 
 [`zk-fiat-shamir-with-aborts.md`](../../../ragu-pcs/zk-fiat-shamir-with-aborts.md), and in the
 hardware wallets page, [`hardware-wallets.md`](../../../ragu-pcs/hardware-wallets.md), as
 `<!--fig:NAME-->value<!--/fig-->`, and the model fills them when it writes the page. A qualitative
-statement that the model can check is a named `claim(name, text, holds)` in `define_figures()`, and
-the sentence it guards sits between `<!--claim:NAME:HASH-->` and `<!--/claim-->`, the hash the first
-six hex digits of SHA-256 over the claim's text; a sentence that carries several claims names them
+statement that the model can check is a named `guard(name, text, holds)` in `define_figures()`, and
+the sentence it guards sits between `<!--guard:NAME:HASH-->` and `<!--/guard-->`, the hash the first
+six hex digits of SHA-256 over the guard's text; a sentence that carries several guards names them
 with commas. The run fails, and so does the book build, which runs the model, when any of these
 holds:
 
 - a figure's value in a tracked file differs from the model's;
-- a claim no longer holds;
-- a claim's hash in a marker differs from its text's, which means the claim was reworded and the
+- a guard no longer holds;
+- a guard's hash in a marker differs from its text's, which means the guard was reworded and the
   sentence must be read again;
-- a claim has no marker in any file, or a marker names no claim.
+- a guard has no marker in any file, or a marker names no guard.
 
 Commands:
 
 ```
-python pareto-model.py            # write pareto.html; fail on a stale figure or marker, or a failed claim
+python pareto-model.py            # write pareto.html; fail on a stale figure or marker, or a failed guard
 python pareto-model.py --fill     # also write the current values and hashes back into the tracked files
-python pareto-model.py --figures  # list every figure and every claim
+python pareto-model.py --figures  # list every figure and every guard
 ```
 
+`--figures` also lists the candidates behind two choices that the model makes: the mask's width
+that minimises each of Kishu's zero-knowledge transactions, and, for the hardware wallet's vector at
+each floor, every base tried for its masking coefficients, with the vector's digits, the bound on
+its randomness's squared norm, its matrix's rows, and its response's size.
+
 A new number in the text gets a `fig()` in `define_figures()` and a marker where it is quoted; a
-qualitative statement that the model can check gets a `claim()` and a marker around its sentence.
-`--fill` prints each changed figure as old → new and each changed claim with its new text, which is
+qualitative statement that the model can check gets a `guard()` and a marker around its sentence.
+`--fill` prints each changed figure as old → new and each changed guard with its new text, which is
 the list of sentences to read before committing. A constant that a script computes goes in the model
 with a comment naming the script and its inputs, as `MODULE_RANK_SUMS_147`, `WIDTH_SHRINK_147` and
 `WHIR_147` do.
@@ -293,7 +298,7 @@ of page numbers.
 
 ## Akita's binary groups
 
-`BINARY_MEASURED` is the Akita development branch's measurement of a binary-claim opening
+`BINARY_MEASURED` is the Akita development branch's measurement of an opening over a binary field
 (LayerZero-Labs/akita#285, `scripts/binary-full-size.sh` there at 8046b4cd2, the P128 root), typed.
 
 ## The applications

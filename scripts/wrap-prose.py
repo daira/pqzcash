@@ -14,7 +14,7 @@ at the element's indentation; the page's script, style and controls are not pros
 left alone.
 
 Some spans must not be broken, and the filler treats each as one word: a figure marker with
-its value (<!--fig:name-->value<!--/fig-->), a claim marker, which is also glued to the word
+its value (<!--fig:name-->value<!--/fig-->), a guard marker, which is also glued to the word
 before it, since CommonMark starts an HTML block at a line that begins with `<!--`; an inline
 math span, which mdbook-katex renders only on one source line; an inline code span; an HTML
 tag with its attributes; and a Markdown link's target.
@@ -35,7 +35,7 @@ EXCLUDED = {ROOT / "book" / "src" / "SUMMARY.md"}
 ATOMIC = re.compile(
     r"<!--fig:[^>]*--!?>.*?<!--/fig--!?>"  # a figure marker with its value
     r"|<span class=\"noteref\"[^>]*>.*?</span>"  # a note reference the model turns into a link
-    r"|<!--.*?--!?>"  # any other comment, such as a claim marker
+    r"|<!--.*?--!?>"  # any other comment, such as a guard marker
     r"|\$\$.*?\$\$"  # display math on one line
     r"|\$[^$]*?\$"  # inline math
     r"|`[^`]*`"  # inline code
