@@ -2599,6 +2599,114 @@ def recovery_piop(route):
     )
 
 
+# A recovery transaction that spends several notes with one incoming viewing key need prove
+# the authorization up to ivk once. That part of the recovery circuit is the key's: the three
+# BLAKE2b compressions of the key derivations and the one of the internal rivk, the BLAKE3
+# compression of the quantum key in its signature of knowledge, Commit^ivk's 51 Sinsemilla
+# chunks with their additions, and two fixed-base multiplications, [ask] G and [rivk] R. The
+# rest is a note's: three BLAKE2b compressions (psi, and rcm's two), NoteCommit's 109 chunks,
+# three fixed-base multiplications ([rcm] R, [alpha] G, and the nullifier's), the
+# variable-base multiplication [ivk] g_d, the nullifier's Poseidon, and the Merkle path. Of
+# the six reductions of PRF outputs four are the key's, and the reductions' count is divided
+# so. A node proves the key's part and passes ivk in its header to the notes' nodes, so the
+# link costs nothing more.
+RECOVERY_KEY_BLAKE2B = 4
+RECOVERY_KEY_CHUNKS = 51
+RECOVERY_KEY_FIXED_BASE = 2
+RECOVERY_KEY_REDUCTIONS = 4 / 6
+RECOVERY_REDUCTIONS_DIGITS = 4_000
+
+
+def recovery_key_part(route):
+    """The key's part of the recovery circuit in Kishu: its digits and constraint counts."""
+    widths = curve_counts("fixed_base_full", route)[1]
+    mults = (
+        RECOVERY_KEY_FIXED_BASE * sum(widths.values()) + RECOVERY_KEY_CHUNKS
+    ) * COMPLETE_ADDITION_MULTS
+    mult_digits, mult_piop = MULT_ROUTES[route]
+    selections = [(RECOVERY_KEY_FIXED_BASE * n, selection(w)) for w, n in widths.items()]
+    return (
+        RECOVERY_KEY_BLAKE2B * BLAKE2B_BITS_KISHU
+        + BLAKE3_BITS
+        + RECOVERY_KEY_CHUNKS * SINSEMILLA_CHUNK_DIGITS_KISHU
+        + RECOVERY_KEY_REDUCTIONS * RECOVERY_REDUCTIONS_DIGITS
+        + mults * mult_digits
+        + sum(n * part[0] for n, part in selections),
+        piop_sum(
+            (RECOVERY_KEY_BLAKE2B, BLAKE2B_PIOP),
+            (1, BLAKE3_PIOP),
+            (RECOVERY_KEY_CHUNKS, SINSEMILLA_CHUNK_PIOP),
+            (RECOVERY_KEY_REDUCTIONS, REDUCTIONS_PIOP),
+            (mults, mult_piop),
+            *((n, part[1]) for n, part in selections),
+        ),
+    )
+
+
+def and_logic_recovery_key(field):
+    """The key's part of the recovery circuit in an arithmetization whose bit logic is AND
+    gates, in its unit: the same parts as recovery_key_part's, with a Sinsemilla chunk's
+    selection at the estimate's AND gates."""
+    per_mult = {
+        w: n // RECOVERY_FIXED_BASE_MULTIPLICATIONS for w, n in and_logic_windows(field).items()
+    }
+    mults = (
+        RECOVERY_KEY_FIXED_BASE * sum(per_mult.values()) + RECOVERY_KEY_CHUNKS
+    ) * COMPLETE_ADDITION_MULTS
+    return (
+        RECOVERY_KEY_BLAKE2B * BLAKE2B_ANDS
+        + BLAKE3_ANDS
+        + RECOVERY_KEY_CHUNKS * 162_000 / 160
+        + RECOVERY_KEY_REDUCTIONS * RECOVERY_REDUCTIONS_DIGITS
+        + mults * recovery_mult(field)
+        + RECOVERY_KEY_FIXED_BASE * sum(n * and_selection(w) for w, n in per_mult.items())
+    )
+
+
+# The estimate's Pasta gates for the recovery circuit's bit logic, by part, which give the
+# key's share of it in an arithmetization over a prime field: a BLAKE2b and a BLAKE3
+# compression, a Sinsemilla chunk's selection, and the reductions and linking.
+ESTIMATE_BLAKE2B_GATES, ESTIMATE_BLAKE3_GATES, ESTIMATE_CHUNK_GATES = 51_600, 14_900, 1_013
+
+
+def recovery_key_units(field):
+    """The key's part of the recovery circuit in the unit of `field`'s arithmetization."""
+    if field in KISHU_ARITHS:
+        return recovery_key_part(kishu_route(field))[0]
+    if field in AND_LOGIC_ARITHS:
+        return and_logic_recovery_key(field)
+    key = (
+        RECOVERY_KEY_BLAKE2B * ESTIMATE_BLAKE2B_GATES
+        + ESTIMATE_BLAKE3_GATES
+        + RECOVERY_KEY_CHUNKS * ESTIMATE_CHUNK_GATES
+        + RECOVERY_KEY_REDUCTIONS * RECOVERY_REDUCTIONS_DIGITS
+    )
+    whole = (
+        7 * ESTIMATE_BLAKE2B_GATES
+        + ESTIMATE_BLAKE3_GATES
+        + 160 * ESTIMATE_CHUNK_GATES
+        + RECOVERY_REDUCTIONS_DIGITS
+    )
+    mults = (
+        RECOVERY_KEY_FIXED_BASE * ceil_div(BITS_PER_VALUE, ESTIMATE_WINDOW_BITS)
+        + RECOVERY_KEY_CHUNKS
+    ) * COMPLETE_ADDITION_MULTS
+    return key / whole * RECOVERY_BITS[logic_unit(field)] + mults * recovery_mult(field)
+
+
+def recovery_shared_cost(field, hp, notes):
+    """A recovery of `notes` notes under one incoming viewing key, the key's part once."""
+    key = recovery_key_units(field)
+    whole = recovery_cost(field, hp)
+    assert 0 < key < whole
+    return key + notes * (whole - key)
+
+
+def recovery_note_piop(route):
+    """A note's part of the recovery circuit's constraint counts in Kishu."""
+    return piop_sum((1, recovery_piop(route)), (-1, recovery_key_part(route)[1]))
+
+
 def path_piop():
     return piop_sum((33, BLAKE3_PIOP))
 
@@ -3062,12 +3170,12 @@ def migration_nodes(pool, inputs):
     """Zoodles' tree for `inputs` recovery spends from `pool` and one output: a recovery node
     for each input, the output's two steps, a merge per action after the first, and the fee
     step."""
-    return (
-        [MIGRATION_RECOVERY_NODES[pool]] * inputs
-        + ["OutputBind", "OutputAction"]
-        + ["ActionMerge"] * inputs
-        + ["FeeFuse"]
-    )
+    recoveries = [MIGRATION_RECOVERY_NODES[pool]] * inputs
+    if pool == "ironwood":
+        # The inputs are taken to be under one incoming viewing key, whose authorization the
+        # first input's node proves; the others prove a note's part (recovery_key_part).
+        recoveries[1:] = ["IronwoodRecoveryNote"] * (inputs - 1)
+    return recoveries + ["OutputBind", "OutputAction"] + ["ActionMerge"] * inputs + ["FeeFuse"]
 
 
 def pallas_mult_cost(field):
@@ -3104,11 +3212,13 @@ def migration_node_cost(field, hp, node):
         return tachyon_recovery_cost(field, hp) + join
     if node == "IronwoodRecovery":
         return recovery_cost(field, hp) + join
+    if node == "IronwoodRecoveryNote":
+        return recovery_cost(field, hp) - recovery_key_units(field) + join
     return zoodles_node_cost(field, hp, node, "preimage")
 
 
 def migration_node_piop(route, node):
-    if node not in MIGRATION_RECOVERY_NODES.values():
+    if node not in (*MIGRATION_RECOVERY_NODES.values(), "IronwoodRecoveryNote"):
         return zoodles_node_piop(node, "preimage")
     _, roots, openings, _ = ZOODLES_NODES["SpendAction"]
     claim_bytes = CLAIM_BYTES[LatticeVariant.KISHU]
@@ -3118,6 +3228,8 @@ def migration_node_piop(route, node):
     )
     if node == "IronwoodRecovery":
         return piop_sum((1, recovery_piop(route)), *join)
+    if node == "IronwoodRecoveryNote":
+        return piop_sum((1, recovery_note_piop(route)), *join)
     return piop_sum(
         (1 + 2 * (MIGRATION_TREE_LEVELS + 1), BLAKE3_PIOP),
         (TACHYON_RECOVERY_PERMUTATIONS * POSEIDON_PALLAS_MULTS, MULT_ROUTES[route][1]),
@@ -3278,6 +3390,21 @@ APPLICATION_MULTS = (
 # is re-packed into steps (DATA.own_last_steps), and how many such nodes end the list: two for
 # Ragu's two-pass rerandomization. Zoodles has no such node.
 OWN_LAST_STEPS = {f"tachyon{n}": 2 for n in TACHYON_TRANSACTIONS}
+# Ironwood recovery transactions of several notes under one incoming viewing key, with the
+# key's part of the circuit proved once (recovery_key_part).
+RECOVERY_SHARED_NOTES = (2, 4)
+for _notes in RECOVERY_SHARED_NOTES:
+    APPLICATIONS[f"recovery_shared{_notes}"] = {
+        a: {hp: round(recovery_shared_cost(a, hp, _notes)) for hp in HASH_POLICIES} for a in ARITHS
+    }
+    PIOP_WORK[f"recovery_shared{_notes}"] = {
+        a: round(
+            piop_word_mults(recovery_key_part(kishu_route(a))[1])
+            + _notes * piop_word_mults(recovery_note_piop(kishu_route(a)))
+        )
+        for a in KISHU_ARITHS
+    }
+    APPLICATION_MULTS[f"recovery_shared{_notes}"] = True
 # The applications whose user hands over a bare leaf without a fuse of their own, so that the
 # masking fold covers the leaf's 2^(step rank) digits rather than a chain's accumulator, and the merge
 # that folds the leaf is the host's (DATA.leaf_handoff; the hardware-wallets chapter). Every
@@ -7760,6 +7887,47 @@ def define_figures():
     q, w4 = kishu_best("recovery", zk=True, count=4)
     fig("tx_recovery4_kishu_zk_note_s", secs(w4 / 4))
     fig("tx_recovery4_kishu_zk_rank", tex_step(step_rank_text(q)))
+    # Several notes under one incoming viewing key, the key's part proved once
+    # (the applications recovery_shared2 and recovery_shared4).
+    assert RECOVERY_REDUCTIONS_DIGITS == 4_000 and REDUCTIONS_PIOP == (4000, 12000, 0)
+    shared = {n: kishu_best(f"recovery_shared{n}", zk=True) for n in RECOVERY_SHARED_NOTES}
+    shared_others = {
+        "flock": best_for(Family.FLOCK_ARC, "recovery_shared4")[1],
+        "bitz": best_for(Family.BITZ_ARC, "recovery_shared4", zk=True)[1],
+    }
+    separate_others = {
+        "flock": best_for(Family.FLOCK_ARC, "recovery", count=4)[1],
+        "bitz": best_for(Family.BITZ_ARC, "recovery", count=4, zk=True)[1],
+    }
+    for scheme, work in shared_others.items():
+        fig(f"tx_recovery4_shared_{scheme}_s", secs(work))
+        fig(f"tx_recovery4_separate_{scheme}_s", secs(separate_others[scheme]))
+        fig(
+            f"tx_recovery4_shared_{scheme}_saving_pct",
+            round(100 * (1 - work / separate_others[scheme])),
+        )
+    best_route = kishu_route(q["arith"]) if "arith" in q else KishuMulRoute.FINGERPRINT
+    key_digits, key_piop = recovery_key_part(best_route)
+    whole = recovery_cost(KISHU_ARITH[best_route], HashPolicy.BLAKE3)
+    key_doodads = doodads(key_digits, key_piop, True)
+    whole_doodads = doodads(whole, recovery_piop(best_route), True)
+    fig("recovery_key_digits", millions(key_digits, 3))
+    fig("recovery_key_digits_pct", round(100 * key_digits / whole))
+    fig("recovery_key_doodads_zk", millions(key_doodads, 3))
+    fig("recovery_key_doodads_zk_pct", round(100 * key_doodads / whole_doodads))
+    _, w2 = kishu_best("recovery", zk=True, count=2)
+    for notes, separate in ((2, w2), (4, w4)):
+        row, work = shared[notes]
+        fig(f"tx_recovery{notes}_shared_kishu_zk_s", secs(work))
+        fig(f"tx_recovery{notes}_shared_kishu_zk_note_s", secs(work / notes))
+        fig(f"tx_recovery{notes}_separate_kishu_zk_s", secs(separate))
+        fig(f"tx_recovery{notes}_shared_saving_pct", round(100 * (1 - work / separate)))
+        fig(f"tx_recovery{notes}_shared_kishu_zk_rank", tex_step(step_rank_text(row)))
+    guard(
+        "recovery_shared_key_saves",
+        "proving the key's part once saves between a tenth and a third of a zero-knowledge Kishu recovery transaction of four notes under one key, and less for two notes",
+        0.1 < 1 - shared[4][1] / w4 < 1 / 3 and 0 < 1 - shared[2][1] / w2 < 1 - shared[4][1] / w4,
+    )
 
     # The minimum over the width is shallow: the widths on the grid within two percent of it.
     def band(app, n, sample):

@@ -80,6 +80,51 @@ transaction. Over Pasta, where a selection is the subset products of the index b
 is <!--fig:recovery_cap_levels_pasta_poseidon-->9<!--/fig--> levels under a Poseidon path
 and <!--fig:recovery_cap_levels_pasta_blake3-->14<!--/fig--> under a BLAKE3 one.
 
+## Several notes under one key
+
+A recovery transaction may spend several notes that have the same incoming viewing key
+$\mathsf{ivk}$. The Recovery Statement's authorization, up to and including $\mathsf{ivk}$, is
+then the same for each of them, and need be proved only once. A node proves it and passes
+$\mathsf{ivk}$ in its header to the nodes that prove the notes, so the link between them costs
+nothing more.
+
+The part that is proved once is the key's:
+
+- the BLAKE2b compressions of the key derivations and of the internal $\mathsf{rivk}$, four of the
+  circuit's seven;
+- the BLAKE3 compression of the quantum key, in its signature of knowledge;
+- $\mathsf{Commit}^{\mathsf{ivk}}$, which is 51 of the circuit's 160 Sinsemilla chunks; and
+- two of its five fixed-base multiplications, $[\mathsf{ask}]\,G$ and $[\mathsf{rivk}]\,R$.
+
+Each note still has its own note commitment, its nullifier, the variable-base multiplication
+$[\mathsf{ivk}]\,g_d$, and its Merkle path.
+
+In Kishu the key's part
+is <!--fig:recovery_key_digits-->0.453 million<!--/fig--> digits, <!--fig:recovery_key_digits_pct-->20<!--/fig--> percent
+of the circuit, and <!--fig:recovery_key_doodads_zk_pct-->21<!--/fig--> percent of its doodads with
+zero knowledge. <!--guard:recovery_shared_key_saves:b6e49d-->So a zero-knowledge recovery
+transaction of four notes under one key
+takes <!--fig:tx_recovery4_shared_kishu_zk_s-->0.272<!--/fig--> s, where four notes each with its
+own authorization
+take <!--fig:tx_recovery4_separate_kishu_zk_s-->0.316<!--/fig--> s: <!--fig:tx_recovery4_shared_saving_pct-->14<!--/fig--> percent
+less. For two notes it is <!--fig:tx_recovery2_shared_kishu_zk_s-->0.153<!--/fig--> s
+against <!--fig:tx_recovery2_separate_kishu_zk_s-->0.169<!--/fig--> s, <!--fig:tx_recovery2_shared_saving_pct-->9<!--/fig--> percent
+less.<!--/guard--> The saving approaches the key's share as the notes grow in number.
+
+Notes that were sent to the same diversified address also share $[\mathsf{ivk}]\,g_d$, the
+circuit's one variable-base multiplication. That further saving is not counted here.
+
+The sharing is modelled in every arithmetization, with the same division of the circuit. The
+[frontier page](pareto-template.html#transaction-prover) has it as an application, for two notes and
+for four, and its migration of four Ironwood inputs takes them to be under one key. For four notes
+under one key:
+
+| Scheme | Each note with its own authorization | The key's part proved once | Saving |
+|---|---:|---:|---:|
+| Kishu, zero knowledge | <!--fig:tx_recovery4_separate_kishu_zk_s-->0.316<!--/fig--> s | <!--fig:tx_recovery4_shared_kishu_zk_s-->0.272<!--/fig--> s | <!--fig:tx_recovery4_shared_saving_pct-->14<!--/fig-->% |
+| Flock with ARC | <!--fig:tx_recovery4_separate_flock_s-->351<!--/fig--> s | <!--fig:tx_recovery4_shared_flock_s-->314<!--/fig--> s | <!--fig:tx_recovery4_shared_flock_saving_pct-->11<!--/fig-->% |
+| BitZ with ARC, zero knowledge | <!--fig:tx_recovery4_separate_bitz_s-->1.25<!--/fig--> s | <!--fig:tx_recovery4_shared_bitz_s-->1.25<!--/fig--> s | <!--fig:tx_recovery4_shared_bitz_saving_pct-->0<!--/fig-->% |
+
 ## References
 
 - <a id="ref-zip2005"></a>[ZIP-2005] Daira-Emma Hopwood, Jack Grigg. ZIP 2005: Ironwood Quantum
