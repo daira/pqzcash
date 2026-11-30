@@ -250,7 +250,7 @@ codes alone.
 | Device | Memory for the wallet | Mask | Rounds<br>streamed | Memory used | Online | Idle time | Transfer of the response |
 |---|---|---|---:|---:|---:|---:|---|
 | Keystone 3 Pro | <!--fig:keystone_ram_kbytes-->200 kbytes<!--/fig-->, assumed | held | <!--fig:keystone_streamed-->3<!--/fig--> | <!--fig:keystone_memory_kbytes-->193 kbytes<!--/fig--> | <!--fig:keystone_online_s-->0.081<!--/fig--> s | <!--fig:qk_device_idle_mcu_s-->0.083<!--/fig--> s | <!--fig:qk_qr_current_s-->51<!--/fig--> s by QR code |
-| Ledger Nano Gen5 or S+ | the least that the wallet needs | from a seed | all but<br>the last | <!--fig:wallet_least_kbytes-->44 kbytes<!--/fig--> | <!--fig:ledger_least_online_s-->1.2<!--/fig--> s | <!--fig:qk_device_idle_secure_element_s-->0.28<!--/fig--> s | <!--fig:qk_device_link_s-->2.4<!--/fig--> s over USB |
+| Ledger Nano Gen5 or S+ | least the<br>wallet needs | from a seed | all but<br>the last | <!--fig:wallet_least_kbytes-->44 kbytes<!--/fig--> | <!--fig:ledger_least_online_s-->1.2<!--/fig--> s | <!--fig:qk_device_idle_secure_element_s-->0.28<!--/fig--> s | <!--fig:qk_device_link_s-->2.4<!--/fig--> s over USB |
 
 Taken together, <!--guard:wallet_memory_fits:ba97be-->the Keystone can run the wallet with the mask
 held and a few rounds streamed. The Ledger devices could run it only with the mask from a seed, and
