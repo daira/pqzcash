@@ -2232,9 +2232,9 @@ SUMCHECK_MASK_DEGREE = 3
 # honest vector's norm. The leaf's bits are the witness and are taken at their worst case. The
 # randomness is the wallet's to sample, so its squared norm is taken at a bound that it
 # exceeds with probability at most 2^RANDOMNESS_TAIL_LOG2, a Chernoff bound from the exact
-# distribution of a coefficient's squared digits. The wallet checks the bound and would
-# sample again on the failure, which conditions its randomness on an event of probability
-# within that of one: a term of the statistical error, like the mask's 14 sigma cut.
+# distribution of a coefficient's squared digits. The wallet checks the bound, and reports a
+# failure as a likely implementation error rather than sampling again. Either way the
+# failure's probability is a term of the statistical error, like the mask's 14 sigma cut.
 RANDOMNESS_TAIL_LOG2 = -128
 MASK_ELEMENT_BASES = (8, 7, 5, 3)
 

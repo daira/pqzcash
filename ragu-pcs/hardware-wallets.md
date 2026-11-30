@@ -101,8 +101,8 @@ and the bound takes them at their worst case, a one in every bit. The padding an
 are the wallet's to sample. <!--guard:device_randomness_tail:f6f98d-->So the bound takes their
 squared norm at a value that it exceeds with probability at most $2^{-128}$, by a Chernoff bound
 from the exact distribution of a coefficient's digits.<!--/guard--> The wallet checks that its
-randomness is within the bound, and would sample it again if it were not. That conditions the
-randomness on an event whose probability is within $2^{-128}$ of one. So it adds a term to the
+randomness is within the bound, but if it is not, this should be reported as a likely implementation
+error rather than resampling. In any case, this adds a term of less than $2^{-128}$ to the
 statistical error of the zero-knowledge argument, as the cut at $14\sigma$ in the zk note's
 [§3.2](zk-fiat-shamir-with-aborts.md#32-steps) does.
 
