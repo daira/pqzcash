@@ -346,6 +346,18 @@ is <!--fig:sinsemilla_chunk_doodads-->5,151<!--/fig--> doodads.
 The chunk's point is then added to the running sum by a complete addition, as [Curve
 operations](#curve-operations) costs it.
 
+Every chunk selects from the same table, and each pays for it again. The table's part of a chunk,
+the nonzeros of its limb constraints, is <!--fig:sinsemilla_chunk_table_doodads-->3,686<!--/fig-->
+doodads, so the recovery circuit's 160 chunks
+pay <!--fig:recovery_sinsemilla_table_doodads-->589,824<!--/fig--> doodads for one table, which a
+lookup argument would pay for once. <!--guard:sinsemilla_table_share_small:23540b-->That
+is <!--fig:recovery_sinsemilla_table_pct-->5.9<!--/fig--> percent of the recovery circuit by the
+fingerprint route, or <!--fig:recovery_sinsemilla_table_zk_pct-->2.8<!--/fig--> percent with zero
+knowledge.<!--/guard--> It is the only table in these circuits that is used many times. A window of
+a fixed-base multiplication uses its table once, or twice where two multiplications share a base,
+and the Zoodles circuits themselves have no curve arithmetic. So a lookup argument would gain little
+here, and the study does not model one.
+
 ## The recovery circuit
 
 The Ironwood recovery circuit itself is hash-heavy: its expensive parts are seven BLAKE2b-512

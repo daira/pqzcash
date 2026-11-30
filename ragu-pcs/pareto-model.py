@@ -6576,6 +6576,29 @@ def define_figures():
     fig("sinsemilla_limb_constraints", 2 * SELECTION_LIMBS)
     fig("sinsemilla_limb_terms", 2 ** (SINSEMILLA_CHUNK_BITS // 2) - 1)
     fig("sinsemilla_chunk_nonzeros", fmt(SINSEMILLA_CHUNK_PIOP[5]))
+    # What the recovery circuit's Sinsemilla chunks pay for their one table: each chunk's limb
+    # constraints have a nonzero for every generator, where a lookup argument would pay for
+    # the table once. The chunks are recovery_piop's 160.
+    chunk_table = 2 * SELECTION_LIMBS * 2**SINSEMILLA_CHUNK_BITS * DOODADS_PER_NONZERO
+    recovery_tables = 160 * chunk_table
+    fig("sinsemilla_chunk_table_doodads", fmt(round(chunk_table)))
+    fig("recovery_sinsemilla_table_doodads", fmt(round(recovery_tables)))
+    recovery_table_shares = [
+        recovery_tables
+        / doodads(
+            APP["recovery"][KISHU_ARITH[KishuMulRoute.FINGERPRINT]][HashPolicy.BLAKE3],
+            recovery_piop(KishuMulRoute.FINGERPRINT),
+            zk,
+        )
+        for zk in (False, True)
+    ]
+    fig("recovery_sinsemilla_table_pct", sig(100 * recovery_table_shares[0], 2))
+    fig("recovery_sinsemilla_table_zk_pct", sig(100 * recovery_table_shares[1], 2))
+    guard(
+        "sinsemilla_table_share_small",
+        "the Sinsemilla table's nonzeros over the recovery circuit's chunks are under a tenth of the circuit's doodads by the fingerprint route, with and without zero knowledge",
+        max(recovery_table_shares) < 0.1,
+    )
     for name in CURVE_OPERATIONS:
         for route in MULT_ROUTES:
             mults, widths, _ = curve_counts(name, route)
