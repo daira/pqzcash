@@ -249,12 +249,11 @@ codes alone.
 
 | Device | Memory for the wallet | Mask | Rounds<br>streamed | Memory used | Online | Idle time | Transfer of the response |
 |---|---|---|---:|---:|---:|---:|---|
-| Keystone 3 Pro | <!--fig:keystone_low_ram_kib-->200<!--/fig--> KiB, assumed | held | <!--fig:keystone_low_streamed-->3<!--/fig--> | <!--fig:keystone_low_memory_kbytes-->193 kbytes<!--/fig--> | <!--fig:keystone_low_online_s-->0.081<!--/fig--> s | <!--fig:qk_device_idle_mcu_s-->0.083<!--/fig--> s | <!--fig:qk_qr_current_s-->51<!--/fig--> s by QR code |
-| Keystone 3 Pro | <!--fig:keystone_high_ram_kib-->400<!--/fig--> KiB, assumed | held | <!--fig:keystone_high_streamed-->2<!--/fig--> | <!--fig:keystone_high_memory_kbytes-->292 kbytes<!--/fig--> | <!--fig:keystone_high_online_s-->0.068<!--/fig--> s | <!--fig:qk_device_idle_mcu_s-->0.083<!--/fig--> s | <!--fig:qk_qr_current_s-->51<!--/fig--> s by QR code |
+| Keystone 3 Pro | <!--fig:keystone_ram_kbytes-->200 kbytes<!--/fig-->, assumed | held | <!--fig:keystone_streamed-->3<!--/fig--> | <!--fig:keystone_memory_kbytes-->193 kbytes<!--/fig--> | <!--fig:keystone_online_s-->0.081<!--/fig--> s | <!--fig:qk_device_idle_mcu_s-->0.083<!--/fig--> s | <!--fig:qk_qr_current_s-->51<!--/fig--> s by QR code |
 | Ledger Nano Gen5 or S+ | the chip's <!--fig:st33_user_ram_kib-->64<!--/fig--> KiB | from a seed | <!--fig:ledger_streamed-->6<!--/fig--> | <!--fig:ledger_memory_kbytes-->56 kbytes<!--/fig--> | <!--fig:ledger_online_s-->0.70<!--/fig--> s | <!--fig:qk_device_idle_secure_element_s-->0.28<!--/fig--> s | <!--fig:qk_device_link_s-->2.4<!--/fig--> s over USB |
 | Ledger Nano Gen5 or S+ | the least that the wallet needs | from a seed | all but the last | <!--fig:wallet_least_kbytes-->44 kbytes<!--/fig--> | <!--fig:ledger_least_online_s-->1.2<!--/fig--> s | <!--fig:qk_device_idle_secure_element_s-->0.28<!--/fig--> s | <!--fig:qk_device_link_s-->2.4<!--/fig--> s over USB |
 
-Taken together, <!--guard:wallet_memory_fits:96673d-->the Keystone can run the wallet with the mask
+Taken together, <!--guard:wallet_memory_fits:ba97be-->the Keystone can run the wallet with the mask
 held and a few rounds streamed. The Ledger devices could run it only with the mask from a seed, and
 even the least memory is over half of what the chip has.<!--/guard--> An app does not get most of a
 chip's memory, so a Ledger device is ruled out as the prover of a Kishu leaf: memory, more than

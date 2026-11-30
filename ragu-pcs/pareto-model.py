@@ -7068,11 +7068,11 @@ def define_figures():
                 )
         return None
 
-    # The devices' memory: the Keystone 3 Pro's MH1903 has 1 MiB of SRAM, of which 200 to
-    # 400 KiB is ASSUMED free for the wallet; the ST33K1M5 of the Ledger devices has 64 KiB of
+    # The devices' memory: the Keystone 3 Pro's MH1903 has 1 MiB of SRAM, of which about
+    # 200 kbytes is ASSUMED free for the wallet; the ST33K1M5 of the Ledger devices has 64 KiB of
     # user RAM (its data brief), shared with the operating system, an app's part not found.
     KIB = 1024
-    KEYSTONE_FREE_RAM = (200 * KIB, 400 * KIB)
+    KEYSTONE_FREE_RAM = 200_000
     ST33_USER_RAM = 64 * KIB
     wallet_fixed_bytes = sum(wallet_fixed.values())
     fig("wallet_commitments_kbytes", kb(wallet_fixed["commitments"], 3))
@@ -7082,12 +7082,11 @@ def define_figures():
     fig("wallet_full_kbytes", kb(wallet_fixed_bytes + wallet_tables(0)))
     fig("wallet_rounds", wallet_rounds)
     fig("wallet_sumcheck_tables", WALLET_SUMCHECK_TABLES)
-    keystone = [wallet_in(ram) for ram in KEYSTONE_FREE_RAM]
-    for name, ram, fit in zip(("low", "high"), KEYSTONE_FREE_RAM, keystone):
-        fig(f"keystone_{name}_ram_kib", ram // KIB)
-        fig(f"keystone_{name}_streamed", fit["streamed"])
-        fig(f"keystone_{name}_memory_kbytes", kb(fit["memory"]))
-        fig(f"keystone_{name}_online_s", sig(fit["online"] / DEVICE_WORD_MULTS_PER_S["mcu"]))
+    keystone = wallet_in(KEYSTONE_FREE_RAM)
+    fig("keystone_ram_kbytes", kb(KEYSTONE_FREE_RAM))
+    fig("keystone_streamed", keystone["streamed"])
+    fig("keystone_memory_kbytes", kb(keystone["memory"]))
+    fig("keystone_online_s", sig(keystone["online"] / DEVICE_WORD_MULTS_PER_S["mcu"]))
     ledger = wallet_in(ST33_USER_RAM, seeded=True)
     least = sum(v for part, v in wallet_fixed.items() if part != "mask") + wallet_tables(
         wallet_rounds - 1
@@ -7103,9 +7102,10 @@ def define_figures():
     )
     guard(
         "wallet_memory_fits",
-        "the wallet's time-optimal prover needs more memory than the Keystone's assumed 400 KiB; with its first rounds streamed it fits in 200 KiB with the mask held; on the ST33K1M5's 64 KiB it fits only with the mask regenerated from a seed, and its least memory is over half of that chip's",
-        wallet_fixed_bytes + wallet_tables(0) > KEYSTONE_FREE_RAM[1]
-        and all(fit is not None and fit["streamed"] > 0 for fit in keystone)
+        "the wallet's time-optimal prover needs more memory than the Keystone's assumed 200 kbytes, where it fits with the mask held and its first rounds streamed; on the ST33K1M5's 64 KiB it fits only with the mask regenerated from a seed, and its least memory is over half of that chip's",
+        wallet_fixed_bytes + wallet_tables(0) > KEYSTONE_FREE_RAM
+        and keystone is not None
+        and keystone["streamed"] > 0
         and wallet_in(ST33_USER_RAM) is None
         and ledger is not None
         and least > ST33_USER_RAM / 2,
