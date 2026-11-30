@@ -244,10 +244,10 @@ a large table is cheap relative to arithmetic, and a table's size is limited onl
 
 Kishu has no lookup argument, and a selection is built from the same constraints as everything else.
 Its cost grows in proportion to the table, so a table's size is a trade: a wider window of a scalar
-multiplication saves complete additions and pays for a larger selection. But the comparison with
-arithmetic goes the same way as in Halo 2, for a different reason. A selection here is cheap beside
-a complete addition because arithmetic in Pasta's field is expensive in Kishu, not because selection
-is cheap in itself.
+multiplication saves complete additions and pays for a larger selection. A selection is still cheap
+beside a complete addition here, for a different reason than in Halo 2. Arithmetic in Pasta's field
+is not cheaper in Kishu to the same extent as bit operations are, and a selection is made of bit
+operations and linear forms.
 
 ### Curve operations
 
