@@ -6414,3 +6414,28 @@ and removed them. `best_for` appends each measure to `tx_checks`, which the page
 replays in the browser, so the page's data named an application it did not have, and the plot
 did not render. The model's check passed: nothing runs the page's script. That is the case for
 the queued structural check.
+
+## 2026-11-30, 05:30 UTC: a recovery transaction that takes in a wallet's leaf
+
+Branch `wallet-handoff`, on top of `shared-ivk` (PR #14).
+
+The application `recovery_wallet` (the set `WALLET_HANDOFF`, DATA.wallet_handoff) is the
+transaction that a hardware wallet's user makes: the host's Recovery Statement with the
+wallet's leaf folded in. The circuit's units are the recovery circuit's, whoever proves each
+part. The handoff adds a step of its own, holding only the merge that takes in the wallet's
+leaf with the circuit's accumulator, and the handoff's fold beside the host's own. The added
+step is not charged the fingerprint route's per-step work. The page's script has the same
+three changes as the model, since its self-check replays the measure.
+
+In Kishu with zero knowledge it is 0.141 s in 2 steps of 1.5 x 2^21 digits, 54% more than the
+recovery transaction alone (0.0918 s). The merge is 0.0468 s, since its sum-checks run over
+the recovery circuit's digits, and the handoff's fold 0.0025 s. My guess beforehand was about
+0.12 s, the sum of the recovery transaction and the device statement's merge; the merge of a
+large accumulator costs more than the merge of a bare leaf.
+
+Tried first and rejected: the merge in the circuit's first step. That lengthens the step that
+the mask covers (1.125 x 2^22 digits) and comes to 0.166 s.
+
+The handoff's fold is `fold_leaf`, over a whole step's digits, as the device statement's is.
+The wallet's own vector is 19,504 digits, far shorter, so the figure is an upper estimate; a
+fold sized for the wallet's vector is not modelled.
