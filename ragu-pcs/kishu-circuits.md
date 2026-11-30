@@ -225,14 +225,14 @@ about <!--fig:selection_doodads_per_point-->3.6<!--/fig--> doodads for each poin
 which is the nonzeros of the <!--fig:selection_limb_constraints-->18<!--/fig--> limb constraints, on
 top of the two committed coordinates.
 
-| Bits | Points in the table | Doodads | Doodads per point | With zk |
-|---:|---:|---:|---:|---:|
-| 3 | <!--fig:selection_3_points-->8<!--/fig--> | <!--fig:selection_3_doodads-->766<!--/fig--> | <!--fig:selection_3_doodads_per_point-->96<!--/fig--> | <!--fig:selection_3_doodads_zk-->1,621<!--/fig--> |
-| 6 | <!--fig:selection_6_points-->64<!--/fig--> | <!--fig:selection_6_doodads-->1,102<!--/fig--> | <!--fig:selection_6_doodads_per_point-->17<!--/fig--> | <!--fig:selection_6_doodads_zk-->1,992<!--/fig--> |
-| 9 | <!--fig:selection_9_points-->512<!--/fig--> | <!--fig:selection_9_doodads-->2,965<!--/fig--> | <!--fig:selection_9_doodads_per_point-->5.8<!--/fig--> | <!--fig:selection_9_doodads_zk-->4,000<!--/fig--> |
-| 10 | <!--fig:selection_10_points-->1,024<!--/fig--> | <!--fig:selection_10_doodads-->5,151<!--/fig--> | <!--fig:selection_10_doodads_per_point-->5.0<!--/fig--> | <!--fig:selection_10_doodads_zk-->6,261<!--/fig--> |
-| 11 | <!--fig:selection_11_points-->2,048<!--/fig--> | <!--fig:selection_11_doodads-->8,951<!--/fig--> | <!--fig:selection_11_doodads_per_point-->4.4<!--/fig--> | <!--fig:selection_11_doodads_zk-->10,216<!--/fig--> |
-| 12 | <!--fig:selection_12_points-->4,096<!--/fig--> | <!--fig:selection_12_doodads-->17,014<!--/fig--> | <!--fig:selection_12_doodads_per_point-->4.2<!--/fig--> | <!--fig:selection_12_doodads_zk-->18,434<!--/fig--> |
+| Bits | Points in the table | Doodads | With zk | Doodads<br>per point | With zk |
+|---:|---:|---:|---:|---:|---:|
+| 3 | <!--fig:selection_3_points-->8<!--/fig--> | <!--fig:selection_3_doodads-->766<!--/fig--> | <!--fig:selection_3_doodads_zk-->1,621<!--/fig--> | <!--fig:selection_3_doodads_per_point-->96<!--/fig--> | <!--fig:selection_3_doodads_per_point_zk-->200<!--/fig--> |
+| 6 | <!--fig:selection_6_points-->64<!--/fig--> | <!--fig:selection_6_doodads-->1,102<!--/fig--> | <!--fig:selection_6_doodads_zk-->1,992<!--/fig--> | <!--fig:selection_6_doodads_per_point-->17<!--/fig--> | <!--fig:selection_6_doodads_per_point_zk-->31<!--/fig--> |
+| 9 | <!--fig:selection_9_points-->512<!--/fig--> | <!--fig:selection_9_doodads-->2,965<!--/fig--> | <!--fig:selection_9_doodads_zk-->4,000<!--/fig--> | <!--fig:selection_9_doodads_per_point-->5.8<!--/fig--> | <!--fig:selection_9_doodads_per_point_zk-->7.8<!--/fig--> |
+| 10 | <!--fig:selection_10_points-->1,024<!--/fig--> | <!--fig:selection_10_doodads-->5,151<!--/fig--> | <!--fig:selection_10_doodads_zk-->6,261<!--/fig--> | <!--fig:selection_10_doodads_per_point-->5.0<!--/fig--> | <!--fig:selection_10_doodads_per_point_zk-->6.1<!--/fig--> |
+| 11 | <!--fig:selection_11_points-->2,048<!--/fig--> | <!--fig:selection_11_doodads-->8,951<!--/fig--> | <!--fig:selection_11_doodads_zk-->10,216<!--/fig--> | <!--fig:selection_11_doodads_per_point-->4.4<!--/fig--> | <!--fig:selection_11_doodads_per_point_zk-->5.0<!--/fig--> |
+| 12 | <!--fig:selection_12_points-->4,096<!--/fig--> | <!--fig:selection_12_doodads-->17,014<!--/fig--> | <!--fig:selection_12_doodads_zk-->18,434<!--/fig--> | <!--fig:selection_12_doodads_per_point-->4.2<!--/fig--> | <!--fig:selection_12_doodads_per_point_zk-->4.5<!--/fig--> |
 
 **Compared with a lookup in Halo 2.** The Orchard circuit selects a Sinsemilla generator with Halo
 2's [lookup argument](https://zcash.github.io/halo2/design/proving-system/lookup.html)

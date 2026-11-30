@@ -7457,6 +7457,10 @@ def define_figures():
         fig(f"selection_{width}_doodads", fmt(doodads(*selection(width))))
         fig(f"selection_{width}_doodads_per_point", sig(doodads(*selection(width)) / 2**width, 2))
         fig(f"selection_{width}_doodads_zk", fmt(doodads(*selection(width), True)))
+        fig(
+            f"selection_{width}_doodads_per_point_zk",
+            sig(doodads(*selection(width), True) / 2**width, 2),
+        )
     fig("selection_limb_constraints", 2 * SELECTION_LIMBS)
     fig("selection_doodads_per_point", sig(2 * SELECTION_LIMBS * DOODADS_PER_NONZERO, 2))
     guard(
