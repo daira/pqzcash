@@ -7013,6 +7013,103 @@ def define_figures():
     fig(
         "qk_device_secure_element_s", sig(device_online / DEVICE_WORD_MULTS_PER_S["secure_element"])
     )
+    # The wallet's memory, an ESTIMATE from the protocol's shape, not from an implementation.
+    # It holds the mask, which the response overwrites; the packed witness; the two commitments
+    # being accumulated, a 64-bit coefficient for each of the matrix's rows; and working
+    # buffers for the matrix products, taken as WALLET_MATRIX_BUFFERS vectors of that size.
+    # Its two sum-checks run one after the other. A prover that runs in the time charged above
+    # keeps, after the first round, WALLET_SUMCHECK_TABLES tables (the equality weights and two
+    # factors) of half the vector's padded length, an element of the extension each. Where
+    # those do not fit, the prover streams its first rounds: a streamed round keeps no table
+    # and recomputes its sums in one pass over the whole vector, and the prover switches to
+    # tables at the first round whose tables fit. A device that cannot hold the mask either
+    # regenerates it from a seed, which takes two sampling passes more, for the rejection test
+    # and for writing the response out.
+    WALLET_MATRIX_BUFFERS = 3
+    WALLET_SUMCHECK_TABLES = 3
+    wallet_fixed = dict(
+        mask=z_bytes,
+        witness=(leaf + padding + mask_elements * FP64_BITS) / 8,
+        commitments=2 * device["rows"] * FP64_BITS / 8,
+        buffers=WALLET_MATRIX_BUFFERS * device["rows"] * FP64_BITS / 8,
+    )
+    wallet_rounds = math.ceil(math.log2(device_digits))
+    wallet_sumcheck_work = (leaf + padding) * BOOL_CHECK["sumcheck"][0] + piop_word_mults(
+        BLAKE3_PIOP
+    )
+
+    def wallet_tables(streamed):
+        """The sum-check tables' bytes after `streamed` rounds without tables."""
+        return (
+            WALLET_SUMCHECK_TABLES
+            * 2 ** (wallet_rounds - 1 - streamed)
+            * CLAIM_BYTES[LatticeVariant.KISHU]
+        )
+
+    def wallet_sumcheck_passes(streamed):
+        """The sum-checks' work with `streamed` rounds streamed, over the time-optimal
+        prover's: a round with tables touches its table, which halves each round, and a
+        streamed round touches the whole vector."""
+        full = 2**wallet_rounds
+        return (streamed * full + 2 ** (wallet_rounds - streamed + 1) - 2) / (2 * full - 2)
+
+    def wallet_in(ram, seeded=False):
+        """The wallet in `ram` bytes: its memory, the rounds it streams, and its online work,
+        with the mask held or regenerated from a seed; None where it does not fit."""
+        fixed = sum(v for part, v in wallet_fixed.items() if not (seeded and part == "mask"))
+        for streamed in range(wallet_rounds):
+            if fixed + wallet_tables(streamed) <= ram:
+                return dict(
+                    memory=fixed + wallet_tables(streamed),
+                    streamed=streamed,
+                    online=device_online
+                    + (wallet_sumcheck_passes(streamed) - 1) * wallet_sumcheck_work
+                    + (2 * device_digits * MASK_SAMPLE_WORD_MULTS if seeded else 0),
+                )
+        return None
+
+    # The devices' memory: the Keystone 3 Pro's MH1903 has 1 MiB of SRAM, of which 200 to
+    # 400 KiB is ASSUMED free for the wallet; the ST33K1M5 of the Ledger devices has 64 KiB of
+    # user RAM (its data brief), shared with the operating system, an app's part not found.
+    KIB = 1024
+    KEYSTONE_FREE_RAM = (200 * KIB, 400 * KIB)
+    ST33_USER_RAM = 64 * KIB
+    wallet_fixed_bytes = sum(wallet_fixed.values())
+    fig("wallet_commitments_kbytes", kb(wallet_fixed["commitments"], 3))
+    fig("wallet_buffers_kbytes", kb(wallet_fixed["buffers"], 3))
+    fig("wallet_fixed_kbytes", kb(wallet_fixed_bytes))
+    fig("wallet_tables_kbytes", kb(wallet_tables(0)))
+    fig("wallet_full_kbytes", kb(wallet_fixed_bytes + wallet_tables(0)))
+    fig("wallet_rounds", wallet_rounds)
+    fig("wallet_sumcheck_tables", WALLET_SUMCHECK_TABLES)
+    keystone = [wallet_in(ram) for ram in KEYSTONE_FREE_RAM]
+    for name, ram, fit in zip(("low", "high"), KEYSTONE_FREE_RAM, keystone):
+        fig(f"keystone_{name}_ram_kib", ram // KIB)
+        fig(f"keystone_{name}_streamed", fit["streamed"])
+        fig(f"keystone_{name}_memory_kbytes", kb(fit["memory"]))
+        fig(f"keystone_{name}_online_s", sig(fit["online"] / DEVICE_WORD_MULTS_PER_S["mcu"]))
+    ledger = wallet_in(ST33_USER_RAM, seeded=True)
+    least = sum(v for part, v in wallet_fixed.items() if part != "mask") + wallet_tables(
+        wallet_rounds - 1
+    )
+    fig("st33_user_ram_kib", ST33_USER_RAM // KIB)
+    fig("ledger_streamed", ledger["streamed"])
+    fig("ledger_memory_kbytes", kb(ledger["memory"]))
+    fig("ledger_online_s", sig(ledger["online"] / DEVICE_WORD_MULTS_PER_S["secure_element"]))
+    fig("wallet_least_kbytes", kb(least))
+    fig(
+        "ledger_least_online_s",
+        sig(wallet_in(least, seeded=True)["online"] / DEVICE_WORD_MULTS_PER_S["secure_element"]),
+    )
+    guard(
+        "wallet_memory_fits",
+        "the wallet's time-optimal prover needs more memory than the Keystone's assumed 400 KiB; with its first rounds streamed it fits in 200 KiB with the mask held; on the ST33K1M5's 64 KiB it fits only with the mask regenerated from a seed, and its least memory is over half of that chip's",
+        wallet_fixed_bytes + wallet_tables(0) > KEYSTONE_FREE_RAM[1]
+        and all(fit is not None and fit["streamed"] > 0 for fit in keystone)
+        and wallet_in(ST33_USER_RAM) is None
+        and ledger is not None
+        and least > ST33_USER_RAM / 2,
+    )
     fig("qk_device_idle_mcu_s", sig(device_idle / DEVICE_WORD_MULTS_PER_S["mcu"]))
     fig(
         "qk_device_idle_secure_element_s",

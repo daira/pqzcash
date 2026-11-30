@@ -155,19 +155,40 @@ is <!--fig:qk_device_online_ms-->0.199<!--/fig--> ms of online work on one M4
 core, <!--fig:qk_device_share_pct-->8<!--/fig--> percent of the handoff fold that the measure
 charges the user,<!--/guard--> with <!--fig:qk_device_idle_ms-->0.276<!--/fig--> ms in idle time,
 and a response of <!--fig:qk_device_z_kbytes-->51 kbytes<!--/fig-->
-at <!--fig:qk_device_z_bits-->21<!--/fig--> bits a coordinate. The device rates are assumptions,
-scaled from the hash rates that [\[Wam26\]](#ref-wam26)'s hardware-wallet benchmark measured on a
-Ledger Nano S+: <!--fig:device_mcu_rate-->10 million<!--/fig--> word multiplications a second for an
-MCU-class device and <!--fig:device_se_rate-->3 million<!--/fig--> for a secure element. At those
-rates the computation takes <!--fig:qk_device_mcu_s-->0.060<!--/fig-->
-and <!--fig:qk_device_secure_element_s-->0.20<!--/fig--> s. The transfer of $z$ at that device's
-measured <!--fig:device_link_kbytes_s-->21<!--/fig--> kbytes a second over USB
-takes <!--fig:qk_device_link_s-->2.4<!--/fig--> s,
-or <!--fig:qk_device_link_pipelined_s-->0.88<!--/fig--> s with a pipelined transport. No merge
-circuit and no accumulator sit on the device, and the witness
-is <!--fig:qk_device_witness_kbytes-->3.0 kbytes<!--/fig--> packed. So a Kishu signature of
-knowledge is within reach of a high-end hardware wallet on a USB link, and the transfer is the
-larger part of it.
+at <!--fig:qk_device_z_bits-->21<!--/fig--> bits a coordinate. No merge circuit and no accumulator
+sit on the device, and the witness is <!--fig:qk_device_witness_kbytes-->3.0 kbytes<!--/fig-->
+packed.
+
+Those times are for a prover with memory to spare, which a hardware wallet does not have. So the
+wallet's memory comes first below, then the transfer of its response, and then its times on two
+devices, in the memory that each has.
+
+#### The wallet's memory
+
+This count is an estimate from the protocol's shape, not from an implementation.
+
+| What the wallet holds | Size |
+|---|---:|
+| the mask, which the response overwrites | <!--fig:qk_device_z_kbytes-->51 kbytes<!--/fig--> |
+| the witness, packed | <!--fig:qk_device_witness_kbytes-->3.0 kbytes<!--/fig--> |
+| its two commitments while they are accumulated | <!--fig:wallet_commitments_kbytes-->16.4 kbytes<!--/fig--> |
+| working buffers for the matrix products | <!--fig:wallet_buffers_kbytes-->24.6 kbytes<!--/fig--> |
+| the sum-checks' tables, in a prover with memory to spare | <!--fig:wallet_tables_kbytes-->786 kbytes<!--/fig--> |
+
+The commitments are a 64-bit coefficient for each of the matrix's rows, and the buffers are taken as
+three vectors of that size. The tables are the largest part. The wallet's two sum-checks run over
+the vector's padded length, <!--fig:wallet_rounds-->15<!--/fig--> rounds each, and a prover with
+memory to spare keeps <!--fig:wallet_sumcheck_tables-->3<!--/fig--> tables of half that length after
+its first round, with an element of the extension in each entry. Without the tables the wallet
+needs <!--fig:wallet_fixed_kbytes-->95 kbytes<!--/fig-->, and with
+them <!--fig:wallet_full_kbytes-->882 kbytes<!--/fig-->.
+
+A device with less memory streams the sum-checks' first rounds. A streamed round keeps no table and
+recomputes its sums in one pass over the whole vector, and the prover switches to tables at the
+first round whose tables fit. Each streamed round costs a pass, where a round with tables costs half
+of the round before it. A device that cannot hold the mask either regenerates it from a seed, which
+takes two more sampling passes: one for the rejection test, since no part of the response may leave
+the device before the test, and one to write the response out.
 
 #### Over an animated QR code
 
@@ -182,9 +203,7 @@ gives <!--fig:qk_qr_dense_s-->13<!--/fig--> s, and the format's ceiling, a vers
 about <!--fig:qr_max_fragment_bytes-->2,100<!--/fig--> bytes of
 fragment, <!--fig:qk_qr_max_s-->4.9<!--/fig--> s. Whether a camera reads the denser codes reliably
 depends on the screen, the light, and the camera, and gets worse toward the ceiling. So the transfer
-is slow at today's settings and within reach with denser codes on some devices. The device's memory
-is the other constraint: it holds the mask, about <!--fig:qk_device_z_kbytes-->51 kbytes<!--/fig-->,
-over which the response is written in place, beside the witness.
+is slow at today's settings and within reach with denser codes on some devices.
 
 The response cannot be made much
 smaller, and the reason is not an encoding choice. <!--guard:qk_qr_channel_too_big:94cc38-->The
@@ -203,23 +222,47 @@ is better served by the signature of the [next section](#a-hash-based-signature)
 
 #### On two devices
 
-The two device rates can be matched to devices. The Ledger Nano Gen5's secure element is an
-ST33K1M5 [\[Led25\]](#ref-led25), the chip of the Nano S+ that the benchmark measured
-[\[LedHW\]](#ref-ledhw), and a Ledger app runs on the secure element. So the secure-element rate
-applies to it without a further assumption. ST gives the family's core as a Cortex-M35P clocked at
-63 MHz [\[ST33\]](#ref-st33). The Keystone 3 Pro's firmware runs on a Megahunt MH1903
-microcontroller, and its secure elements hold keys and run no application code
-[\[Key3\]](#ref-key3). The MCU-class rate is taken for it. That is the less certain of the two: the
-MH1903's clock is not confirmed here, and its core's multiplier may be slower than the M35P's.
+The device rates are assumptions, scaled from the hash rates that [\[Wam26\]](#ref-wam26)'s
+hardware-wallet benchmark measured on a Ledger Nano
+S+: <!--fig:device_mcu_rate-->10 million<!--/fig--> word multiplications a second for an MCU-class
+device and <!--fig:device_se_rate-->3 million<!--/fig--> for a secure element. Both are a scaling
+from hashing, not a measurement of 64-bit modular multiplication on these cores.
 
-| Device | Where the work runs | Assumed rate | Online | Idle time | Transfer of the response |
-|---|---|---|---:|---:|---|
-| Ledger Nano Gen5 or S+ | secure element, ST33K1M5 | <!--fig:device_se_rate-->3 million<!--/fig--> word multiplications a second | <!--fig:qk_device_secure_element_s-->0.20<!--/fig--> s | <!--fig:qk_device_idle_secure_element_s-->0.28<!--/fig--> s | <!--fig:qk_device_link_s-->2.4<!--/fig--> s over USB |
-| Keystone 3 Pro | microcontroller, MH1903 | <!--fig:device_mcu_rate-->10 million<!--/fig--> word multiplications a second | <!--fig:qk_device_mcu_s-->0.060<!--/fig--> s | <!--fig:qk_device_idle_mcu_s-->0.083<!--/fig--> s | <!--fig:qk_qr_current_s-->51<!--/fig--> s by animated QR code |
+The Ledger Nano Gen5's secure element is an ST33K1M5 [\[Led25\]](#ref-led25), the chip of the Nano
+S+ that the benchmark measured [\[LedHW\]](#ref-ledhw), and a Ledger app runs on the secure element.
+So the secure-element rate applies to it without a further assumption. ST gives the family's core as
+a Cortex-M35P clocked at 63 MHz, with <!--fig:st33_user_ram_kib-->64<!--/fig--> KiB of user RAM
+[\[ST33\]](#ref-st33). The operating system shares that memory, and an app's part of it was not
+found, so the table gives the whole chip and the least that the wallet could do with. A Ledger
+device transfers the response over USB, at the benchmark's
+measured <!--fig:device_link_kbytes_s-->21<!--/fig--> kbytes a second, or
+in <!--fig:qk_device_link_pipelined_s-->0.88<!--/fig--> s with a pipelined transport; its Bluetooth
+and NFC are not priced here.
 
-The computation is not the constraint on either device; the transfer is. The Keystone is air-gapped,
-with only its QR codes, and the Ledger also has Bluetooth and NFC, which are not priced here. Both
-rates are a scaling from hashing, not a measurement of 64-bit modular multiplication on these cores.
+The Keystone 3 Pro's firmware runs on a Megahunt MH1903 microcontroller, and its secure elements
+hold keys and run no application code [\[Key3\]](#ref-key3). The MCU-class rate is taken for it.
+That is the less certain of the two: the MH1903's clock is not confirmed here, and its core's
+multiplier may be slower than the M35P's. The MH1903 has 1 MiB of SRAM, and the part that is free
+for the wallet is an assumption. The Keystone is air-gapped, and transfers the response by its QR
+codes alone.
+
+| Device | Memory for the wallet | Mask | Rounds<br>streamed | Memory used | Online | Idle time | Transfer of the response |
+|---|---|---|---:|---:|---:|---:|---|
+| Keystone 3 Pro | <!--fig:keystone_low_ram_kib-->200<!--/fig--> KiB, assumed | held | <!--fig:keystone_low_streamed-->3<!--/fig--> | <!--fig:keystone_low_memory_kbytes-->193 kbytes<!--/fig--> | <!--fig:keystone_low_online_s-->0.081<!--/fig--> s | <!--fig:qk_device_idle_mcu_s-->0.083<!--/fig--> s | <!--fig:qk_qr_current_s-->51<!--/fig--> s by QR code |
+| Keystone 3 Pro | <!--fig:keystone_high_ram_kib-->400<!--/fig--> KiB, assumed | held | <!--fig:keystone_high_streamed-->2<!--/fig--> | <!--fig:keystone_high_memory_kbytes-->292 kbytes<!--/fig--> | <!--fig:keystone_high_online_s-->0.068<!--/fig--> s | <!--fig:qk_device_idle_mcu_s-->0.083<!--/fig--> s | <!--fig:qk_qr_current_s-->51<!--/fig--> s by QR code |
+| Ledger Nano Gen5 or S+ | the chip's <!--fig:st33_user_ram_kib-->64<!--/fig--> KiB | from a seed | <!--fig:ledger_streamed-->6<!--/fig--> | <!--fig:ledger_memory_kbytes-->56 kbytes<!--/fig--> | <!--fig:ledger_online_s-->0.70<!--/fig--> s | <!--fig:qk_device_idle_secure_element_s-->0.28<!--/fig--> s | <!--fig:qk_device_link_s-->2.4<!--/fig--> s over USB |
+| Ledger Nano Gen5 or S+ | the least that the wallet needs | from a seed | all but the last | <!--fig:wallet_least_kbytes-->44 kbytes<!--/fig--> | <!--fig:ledger_least_online_s-->1.2<!--/fig--> s | <!--fig:qk_device_idle_secure_element_s-->0.28<!--/fig--> s | <!--fig:qk_device_link_s-->2.4<!--/fig--> s over USB |
+
+Taken together, <!--guard:wallet_memory_fits:96673d-->the Keystone can run the wallet with the mask
+held and a few rounds streamed. The Ledger devices could run it only with the mask from a seed, and
+even the least memory is over half of what the chip has.<!--/guard--> An app does not get most of a
+chip's memory, so a Ledger device is ruled out as the prover of a Kishu leaf: memory, more than
+time, is what decides whether a secure element can be the prover. A Ledger device can sign with
+leanSPHINCS, as [\[Wam26\]](#ref-wam26)'s benchmark on the Nano S+ shows, which is the route of [A
+hash-based signature](#a-hash-based-signature).
+
+So a Kishu signature of knowledge is within reach of a wallet with a few hundred kilobytes of
+memory, and there the transfer is by far the larger part of it.
 
 ### A hash-based signature
 
