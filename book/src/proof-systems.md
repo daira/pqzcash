@@ -13,3 +13,9 @@ where its pre-quantum assumption lives. It is also what sets the size of its pro
 cost of its prover and of its recursion. The chapters in this section ask what replacing
 that commitment scheme with a post-quantum one would cost, for the lattice-based and
 hash-based schemes that could do it.
+
+The papers behind these schemes name the same objects differently, and some of them use one
+name for different objects. The chapters here use one vocabulary throughout, which is set out
+in [Implications for this study's
+names](proof-systems/naming-survey.md#implications-for-this-studys-names), at the end of a
+survey of the schemes' own names.
