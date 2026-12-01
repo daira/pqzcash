@@ -274,9 +274,9 @@ with <!--fig:poseidon_fp64_piop_nonzeros-->13,800<!--/fig--> nonzeros of field c
 BLAKE3 compression is <!--fig:blake3_piop_terms-->11,120<!--/fig-->
 with <!--fig:blake3_piop_nonzeros-->37,760<!--/fig--> of small ones, and these are charged at the
 rates above. <!--guard:hash_blake3_dearer_by_under_half:00ba86-->Per 64 bytes absorbed, commitments
-and constraints together, BLAKE3 costs <!--fig:blake3_64b_mults-->420,000<!--/fig--> word
-multiplications and Poseidon <!--fig:poseidon_64b_mults-->310,000<!--/fig-->, so BLAKE3 is the
-dearer by <!--fig:hash_64b_within_pct-->35<!--/fig-->%.<!--/guard--> The rates behind both figures
+and constraints together, BLAKE3 costs <!--fig:blake3_64b_mults-->360,000<!--/fig--> word
+multiplications and Poseidon <!--fig:poseidon_64b_mults-->280,000<!--/fig-->, so BLAKE3 is the
+dearer by <!--fig:hash_64b_within_pct-->29<!--/fig-->%.<!--/guard--> The rates behind both figures
 are rough, and that margin is within what they could move. So both hashes are kept as variants of
 Kishu on the frontier page, each a family of its own in the list and the plot. The BLAKE3 rows
 appear under either hash option and the Poseidon rows under the arithmetic-hash option, and the
@@ -288,20 +288,22 @@ The unit costs above, gathered. A digit is one committed bit or tribit. A term i
 product term of a constraint, or one product of the range check beyond the first. The word
 multiplications are native 64-bit ones on the prover.
 
-**A rule of thumb.** <!--guard:digit_cost_rule:858eec-->Costs are counted in doodads, a unit of
-about <!--fig:digit_rule_unit_mults-->10<!--/fig--> word multiplications. A digit costs one doodad
-for each of its bits, plus one for the digit: 2 for a bit and 4 for a tribit. With zero knowledge
-the digit's part is six in place of one: 7 and 9. A product term of a constraint costs 5/3 of a
-doodad, which covers its coefficients.<!--/guard--> The 5/3 is a heuristic: it allows a term a few
-coefficients, as a hash's terms have. Where a constraint's linear combinations are very large, as in
-[selecting one of many fixed points](kishu-circuits.md#selecting-a-fixed-point), the count is
-precise instead: one doodad for each of the constraint's terms, and a fifth of a doodad for each of
-its nonzero coefficients, which is a nonzero's two word multiplications. The model's own costs,
-which the rule approximates to within a twentieth, are in the table.
+**A rule of thumb.** <!--guard:digit_cost_rule:c35a3c-->Costs are counted in doodads, a unit of
+about <!--fig:digit_rule_unit_mults-->10<!--/fig--> word multiplications. A digit costs its bits
+plus a half: <!--fig:bit_doodads-->1.5<!--/fig--> for a bit
+and <!--fig:tribit_doodads-->3.5<!--/fig--> for a tribit. With zero knowledge it costs its bits plus
+six: <!--fig:bit_doodads_zk-->7<!--/fig--> and <!--fig:tribit_doodads_zk-->9<!--/fig-->. A product
+term of a constraint costs 5/3 of a doodad, which covers its coefficients.<!--/guard--> The 5/3 is a
+heuristic: it allows a term a few coefficients, as a hash's terms have. Where a constraint's linear
+combinations are very large, as in [selecting one of many fixed
+points](kishu-circuits.md#selecting-a-fixed-point), the count is precise instead: one doodad for
+each of the constraint's terms, and a fifth of a doodad for each of its nonzero coefficients, which
+is a nonzero's two word multiplications. The model's own costs, which the rule approximates to
+within a twentieth, are in the table.
 
 | What | Digits | Terms | Prover work |
 |---|---|---|---|
-| a committed digit | 1 | 0 for a bit, 2.25 for a tribit | <!--fig:kishu_digit_mults-->11.0<!--/fig--> word multiplications to commit, <!--fig:kishu_digit_mults_masked-->14.0<!--/fig--> under zero knowledge |
+| a committed digit | 1 | 0 for a bit, 2.25 for a tribit | <!--fig:kishu_digit_mults-->5.62<!--/fig--> word multiplications to commit, <!--fig:kishu_digit_mults_masked-->7.83<!--/fig--> under zero knowledge |
 | a constraint term | | 1 | <!--fig:constraint_term_mults-->9.8<!--/fig--> word multiplications; a nonzero <!--fig:nonzero_small_mults-->2<!--/fig--> or <!--fig:nonzero_field_mults-->4<!--/fig--> |
 | a field element of $\mathbb{F}_q$; a product in $E$ | <!--fig:fp64_digits-->22<!--/fig-->; <!--fig:e_mult_digits-->44<!--/fig--> | 1 | |
 | a step | its length, chosen | | its digits' commitment and its constraints' PIOP |

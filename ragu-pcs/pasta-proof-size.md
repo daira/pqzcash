@@ -480,8 +480,8 @@ multiplications per coefficient, dense polynomials assumed:
 | Pedersen over Pasta, step rank 14 | <!--fig:pedersen_per_coeff_14-->3,800<!--/fig--> | Ragu's fuse measured at step rank 13, <!--fig:pedersen_fuse_seconds-->1.10<!--/fig--> s on one core for <!--fig:pedersen_fuse_commitments-->98<!--/fig--> commitments of $2^{13}$ coefficients, scaled by Pippenger's 255/rank mixed additions per coefficient |
 | Ajtai, Pasta modulus | <!--fig:ajtai_per_coeff_pasta-->15,000<!--/fig--> | 85 digits, rows/64 + 3 multiplications per digit by NTT, 32 word multiplications each |
 | Ajtai, 128-bit field | <!--fig:ajtai_per_coeff_fp128-->1,900<!--/fig--> | 43 digits, 8 word multiplications each |
-| Ajtai, over Pasta with commitments over $\mathbb{F}_{2^{64} - 59}$ | <!--fig:ajtai_per_coeff_pasta_q64-->940<!--/fig--> | 85 digits, 2 word multiplications each |
-| Ajtai, 64‑bit field | <!--fig:ajtai_per_coeff_fp64-->180<!--/fig--> | 22 digits, 1.5 word multiplications each |
+| Ajtai, over Pasta with commitments over $\mathbb{F}_{2^{64} - 59}$ | <!--fig:ajtai_per_coeff_pasta_q64-->480<!--/fig--> | 85 digits, at Akita's measured rate for the 64-bit modulus |
+| Ajtai, 64‑bit field | <!--fig:ajtai_per_coeff_fp64-->120<!--/fig--> | 22 digits, at the same measured rate |
 
 So at a 255-bit commitment modulus the Ajtai prover does more wide multiplications per coefficient
 than Pedersen, because the digit count outweighs the per-point cost. The decoupled modulus is what
@@ -578,7 +578,7 @@ to <!--fig:f2_1_8_kb-->240 kbytes<!--/fig--> and the time
 of <!--fig:f2_1_8_prover-->1.0e9<!--/fig--> word multiplications per
 merge. <!--guard:gold_poseidon_dominates_f2_rate8:90a77a-->Akita over its 64‑bit field with Poseidon
 still dominates it on both, at <!--fig:fp64_16_poseidon_kb-->73 kbytes<!--/fig-->
-and <!--fig:fp64_16_poseidon_prover-->2.4e7<!--/fig-->.<!--/guard--> The merge's Boolean size,
+and <!--fig:fp64_16_poseidon_prover-->1.6e7<!--/fig-->.<!--/guard--> The merge's Boolean size,
 about <!--fig:f2_1_8_gates-->67<!--/fig--> million AND gates, is not comparable with Pasta gates.
 LaBinius (ePrint 2026/2103) is a lattice scheme over a binary native field. It reaches proofs under
 103 kbytes with LaBRADOR compression and a prover within twice the hash-based ones, and
@@ -647,19 +647,19 @@ digits: a committed bit is one digit, and its arithmetic is native over the 64-b
 quadratic extension, each product's output committed as
 tribits, <!--fig:e_mult_digits-->44<!--/fig--> digits. In a step of $2^{21}$ digits with BLAKE3 it
 comes to a proof of <!--fig:kishu21_blake3_kb-->74 kbytes<!--/fig-->, a merge prover
-of <!--fig:kishu21_blake3_prover-->3.0e7<!--/fig--> word multiplications for the merge's
+of <!--fig:kishu21_blake3_prover-->2.2e7<!--/fig--> word multiplications for the merge's
 commitments, and a merge of <!--fig:kishu21_blake3_digits-->1.2 million<!--/fig--> digits in the
 sum-check form; with
-Poseidon <!--fig:kishu21_poseidon_kb-->74 kbytes<!--/fig-->, <!--fig:kishu21_poseidon_prover-->1.8e7<!--/fig-->
+Poseidon <!--fig:kishu21_poseidon_kb-->74 kbytes<!--/fig-->, <!--fig:kishu21_poseidon_prover-->1.3e7<!--/fig-->
 and <!--fig:kishu21_poseidon_digits-->0.72 million<!--/fig--> digits. The projection form's verifier
 scans <!--fig:bool_projection_scan-->3.1 million<!--/fig--> public coefficients, which recursion
 cannot afford. So against BitZ at step rank 17 its proof
 is <!--fig:kishu_vs_bitz_bytes-->7.3<!--/fig--> times smaller and its merge
-prover <!--fig:kishu_vs_bitz_prover_min-->38<!--/fig-->
-to <!--fig:kishu_vs_bitz_prover_max-->64<!--/fig-->
+prover <!--fig:kishu_vs_bitz_prover_min-->51<!--/fig-->
+to <!--fig:kishu_vs_bitz_prover_max-->87<!--/fig-->
 times. <!--guard:kishu_blake3_dominates_pasta_q64:c39183-->Against the 64-bit Akita variant, which
 commits every wire of a hash gate as a 255-bit value, its merge prover under BLAKE3
-is <!--fig:kishu_vs_pasta_q64_blake3_prover-->200<!--/fig--> times smaller, so under conventional
+is <!--fig:kishu_vs_pasta_q64_blake3_prover-->140<!--/fig--> times smaller, so under conventional
 hashes it dominates that variant on every measure but the merge's count, whose units
 differ.<!--/guard--> Quang Dao thinks the prover is likely overestimated here: the commitment rows
 are sized by the loose security analysis, with its grinding, and a tighter analysis would cut them,

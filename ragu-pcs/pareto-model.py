@@ -429,6 +429,47 @@ MODULUS = {
 }
 ACCUMULATION_DEGREES = (512, 1024)
 ACCUMULATION_MAX_MODULE_RANK = 6
+# Akita's commitment at the 64-bit modulus, measured. The modulus 2^64 - 59 has no large
+# power-of-two roots of unity, so Akita computes a matrix-vector product over several small
+# primes with vector instructions and recombines. Its own benchmark of that, `ntt_matvec`,
+# was run for LayerZero-Labs/akita at 60b82bc on one core of an Apple M4 Max on 2026-12-01
+# (scripts/patches/akita/0006-*, which adds the narrow digits at this modulus):
+#     cargo bench -p akita-cpu-backend --bench ntt_matvec -- 'ntt_matvec_q64/small_digits'
+#     cargo bench -p akita-cpu-backend --bench ntt_matvec -- \
+#         'ntt_matvec_q64/rank_ring_dim/w128/i16_l16_base/d(512|1024)_r[12]_'
+# The entries are microseconds for a matrix of AKITA_MATVEC_COLUMNS ring elements, by
+# (ring degree, module rank). "narrow" is digits of up to 8 bits by the exact i16 kernel told
+# their bound: 1-bit, 3-bit, and 8-bit digits take the same time to within 1%, and the
+# kernel for pre-decomposed digit planes is about 30% slower at this modulus. "sixteen" is
+# 16-bit digits. A wider coordinate, a mask's, is priced as limbs of 16 bits, a pass each. A
+# module rank beyond 2 is extrapolated linearly, which the two measured ranks fit.
+AKITA_MATVEC_COLUMNS = 128
+AKITA_MATVEC_US = {
+    "narrow": {(512, 1): 122.69, (1024, 1): 269.00, (512, 2): 158.47, (1024, 2): 342.27},
+    "sixteen": {(512, 1): 133.57, (1024, 1): 292.09, (512, 2): 184.66, (1024, 2): 411.46},
+}
+NARROW_DIGIT_BITS = 8
+MATVEC_LIMB_BITS = 16
+assert {d for table in AKITA_MATVEC_US.values() for d, _ in table} == set(ACCUMULATION_DEGREES)
+
+
+def q64_commit_ns(degree, module_rank, digit_bits=NARROW_DIGIT_BITS):
+    """Nanoseconds to commit one digit or coordinate of `digit_bits` bits at the 64-bit
+    modulus, from Akita's measured matrix-vector product."""
+    table = AKITA_MATVEC_US["narrow" if digit_bits <= NARROW_DIGIT_BITS else "sixteen"]
+    one, two = table[(degree, 1)], table[(degree, 2)]
+    microseconds = one + (module_rank - 1) * (two - one)
+    limbs = max(1, ceil_div(digit_bits, MATVEC_LIMB_BITS))
+    return limbs * microseconds * 1000 / (AKITA_MATVEC_COLUMNS * degree)
+
+
+def commit_word_mults(variant, cost, module_rank, degree, digit_bits=NARROW_DIGIT_BITS):
+    """Word multiplications to commit one digit under an accumulation matrix: measured at the
+    64-bit modulus (q64_commit_ns, at the page's rate), and elsewhere the count, `cost` field
+    multiplications at the modulus's width."""
+    if MODULUS[variant] == Modulus.Q64:
+        return q64_commit_ns(degree, module_rank, digit_bits) * WORD_MULTS_PER_MS / 1e6
+    return cost * WORD_MULTS[variant]
 
 
 LINF_SOURCES = {}  # (modulus, floor) -> the files its rows came from
@@ -668,11 +709,19 @@ def peak_fuse_bytes(accumulator_bytes_, digits, table_element_bytes, zk, mask_bi
 
 
 def ajtai_per_coefficient(
-    variant, zk=False, floor=DEFAULT_FLOOR, alpha=MASK_ALPHA, log_n=MASK_LOG_N, digit_max=4
+    variant,
+    zk=False,
+    floor=DEFAULT_FLOOR,
+    alpha=MASK_ALPHA,
+    log_n=MASK_LOG_N,
+    digit_max=4,
+    mask=False,
 ):
     """Word multiplications to commit one coefficient's digits under the accumulation matrix
     that the floor's ℓ∞ table certifies for a vector of 2^log_n digits at the bound in force:
-    the masked bound at α under zero knowledge, the fold's otherwise."""
+    the masked bound at α under zero knowledge, the fold's otherwise. With `mask`, what is
+    committed is the mask itself, a coordinate at its own width in place of each digit."""
+    assert zk or not mask
     # The floor's challenge weight enters the bound through the mask's width, or the fold's
     # output, and again through the extraction slack, which is proportional to it.
     c_l1 = challenge_l1(floor)
@@ -681,8 +730,9 @@ def ajtai_per_coefficient(
         if zk
         else unmasked_log_beta_inf(c_l1, digit_max)
     ) + math.log2(c_l1 / MASK_CHALLENGE_L1)
-    cost = accumulation_matrix(variant, floor, log_beta, log_n)[0]
-    return DIGITS[variant] * cost * WORD_MULTS[variant]
+    cost, module_rank, degree, _ = accumulation_matrix(variant, floor, log_beta, log_n)
+    bits = mask_coordinate_bits(alpha, c_l1, log_n, digit_max) if mask else NARROW_DIGIT_BITS
+    return DIGITS[variant] * commit_word_mults(variant, cost, module_rank, degree, bits)
 
 
 # The revisions that the model's facts about Ragu and Tachyon are read from. Tachyon pins
@@ -760,7 +810,8 @@ def mask_fold(variant, coefficients, floor):
     its own σ and bound."""
     digits = DIGITS[variant] * coefficients
     per_digit = (
-        ajtai_per_coefficient(variant, True, floor, log_n=math.log2(digits)) / DIGITS[variant]
+        ajtai_per_coefficient(variant, True, floor, log_n=math.log2(digits), mask=True)
+        / DIGITS[variant]
     )
     return MASK_ATTEMPTS * digits * (per_digit + MASK_SAMPLE_WORD_MULTS)
 
@@ -1507,6 +1558,9 @@ def piop_range_word_mults(piop):
     return (piop[3] if len(piop) > 3 else 0) * CONSTRAINT_TERM_WORD_MULTS
 
 
+DOODADS_PER_DIGIT = 1 / 2
+DOODADS_PER_DIGIT_ZK = 6
+
 DOODADS_PER_TERM = 5 / 3
 
 
@@ -1515,7 +1569,7 @@ DOODADS_PER_NONZERO = 1 / 5
 
 def doodads(digits, piop, zk=False):
     """A circuit's cost by the rule of thumb (the page "What Kishu is made of"), to a whole
-    doodad: one for each bit that its digits hold, one for each digit or six with zero
+    doodad: one for each bit that its digits hold, a half for each digit or six with zero
     knowledge, and 5/3 for each product term. The digits' tribits are read off the range
     check's products beyond one a digit, which only tribits have. The 5/3 is a heuristic that
     allows a term a few coefficients. Where a constraint's linear combinations are very large
@@ -1526,7 +1580,7 @@ def doodads(digits, piop, zk=False):
     return round(
         digits
         + 2 * tribits
-        + (6 if zk else 1) * digits
+        + (DOODADS_PER_DIGIT_ZK if zk else DOODADS_PER_DIGIT) * digits
         + DOODADS_PER_TERM * piop[0]
         + wide_terms
         + DOODADS_PER_NONZERO * wide_nonzeros
@@ -5382,8 +5436,7 @@ for mode in ("arc", "rec"):
 # draft's single-thread measurements at 2^27 bits over 2^64 - 59 on an M4 Max: the projection
 # prover 113 ms, the optimized conventional Booleanity sumcheck 438 ms; verifiers 0.85 and
 # 0.023 ms; reduction payloads 2,592 and 1,744 bytes; no commitment opening or hiding. Per
-# bit that is 2.5 and 9.8 word multiplications, beside Akita's own 23.7 per digit at the 64-bit
-# modulus. A step commits 2^(step rank) digits, one bit each. The merge is Akita's, costed in digits
+# bit that is 2.5 and 9.8 word multiplications. A step commits 2^(step rank) digits, one bit each. The merge is Akita's, costed in digits
 # as the recovery circuit is in recovery_cost. Its arithmetic is over the 64-bit field F_q and
 # its quadratic extension E, the PIOP's own field. As in BitZ, the constraint PIOP runs over
 # the ring itself, and only the final linear claim is proved on the bits. So a multiplication
@@ -5611,13 +5664,19 @@ def kishu_costs(
         / DIGITS[LatticeVariant.PASTA_Q64]
     )
     masked_digit = (
-        ajtai_per_coefficient(LatticeVariant.PASTA_Q64, True, floor, alpha, log_n, bits)
+        ajtai_per_coefficient(LatticeVariant.PASTA_Q64, True, floor, alpha, log_n, bits, mask=True)
         / DIGITS[LatticeVariant.PASTA_Q64]
     )
     # A bare leaf's mask has the leaf's own σ and bound.
     leaf_masked_digit = (
         ajtai_per_coefficient(
-            LatticeVariant.PASTA_Q64, True, floor, alpha, math.log2(KISHU_LEAF_DIGITS), bits
+            LatticeVariant.PASTA_Q64,
+            True,
+            floor,
+            alpha,
+            math.log2(KISHU_LEAF_DIGITS),
+            bits,
+            mask=True,
         )
         / DIGITS[LatticeVariant.PASTA_Q64]
     )
@@ -6032,20 +6091,14 @@ CHANGE_LEVEL = {"none": 0, "code": 1, "design": 2}
 #   - calibrated: a count of operations, with its rate fitted to a measured or published run
 #     of the scheme's implementation at one size;
 #   - modelled: a count of operations at the page's rates, with no prover of the scheme run.
+# The lattice rows at the 64-bit commitment modulus are calibrated for their commitments
+# (AKITA_MATVEC_US); their sum-checks are counted.
 TIME_BASES = ("measured", "calibrated", "modelled")
 TIME_BASIS_GROUPS = {
     "pedersen": ("calibrated", (Family.RAGU_PEDERSEN,)),
-    "akita": (
-        "modelled",
-        (
-            Family.AKITA_FP128,
-            Family.AKITA_FP64,
-            Family.AKITA_PASTA_Q64,
-            Family.AKITA_PASTA_SIS,
-            Family.AKITA_PASTA,
-        ),
-    ),
-    "kishu": ("modelled", (Family.KISHU_FP64_BLAKE3, Family.KISHU_FP64_POSEIDON)),
+    "akita": ("modelled", (Family.AKITA_FP128, Family.AKITA_PASTA_SIS, Family.AKITA_PASTA)),
+    "akita_q64": ("calibrated", (Family.AKITA_FP64, Family.AKITA_PASTA_Q64)),
+    "kishu": ("calibrated", (Family.KISHU_FP64_BLAKE3, Family.KISHU_FP64_POSEIDON)),
     "bitz": ("measured", (Family.BITZ_ARC, Family.BITZ_REC)),
     "flock": ("calibrated", (Family.FLOCK_ARC, Family.FLOCK_REC)),
     "whir": (
@@ -6932,9 +6985,9 @@ def define_figures():
     fig("estimate_window_bits", ESTIMATE_WINDOW_BITS)
     # The costs table of "Writing Kishu Circuits", in its rows' order.
     costs_table = (
-        (0, (32, 0, 0)),
         (33, (1, 0, 0)),
         (34, (1, 0, 0)),
+        (0, (32, 0, 0)),
         (FP64_DIGITS, piop_sum((1, (1, 0, 0)), (1, word_range_piop(FP64_BITS)))),
         (32, (32, 0, 0)),
         (32, (64, 0, 0)),
@@ -7866,15 +7919,64 @@ def define_figures():
         / DIGITS[LatticeVariant.PASTA_Q64]
     )
     fig("kishu_digit_mults_masked", sig(digit_mults_masked, 3))
+    # The measured commitment at the 64-bit modulus, for the page's "Prover commitment work":
+    # each measured shape in nanoseconds a digit and in word multiplications at the page's
+    # rate, beside the count that the model used before the measurement, a multiplication
+    # at the modulus for each pointwise product and each butterfly.
+    of_count = []
+    for degree in ACCUMULATION_DEGREES:
+        for module_rank in (1, 2):
+            ns = q64_commit_ns(degree, module_rank)
+            mults = ns * WORD_MULTS_PER_MS / 1e6
+            count = (module_rank + math.log2(degree) / 2) * WORD_MULTS[LatticeVariant.PASTA_Q64]
+            of_count.append(mults / count)
+            fig(f"q64_commit_ns_{degree}_{module_rank}", sig(ns, 3))
+            fig(f"q64_commit_mults_{degree}_{module_rank}", sig(mults, 2))
+            fig(f"q64_count_mults_{degree}_{module_rank}", sig(count, 2))
+    fig("q64_commit_of_count_pct_min", round(100 * min(of_count)))
+    fig("q64_commit_of_count_pct_max", round(100 * max(of_count)))
+    sixteen = [
+        q64_commit_ns(d, r, MATVEC_LIMB_BITS) / q64_commit_ns(d, r) - 1
+        for d in ACCUMULATION_DEGREES
+        for r in (1, 2)
+    ]
+    fig("q64_sixteen_over_narrow_pct_min", round(100 * min(sixteen)))
+    fig("q64_sixteen_over_narrow_pct_max", round(100 * max(sixteen)))
+    fig("akita_matvec_columns", AKITA_MATVEC_COLUMNS)
+    fig("matvec_limb_bits", MATVEC_LIMB_BITS)
+    # The mask's own commitment: a coordinate in place of a digit, in passes of the 16-bit
+    # kernel, under the recovery row's masked matrix.
+    recovery_mask_bits = mask_coordinate_bits(log_n=recovery_log_n, digit_max=kishu_bits)
+    fig("kishu_mask_passes", ceil_div(recovery_mask_bits, MATVEC_LIMB_BITS))
+    mask_coordinate_mults = (
+        ajtai_per_coefficient(
+            LatticeVariant.PASTA_Q64,
+            True,
+            DEFAULT_FLOOR,
+            log_n=recovery_log_n,
+            digit_max=kishu_bits,
+            mask=True,
+        )
+        / DIGITS[LatticeVariant.PASTA_Q64]
+    )
+    fig("kishu_mask_coordinate_mults", sig(mask_coordinate_mults, 3))
+    fig("kishu_mask_coordinate_over_digit", sig(mask_coordinate_mults / digit_mults_masked, 2))
+    guard(
+        "q64_commit_under_count",
+        "Akita's measured commitment at the 64-bit modulus is between two fifths and three fifths of the count of a multiplication for each pointwise product and butterfly, at each measured shape",
+        all(0.4 < r < 0.6 for r in of_count),
+    )
     # The rule of thumb for a circuit's writer (the page "What Kishu is made of"), in doodads, a
-    # unit of half a bit's cost, about ten word multiplications: a digit costs one doodad for
-    # each of its bits and one for the digit, or six for the digit with zero knowledge, and a
-    # product term 5/3, which covers its coefficients. A digit's cost here is its commitment and
+    # unit of two thirds of a bit's cost, about ten word multiplications: a digit costs one
+    # doodad for each of its bits and a half for the digit, or six for the digit with zero
+    # knowledge, and a product term 5/3, which covers its coefficients. A digit's cost here is its commitment and
     # its range check; with zero knowledge, also the mask's share, the recovery row's fold over
     # its step's digits. A hash's cost is its bits' and its constraints', nonzeros included. The
     # guard holds the rule to within a twentieth of the model's costs, for each width of digit
     # and for a BLAKE3 compression and a Keccak permutation, whose constraints differ in shape.
-    rule_unit = (digit_mults + RANGE_PRODUCTS[1] * CONSTRAINT_TERM_WORD_MULTS) / 2
+    rule_unit = (digit_mults + RANGE_PRODUCTS[1] * CONSTRAINT_TERM_WORD_MULTS) / (
+        1 + DOODADS_PER_DIGIT
+    )
     mask_per_digit = p["fold"] / 2 ** p["step_rank"]
 
     def digit_cost(bits, masked):
@@ -7884,9 +7986,17 @@ def define_figures():
     def bit_circuit_fit(bits, piop):
         """The model's cost of a circuit of bits over the rule's, without zero knowledge."""
         actual = (bits * digit_cost(1, False) * rule_unit + piop_word_mults(piop)) / rule_unit
-        return actual / (2 * bits + DOODADS_PER_TERM * piop[0])
+        return actual / ((1 + DOODADS_PER_DIGIT) * bits + DOODADS_PER_TERM * piop[0])
+
+    def digit_rule(bits, masked):
+        return bits + (DOODADS_PER_DIGIT_ZK if masked else DOODADS_PER_DIGIT)
 
     fig("digit_rule_unit_mults", sig(rule_unit, 2))
+    for bits, name in ((1, "bit"), (3, "tribit")):
+        fig(f"{name}_doodads", f"{digit_rule(bits, False):g}")
+        fig(f"{name}_doodads_zk", f"{digit_rule(bits, True):g}")
+    fig("three_bits_doodads", f"{3 * digit_rule(1, False):g}")
+    fig("three_bits_doodads_zk", f"{3 * digit_rule(1, True):g}")
     # A doodad as time on one core, at the page's rate of word multiplications.
     fig("word_mults_per_s_billions", round(WORD_MULTS_PER_MS / 1e6))
     fig("doodad_ns", sig(rule_unit / WORD_MULTS_PER_MS * 1e6, 2))
@@ -7906,12 +8016,9 @@ def define_figures():
     fig("selection_doodads_per_point", sig(2 * SELECTION_LIMBS * DOODADS_PER_NONZERO, 2))
     guard(
         "digit_cost_rule",
-        "a doodad is about ten word multiplications; a digit costs its bits plus one doodad, or its bits plus six with zero knowledge, and a product term 5/3; each digit's cost, a BLAKE3 compression's, and a Keccak permutation's are within a twentieth of the rule",
-        all(
-            abs(digit_cost(bits, masked) / (bits + (6 if masked else 1)) - 1) < 0.05
-            for bits in (1, 3)
-            for masked in (False, True)
-        )
+        "a doodad is about ten word multiplications; a digit costs its bits plus half a doodad, or its bits plus six with zero knowledge, and a product term 5/3; each digit's cost, a BLAKE3 compression's, and a Keccak permutation's are within a twentieth of the rule",
+        all(abs(digit_cost(bits, False) / digit_rule(bits, False) - 1) < 0.05 for bits in (1, 3))
+        and all(abs(digit_cost(bits, True) / digit_rule(bits, True) - 1) < 0.05 for bits in (1, 3))
         and abs(bit_circuit_fit(BLAKE3_BITS, BLAKE3_PIOP) - 1) < 0.05
         and abs(bit_circuit_fit(KECCAK_BITS, KECCAK_PIOP) - 1) < 0.05
         and abs(rule_unit / 10 - 1) < 0.05,
@@ -9550,8 +9657,8 @@ def define_figures():
     )
     guard(
         "f2_prover_more_than_gold_blake3",
-        "the 𝔽₂ family's least prover is more than Akita over its 64-bit field's with BLAKE3, and less than twice it",
-        1 < f_least["prover"] / a16[(LatticeVariant.FP64, HashPolicy.BLAKE3)]["prover"] < 2,
+        "the 𝔽₂ family's least prover is more than Akita over its 64-bit field's with BLAKE3, and less than three times it",
+        1 < f_least["prover"] / a16[(LatticeVariant.FP64, HashPolicy.BLAKE3)]["prover"] < 3,
     )
     fig("f2_1_8_prover", sci(f8["prover"]))
     fig("f2_1_8_kb", kb(f8["bytes"]))
@@ -10066,15 +10173,31 @@ def define_figures():
         return unmasked, masked
 
     shapes = {}  # (floor, key) -> the row's two matrices at its floor's table
+    variants = {}  # (floor, key) -> the row's lattice variant
     for floor in FLOORS:
         for key, v, log_n, dm, zk in lattice_rows(floor):
             shapes[(floor, key)] = (*matrices(v, floor, log_n, dm), log_n, dm)
-    zk_shapes = [s for (fl, key), s in shapes.items() if key[-2]]
-    factors = [m[0] / u[0] for u, m, _, _ in zk_shapes]
-    kishu_factor = FIGURES["kishu_digit_mults_masked"], FIGURES["kishu_digit_mults"]
+            variants[(floor, key)] = v
+    zk_keys = [k for k in shapes if k[1][-2]]
+    zk_shapes = [shapes[k] for k in zk_keys]
+
+    def rate(variant, matrix):
+        """A digit's commitment under a matrix, in word multiplications: measured at the
+        64-bit modulus, counted elsewhere."""
+        cost, module_rank, degree = matrix[:3]
+        return commit_word_mults(variant, cost, module_rank, degree)
+
+    factors = [rate(variants[k], shapes[k][1]) / rate(variants[k], shapes[k][0]) for k in zk_keys]
+    kishu_keys = [k for k in zk_keys if k[1][0] in KISHU]
+    kishu_factors = {
+        shapes[k][0][2]: sig(rate(variants[k], shapes[k][1]) / rate(variants[k], shapes[k][0]), 3)
+        for k in kishu_keys
+    }
     fig("mask_cost_factor_min", sig(min(factors)))
     fig("mask_cost_factor_max", sig(max(factors), 3))
-    fig("kishu_mask_cost_factor", sig(float(kishu_factor[0]) / float(kishu_factor[1]), 3))
+    assert set(kishu_factors) == set(ACCUMULATION_DEGREES)
+    fig("kishu_mask_cost_factor", kishu_factors[512])
+    fig("kishu_mask_cost_factor_1024", kishu_factors[1024])
     fig(
         "mask_bits_min",
         min(mask_coordinate_bits(log_n=lg, digit_max=dm) for _, _, lg, dm in zk_shapes),
@@ -10102,11 +10225,11 @@ def define_figures():
     )
     guard(
         "mask_cost_factor",
-        "the masked accumulation matrix's rate is 1.0 to 1.4 times the unmasked one's across the lattice rows, with a rank and a degree more at most, and 14/11 on Kishu's rows",
+        "the masked accumulation matrix's rate is 1.0 to 1.6 times the unmasked one's across the lattice rows, with a rank and a degree more at most; Kishu's rows go from module rank 1, at degree 512 or 1,024, to module rank 2 at 1,024",
         min(factors) >= 1.0
-        and max(factors) < 1.4
+        and max(factors) < 1.6
         and all(m[1] <= u[1] + 2 and m[2] >= u[2] for u, m, _, _ in zk_shapes)
-        and abs(float(kishu_factor[0]) / float(kishu_factor[1]) - 14 / 11) < 0.01,
+        and all(shapes[k][0][1] == 1 and shapes[k][1][1:3] == (2, 1024) for k in kishu_keys),
     )
     # How the matrices move with the floor: the rows shown at both floors, those whose rank
     # or degree differs between the 128-bit and 147-bit tables, and those that would move at

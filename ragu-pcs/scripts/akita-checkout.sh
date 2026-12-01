@@ -2,7 +2,8 @@
 # Clone LayerZero-Labs/akita at the revision the study pins and apply the study's patches with
 # git am. The clone work/akita-src, on the branch pasta-widths, gets scripts/patches/akita/0001-*:
 # the estimator-only Pallas and Goldilocks moduli and the re-pricing that pasta-proof-size.md
-# describes. The worktree work/akita-src-150, on the branch pasta-widths-147, gets 0001-* and
+# describes; and 0006-*, a group of the matrix-vector benchmark for narrow digits at the 64-bit
+# modulus, which the frontier model's commitment rate is measured with. The worktree work/akita-src-150, on the branch pasta-widths-147, gets 0001-* and
 # 0002-*, the 147-bit policy; scripts/akita-147-pipeline.sh then regenerates its width tables.
 # The worktree work/akita-src-165, on the branch level3-165, gets all three patches: 0003-* is
 # the 165-bit policy and the three-map compression chain of the frontier page's 165-bit level,
@@ -30,7 +31,7 @@ else
     git clone --no-checkout "$url" "$src"
     git -C "$src" -c advice.detachedHead=false checkout -q "$rev"
     git -C "$src" checkout -q -b pasta-widths
-    git -C "$src" am "$patches"/0001-*.patch
+    git -C "$src" am "$patches"/0001-*.patch "$patches"/0006-*.patch
 fi
 git -C "$src" -c "submodule.third_party/lattice-estimator.url=$estimator_url" \
     submodule update --init third_party/lattice-estimator

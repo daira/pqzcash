@@ -26,7 +26,7 @@ $\mathsf{SoK^{qsk}}$ as a signature scheme with key $\mathsf{qk}$, 1-of-$n$, whi
 adversary corrupting up to $t - 1$ wallets is bounded by re-randomized FROST; [Hardware
 wallets](hardware-wallets.md) sets out that model. The frontier page prices the recovery circuit as
 an application: in Kishu with zero knowledge it
-takes <!--fig:tx_recovery_kishu_zk_s-->0.0918<!--/fig--> s on one core in a step
+takes <!--fig:tx_recovery_kishu_zk_s-->0.0925<!--/fig--> s on one core in a step
 of <!--fig:tx_recovery_kishu_zk_rank-->$1.5 \times 2^{21}$<!--/fig--> digits.
 
 ## The signature method as an arm of the Recovery Statement
@@ -69,13 +69,13 @@ node's hash by the node's position in the tree, which costs nothing with BLAKE3 
 attacker no choice among many targets; the tree's hash still has to be collision-resistant. It is
 taken to have <!--fig:recovery_tree_height-->27<!--/fig--> levels at the freeze. Each
 arithmetization's rows on the frontier page take the cap at the depth that costs them least. For
-Kishu <!--guard:recovery_cap_saves:1dc118-->that is <!--fig:recovery_cap_levels-->14<!--/fig-->
-levels<!--/guard-->: <!--fig:recovery_cap_entries-->16,384<!--/fig--> nodes,
-or <!--fig:recovery_cap_kb-->524 kbytes<!--/fig-->, for each node and wallet to hold, and a
-selection of <!--fig:recovery_cap_terms-->64,516<!--/fig--> terms. The path is then the leaf's hash
-and the levels below the cap, <!--fig:recovery_cap_path_hashes-->14<!--/fig--> compressions. With
-zero knowledge the cap saves <!--fig:recovery_cap_path_pct-->43<!--/fig-->% of what a path hashed
-all the way would cost, which is <!--fig:recovery_cap_tx_pct-->1.9<!--/fig-->% of the recovery
+Kishu <!--guard:recovery_cap_saves:1dc118-->that is <!--fig:recovery_cap_levels-->13<!--/fig-->
+levels<!--/guard-->: <!--fig:recovery_cap_entries-->8,192<!--/fig--> nodes,
+or <!--fig:recovery_cap_kb-->262 kbytes<!--/fig-->, for each node and wallet to hold, and a
+selection of <!--fig:recovery_cap_terms-->32,004<!--/fig--> terms. The path is then the leaf's hash
+and the levels below the cap, <!--fig:recovery_cap_path_hashes-->15<!--/fig--> compressions. With
+zero knowledge the cap saves <!--fig:recovery_cap_path_pct-->42<!--/fig-->% of what a path hashed
+all the way would cost, which is <!--fig:recovery_cap_tx_pct-->1.6<!--/fig-->% of the recovery
 transaction. Over Pasta, where a selection is the subset products of the index bits, the best cap
 is <!--fig:recovery_cap_levels_pasta_poseidon-->9<!--/fig--> levels under a Poseidon path
 and <!--fig:recovery_cap_levels_pasta_blake3-->14<!--/fig--> under a BLAKE3 one.
@@ -104,11 +104,11 @@ is <!--fig:recovery_key_digits-->0.453 million<!--/fig--> digits, <!--fig:reco
 of the circuit, and <!--fig:recovery_key_doodads_zk_pct-->21<!--/fig--> percent of its doodads with
 zero knowledge. <!--guard:recovery_shared_key_saves:b6e49d-->So a zero-knowledge recovery
 transaction of four notes under one key
-takes <!--fig:tx_recovery4_shared_kishu_zk_s-->0.272<!--/fig--> s, where four notes each with its
+takes <!--fig:tx_recovery4_shared_kishu_zk_s-->0.274<!--/fig--> s, where four notes each with its
 own authorization
-take <!--fig:tx_recovery4_separate_kishu_zk_s-->0.316<!--/fig--> s: <!--fig:tx_recovery4_shared_saving_pct-->14<!--/fig--> percent
-less. For two notes it is <!--fig:tx_recovery2_shared_kishu_zk_s-->0.153<!--/fig--> s
-against <!--fig:tx_recovery2_separate_kishu_zk_s-->0.169<!--/fig--> s, <!--fig:tx_recovery2_shared_saving_pct-->9<!--/fig--> percent
+take <!--fig:tx_recovery4_separate_kishu_zk_s-->0.308<!--/fig--> s: <!--fig:tx_recovery4_shared_saving_pct-->11<!--/fig--> percent
+less. For two notes it is <!--fig:tx_recovery2_shared_kishu_zk_s-->0.155<!--/fig--> s
+against <!--fig:tx_recovery2_separate_kishu_zk_s-->0.171<!--/fig--> s, <!--fig:tx_recovery2_shared_saving_pct-->9<!--/fig--> percent
 less.<!--/guard--> The saving approaches the key's share as the notes grow in number.
 
 Notes that were sent to the same diversified address also share $[\mathsf{ivk}]\,g_d$, the
@@ -121,7 +121,7 @@ under one key:
 
 | Scheme | Each note with its own authorization | The key's part proved once | Saving |
 |---|---:|---:|---:|
-| Kishu, zero knowledge | <!--fig:tx_recovery4_separate_kishu_zk_s-->0.316<!--/fig--> s | <!--fig:tx_recovery4_shared_kishu_zk_s-->0.272<!--/fig--> s | <!--fig:tx_recovery4_shared_saving_pct-->14<!--/fig-->% |
+| Kishu, zero knowledge | <!--fig:tx_recovery4_separate_kishu_zk_s-->0.308<!--/fig--> s | <!--fig:tx_recovery4_shared_kishu_zk_s-->0.274<!--/fig--> s | <!--fig:tx_recovery4_shared_saving_pct-->11<!--/fig-->% |
 | Flock with ARC | <!--fig:tx_recovery4_separate_flock_s-->351<!--/fig--> s | <!--fig:tx_recovery4_shared_flock_s-->314<!--/fig--> s | <!--fig:tx_recovery4_shared_flock_saving_pct-->11<!--/fig-->% |
 | BitZ with ARC, zero knowledge | <!--fig:tx_recovery4_separate_bitz_s-->1.25<!--/fig--> s | <!--fig:tx_recovery4_shared_bitz_s-->1.25<!--/fig--> s | <!--fig:tx_recovery4_shared_bitz_saving_pct-->0<!--/fig-->% |
 

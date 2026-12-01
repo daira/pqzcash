@@ -138,9 +138,9 @@ Tachyon's circuits fits. Kishu differs in these ways:
 - **A value's digits cost less than a coefficient.** Ragu's gate costs about one Pallas
   multiplication of Pedersen work per wire, about <!--fig:pedersen_per_coeff_13-->4,100<!--/fig-->
   word multiplications a coefficient at step rank 13. Kishu's digit
-  costs <!--fig:kishu_digit_mults-->11.0<!--/fig--> 64-bit word multiplications to commit, so a
+  costs <!--fig:kishu_digit_mults-->5.62<!--/fig--> 64-bit word multiplications to commit, so a
   Pasta value's <!--fig:value_digits-->85<!--/fig--> tribits
-  cost <!--fig:kishu_value_commit_mults-->935<!--/fig-->, well under one coefficient.
+  cost <!--fig:kishu_value_commit_mults-->477<!--/fig-->, well under one coefficient.
 - **Constraints are a sum-check, not a gate identity.** Ragu's constraints are the fixed gate shape
   and linear combinations, checked by one polynomial identity over the field. Kishu's are a
   sum-check PIOP over the committed table, as in BitZ and Zinc+'s universal constraint systems, with
