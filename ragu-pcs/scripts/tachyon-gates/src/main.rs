@@ -1,15 +1,18 @@
-//! Gate and constraint counts of every Tachyon step at the production rank.
+//! Gate and constraint counts of Tachyon's steps at its rank.
 //!
-//! Tachyon's steps implement the `Step` trait of ragu's API-level mock, so
-//! they are counted through the mock's counting adapter, which synthesizes a
-//! step as `ragu_pcd`'s adapter would: the application stage, the oracles,
-//! the step's own circuit, the openings and the three padded headers.
+//! Each step is counted as the circuit that `ragu_pcd`'s adapter makes of it:
+//! the application stage, the oracles, the step's own constraints, the
+//! openings and the three padded headers. Ragu's rerandomization step is
+//! counted for a transaction's header; `Application::rerandomize` fuses it
+//! twice.
 
-use ragu::counting::step_synthesis_counts;
-use ragu_circuits::polynomials::{ProductionRank, Rank as _};
-use ragu_core::pasta::Pasta;
+use ragu::{
+    Rank as _, WalletRank,
+    pasta::Pasta,
+    pcd::counting::{rerandomize_synthesis_counts, step_synthesis_counts},
+};
 use tachyon::stamp::proof::{
-    HEADER_SIZE, delegation, evidence, output, pool, qr, spend, spendable, stamp, summary,
+    HEADER_SIZE, delegation, evidence, output, pool, qr, spend, spendable, summary, transaction,
 };
 
 /// The application stage's size: the largest `NUM_STAGED` any registered step
@@ -19,12 +22,12 @@ const STAGE_SIZE: usize = 5;
 macro_rules! count {
     ($($step:expr),* $(,)?) => {
         $(
-            match step_synthesis_counts::<Pasta, _, HEADER_SIZE>($step, STAGE_SIZE) {
+            match step_synthesis_counts::<Pasta, _, WalletRank, HEADER_SIZE>($step, STAGE_SIZE) {
                 Ok(counts) => println!(
-                    "{:<32} {:>5} gates {:>6} constraints",
+                    "{:<36} {:>5} gates {:>6} constraints",
                     stringify!($step), counts.num_gates, counts.num_constraints
                 ),
-                Err(error) => println!("{:<32} error: {error:?}", stringify!($step)),
+                Err(error) => println!("{:<36} error: {error:?}", stringify!($step)),
             }
         )*
     };
@@ -32,10 +35,11 @@ macro_rules! count {
 
 fn main() {
     println!(
-        "budget at the production rank: {} gates, {} constraints; header {HEADER_SIZE}, stage {STAGE_SIZE}\n",
-        ProductionRank::n(),
-        ProductionRank::num_coeffs() - 1,
+        "budget at Tachyon's rank: {} gates, {} constraints; header {HEADER_SIZE}, stage {STAGE_SIZE}\n",
+        WalletRank::n(),
+        WalletRank::num_coeffs() - 1,
     );
+    // In the order of their registration (`stamp::proof::app`).
     count!(
         delegation::NoteSeed,
         delegation::NullifierDerive,
@@ -44,11 +48,11 @@ fn main() {
         spendable::SpendableInit,
         spendable::SpendableLift,
         output::OutputBind,
-        stamp::OutputAction,
+        transaction::OutputAction,
         spend::SpendBind,
-        stamp::SpendAction,
-        stamp::StampMerge,
-        stamp::StampLift,
+        transaction::SpendAction,
+        transaction::TransactionMerge,
+        transaction::TransactionLift,
         delegation::NullifierFuse,
         summary::SummarySeed,
         summary::SummaryAdvance,
@@ -70,11 +74,20 @@ fn main() {
         evidence::EvidenceTreeLeafPair,
         pool::AnchorSpanSeed,
         pool::AnchorSpanFuse,
-        stamp::FeeFuse,
-        stamp::ActionMerge,
-        stamp::ActionLift,
-        stamp::FeeSeed,
-        stamp::StampUnmerge,
+        transaction::FeeFuse,
+        transaction::ActionMerge,
+        transaction::ActionLift,
+        transaction::FeeSeed,
+        transaction::TransactionUnmerge,
         qr::QrSideSelect,
     );
+    match rerandomize_synthesis_counts::<Pasta, transaction::Transaction, WalletRank, HEADER_SIZE>(
+        STAGE_SIZE,
+    ) {
+        Ok(counts) => println!(
+            "{:<36} {:>5} gates {:>6} constraints",
+            "Rerandomize<Transaction>", counts.num_gates, counts.num_constraints
+        ),
+        Err(error) => println!("{:<36} error: {error:?}", "Rerandomize<Transaction>"),
+    }
 }

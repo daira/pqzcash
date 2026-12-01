@@ -68,8 +68,8 @@ checkouts: it clones the pinned revision, initialises the lattice-estimator subm
 | `work/whir-src` | WizardOfMenlo/whir at afec1fa, `cargo build --release` | [`scripts/patches/whir/0001-*`](../../../ragu-pcs/scripts/patches/whir/), for the rows derived from BEEP only |
 | `work/bitz-poc` | albert-garreta/BitZ-PoC at 8ced3b985 | [`scripts/patches/bitz/0001-*`](../../../ragu-pcs/scripts/patches/bitz/), for the rows derived from BEEP only; built by `scripts/bitz-rerun.sh build` |
 | `work/plonky3-src` | Plonky3/Plonky3 at f98331687e47106a64ab82a77e2e1d0d66c9161b | none |
-| a Ragu checkout | tachyon-zcash/ragu at 8109a41c, and a worktree at a1395401, the revision Tachyon pins | [`scripts/patches/ragu/0001-*`](../../../ragu-pcs/scripts/patches/ragu/0001-A-counting-driver-for-the-mock-s-steps.patch) on a1395401: a counting driver for the mock's steps |
-| a Tachyon checkout | tachyon-zcash/tachyon at 73031f7 | [`scripts/tachyon-gates/`](../../../ragu-pcs/scripts/tachyon-gates/), copied to `work/gates/` there |
+| a Ragu checkout | tachyon-zcash/ragu at 8109a41c, and a worktree named `ragu-tachyon-pin` beside it at 7914b3b86037e1fb0795a3ffd0cbf9198c2ade92, the revision Tachyon pins | [`scripts/patches/ragu/0001-*`](../../../ragu-pcs/scripts/patches/ragu/0001-ragu_pcd-count-a-step-s-gates-and-constraints.patch) on the worktree: a `counting` feature of `ragu_pcd` that reports the size of a step's circuit |
+| a Tachyon checkout | tachyon-zcash/tachyon at b482fbf32fb9e3329754674460647dd921561fcc, beside the Ragu checkout | [`scripts/tachyon-gates/`](../../../ragu-pcs/scripts/tachyon-gates/), copied to `work/gates/` there |
 | an Orchard benchmark crate | a crate depending on the orchard 0.16.0 release from crates.io, running its `benches/circuit.rs` | the profiler removed, the recipient counts widened to 1, 2, 4, 8, 16, and `pasta_curves` 0.6.1 with its `asm` feature |
 
 Akita's crates build with `RUSTUP_TOOLCHAIN=1.96.0`, which the scripts set. The Akita runs take
@@ -91,10 +91,13 @@ long-running jobs to run under `caffeinate -i` to stop the machine from sleeping
   prover to it.
 - **Tachyon's circuits** (`TACHYON_STEPS`): apply the patch under
   [`scripts/patches/ragu/`](../../../ragu-pcs/scripts/patches/ragu/) with `git am` to the Ragu
-  worktree at a1395401, copy [`scripts/tachyon-gates/`](../../../ragu-pcs/scripts/tachyon-gates/) to
+  worktree at 7914b3b8, copy [`scripts/tachyon-gates/`](../../../ragu-pcs/scripts/tachyon-gates/) to
   `work/gates/` in the Tachyon checkout (its manifest points at `../../crates/tachyon` and at the
-  worktree beside the checkout), and `cargo run` there. It prints each step's gates and constraints
-  at header 9.
+  worktree beside the checkout), and `cargo run --release` there. It prints the gates and
+  constraints of each of Tachyon's steps, and of Ragu's rerandomization step, at header 9 and a
+  stage of 5 values. The model's entries also name each step's Poseidon permutations, its fixed-base
+  windows, and its openings, which are read off the step's source in
+  `crates/tachyon/src/stamp/proof/`.
 - **Halo 2** (`HALO2_SECONDS`): Orchard 0.16.0's `benches/circuit.rs` proving group with the
   recipient counts widened, built with rustc 1.100.0 and `pasta_curves` 0.6.1 with `asm`; the
   two-action and sixteen-action times on one thread.

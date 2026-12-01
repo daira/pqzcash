@@ -2471,55 +2471,61 @@ def absorb_piop(bytes_, hp, whole=False):
     return piop_sum(*hashing)
 
 
-# A Tachyon transaction keeps Tachyon's own proof tree (tachyon-zcash/tachyon 73031f7,
-# `Stamp::prove`). A spend is a SpendBind and a SpendAction step, and an output an OutputBind
-# seed and an OutputAction step. Each action after the first is an ActionMerge; then come the
-# FeeFuse and Ragu's rerandomization, two fuses with the public bootstrap proof as the right
-# child in Ragu at ef7668fb (one in the older Ragu that Tachyon pins). So a transaction of s
-# spends and o outputs is 3s + 3o + 2 nodes. The page re-packs the tree for each step rank's step
-# size: a node larger than a step takes whole steps and its remainder joins the rest, which
-# fill steps first-fit decreasing, and each rerandomization fuse, the list's last two nodes,
-# is its own step. At step rank 13 over
-# Pasta no two action circuits share a step and the merge rides with the fee step; at step rank 15
-# every circuit of two tachyactions fits one step. The circuits were measured on 2026-11-14
-# through Ragu's synthesis analysis on Tachyon's steps, at its header size of 9 over its
-# stage of 5 values. They are Pasta gates with Poseidon, a gate being one multiplication with
-# free linear constraints, and all are within the 2,048 of step rank 13. In the other
+# A Tachyon transaction keeps Tachyon's own proof tree (tachyon-zcash/tachyon at
+# b482fbf32fb9e3329754674460647dd921561fcc, `Plan::prove` in crates/tachyon/src/stamp.rs). A
+# spend is a SpendBind and a SpendAction step, and an output an OutputBind seed and an
+# OutputAction step. Each action after the first is an ActionMerge; then comes the FeeFuse,
+# which turns the actions into a transaction. Proving does not rerandomize: the publisher
+# does, before the proof leaves the wallet, by Ragu's `Application::rerandomize`, two fuses
+# of the internal rerandomization step with the public bootstrap proof as the right child
+# (Ragu at 7914b3b8, the revision Tachyon pins). So a transaction of s spends and o outputs
+# is 3s + 3o + 2 nodes. A spend whose note was proved spendable at an earlier anchor than
+# the transaction's takes an ActionLift for each span of anchors between them, which is not
+# counted: the transaction here spends at its notes' anchor. The page re-packs the tree for
+# each step rank's step size: a node larger than a step takes whole steps and its remainder
+# joins the rest, which fill steps first-fit decreasing, and each rerandomization fuse, the
+# list's last two nodes, is its own step. At step rank 13 over Pasta no two action circuits
+# share a step and the merge rides with the fee step; at step rank 16 every circuit of two
+# tachyactions fits one step. The circuits were measured on 2026-12-01 through Ragu's
+# synthesis analysis of each step as `ragu_pcd`'s adapter makes a circuit of it
+# (scripts/tachyon-gates, with scripts/patches/ragu), at Tachyon's header size of 9 over
+# its stage of 5 values. They are Pasta gates with Poseidon, a gate being one multiplication
+# with free linear constraints, and all are within the 2,048 of step rank 13. In the other
 # arithmetizations the transaction is Tachyon's circuits as they are: a pre-quantum protocol
 # proven in a post-quantum proof system. That is not a useful deployment, which Zoodles is,
 # but it compares the proof systems on the same application. The Poseidon permutations, two
-# gates per S-box of degree 5 and 192 per permutation, are hashed under the page's policy. The
-# fixed-base scalar multiplications' window selections, two gates per three-bit window in
-# Ragu, cost the bits' four monomials in any unit, since the limbs' selections are then
-# linear; each window's point addition, two gates, and each opening of a staged value at zeta,
-# two gates by the action merge's 17 for six, are Pallas base-field multiplications. The
-# remaining gates are the scalars' bit checks, the canonicity and range comparisons and the
-# step's glue (the statements note), priced as bit operations, one gate, AND gate or committed
-# bit each, which understates any among them that multiply field elements; `bits_as_mults`
-# prices them as multiplications instead, for the prose's bound. The windows are 85 for a
-# 255-bit scalar and 17 for a 51-bit amount (keep/tachyon-statements.md, the cost table). The
-# rerandomization's circuit is the adapter's own handful of gates. Per-note steps (NoteSeed,
-# NullifierDerive, the spendable and anchor-span steps) run in the background and are not
-# counted, as in the benchmarks.
+# gates per S-box of degree 5 and 192 per permutation, are hashed under the page's policy.
+# A fixed-base scalar multiplication of N bits in W = ceil(N / 3) windows is N + 2W + 3
+# gates (Ragu's `FixedBase::mul`): two for each window's selection, which cost the bits'
+# four monomials in any other unit, since the limbs' selections are then linear; and three
+# for each window's point addition, which are Pallas base-field multiplications, as are the
+# two gates of each opening of a polynomial at the challenge. The remaining gates are the
+# scalars' bit checks, the range comparisons, and the step's glue, priced as bit operations,
+# one gate, AND gate or committed bit each, which understates any among them that multiply
+# field elements; `bits_as_mults` prices them as multiplications instead, for the prose's
+# bound. The windows are 85 for a 254-bit scalar and 17 for a 51-bit amount. Per-note steps
+# (NoteSeed, NullifierDerive, the spendable and anchor-span steps) run in the background and
+# are not counted, as in the benchmarks.
 TACHYON_STEPS = {  # Pasta gates at header 9 and stage 5; Poseidon permutations; windows; openings
-    "SpendBind": (1630, 2, 102, 0),
-    "SpendAction": (1649, 3, 85, 2),
-    "OutputBind": (1467, 2, 102, 0),
-    "OutputAction": (1351, 2, 85, 2),
+    # the nullifier pair; the value's 51 bits and the blind's 254
+    "SpendBind": (1614, 2, 102, 0),
+    # the payment key, the randomizer, and two for the action digest; the randomizer's 254 bits
+    "SpendAction": (1872, 4, 85, 2),
+    # the note commitment and the padding tachygram; the value's 51 bits and the blind's 254
+    "OutputBind": (1452, 2, 102, 0),
+    # the randomizer and two for the action digest; the randomizer's 254 bits
+    "OutputAction": (1569, 3, 85, 2),
     "ActionMerge": (17, 0, 0, 6),
-    "FeeFuse": (
-        1934,
-        3,
-        102,
-        4,
-    ),  # the fee blind, the fee digest and the change commitment; the blind's 255-bit and the slack's 51-bit multiplications (stamp/proof/stamp.rs, gadgets/note.rs)
+    # the fee blind, the change commitment, and the fee digest; the blind's 254 bits and the
+    # slack's 51
+    "FeeFuse": (1849, 3, 102, 4),
     "Rerandomize": (20, 0, 0, 0),
 }
 POSEIDON_RAGU_GATES = 192
 WINDOW_SELECTION_GATES = 2  # Ragu's gates selecting a window's point among eight
 WINDOW_SELECTION_OFF_PASTA = 4  # the three bits' four monomials, in any other unit
-WINDOW_ADDITION_GATES = 2  # Ragu's gates adding a window's point, field multiplications
-OPENING_GATES = 2  # Ragu's gates evaluating a staged value at zeta, field multiplications
+WINDOW_ADDITION_GATES = 3  # Ragu's gates adding a window's point, field multiplications
+OPENING_GATES = 2  # Ragu's gates opening a polynomial at zeta, field multiplications
 BIT_GATE_OFF_PASTA = 1  # a bit check or a comparison's bit: one gate, AND gate or committed bit
 BIT_CHECK_PIOP = (1, 2, 0)  # b² = b in Kishu's PIOP: one product term, two small nonzeros
 # Tachyon's other gates stay priced as bits in Kishu too, since the measured counts do not
@@ -8073,13 +8079,15 @@ def define_figures():
         tx_steps(checked_in, "tachyon2", HashPolicy.POSEIDON)
         == len(tachyon_nodes(*TACHYON_TRANSACTIONS[2])) - 1,
     )
-    rank15 = best_for(
-        Family.RAGU_PEDERSEN, "tachyon2", HashPolicy.POSEIDON, step_rank=15, floor=128
-    )[0]
+    rank15, rank16 = (
+        best_for(Family.RAGU_PEDERSEN, "tachyon2", HashPolicy.POSEIDON, step_rank=r, floor=128)[0]
+        for r in (15, 16)
+    )
     guard(
-        "tachyon2_rank15_one_step",
-        "at step rank 15 every circuit of two tachyactions fits one step beside the two rerandomization fuses",
-        tx_steps(rank15, "tachyon2", HashPolicy.POSEIDON) == 3,
+        "tachyon2_rank16_one_step",
+        "at step rank 16, and not at 15, every circuit of two tachyactions fits one step beside the two rerandomization fuses",
+        tx_steps(rank16, "tachyon2", HashPolicy.POSEIDON) == 3
+        and tx_steps(rank15, "tachyon2", HashPolicy.POSEIDON) > 3,
     )
     w = tx_work(checked_in, "tachyon2", HashPolicy.POSEIDON)
     tx_checks.append(
