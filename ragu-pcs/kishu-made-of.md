@@ -172,13 +172,75 @@ in the tables $a$ and $w'$ however it is grouped, so its sum-check has the degre
 basis 8. The model charges a tribit the equivalent of 2.25 products beyond its bit image. A
 product's rate is measured for a sum-check with 4 evaluation points a round and 2 multiplications at
 each; the tribit block's has 6 points and 3 multiplications, and 18 is 2.25 times 8. That is a count
-and not a measurement, and it is to be refined against a measurement of the block's sum-check.
+and not a measurement of Kishu's block. <!--guard:tribit_range_within_measured:373ecc-->At the
+page's rate it is <!--fig:tribit_range_model_ns-->7.3<!--/fig--> ns a tribit, which lies within what
+Akita's own range check at base 8 measures: <!--fig:range_ns_8_max-->9.05<!--/fig--> ns a digit at a
+table of $2^{20}$ digits, falling to <!--fig:range_ns_8_min-->4.73<!--/fig--> ns at
+$2^{24}$.<!--/guard-->
 
 **Its soundness.** Each $R_b$ has $b$ distinct roots in $\mathbb{F}_q$ and no others, so no lift to
 the integers is needed. The first claim has the degree of Akita's range sum-check at basis 8, and so
 its error: at most $6\ell/\lvert E \rvert$, $\ell$ for the random point and five for each variable
 of the sum-check. [Kishu's Soundness Obligations](kishu-soundness.md) states the bits' part as its
 Theorem B. The statement for a witness of both widths is not yet written there.
+
+## Why tribits
+
+A value that enters constraints only through linear combinations could be held in digits of any
+width. Three things decide the width: the commitment, the mask, and the range check. They are
+compared here by what one bit of a value costs the prover.
+
+**The commitment does not depend on the width.** Akita's product of the matrix and the digits
+takes the same time for digits of 1, 3, and 8 bits, to within 1%
+([the frontier page](pareto-template.html#prover-work) has the measurement). So a wider digit
+commits more bits of a value for the same work.
+
+**Nor does the mask, nearly.** With zero knowledge, the masking fold samples and commits one
+coordinate for each digit of the accumulator. That is the larger part of a digit's
+cost: <!--fig:mask_share_ns-->17.7<!--/fig--> ns a digit in the recovery transaction,
+against <!--fig:bit_image_ns-->3.26<!--/fig--> ns for a product. A wider digit makes the coordinate
+a little wider, which the comparison below leaves out, in the wider digit's favour.
+
+**The range check grows with the alphabet.** Akita's range check has a path for bases 4 and 8 whose
+first four rounds are computed from small tables. A wider base gets two such rounds, and then whole
+product stages ([\[DBK+26\]](#ref-dbk26), §2.3). Measured alone, on tables of $2^{20}$ to
+$2^{24}$ digits, Akita's range check at base 16 takes <!--fig:range_16_over_8_min-->2.4<!--/fig-->
+to <!--fig:range_16_over_8_max-->4.5<!--/fig--> times as long a digit as at base 8, and at base
+64, <!--fig:range_64_over_8_min-->12<!--/fig--> to <!--fig:range_64_over_8_max-->22<!--/fig-->
+times.
+
+The table adds these up. A digit of each width pays the measured commitment, one product for its
+bit image, and Akita's measured range check at its base. With zero knowledge it also pays the
+masked matrix's rate and the mask's share. A transaction pays for its mask once, on the digits of
+the step that it hands off, so the last column is for a digit of that step. In a transaction of
+one step that is every digit. A digit of an earlier step pays the masked matrix's rate and no
+mask, and its comparison is close to the one without zero knowledge. Each range is over the three
+table sizes measured.
+
+| Digit | Bits | Range check, a digit | A value bit | A value bit of the handed-off step, zero knowledge |
+|---|---|---|---|---|
+| a bit | 1 | none | <!--fig:per_bit_ns_2-->5.13<!--/fig--> ns | <!--fig:per_bit_ns_2_zk-->23.6<!--/fig--> ns |
+| base 4 | 2 | <!--fig:range_ns_4-->2.22 to 2.31<!--/fig--> ns | <!--fig:per_bit_ns_4-->3.68 to 3.72<!--/fig--> ns | <!--fig:per_bit_ns_4_zk-->12.9 to 13.0<!--/fig--> ns |
+| base 8, a tribit | 3 | <!--fig:range_ns_8-->4.73 to 9.05<!--/fig--> ns | <!--fig:per_bit_ns_8-->3.29 to 4.73<!--/fig--> ns | <!--fig:per_bit_ns_8_zk-->9.45 to 10.9<!--/fig--> ns |
+| base 16 | 4 | <!--fig:range_ns_16-->20.6 to 21.8<!--/fig--> ns | <!--fig:per_bit_ns_16-->6.44 to 6.72<!--/fig--> ns | <!--fig:per_bit_ns_16_zk-->11.1 to 11.3<!--/fig--> ns |
+| base 32 | 5 | <!--fig:range_ns_32-->51.6 to 54.0<!--/fig--> ns | <!--fig:per_bit_ns_32-->11.3 to 11.8<!--/fig--> ns | <!--fig:per_bit_ns_32_zk-->15.0 to 15.5<!--/fig--> ns |
+| base 64 | 6 | <!--fig:range_ns_64-->106<!--/fig--> ns | <!--fig:per_bit_ns_64-->18.5 to 18.6<!--/fig--> ns | <!--fig:per_bit_ns_64_zk-->21.6 to 21.7<!--/fig--> ns |
+
+The result is clear where the mask is paid and close where it is
+not. <!--guard:tribits_least_per_bit_zk:f4eaa5-->With zero knowledge, in a step that pays for the
+mask, a tribit is the cheapest way to hold a bit of a value, at every table size
+measured.<!--/guard--> <!--guard:narrow_bases_least_per_bit:55a85b-->Without zero knowledge bases 4
+and 8 are close, and both are cheaper than a bit or any wider base: base 8 is the cheaper at the
+largest table and base 4 at the smallest.<!--/guard--> Akita's authors chose the same base for the
+same reason: "For prover efficiency, we choose $b = 8$" ([\[DBK+26\]](#ref-dbk26), footnote 10).
+
+Bits remain as the second width because bitwise operations need them: tribits have no XOR of
+degree two. Base 4 as a third width would be cheaper only at small tables without zero knowledge,
+and dearer with it, and each width adds a block to the range check.
+
+The comparison depends on the range check's cost growing with the alphabet. A range check whose
+cost for each digit did not grow, such as a lookup argument, would favour wider digits. Akita has
+none.
 
 ## Digits and constraints
 

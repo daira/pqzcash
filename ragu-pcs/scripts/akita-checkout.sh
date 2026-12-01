@@ -5,6 +5,7 @@
 # describes; and 0006-*, a group of the matrix-vector benchmark for narrow digits at the 64-bit
 # modulus, which the frontier model's commitment rate is measured with. The worktree work/akita-src-150, on the branch pasta-widths-147, gets 0001-* and
 # 0002-*, the 147-bit policy; scripts/akita-147-pipeline.sh then regenerates its width tables.
+# It also gets 0004-* and 0005-*, harnesses that time Akita's range check by digit base.
 # The worktree work/akita-src-165, on the branch level3-165, gets all three patches: 0003-* is
 # the 165-bit policy and the three-map compression chain of the frontier page's 165-bit level,
 # for planning only, and scripts/akita-165-pipeline.sh regenerates its width tables.
@@ -40,7 +41,8 @@ if [ -e "$src147" ]; then
     echo "$src147 exists; left as it is"
 else
     git -C "$src" worktree add -q -b pasta-widths-147 "$src147" "$rev"
-    git -C "$src147" am "$patches"/0001-*.patch "$patches"/0002-*.patch
+    git -C "$src147" am "$patches"/0001-*.patch "$patches"/0002-*.patch \
+        "$patches"/0004-*.patch "$patches"/0005-*.patch
 fi
 if [ -e "$src165" ]; then
     echo "$src165 exists; left as it is"

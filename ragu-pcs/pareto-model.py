@@ -1420,14 +1420,30 @@ BITZ_GATE_BITS = 510  # a Pasta gate as committed bits in BitZ's arithmetization
 # sum-check's: degree 3 with the equality weight, so 4 evaluation points a round, and 2
 # multiplications a point. A digit's bit image is one. A tribit's block sum-check has degree 5
 # and 3 multiplications a point, 6 x 3 against 4 x 2, so 2.25
-# more. That is a count, not a measurement: Akita's basis-8 range check alone measures 4.8 ns a
-# digit at 2^24 digits and 9.1 at 2^20, against 7.4 ns for 2.25 products, so small tribit blocks
-# may be underpriced. TO REFINE against a measurement of the block's sum-check. The products
-# beyond one a digit
+# more. That is a count, not a measurement of Kishu's block; the guard
+# `tribit_range_within_measured` holds it within Akita's measured range check at base 8
+# (AKITA_STAGE1_NS), whose rate falls as the table grows. The products beyond one a digit
 # are charged to the application's PIOP (word_range_piop). Bitwise operations keep bits:
 # tribits have no degree-two XOR.
 WORD_DIGIT_BITS = 3
 RANGE_PRODUCTS = {1: 1, 3: 3.25}  # products a digit of the range check, by the digit's bits
+# Akita's whole range check (its Stage 1: the product stages that a digit base has, then the
+# range leaf) over one flat table of random balanced digits, by digit base: nanoseconds a
+# digit at tables of 2^20, 2^22, and 2^24 digits, over the quadratic extension of the field
+# of 2^64 - 59 elements. Measured for LayerZero-Labs/akita at 60b82bc under the 147-bit
+# policy on one core of an Apple M4 Max on 2026-12-01, the run of least total of five
+# (scripts/patches/akita/0004-* and 0005-*, which add the harness):
+#     cargo bench -p akita-cpu-backend --bench stage1_bases
+# Bases 4 and 8 take Akita's path of four rounds computed from small tables; a wider base
+# gets two such rounds and whole product stages.
+AKITA_STAGE1_LOG_SIZES = (20, 22, 24)
+AKITA_STAGE1_NS = {
+    4: (2.306, 2.276, 2.217),
+    8: (9.052, 5.806, 4.728),
+    16: (21.758, 20.618, 21.295),
+    32: (54.021, 52.878, 51.557),
+    64: (105.750, 106.005, 106.360),
+}
 
 
 def word_digits(bits):
@@ -7992,6 +8008,71 @@ def define_figures():
         return bits + (DOODADS_PER_DIGIT_ZK if masked else DOODADS_PER_DIGIT)
 
     fig("digit_rule_unit_mults", sig(rule_unit, 2))
+    # Why digits are three bits wide (the page "What Kishu is made of"): what a bit of a value
+    # costs the prover when it is held in a digit of each base that Akita's range check has,
+    # in nanoseconds. A digit of any of these widths pays the measured commitment, which is
+    # flat in the width, one product for its bit image, and Akita's measured range check at
+    # its base. With zero knowledge the commitment is under the masked matrix and the digit
+    # pays the recovery row's share of the masking fold, which is per digit; a wider digit
+    # would also widen the mask, which is left out, in the wider digit's favour. A bit pays
+    # no range check beyond its bit image.
+    term_ns = CONSTRAINT_TERM_WORD_MULTS / WORD_MULTS_PER_MS * 1e6
+    ns_of = lambda mults: mults / WORD_MULTS_PER_MS * 1e6
+    plain_ns, masked_ns = ns_of(digit_mults), ns_of(digit_mults_masked + mask_per_digit)
+
+    def per_bit_ns(base, masked):
+        """A value bit's cost in a digit of `base`, at each measured table size."""
+        range_ns = AKITA_STAGE1_NS[base] if base > 2 else (0,) * len(AKITA_STAGE1_LOG_SIZES)
+        fixed = (masked_ns if masked else plain_ns) + term_ns
+        return [(fixed + r) / math.log2(base) for r in range_ns]
+
+    fig("bit_image_ns", sig(term_ns, 3))
+    fig("mask_share_ns", sig(ns_of(mask_per_digit), 3))
+
+    def span(values):
+        """A range of figures, or the one figure where its ends round alike."""
+        low, high = sig(min(values), 3), sig(max(values), 3)
+        return low if low == high else f"{low} to {high}"
+
+    for base in (2, *AKITA_STAGE1_NS):
+        if base > 2:
+            fig(f"range_ns_{base}", span(AKITA_STAGE1_NS[base]))
+        fig(f"per_bit_ns_{base}", span(per_bit_ns(base, False)))
+        fig(f"per_bit_ns_{base}_zk", span(per_bit_ns(base, True)))
+    fig("range_ns_8_min", sig(min(AKITA_STAGE1_NS[8]), 3))
+    fig("range_ns_8_max", sig(max(AKITA_STAGE1_NS[8]), 3))
+    for base in (16, 64):
+        ratios = [w / n for w, n in zip(AKITA_STAGE1_NS[base], AKITA_STAGE1_NS[8])]
+        fig(f"range_{base}_over_8_min", sig(min(ratios), 2))
+        fig(f"range_{base}_over_8_max", sig(max(ratios), 2))
+    tribit_range_ns = (RANGE_PRODUCTS[3] - 1) * term_ns
+    fig("tribit_range_model_ns", sig(tribit_range_ns, 2))
+    guard(
+        "tribit_range_within_measured",
+        "the model's charge for a tribit's range check beyond its bit image lies within Akita's measured range check at base 8, between its rates at the largest and the smallest table measured",
+        AKITA_STAGE1_LOG_SIZES == (20, 22, 24)
+        and min(AKITA_STAGE1_NS[8]) < tribit_range_ns < max(AKITA_STAGE1_NS[8])
+        and list(AKITA_STAGE1_NS[8]) == sorted(AKITA_STAGE1_NS[8], reverse=True),
+    )
+    others = [b for b in (2, *AKITA_STAGE1_NS) if b != 8]
+    sizes = range(len(AKITA_STAGE1_LOG_SIZES))
+    guard(
+        "tribits_least_per_bit_zk",
+        "with zero knowledge, in a step that pays for the mask, a value bit costs least in a digit of base 8, at every measured table size, among bits and Akita's bases 4 to 64",
+        all(per_bit_ns(8, True)[i] < per_bit_ns(b, True)[i] for b in others for i in sizes),
+    )
+    guard(
+        "narrow_bases_least_per_bit",
+        "without zero knowledge a value bit costs less in a digit of base 4 or 8 than in a bit or a digit of base 16 to 64, at every measured table size; base 8 is the least of all at the largest table, and base 4 at the smallest",
+        all(
+            per_bit_ns(n, False)[i] < per_bit_ns(b, False)[i]
+            for n in (4, 8)
+            for b in (2, 16, 32, 64)
+            for i in sizes
+        )
+        and per_bit_ns(8, False)[-1] < per_bit_ns(4, False)[-1]
+        and per_bit_ns(4, False)[0] < per_bit_ns(8, False)[0],
+    )
     for bits, name in ((1, "bit"), (3, "tribit")):
         fig(f"{name}_doodads", f"{digit_rule(bits, False):g}")
         fig(f"{name}_doodads_zk", f"{digit_rule(bits, True):g}")

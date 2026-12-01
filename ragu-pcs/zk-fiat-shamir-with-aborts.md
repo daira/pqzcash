@@ -744,8 +744,10 @@ save is the masked matrix's rate on the transaction's steps and merges. On this 
 route that is a factor of 1.7 to 1.9 on their commitments, about a quarter of a second for a
 $2^{17}$-gate transaction over Akita's 64‑bit field at step rank 13 on the page, against a masking
 fold of under half a second. On the page's $\ell_\infty$ route
-([§5.5](#55-checking-the-ranks-with-akitas-estimator)) it is a factor of 1.0 to 1.33, 14/11 for
-Kishu, so far less. So with a conventional hash the opening costs several times what it saves per
+([§5.5](#55-checking-the-ranks-with-akitas-estimator)) it is a factor
+of <!--fig:mask_cost_factor_min-->1.0<!--/fig-->
+to <!--fig:mask_cost_factor_max-->1.54<!--/fig-->, <!--fig:kishu_mask_cost_factor-->1.39<!--/fig-->
+for Kishu, so less. So with a conventional hash the opening costs several times what it saves per
 transaction, and with Poseidon the two are close on the Euclidean route and not on the other.
 System-wide the picture is different, since the masked matrix's rate is also what every public merge
 pays, and that is the whole zero-knowledge cost in the page's merge-prover measure.

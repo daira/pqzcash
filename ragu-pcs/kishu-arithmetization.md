@@ -68,6 +68,11 @@ digit.
 That every digit of $\mathbf{w}$ lies in its alphabet is enforced for the whole witness at once by
 [the range check](kishu-made-of.md#the-range-check), not by a constraint per digit.
 
+The wider digit is three bits because that is the cheapest width at which to hold a bit of a
+value. A digit costs about the same to commit and to mask at any small width, which favours wide
+digits, but the range check's cost for each digit grows quickly beyond eight values. [Why
+tribits](kishu-made-of.md#why-tribits) has the measurements.
+
 ### Relation to R1CS
 
 This is a generalization of R1CS over $\mathbb{F}_q$ with several products allowed in one
