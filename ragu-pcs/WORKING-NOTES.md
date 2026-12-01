@@ -6502,3 +6502,59 @@ works. Safari has a slight lag when rotating, left as it is.
 
 **A working habit** (the user): a change to be judged in a browser ends the turn, since a
 message sent while a turn runs arrives late and cannot be matched to a build.
+
+## 2026-12-01, 03:00 UTC: Tachyon at its current revision; statements to write
+
+Branch `tachyon-current`, from main at the merge of PR #18.
+
+**The task** (the user): every circuit the model prices is to have its statement in the book,
+the migration transactions' first. For Tachyon, link the Tachyon book's page and the source at
+the exact commit used, and use Tachyon's current main,
+b482fbf32fb9e3329754674460647dd921561fcc (2026-11-30), with statements AND model both there.
+Scope for now: the six Tachyon statements that the unpublished statements file already has
+(Output Bind, Output Action, Spend Bind, Spend Action, Action Merge, Fee Fuse), brought up to
+date; no statements for Tachyon's per-note lineage steps. Queued after the existing types:
+TransactionMerge and its Zoodles equivalent.
+
+**Done, two commits.**
+
+- Tachyon's steps re-measured. Tachyon now proves with Ragu itself, pinned at 7914b3b8, where
+  the old revision ran a mock. The count goes through a `counting` feature that a tracked patch
+  adds to `ragu_pcd` (in the worktree `ragu-tachyon-pin`, branch `tachyon-pin-counting`), and
+  the tracked tool `scripts/tachyon-gates`, copied into the Tachyon checkout. SpendAction 1,872
+  gates and OutputAction 1,569, a Poseidon permutation more each; the others within 4%.
+  CORRECTION: a window's point addition is three gates, where the model had two; that was
+  wrong at the old revision too.
+- The steps' fixed-base multiplications optimized for Kishu, Flock, and BitZ, by the user's
+  rule: a circuit adapted to another proof system may be optimized again for it so long as it
+  proves the same statement. Additions stay incomplete, as in Tachyon (the user: fair, since
+  Tachyon's circuits are there to compare proof systems on a fixed circuit). Four tachyactions
+  at the 147-bit floor: Flock 17.4 s to 7.07 s, Kishu with zero knowledge 0.121 s to 0.114 s.
+
+**What changed in Tachyon's tree.** The stamp header is split in two: `Actions` (proven
+actions at one anchor, no fee) and `Transaction` (the same with optional fee leaves, possibly
+empty, with a bridge hash of its tachygram set). New steps: TransactionMerge, ActionLift and
+TransactionLift (re-anchoring across an AnchorSpan), FeeSeed (no actions, zero fee), and
+TransactionUnmerge (division of set polynomials). A simple transaction uses none of them:
+its tree is still 3s + 3o + 2 nodes. Proving no longer rerandomizes; the publisher does, by
+two fuses. The code documents each header's "Injectivity" and each step's "Soundness", which
+is the source for the statements.
+
+**For the statements, read and not yet written.** Changes against the old file: the action
+digest absorbs the tachygram pair as its sum and product, so the pair is unordered; blinds
+are 254 free bits and the randomizer alpha is the 254-bit decomposition of a digest; rcm is
+held nonzero where a commitment is derived; the fee step derives its blind by a digest of
+(pk, psi, rcm) and commits the maximum fee through a slack of MAX_MONEY minus it.
+
+**The migration statements' review status** (checked in the transcript): Sapling, Orchard,
+and Sprout were reviewed by the user, as tables of components and costs, not as formal
+statements. The transparent P2PKH one was NOT reviewed. All need review again once written
+in the specification's style.
+
+**Ragu's fuse re-benchmarked** (the user's request), at 7914b3b8, one worker, on mains, two
+runs: accelerated backend 1.106 s and 1.100 s, reference 1.160 s and 1.127 s. Udon's AArch64
+assembly is on by default there (`ragu_pcd`'s `asm` feature), where at 8109a41c it had to be
+asked for. The model has 1.46 s, at 8109a41c without assembly. NOT applied: the model divides
+the time by a fuse's 96 commitments, counted at 8109a41c, and Ragu's internals have changed
+(27 native endoscaling steps where there were 25; profiles), so the count, the proof size,
+and the gate budget are to be re-derived at 7914b3b8 first, and all updated together.
