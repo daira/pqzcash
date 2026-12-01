@@ -391,8 +391,8 @@ code { font-family: var(--mono); font-size: 0.92em; }
   cost: under ten milliseconds for the 64-bit and 128-bit lattice rows, the binary-field families
   and the hash-based deciders with BLAKE3 trees; <!--fig:decider_pasta_ms_min-->2.04<!--/fig-->
   to <!--fig:decider_pasta_ms_max-->27.9<!--/fig--> ms for Akita's three Pasta variants, Kishu and
-  BitZ; <!--fig:decider_pedersen_ms_min-->41.9<!--/fig-->
-  to <!--fig:decider_pedersen_ms_max-->384<!--/fig--> ms for Pedersen-IPA; and, with Poseidon
+  BitZ; <!--fig:decider_pedersen_ms_min-->34.2<!--/fig-->
+  to <!--fig:decider_pedersen_ms_max-->286<!--/fig--> ms for Pedersen-IPA; and, with Poseidon
   trees, <!--fig:decider_whir_gold_ms_min-->5.33<!--/fig-->
   to <!--fig:decider_whir_gold_ms_max-->33.8<!--/fig--> ms for WHIR over Goldilocks
   and <!--fig:decider_whir_pasta_ms_min-->25.3<!--/fig-->
@@ -516,10 +516,12 @@ code { font-family: var(--mono); font-size: 0.92em; }
   <p>The compressed PCD proof. For Pedersen-IPA it is counted from Ragu's structs: the instance's
   commitments and scalars, two revdot reductions, two batches, and two IPAs with one round per bit
   of the step rank; the checked-in configuration
-  gives <!--fig:pedersen_checked_in_bytes-->7,908<!--/fig--> bytes, which Ragu's wire format
-  confirms (<!--fig:pedersen_checked_in_wire_bytes-->7,936<!--/fig--> with its 28‑byte envelope).
-  The two online polynomial commitments and six openings that every Ragu proof now carries are 448
-  of those bytes.</p>
+  gives <!--fig:pedersen_checked_in_h0_bytes-->7,268<!--/fig--> bytes, which Ragu's wire format
+  confirms (<!--fig:pedersen_checked_in_wire_bytes-->7,296<!--/fig--> with its 28‑byte envelope). A Ragu proof does not
+  carry its headers, which the verifier is given beside it. The page adds 64 bytes for each header
+  element to every row alike, so the checked-in configuration with a header of four elements
+  is <!--fig:pedersen_checked_in_bytes-->7,524<!--/fig--> bytes. The two online polynomial commitments that every Ragu
+  proof carries are <!--fig:pedersen_online_commitment_bytes-->64<!--/fig--> of those bytes.</p>
   <p>For Akita it is the planner's byte estimate for the decider's opening of one final group plus
   the separately committed groups, from the estimation runs, plus an instance of 128-byte
   commitments, two evaluation claims per group, and one per step circuit.</p>
@@ -577,7 +579,7 @@ code { font-family: var(--mono); font-size: 0.92em; }
   which is computation, not storage.</p>
   <p>Pedersen-IPA's is the uncompressed proof, every committed polynomial's $2^{\text{step rank}}$
   Pasta coefficients, 26.5 Mbytes measured at step rank 13
-  against <!--fig:memory_pedersen_rank13_3-->24.9 Mbytes<!--/fig--> counted.</p>
+  against <!--fig:memory_pedersen_rank13_3-->25.4 Mbytes<!--/fig--> counted.</p>
   <p>The hash-based rows under ARC hold the accumulator's codeword, the witness over the rate in the
   field's elements, and its Merkle tree; under their own recursion only the previous proof. BitZ and
   the $\mathbb{F}_2$ family hold the packed codeword with a tree of 256‑byte leaves, and the
@@ -600,18 +602,21 @@ code { font-family: var(--mono); font-size: 0.92em; }
   accumulators, the output over one of them.</p>
   <p>Kishu at step rank 21 peaks at <!--fig:peak_kishu_rank21_zk-->35 Mbytes<!--/fig--> with zero
   knowledge and <!--fig:peak_kishu_rank21-->28 Mbytes<!--/fig--> without; Akita over Pasta with commitments over $\mathbb{F}_{2^{64} - 59}$ at step rank 17 at <!--fig:peak_pasta_q64_rank17-->238 Mbytes<!--/fig-->; and Pedersen-IPA at step rank 13
-  at <!--fig:peak_pedersen_rank13-->50 Mbytes<!--/fig-->, two uncompressed proofs.</p>
+  at <!--fig:peak_pedersen_rank13-->51 Mbytes<!--/fig-->, two uncompressed proofs.</p>
   <h3 id="prover-work">Prover commitment work</h3>
   <p>Native 64‑bit word multiplications for one step's commitments, with every committed polynomial
   taken as dense. Pedersen over Pasta: a Pippenger multi-scalar multiplication costs about 255/rank
   mixed additions per coefficient, so the cost falls as 1/rank. The constant is calibrated to Ragu's
-  measured fuse at the checked-in configuration: 1.46 s on one core of an Apple M4 Max for the
-  step's circuit and its 91 recursion circuits with their stage polynomials, 96 commitments of
-  $2^{13}$ coefficients. That is about <!--fig:pedersen_per_coeff_13-->5,600<!--/fig--> word
-  multiplications per coefficient at step rank 13 and <!--fig:pedersen_per_coeff_14-->5,200<!--/fig--> at
+  measured fuse at the checked-in configuration (tachyon-zcash/ragu
+  at <!--fig:ragu_rev-->7914b3b8<!--/fig-->): <!--fig:pedersen_fuse_seconds-->1.10<!--/fig--> s on one core of an Apple M4 Max for the
+  step's circuit and its <!--fig:pedersen_components-->93<!--/fig--> recursion circuits with their stage
+  polynomials, <!--fig:pedersen_fuse_commitments-->98<!--/fig--> commitments of $2^{13}$ coefficients. That is about <!--fig:pedersen_per_coeff_13-->4,100<!--/fig--> word
+  multiplications per coefficient at step rank 13 and <!--fig:pedersen_per_coeff_14-->3,800<!--/fig--> at
   step rank 14, over all of the step's polynomials. The earlier estimate, 11 field multiplications of 32
-  word multiplications per addition, was 24 percent higher; udon's AArch64 assembly, which Ragu does
-  not enable, takes 13 percent off the measured time.</p>
+  word multiplications per addition, was <!--fig:pedersen_estimate_over_pct-->68<!--/fig--> percent higher. The
+  measurement has Udon's AArch64 assembly on, as Ragu has it by default. An earlier revision of Ragu
+  without the assembly took <!--fig:pedersen_fuse_seconds_before-->1.46<!--/fig--> s,
+  so the fuse is <!--fig:pedersen_fuse_faster_pct-->25<!--/fig--> percent faster than this page had it.</p>
   <p>Ajtai by NTT, with the accumulation matrix shaped as Akita's catalog shapes its own, a module
   of a few rows over a ring of degree 512 or 1,024: per digit the module rank in pointwise ring
   products plus $\log_2(d)/2$ for its share of the transform, at the modulus width, which is 32 word
@@ -674,7 +679,7 @@ code { font-family: var(--mono); font-size: 0.92em; }
   per second of one core, which is also what the millisecond option assumes. Pedersen-IPA is
   modelled: the two IPAs each need a multi-scalar multiplication of $2^{\text{step rank}}$ points, plus
   a scalar multiplication per folded commitment to combine the instance,
-  about <!--fig:pedersen13_decider_ms-->41.9<!--/fig--> ms at step rank 13.</p>
+  about <!--fig:pedersen13_decider_ms-->34.2<!--/fig--> ms at step rank 13.</p>
   <p>Akita is measured: the paper's single-thread verifier takes 4.2 ms at the 128‑bit field and 3.9 ms at its 64‑bit field, $2^{64} - 59$, at $2^{27}$ committed bits, growing by about 0.4 ms per doubling,
   so <!--fig:akita_decider_ms_min-->2.59<!--/fig-->
   to <!--fig:akita_decider_ms_max-->3.08<!--/fig--> ms at this witness size. The Pasta variants are
@@ -706,24 +711,24 @@ code { font-family: var(--mono); font-size: 0.92em; }
   constraints, <!--fig:budget_gates_13-->2,048<!--/fig-->
   and <!--fig:budget_constraints_13-->8,192<!--/fig--> at step rank 13, and the gate limit binds first.
   The Pedersen-IPA figures are the internal circuits' synthesis counts pinned in Ragu's tests at
-  step rank 13 (tachyon-zcash/ragu 8109a41c). An endoscaling step of four points
-  costs <!--fig:endoscaling_step_gates-->1,995<!--/fig--> gates, taken
-  as <!--fig:step_gates_per_point-->451<!--/fig--> per point
-  plus <!--fig:step_gates_overhead-->191<!--/fig-->, since only the four-point step is pinned. A
-  binder costs 2,032 to 2,048 gates for <!--fig:challenges_per_binder_13-->2<!--/fig--> of
+  step rank 13 (tachyon-zcash/ragu at <!--fig:ragu_rev-->7914b3b8<!--/fig-->). An endoscaling step of four points
+  costs <!--fig:endoscaling_step_gates-->2,004<!--/fig--> gates,
+  which is <!--fig:step_gates_per_point-->437<!--/fig--> per point
+  plus <!--fig:step_gates_overhead-->256<!--/fig-->, by the size of the last step, which has fewer
+  points. A binder costs <!--fig:binder_gates_min-->2,031<!--/fig--> to <!--fig:binder_gates_max-->2,047<!--/fig--> gates for <!--fig:challenges_per_binder_13-->2<!--/fig--> of
   the <!--fig:challenges_bound-->8<!--/fig--> challenges, taken
   as <!--fig:binder_gates_per_challenge-->590<!--/fig--> per challenge
   plus <!--fig:binder_gates_overhead-->860<!--/fig--> of overhead; that split is derived, not
   measured.</p>
-  <p>The fixed circuits are hashes_1 (<!--fig:fixed_native_hashes_1-->1,793<!--/fig--> gates),
-  hashes_2 (<!--fig:fixed_native_hashes_2-->1,874<!--/fig-->), collapse
-  (<!--fig:fixed_native_collapse-->1,455<!--/fig-->, the two collapses merged), compute_v
-  (<!--fig:fixed_native_compute_v-->1,948<!--/fig-->), bind_beta
-  (<!--fig:fixed_native_bind_beta-->1,889<!--/fig-->) and bind_endoscalar
-  (<!--fig:fixed_native_bind_endoscalar-->940<!--/fig-->) on the native side, and collapse
-  (<!--fig:fixed_nested_collapse-->1,598<!--/fig-->, with the export merged in), compute_v
-  (<!--fig:fixed_nested_compute_v-->1,504<!--/fig-->) and loading
-  (<!--fig:fixed_nested_loading-->566<!--/fig-->) on the nested side. Packing them into a larger
+  <p>The fixed circuits are hashes_1 (<!--fig:fixed_native_hashes_1-->1,785<!--/fig--> gates),
+  hashes_2 (<!--fig:fixed_native_hashes_2-->1,873<!--/fig-->), collapse
+  (<!--fig:fixed_native_collapse-->1,599<!--/fig-->, the two collapses merged), compute_v
+  (<!--fig:fixed_native_compute_v-->1,981<!--/fig-->), bind_beta
+  (<!--fig:fixed_native_bind_beta-->1,888<!--/fig-->) and bind_endoscalar
+  (<!--fig:fixed_native_bind_endoscalar-->970<!--/fig-->) on the native side, and collapse
+  (<!--fig:fixed_nested_collapse-->1,714<!--/fig-->, with the export merged in), compute_v
+  (<!--fig:fixed_nested_compute_v-->1,588<!--/fig-->) and loading
+  (<!--fig:fixed_nested_loading-->601<!--/fig-->) on the nested side. Packing them into a larger
   step rank's budget is first-fit decreasing on these counts, and merging circuits is a design change
   rather than a parameter.</p>
   <div class="tablewrap narrow"><table><thead><tr>
@@ -732,9 +737,9 @@ code { font-family: var(--mono); font-size: 0.92em; }
     <tr><td>12</td><td class="num">1,024</td><td class="num">1</td><td class="num">none fits</td><td class="num">as today</td></tr>
     <tr><td>13</td><td class="num">2,048</td><td class="num">4</td><td class="num">4</td><td class="num">as today</td></tr>
     <tr><td>14</td><td class="num">4,096</td><td class="num">8</td><td class="num">2</td><td class="num">3, 1</td></tr>
-    <tr><td>15</td><td class="num">8,192</td><td class="num">17</td><td class="num">1</td><td class="num">2, 1</td></tr>
-    <tr><td>16</td><td class="num">16,384</td><td class="num">35</td><td class="num">1</td><td class="num">1, 1</td></tr>
-    <tr><td>17</td><td class="num">32,768</td><td class="num">72</td><td class="num">1</td><td class="num">1, 1</td></tr>
+    <tr><td>15</td><td class="num">8,192</td><td class="num">18</td><td class="num">1</td><td class="num">2, 1</td></tr>
+    <tr><td>16</td><td class="num">16,384</td><td class="num">36</td><td class="num">1</td><td class="num">1, 1</td></tr>
+    <tr><td>17</td><td class="num">32,768</td><td class="num">74</td><td class="num">1</td><td class="num">1, 1</td></tr>
   <!--/fig--></tbody></table></div>
   <h2 id="lattice-based-families">Lattice-based families</h2>
   <h3 id="akita">Akita</h3>
@@ -888,8 +893,8 @@ code { font-family: var(--mono); font-size: 0.92em; }
   <p>WHIR with ARC accumulation is dominated by Akita on every measure: with the grinding chosen per
   row its proofs are <!--fig:whir_poseidon_kb_min-->202 kbytes<!--/fig-->
   to <!--fig:whir_poseidon_kb_max-->1,530 kbytes<!--/fig-->, its prover
-  is <!--fig:whir_poseidon_over_pedersen_min-->32<!--/fig-->
-  to <!--fig:whir_poseidon_over_pedersen_max-->2,300<!--/fig--> times Pedersen-IPA's, and its merge
+  is <!--fig:whir_poseidon_over_pedersen_min-->43<!--/fig-->
+  to <!--fig:whir_poseidon_over_pedersen_max-->3,000<!--/fig--> times Pedersen-IPA's, and its merge
   is <!--fig:whir_poseidon_gates_min-->0.68<!--/fig-->
   to <!--fig:whir_poseidon_gates_max-->6.4<!--/fig--> million
   gates, <!--fig:whir_poseidon_over_akita_min-->27<!--/fig-->
@@ -1981,8 +1986,8 @@ code { font-family: var(--mono); font-size: 0.92em; }
   costs less than Tachyon in Kishu and BitZ;<!--/guard--> by leanSPHINCS with BLAKE3 it
   is <!--fig:tx_zoodles_merkle_leansphincs_blake3_kishu_zk_s-->0.131<!--/fig--> s. <!--guard:zoodles_merkle_paths_most:00acfc-->Its two paths are most of its digits.<!--/guard-->
   The Pasta-native families reverse the order: with Pedersen-IPA under the arithmetic-hash option
-  Tachyon is <!--fig:tx_tachyon4_pedersen_s-->8.44<!--/fig--> s and the Merkle
-  variant <!--fig:tx_zoodles_merkle_pedersen_s-->50.6<!--/fig-->, since a path's hashes cost a prime
+  Tachyon is <!--fig:tx_tachyon4_pedersen_s-->5.91<!--/fig--> s and the Merkle
+  variant <!--fig:tx_zoodles_merkle_pedersen_s-->35.2<!--/fig-->, since a path's hashes cost a prime
   field more than the curve does. Flock takes <!--fig:tx_tachyon4_flock_s-->7.07<!--/fig--> s on
   Tachyon, <!--fig:tachyon4_over_zoodles_flock-->22<!--/fig--> times its Zoodles figure, due to the
   Pallas multiplications in a Boolean circuit.</p>
@@ -2013,7 +2018,7 @@ code { font-family: var(--mono); font-size: 0.92em; }
   lineage never leaves the wallet. BitZ takes <!--fig:tx_zoodles_epoch_bitz_s-->0.385<!--/fig--> s,
   Flock <!--fig:tx_zoodles_epoch_flock_s-->0.322<!--/fig--> s, Akita over its
   64‑bit field <!--fig:tx_zoodles_epoch_fp64_s-->0.0319<!--/fig--> s, and
-  Pedersen-IPA <!--fig:tx_zoodles_epoch_pedersen_s-->6.33<!--/fig--> s at its 128‑bit
+  Pedersen-IPA <!--fig:tx_zoodles_epoch_pedersen_s-->4.39<!--/fig--> s at its 128‑bit
   floor. <!--guard:zoodles_lineage_own_length:bfe19f-->The lineage step's length is set
   apart from the spend's, since the two would not choose the same one. The spend's own best step
   with zero knowledge is <!--fig:zoodles_spend_own_step-->$1.625 \times 2^{20}$<!--/fig--> digits. In a step
@@ -2058,11 +2063,11 @@ code { font-family: var(--mono); font-size: 0.92em; }
   step rank <!--fig:tx_recovery_pasta_q64_blake3_rank-->17<!--/fig--> under the default BLAKE3 trees; Akita
   over its 64‑bit field <!--fig:tx_recovery_fp64_s-->16.1<!--/fig--> s with Poseidon; and
   Pedersen-IPA, at its 128‑bit floor and the checked-in configuration,
-  about <!--fig:tx_recovery_pedersen_minutes-->6.72<!--/fig--> minutes,
+  about <!--fig:tx_recovery_pedersen_minutes-->5.06<!--/fig--> minutes,
   in <!--fig:tx_recovery_pedersen_steps-->276<!--/fig--> steps of step rank 13,
-  or <!--fig:tx_recovery_pedersen_best_minutes-->1.90<!--/fig--> minutes at
+  or <!--fig:tx_recovery_pedersen_best_minutes-->1.32<!--/fig--> minutes at
   step rank <!--fig:tx_recovery_pedersen_best_rank-->17<!--/fig-->
-  with <!--fig:tx_recovery_pedersen_best_E-->72<!--/fig--> endoscalings per step.<!--/guard--></p>
+  with <!--fig:tx_recovery_pedersen_best_E-->74<!--/fig--> endoscalings per step.<!--/guard--></p>
   <p><!--guard:bitz_recovery_zk_unchanged:84fbf1-->With zero knowledge Kishu's best
   is <!--fig:tx_recovery_kishu_zk_s-->0.0918<!--/fig--> s in a step of <!--fig:tx_recovery_kishu_zk_rank-->$1.5 \times 2^{21}$<!--/fig--> digits by
   the <!--fig:tx_recovery_kishu_zk_route-->fingerprint<!--/fig--> route, and Akita over Pasta with commitments over $\mathbb{F}_{2^{64} - 59}$ about <!--fig:tx_recovery_pasta_q64_zk_s-->25.7<!--/fig--> s at
@@ -2074,8 +2079,8 @@ code { font-family: var(--mono); font-size: 0.92em; }
   Tachyon's own proof tree, as its book's
   <a href="https://github.com/tachyon-zcash/tachyon/blob/b482fbf32fb9e3329754674460647dd921561fcc/book/src/proof-tree.md">Proof
   Tree</a> chapter describes it and as <code>Plan::prove</code> builds it
-  (<a href="https://github.com/tachyon-zcash/tachyon/blob/b482fbf32fb9e3329754674460647dd921561fcc/crates/tachyon/src/stamp.rs"><code>stamp.rs</code></a>,
-  at the revision of 30 November 2026). A spend is two steps, an output a seed and a step, each action
+  (<a href="https://github.com/tachyon-zcash/tachyon/blob/b482fbf32fb9e3329754674460647dd921561fcc/crates/tachyon/src/stamp.rs"><code>stamp.rs</code></a>), at
+  revision <!--fig:tachyon_rev-->b482fbf<!--/fig-->. A spend is two steps, an output a seed and a step, each action
   after the first a merge, and then the fee step: 3s + 3o nodes for s spends and o outputs. Proving
   does not rerandomize. Whoever publishes the proof rerandomizes it first, which is two more fuses in
   Ragu, each with the public bootstrap proof as the right child, so the transaction is 3s + 3o + 2
@@ -2124,12 +2129,12 @@ code { font-family: var(--mono); font-size: 0.92em; }
   options do the same, since its primary input needs six or seven elements.</p>
   <p>On one core at the default floor, Pedersen-IPA at its own 128‑bit floor, two tachyactions take:
   with Pedersen-IPA at the checked-in configuration <!--fig:tachyon2_pedersen13_steps-->7<!--/fig-->
-  fuses, <!--fig:tx_tachyon2_pedersen_s-->10.2<!--/fig--> s, where Tachyon's own tree
+  fuses, <!--fig:tx_tachyon2_pedersen_s-->7.70<!--/fig--> s, where Tachyon's own tree
   of <!--fig:tachyon2_nodes-->8<!--/fig--> fuses
-  is <!--fig:tx_tachyon2_tachyon_tree_s-->11.7<!--/fig--> s, and at step rank 15
-  with <!--fig:tx_tachyon2_pedersen15_E-->16<!--/fig--> endoscalings per
+  is <!--fig:tx_tachyon2_tachyon_tree_s-->8.80<!--/fig--> s, and at step rank 15
+  with <!--fig:tx_tachyon2_pedersen15_E-->18<!--/fig--> endoscalings per
   step <!--fig:tx_tachyon2_pedersen15_steps-->4<!--/fig-->
-  fuses, <!--fig:tx_tachyon2_pedersen15_s-->8.44<!--/fig--> s; Akita over Pasta with commitments over $\mathbb{F}_{2^{64} - 59}$ <!--fig:tx_tachyon2_pasta_q64_s-->4.11<!--/fig--> s at
+  fuses, <!--fig:tx_tachyon2_pedersen15_s-->5.91<!--/fig--> s; Akita over Pasta with commitments over $\mathbb{F}_{2^{64} - 59}$ <!--fig:tx_tachyon2_pasta_q64_s-->4.11<!--/fig--> s at
   step rank <!--fig:tx_tachyon2_pasta_q64_rank-->15<!--/fig--> with Poseidon;
   BitZ <!--fig:tx_tachyon2_bitz_s-->1.17<!--/fig--> s at
   step rank <!--fig:tx_tachyon2_bitz_rank-->19<!--/fig-->;
@@ -2141,9 +2146,9 @@ code { font-family: var(--mono); font-size: 0.92em; }
   $\mathbb{F}_2$ family <!--fig:tx_tachyon2_f2_s-->4.18<!--/fig--> s
   in <!--fig:tx_tachyon2_f2_steps-->13<!--/fig-->. <!--guard:bitz_tachyon2_zk_unchanged:9728d1-->With zero knowledge Akita over Pasta with commitments over $\mathbb{F}_{2^{64} - 59}$ takes <!--fig:tx_tachyon2_pasta_q64_zk_s-->4.37<!--/fig--> s and
   Kishu <!--fig:tx_tachyon2_kishu_zk_s-->0.101<!--/fig--> s, and BitZ is unchanged.<!--/guard--></p>
-  <p>Sixteen tachyactions take: Pedersen-IPA <!--fig:tx_tachyon16_pedersen_s-->51.1<!--/fig--> s
+  <p>Sixteen tachyactions take: Pedersen-IPA <!--fig:tx_tachyon16_pedersen_s-->38.5<!--/fig--> s
   in <!--fig:tx_tachyon16_pedersen_steps-->35<!--/fig--> steps at step rank 13,
-  or <!--fig:tx_tachyon16_pedersen15_s-->19.0<!--/fig--> s
+  or <!--fig:tx_tachyon16_pedersen15_s-->13.3<!--/fig--> s
   in <!--fig:tx_tachyon16_pedersen15_steps-->9<!--/fig--> steps at step rank 15; Akita over Pasta with commitments over $\mathbb{F}_{2^{64} - 59}$ <!--fig:tx_tachyon16_pasta_q64_s-->5.58<!--/fig--> s;
   BitZ <!--fig:tx_tachyon16_bitz_s-->1.32<!--/fig--> s;
   Kishu <!--fig:tx_tachyon16_kishu_s-->0.127<!--/fig--> s;
@@ -2151,8 +2156,8 @@ code { font-family: var(--mono); font-size: 0.92em; }
   <p>For scale, Orchard's Halo 2 prover, measured on the same machine with assembly,
   takes <!--fig:halo2_2_s-->1.88<!--/fig--> s for two actions and
   about <!--fig:halo2_16_s-->14<!--/fig--> s for sixteen on one thread. So Tachyon on Pedersen-IPA
-  is <!--fig:tachyon_over_halo2_min-->3.6<!--/fig-->
-  to <!--fig:tachyon_over_halo2_max-->5.4<!--/fig--> times Orchard per action on one core, and about
+  is <!--fig:tachyon_over_halo2_min-->2.8<!--/fig-->
+  to <!--fig:tachyon_over_halo2_max-->4.1<!--/fig--> times Orchard per action on one core, and about
   three times that again on all cores in the current implementation, which has had less attention to
   parallelization of the fuse.</p>
   <h2 id="trust">How much to trust the Module-SIS parameters</h2>

@@ -136,7 +136,7 @@ $2^{r-2}$ gates: at step rank 13, Ragu's production step rank, 2,048 gates, wh
 Tachyon's circuits fits. Kishu differs in these ways:
 
 - **A value's digits cost less than a coefficient.** Ragu's gate costs about one Pallas
-  multiplication of Pedersen work per wire, about <!--fig:pedersen_per_coeff_13-->5,600<!--/fig-->
+  multiplication of Pedersen work per wire, about <!--fig:pedersen_per_coeff_13-->4,100<!--/fig-->
   word multiplications a coefficient at step rank 13. Kishu's digit
   costs <!--fig:kishu_digit_mults-->11.0<!--/fig--> 64-bit word multiplications to commit, so a
   Pasta value's <!--fig:value_digits-->85<!--/fig--> tribits

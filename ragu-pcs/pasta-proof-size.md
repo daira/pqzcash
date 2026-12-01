@@ -340,14 +340,20 @@ coefficients over Pasta, and every figure here is flat from that size upward, so
 circuit size is not where the cost comes from.
 
 **Accumulator instance.** Today's compressed instance, counted from Ragu's structs at the checked-in
-production step rank, lists 50 native and 45 nested commitment components. With the registry and
-accumulator points on each side that is 100 points of 32 bytes, plus 19 scalars and the two headers:
-3,812 bytes plus 64 per header element. Of the 95 components, 54 are endoscaling steps and 4 are
-challenge binders, which exist only because of the curve cycle, and several more are the bridge and
-nested stages. A lattice instance does not have any of those. It would list on the order of 15 to 20
-commitments, compressed to 128 bytes each, about 2.5 kbytes, plus the folded evaluation claims and
-the final claims of the range and norm obligations. With the zero-knowledge option there is one more
-group of evaluation claims.
+production step rank, lists <!--fig:pedersen_instance_native-->50<!--/fig--> native
+and <!--fig:pedersen_instance_nested-->47<!--/fig--> nested commitment components. With the registry
+and accumulator points on each side, and the two online polynomial commitments, that
+is <!--fig:pedersen_instance_points-->104<!--/fig--> points of 32 bytes,
+plus <!--fig:pedersen_instance_scalars-->17<!--/fig-->
+scalars: <!--fig:pedersen_instance_bytes-->3,876<!--/fig--> bytes. The proof does not carry its
+headers, which this study counts beside it at 64 bytes per header element. Of
+the <!--fig:pedersen_components-->93<!--/fig--> rx polynomials among those
+components, <!--fig:pedersen_endoscaling_steps-->58<!--/fig--> are endoscaling steps
+and <!--fig:pedersen_binders-->4<!--/fig--> are challenge binders, which exist only because of the
+curve cycle, and several more are the bridge and nested stages. A lattice instance does not have any
+of those. It would list on the order of 15 to 20 commitments, compressed to 128 bytes each, about
+2.5 kbytes, plus the folded evaluation claims and the final claims of the range and norm
+obligations. With the zero-knowledge option there is one more group of evaluation claims.
 
 **Accumulation proof, one per fold.** Akita's planner does not model Ragu's accumulation step, but
 one of Akita's own non-terminal levels is a fair proxy, since it sends the same kinds of object:
@@ -379,37 +385,40 @@ produces for a third party. At $2^{14}$ to $2^{16}$ coefficients:
 | Pasta for everything ([§6.2](#62-inner-images-are-sis-sized-not-field-sized)) | 83 to 87 kbytes |
 
 Today's compressed proof, counted from the structs at step rank 13,
-is <!--fig:pedersen_checked_in_h0_bytes-->7,652<!--/fig--> bytes plus 64 per header
-element, <!--fig:pedersen_checked_in_bytes-->7,908<!--/fig--> with a header of four elements. That
-is the instance above, with the six online openings and two online polynomial commitments that
+is <!--fig:pedersen_checked_in_h0_bytes-->7,268<!--/fig--> bytes plus 64 per header
+element, <!--fig:pedersen_checked_in_bytes-->7,524<!--/fig--> with a header of four elements. That
+is the instance above, with the two online polynomial commitments that
 [§8.1](#81-measured-pedersen-ipa-size-the-group-dependence-and-prover-commitment-work-in-word-multiplications)
 describes, and on each curve a revdot reduction of 4 points and 9 scalars, a batch of 1 point and 11
-scalars, and an IPA of 13 rounds, 1,696 bytes per
+scalars, and an IPA of 13 rounds, <!--fig:pedersen_per_curve_bytes-->1,696<!--/fig--> bytes per
 curve. <!--guard:rank14_adds_128_bytes:103069-->Step rank 14 adds 128 bytes.<!--/guard--> The model
 is [`ragu-size-model.py`](ragu-size-model.py) beside this note. An independent estimate for a
 $2^{12}$ configuration with the endoscaling steps rebalanced gives about 5.9 kbytes. Before the
 online polynomials, the model gave exactly 5,892 bytes at step rank 14 with sixteen endoscalings per
 step on both sides, one binder, and a two-element header, so that is presumably the configuration
-found; it is <!--fig:pedersen_rank14_E16_b1_bytes-->6,372<!--/fig--> bytes now. The extra step rank
-costs 128 bytes, one IPA round per curve. Going from four to eight endoscalings per step removes 37
-committed components, 1,184 bytes, and the doubled circuit is what makes room for them; the step
-from eight to sixteen saves a further 320 bytes, and a third doubling of the circuit would cost
-another 128 bytes for less than that. Its floor at step rank 14 is about 6.2 kbytes, because
-4.6 kbytes is independent of every parameter: the 19 instance scalars, the online openings and
+found; it is <!--fig:pedersen_rank14_E16_b1_bytes-->5,860<!--/fig--> bytes now. The extra step rank
+costs 128 bytes, one IPA round per curve. Going from four to eight endoscalings per step
+removes <!--fig:pedersen_E4_to_E8_components-->38<!--/fig--> committed
+components, <!--fig:pedersen_E4_to_E8_bytes-->1,216<!--/fig--> bytes, and the doubled circuit is
+what makes room for them; the step from eight to sixteen saves a
+further <!--fig:pedersen_E8_to_E16_bytes-->352<!--/fig--> bytes, and a third doubling of the circuit
+would cost another 128 bytes for less than that. Its floor at step rank 14 is bounded below
+because <!--fig:pedersen_fixed_kb-->4.1<!--/fig--> kbytes is independent of every parameter:
+the <!--fig:pedersen_instance_scalars-->17<!--/fig--> instance scalars, the online polynomial
 commitments, both curves' reduction and batch messages, and both IPAs. Below 5.5 kbytes needs
 changes to the compression protocol itself, such as fewer opened polynomials, rather than parameter
 choices. The model also prices the circuit budget (`python ragu-size-model.py budget`), from the
 internal circuits' gate counts pinned in Ragu's tests: a circuit of step rank 14 holds eight
 endoscalings beside a step's overhead, not sixteen, and the <!--fig:challenges_bound-->8<!--/fig-->
 challenges need <!--fig:min_binders_14-->2<!--/fig--> binders there, so
-the <!--fig:pedersen_rank14_E16_b1_bytes-->6,372<!--/fig-->-byte configuration does not
+the <!--fig:pedersen_rank14_E16_b1_bytes-->5,860<!--/fig-->-byte configuration does not
 fit. <!--guard:smallest_pedersen_proofs:3bb44a-->The smallest proof that fits
-is <!--fig:pedersen_least14_bytes-->6,468<!--/fig--> bytes at step rank 14, with
+is <!--fig:pedersen_least14_bytes-->6,020<!--/fig--> bytes at step rank 14, with
 the <!--fig:fixed_native_count-->6<!--/fig--> fixed native circuits packed
 into <!--fig:packed_native_14-->3<!--/fig--> and the <!--fig:fixed_nested_count-->3<!--/fig-->
 nested into <!--fig:packed_nested_14-->1<!--/fig-->,
-or <!--fig:pedersen_least15_bytes-->6,244<!--/fig--> bytes at step rank 15
-with <!--fig:pedersen_least15_E-->16<!--/fig--> endoscalings per step, one binder, and the fixed
+or <!--fig:pedersen_least15_bytes-->5,732<!--/fig--> bytes at step rank 15
+with <!--fig:pedersen_least15_E-->18<!--/fig--> endoscalings per step, one binder, and the fixed
 circuits packed into <!--fig:packed_native_15-->2<!--/fig-->
 and <!--fig:packed_nested_15-->1<!--/fig-->.<!--/guard--> <!--guard:rank16_no_bytes_gain:c28b8e-->Step
 rank 16 gains nothing further.<!--/guard--> Fewer components is also less prover commitment work:
@@ -430,19 +439,21 @@ application's business.
 
 ### 8.1 Measured Pedersen-IPA size, the group dependence, and prover commitment work in word multiplications
 
-**Measured.** Ragu's wire format (`crates/ragu_pcd/src/wire/`, since its PR #875) encodes a
-compressed proof field by field at fixed widths behind a 28-byte versioned envelope, and
-`CompressedProof::encoded_len::<R, HEADER_SIZE>()` gives the exact length from the step rank, the
-header size and the profile's component counts. At tachyon-zcash/ragu 8109a41c (2026-11-13) it
-gives <!--fig:pedersen_checked_in_wire_bytes-->7,936<!--/fig--> bytes at step rank 13 with a
-four-element header, so <!--fig:pedersen_checked_in_bytes-->7,908<!--/fig--> of payload,
-and <!--fig:pedersen_checked_in_h2_wire_bytes-->7,808<!--/fig--> with a two-element
-header. <!--guard:rank14_adds_128_bytes:103069-->Step rank 14 adds 128 bytes, one IPA round per
-curve, so step rank 14 with two header elements and step rank 13 with four have the same
-length.<!--/guard--> The payload is 448 bytes more than the 7,460 counted from the structs at the
-fork of 2026-10-04, because every proof now carries two online polynomials. Those are their two
-commitments and the six openings, a point and a value for each slot of the left, right and output
-proofs. The component counts are otherwise unchanged, 50 native and 45 nested commitments.
+**Measured.** Ragu's wire format (`crates/ragu_pcd/src/serialization/`) encodes a compressed proof
+field by field at fixed widths behind a 28-byte versioned envelope, and
+`CompressedProof::encoded_len::<R>()` gives the exact length from the step rank and the profile's
+component counts. At tachyon-zcash/ragu <!--fig:ragu_rev-->7914b3b8<!--/fig--> it
+gives <!--fig:pedersen_checked_in_wire_bytes-->7,296<!--/fig--> bytes at step rank 13,
+so <!--fig:pedersen_checked_in_h0_bytes-->7,268<!--/fig--> of payload, which Ragu's own test pins
+and the size model reproduces. A proof does not carry its headers. With the study's 64 bytes per
+header element counted beside it, that is <!--fig:pedersen_checked_in_bytes-->7,524<!--/fig--> bytes
+for a four-element header. <!--guard:rank14_adds_128_bytes:103069-->Step rank 14 adds 128 bytes, one
+IPA round per curve, so step rank 14 with two header elements and step rank 13 with four have the
+same length.<!--/guard--> Every proof carries two online polynomials' commitments, a point for each
+slot of the step's output. The openings of the left, right, and output proofs' slots, a value each
+for six slots, are checked in the step's circuit and are not in the compressed proof. The instance
+lists <!--fig:pedersen_instance_native-->50<!--/fig--> native
+and <!--fig:pedersen_instance_nested-->47<!--/fig--> nested commitments.
 
 Online polynomials are Ragu's polynomial oracles. A step's application circuit can open each of the
 six slots once at the challenge $\zeta$, drawn after the polynomials and the staged values are
@@ -450,8 +461,7 @@ committed, and so prove an identity between committed polynomials by Schwartz–
 coefficients entering the circuit. Tachyon uses them for its tachygram set polynomials, whose roots
 are the set's members: a step proves that its output accumulator is the product of its children's,
 or of its input's and the factors $X - t$ for the tachygrams it adds, with one opening per operand.
-Every step pays for all six openings whether its headers use them or not, and so does every
-compressed proof.
+Every step's circuit pays for all six openings whether its headers use them or not.
 
 **Groups.** The planner was run for one final group of $2^{14}$ plus $K$ separately committed groups
 of $2^{14}$ under the decoupled pricing ([`estimates/`](estimates/) does not include them; the
@@ -467,7 +477,7 @@ multiplications per coefficient, dense polynomials assumed:
 
 | commitment | per coefficient | basis |
 |---|---|---|
-| Pedersen over Pasta, step rank 14 | <!--fig:pedersen_per_coeff_14-->5,200<!--/fig--> | Ragu's fuse measured at step rank 13, 1.46 s on one core for 96 commitments of $2^{13}$ coefficients, scaled by Pippenger's 255/rank mixed additions per coefficient |
+| Pedersen over Pasta, step rank 14 | <!--fig:pedersen_per_coeff_14-->3,800<!--/fig--> | Ragu's fuse measured at step rank 13, <!--fig:pedersen_fuse_seconds-->1.10<!--/fig--> s on one core for <!--fig:pedersen_fuse_commitments-->98<!--/fig--> commitments of $2^{13}$ coefficients, scaled by Pippenger's 255/rank mixed additions per coefficient |
 | Ajtai, Pasta modulus | <!--fig:ajtai_per_coeff_pasta-->15,000<!--/fig--> | 85 digits, rows/64 + 3 multiplications per digit by NTT, 32 word multiplications each |
 | Ajtai, 128-bit field | <!--fig:ajtai_per_coeff_fp128-->1,900<!--/fig--> | 43 digits, 8 word multiplications each |
 | Ajtai, over Pasta with commitments over $\mathbb{F}_{2^{64} - 59}$ | <!--fig:ajtai_per_coeff_pasta_q64-->940<!--/fig--> | 85 digits, 2 word multiplications each |
@@ -496,15 +506,15 @@ of <!--fig:budget_gates_13-->2,048<!--/fig--> gates holds <!--fig:endoscalings_
 endoscalings per step and binds <!--fig:challenges_per_binder_13-->2<!--/fig--> challenges per
 binder. Step rank 14 holds <!--fig:endoscalings_14-->8<!--/fig-->
 and <!--fig:challenges_per_binder_14-->5<!--/fig-->; step rank 15
-holds <!--fig:endoscalings_15-->17<!--/fig--> and
+holds <!--fig:endoscalings_15-->18<!--/fig--> and
 all <!--fig:challenges_per_binder_15-->8<!--/fig-->, so one binder; step rank 16
-holds <!--fig:endoscalings_16-->35<!--/fig-->. Under Pedersen-IPA this makes the merge the main
+holds <!--fig:endoscalings_16-->36<!--/fig-->. Under Pedersen-IPA this makes the merge the main
 consumer of the step rank. Every endoscaling step and binder is its own commitment, so a larger
 circuit removes components faster than the IPA adds its 128 bytes per step
 rank. <!--guard:smallest_pedersen_proofs:3bb44a-->The smallest proof that fits
-is <!--fig:pedersen_least14_bytes-->6,468<!--/fig--> bytes at step rank 14 with the fixed circuits
-merged, or <!--fig:pedersen_least15_bytes-->6,244<!--/fig--> bytes at step rank 15,
-against <!--fig:pedersen_checked_in_h2_bytes-->7,780<!--/fig--> today, all with two-element
+is <!--fig:pedersen_least14_bytes-->6,020<!--/fig--> bytes at step rank 14 with the fixed circuits
+merged, or <!--fig:pedersen_least15_bytes-->5,732<!--/fig--> bytes at step rank 15,
+against <!--fig:pedersen_checked_in_h2_bytes-->7,396<!--/fig--> today, all with two-element
 headers.<!--/guard--> Step rank 14 also needs fewer word multiplications than today. The application
 and the merge therefore compete for the step rank. Under Akita the merge verifier is spread over as
 many step circuits of the step rank's size as it needs, and their witnesses open as one batch. Its
@@ -538,7 +548,7 @@ tree. At one Poseidon permutation per node that makes a merge
 of <!--fig:whir13_rates_gates_min-->1.3<!--/fig-->
 to <!--fig:whir13_rates_gates_max-->3.7<!--/fig--> million
 gates, <!--fig:whir13_over_akita_poseidon-->50<!--/fig--> times Akita's estimate
-and <!--fig:whir13_over_today_min-->10<!--/fig--> to <!--fig:whir13_over_today_max-->30<!--/fig-->
+and <!--fig:whir13_over_today_min-->9<!--/fig--> to <!--fig:whir13_over_today_max-->30<!--/fig-->
 times today's. Ragu's step circuits hold 2,048 gates each at step rank 13, so that merge verifier
 has to be spread over hundreds of them. Committing their witnesses in Poseidon Merkle trees then
 costs about a hundred times Pedersen-IPA's prover commitment work. WARP (ePrint 2025/753) has the

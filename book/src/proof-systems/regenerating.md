@@ -68,7 +68,7 @@ checkouts: it clones the pinned revision, initialises the lattice-estimator subm
 | `work/whir-src` | WizardOfMenlo/whir at afec1fa, `cargo build --release` | [`scripts/patches/whir/0001-*`](../../../ragu-pcs/scripts/patches/whir/), for the rows derived from BEEP only |
 | `work/bitz-poc` | albert-garreta/BitZ-PoC at 8ced3b985 | [`scripts/patches/bitz/0001-*`](../../../ragu-pcs/scripts/patches/bitz/), for the rows derived from BEEP only; built by `scripts/bitz-rerun.sh build` |
 | `work/plonky3-src` | Plonky3/Plonky3 at f98331687e47106a64ab82a77e2e1d0d66c9161b | none |
-| a Ragu checkout | tachyon-zcash/ragu at 8109a41c, and a worktree named `ragu-tachyon-pin` beside it at 7914b3b86037e1fb0795a3ffd0cbf9198c2ade92, the revision Tachyon pins | [`scripts/patches/ragu/0001-*`](../../../ragu-pcs/scripts/patches/ragu/0001-ragu_pcd-count-a-step-s-gates-and-constraints.patch) on the worktree: a `counting` feature of `ragu_pcd` that reports the size of a step's circuit |
+| a Ragu checkout | tachyon-zcash/ragu at 7914b3b86037e1fb0795a3ffd0cbf9198c2ade92, the revision Tachyon pins, and a worktree of it named `ragu-tachyon-pin` beside it at the same revision | [`scripts/patches/ragu/0001-*`](../../../ragu-pcs/scripts/patches/ragu/0001-ragu_pcd-count-a-step-s-gates-and-constraints.patch) on the worktree: a `counting` feature of `ragu_pcd` that reports the size of a step's circuit |
 | a Tachyon checkout | tachyon-zcash/tachyon at b482fbf32fb9e3329754674460647dd921561fcc, beside the Ragu checkout | [`scripts/tachyon-gates/`](../../../ragu-pcs/scripts/tachyon-gates/), copied to `work/gates/` there |
 | an Orchard benchmark crate | a crate depending on the orchard 0.16.0 release from crates.io, running its `benches/circuit.rs` | the profiler removed, the recipient counts widened to 1, 2, 4, 8, 16, and `pasta_curves` 0.6.1 with its `asm` feature |
 
@@ -80,15 +80,19 @@ long-running jobs to run under `caffeinate -i` to stop the machine from sleeping
 
 - **The proof size and the circuit budget**
   ([`ragu-size-model.py`](../../../ragu-pcs/ragu-size-model.py)): the component structure is Ragu's
-  wire format, and the gate and constraint counts are the ones that ragu_pcd's internal tests pin
-  (`crates/ragu_pcd/src/internal/tests.rs` at 8109a41c). `python ragu-size-model.py` prints the
-  checked-in proof, 7,908 bytes, and `python ragu-size-model.py budget` the budget table. After a
-  Ragu change, read the pinned counts off those tests and update the constants at the top of the
-  size model.
+  wire format, and the gate and constraint counts are the ones that ragu_pcd's tests pin
+  (`crates/ragu_pcd/tests/internal.rs`). `python ragu-size-model.py` prints the checked-in proof's
+  length, and `python ragu-size-model.py budget` the budget table. The frontier model fails if that
+  is not the length that Ragu's own test pins (`encoded_length_is_a_function_of_profile_and_rank` in
+  `crates/ragu_pcd/src/serialization/format.rs`). After a Ragu change: set `RAGU_REVISION` in the
+  frontier model; read the pinned counts off those tests and the component counts off
+  `crates/ragu_pcd/src/internal/` into the constants at the top of the size model; and measure the
+  fuse again.
 - **The fuse** (`PEDERSEN_FUSE_SECONDS`): in the Ragu checkout,
-  `cargo bench -p ragu_pcd --features multicore --bench criterion_fuse`, the Merge2 step at the
-  production step rank with one worker, on one core, no assembly. The model calibrates the Pedersen
-  prover to it.
+  `cargo bench -p ragu_pcd --features multicore --bench criterion_fuse -- 'fuse/serial'`, the
+  Merge2 step at the wallet rank with one worker, on one core, the accelerated backend's time.
+  Udon's AArch64 assembly is in `ragu_pcd`'s default features at this revision. The model calibrates
+  the Pedersen prover to it.
 - **Tachyon's circuits** (`TACHYON_STEPS`): apply the patch under
   [`scripts/patches/ragu/`](../../../ragu-pcs/scripts/patches/ragu/) with `git am` to the Ragu
   worktree at 7914b3b8, copy [`scripts/tachyon-gates/`](../../../ragu-pcs/scripts/tachyon-gates/) to

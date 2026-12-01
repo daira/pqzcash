@@ -11,9 +11,8 @@ and a third measure: the merge circuit's gates or the atoms it absorbs, the deci
 verification work, or the prover's work for a whole transaction; the `proxies` of the page's
 data define them. The numbers come from:
   - ragu-size-model.py: the compressed Pedersen-IPA proof, counted from Ragu's structs and
-    checked against Ragu's wire format, `CompressedProof::encoded_len` (7,908 bytes of payload
-    at the checked-in configuration, 7,936 with the 28-byte envelope, at tachyon-zcash/ragu
-    8109a41c), and the circuit budget: the internal circuits' measured gate counts,
+    checked against Ragu's wire format, `CompressedProof::encoded_len`, at RAGU_REVISION, and
+    the circuit budget: the internal circuits' measured gate counts,
     which bound the endoscalings per step and the binders at each step rank;
   - the Akita planner runs in estimates/ and work/akita-pasta-out/groups/: opening sizes per
     number of separately committed groups, at each width variant (pasta-proof-size.md §8);
@@ -386,14 +385,11 @@ DIGITS = {
 #
 # Pedersen over Pasta: a size-n multi-scalar multiplication with 255-bit scalars by Pippenger
 # costs about 255/log2(n) mixed point additions per point, so the cost per coefficient falls
-# as 1/step rank. The constant is measured (2026-11-14). Ragu's fuse of its production step at
-# step rank 13 (tachyon-zcash/ragu 8109a41c) commits the step's own circuit and the Standard
-# profile's 91 circuits with their four stage polynomials: 96 commitments of 2^13
-# coefficients. It takes 1.46 s on one core of an Apple M4 Max with rustc 1.100.0 and no
-# assembly, and 1.27 s with udon's AArch64 assembly, which Ragu does not enable. At the
-# page's rate that is about 5,570 word multiplications per coefficient at step rank 13. The
-# earlier estimate, 11 field multiplications of 32 word multiplications per addition, gave
-# 6,900, 24 percent more.
+# as 1/step rank. The constant is measured (PEDERSEN_FUSE_SECONDS below). Ragu's fuse of its
+# production step at step rank 13 commits the step's own circuit and the Standard profile's
+# circuits with their four stage polynomials, PEDERSEN_FUSE_COMMITMENTS commitments of 2^13
+# coefficients. The earlier estimate, 11 field multiplications of 32 word multiplications per
+# addition, gave 6,900 word multiplications a coefficient at step rank 13.
 #
 # Ajtai over R_q = Z_q[X]/(X^d + 1) by NTT, with the accumulation matrix shaped as Akita's
 # catalog shapes its own: a module of `rank` rows over a ring of degree d, 512 or 1024 (the
@@ -689,8 +685,20 @@ def ajtai_per_coefficient(
     return DIGITS[variant] * cost * WORD_MULTS[variant]
 
 
-PEDERSEN_FUSE_SECONDS = 1.46  # Ragu's fuse at the checked-in configuration, one core, no assembly
-PEDERSEN_FUSE_COMMITMENTS = 96  # the step's circuit, the Standard profile's 91 and four stages
+# The revisions that the model's facts about Ragu and Tachyon are read from. Tachyon pins
+# Ragu at this revision. The prose cites them through figures, and its links are checked
+# against them (`check_revision_links`), so a re-pin changes them here.
+RAGU_REVISION = "7914b3b86037e1fb0795a3ffd0cbf9198c2ade92"
+TACHYON_REVISION = "b482fbf32fb9e3329754674460647dd921561fcc"
+# Ragu's fuse of its nontrivial Merge2 step at the wallet rank, measured on 2026-12-01 at
+# RAGU_REVISION: `cargo bench -p ragu_pcd --features multicore --bench criterion_fuse`, one
+# worker, the accelerated backend, on one core of an Apple M4 Max, the mean of two runs
+# (1.106 s and 1.100 s; the reference backend 1.160 s and 1.127 s). Udon's AArch64 assembly
+# is on, as it is by default at that revision. PEDERSEN_FUSE_SECONDS_BEFORE is the figure the
+# model had, measured on 2026-11-14 at 8109a41c without the assembly.
+PEDERSEN_FUSE_SECONDS = 1.10
+PEDERSEN_FUSE_SECONDS_BEFORE = 1.46
+PEDERSEN_FUSE_COMMITMENTS = 98  # the step's circuit, the Standard profile's 93, and four stages
 PEDERSEN_FUSE_STEP_RANK = 13
 
 
@@ -3551,7 +3559,7 @@ for step_rank in STEP_RANKS:
         continue  # a step rank-12 circuit holds no binder challenge and no endoscaling point
     for packing in (False, True):
         Fn, Fm = fixed_counts(step_rank, packing)
-        if packing and (Fn, Fm) == (19, 14):
+        if packing and (Fn, Fm) == fixed_counts(step_rank, False):
             continue
         Emax = max_endoscalings(step_rank)
         for E in sorted({e for e in (4, 6, 8, 12, 16, 24, 32, Emax) if e <= Emax}):
@@ -8453,7 +8461,61 @@ def define_figures():
     # item, the Rank paragraph, and pasta-proof-size.md's budget paragraphs).
     ch = pick(Family.RAGU_PEDERSEN, floor=128, step_rank=13, E=4, binders=4, packing=False)
     fig("pedersen_checked_in_bytes", fmt(ch["bytes"] + 4 * HEADER_ELEMENT_BYTES))
-    fig("pedersen_checked_in_wire_bytes", fmt(ch["bytes"] + 4 * HEADER_ELEMENT_BYTES + 28))
+    # Ragu's wire format: the payload behind a 28-byte envelope, with no headers.
+    fig("pedersen_checked_in_wire_bytes", fmt(ch["bytes"] + 28))
+    assert ch["bytes"] + 28 == 28 + 4 + (104 + 17 + 2 * (6 + 2 * 13 + 21)) * 32, (
+        "the size model no longer gives the length that Ragu's own test pins "
+        "(crates/ragu_pcd/src/serialization/format.rs)"
+    )
+    nat, nes = _model["counts"](*fixed_counts(13, False), 4, 4, 4)
+    fig("ragu_rev", RAGU_REVISION[:8])
+    fig("tachyon_rev", TACHYON_REVISION[:7])
+    fig("pedersen_native_rx", nat)
+    fig("pedersen_nested_rx", nes)
+    fig("pedersen_components", nat + nes)
+    fig("pedersen_instance_native", nat + 2)
+    fig("pedersen_instance_nested", nes + 2)
+    fig("pedersen_instance_points", _model["instance_points"](nat, nes))
+    fig("pedersen_instance_scalars", _model["INSTANCE_SCALARS"])
+    fig("pedersen_instance_bytes", fmt(_model["instance_bytes"](nat, nes)))
+    fig("pedersen_per_curve_bytes", fmt(_model["per_curve_bytes"](13)))
+    fig("pedersen_online_commitment_bytes", _model["ONLINE_POLYS"] * 32)
+    native_steps = nat - fixed_counts(13, False)[0] - 4
+    nested_steps = nes - fixed_counts(13, False)[1]
+    fig("pedersen_endoscaling_steps", native_steps + nested_steps)
+    fig("pedersen_binders", 4)
+    fig("pedersen_fuse_seconds", f"{PEDERSEN_FUSE_SECONDS:.2f}")
+    fig("pedersen_fuse_seconds_before", f"{PEDERSEN_FUSE_SECONDS_BEFORE:.2f}")
+    fig(
+        "pedersen_fuse_faster_pct",
+        round(100 * (1 - PEDERSEN_FUSE_SECONDS / PEDERSEN_FUSE_SECONDS_BEFORE)),
+    )
+    fig("pedersen_fuse_commitments", PEDERSEN_FUSE_COMMITMENTS)
+    fig(
+        "pedersen_estimate_over_pct",
+        round(100 * (11 * 32 * 255 / 13 / pedersen_per_coefficient(13) - 1)),
+    )
+    fig("binder_gates_min", fmt(min(_model["BINDER_GATES"])))
+    fig("binder_gates_max", fmt(max(_model["BINDER_GATES"])))
+    # The effect of the endoscalings a step holds on the proof, at step rank 14 with four
+    # binders: the components and bytes that wider steps remove.
+    by_E = {E: _model["counts"](*fixed_counts(14, False), 4, E, E) for E in (4, 8, 16)}
+    fig("pedersen_E4_to_E8_components", sum(by_E[4]) - sum(by_E[8]))
+    fig("pedersen_E4_to_E8_bytes", fmt(32 * (sum(by_E[4]) - sum(by_E[8]))))
+    fig("pedersen_E8_to_E16_bytes", fmt(32 * (sum(by_E[8]) - sum(by_E[16]))))
+    # What no parameter changes, at step rank 14: the circuit index, the instance's scalars,
+    # the online polynomial commitments, and both curves' messages.
+    fig(
+        "pedersen_fixed_kb",
+        sig(
+            (
+                4
+                + (_model["INSTANCE_SCALARS"] + _model["ONLINE_POLYS"]) * 32
+                + 2 * _model["per_curve_bytes"](14)
+            )
+            / 1000
+        ),
+    )
     fig("pedersen_checked_in_h2_bytes", fmt(ch["bytes"] + 2 * HEADER_ELEMENT_BYTES))
     fig("pedersen_checked_in_h0_bytes", fmt(ch["bytes"]))
     guard(
@@ -8506,7 +8568,7 @@ def define_figures():
             for r in (15, 16)
         ),
     )
-    fig("pedersen_rank14_E16_b1_bytes", fmt(size(19, 14, 1, 16, 16, 14, 2)[0]))
+    fig("pedersen_rank14_E16_b1_bytes", fmt(size(*fixed_counts(14, False), 1, 16, 16, 14, 2)[0]))
     fig("pedersen13_decider_ms", sig(ch["verify"] / WORD_MULTS_PER_MS, 3))
     fig("pedersen_per_coeff_13", sig(pedersen_per_coefficient(13)))
     fig("pedersen_per_coeff_14", sig(pedersen_per_coefficient(14)))
@@ -10177,7 +10239,6 @@ def define_figures():
                 f"challenges_per_binder_{r}",
                 min(_model["challenges_per_binder"](r), _model["CHALLENGES_BOUND"]),
             )
-    fig("pedersen_checked_in_h2_wire_bytes", fmt(ch["bytes"] + 2 * HEADER_ELEMENT_BYTES + 28))
 
 
 # The page's step-rank control has a box for each whole step rank and shows a row when the
@@ -10214,7 +10275,25 @@ PROSE_FILES = (
     "recovery-ironwood.md",
     "recovery-tachyon.md",
 )
+# Tracked files that cite revisions and carry no figures.
+REVISION_FILES = ("../book/src/proof-systems/regenerating.md",)
 MARKER = re.compile(r"<!--fig:([\w.]+)-->(.*?)<!--/fig-->", re.S)
+
+
+def check_revision_links():
+    """Every full revision that the prose gives for Tachyon or Ragu, in a link or in words, is
+    the one the model's facts are read from."""
+    pinned = {"tachyon": TACHYON_REVISION, "ragu": RAGU_REVISION}
+    cited = re.compile(r"tachyon-zcash/(tachyon|ragu)(?:/blob/| at )([0-9a-f]{40})")
+    for name in PROSE_FILES + REVISION_FILES:
+        for repository, revision in cited.findall((HERE / name).read_text(encoding="utf-8")):
+            assert revision == pinned[repository], (
+                f"{name} cites tachyon-zcash/{repository} at {revision[:8]}, "
+                f"and the model reads it at {pinned[repository][:8]}"
+            )
+
+
+check_revision_links()
 # A guard's sentence sits between `<!--guard:names:hash-->` and `<!--/guard-->`, the names
 # comma-separated where one sentence carries several guards, the hash the first six hex digits
 # of SHA-256 over the guards' texts, so that rewording a guard stales its sentence's marker.
