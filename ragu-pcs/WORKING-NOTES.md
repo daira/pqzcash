@@ -6439,3 +6439,66 @@ the mask covers (1.125 x 2^22 digits) and comes to 0.166 s.
 The handoff's fold is `fold_leaf`, over a whole step's digits, as the device statement's is.
 The wallet's own vector is 19,504 digits, far shorter, so the figure is an upper estimate; a
 fold sized for the wallet's vector is not modelled.
+
+## 2026-12-01, 01:31 UTC: the 3D plot, wheel handling and axis titles drawn by the page
+
+Branch `plot-view-controls`, from main at the merge of PR #15: three commits, all in
+`pareto-template.html`. The first is the orthographic wheel handler, cherry-picked from the
+branch `kishu-q32`, where it was written and where the notes entry describing it is; that
+branch still holds its own copy of the commit, to be dropped when it is rebased.
+
+**The wheel handler serves both projections** (`listenForWheel`). Scaling the scene about its
+centre is the same picture under perspective as moving the camera, so the zoom's state is the
+scene's scale under both, and the projection toggle carries it. Constants are `WHEEL_*`,
+`ZOOM_*`, `ROLL_*`.
+
+- The eye is put at one distance at every render (`eyeAtDistance`, `EYE_DISTANCE`):
+  1 / tan(pi / 8), where the perspective projection shows what the orthographic one does at
+  the scene's middle, times 1.05 (`EYE_BACK`, the user's by eye). Nothing else moves the eye
+  nearer or farther now.
+- The scene is first drawn at 0.85 of the plot's height (`FIRST_SCALE`); the zoom limits and
+  the text sizes are relative to that.
+- **Plotly's drag mode.** Left to its default, Plotly picks the drag from the camera given at
+  each render: the turntable if the camera's up is within about 2.6 degrees of vertical, the
+  ORBIT otherwise, which the user dislikes intensely. Under the turntable it animates a
+  tilted camera upright over half a second at every render, but writes the corrected camera
+  back only above that threshold; so a view rolled a little swayed at each render. The page
+  asks for the turntable by name and draws upright, unless the reader chose the orbit from
+  the mode bar, which is kept, with no notch.
+
+**The axis titles are the page's own** (`placeAxisTitles`, `axisEdges`, `styleAxisText`,
+`requestAxisText`). Plotly (gl-axes3d) moves an axis's text off the axis's middle along the
+other two scene axes, by a pad indexed by the axis moved ALONG, so three pads are shared by
+three texts, and the move is in the scene, not on the screen. What was tried, in order:
+
+- a larger pad: overlaps where the pad's axis points at the viewer;
+- pads corrected from the projection matrices: right at most angles, but two texts sharing a
+  pad cannot both be right, and under the orthographic projection a move in depth shows
+  nothing;
+- lines added above a title: Plotly's text is an outline traced from ink (vectorize-text;
+  tags b, i, sub, sup, br only; no colour), so an empty or space-only line is ignored, and a
+  first line needs a visible mark. It worked with a full stop but flickered as lines came
+  and went;
+- titles as elements over the plot: what is committed. Plotly's image export omits them.
+
+A title sits at its axis's middle on the screen, 35 pixels (`TITLE_GAP`) beyond the tick
+labels' anchor, at right angles to the axis, pointing at the axis's vanishing point under
+perspective, with hysteresis on its reading direction. The tick labels are still Plotly's,
+their pads corrected so that none is farther out than meant. Text grows with the square root
+of the zoom. One case is left: an axis seen nearly end on is far shorter than its title (the
+user: fine).
+
+**Reading Plotly's state.** `scene.glplot.axes.lastCubeProps` (which edge each axis is drawn
+on, and which way its text moves) and `scene.glplot.cameraParams` (model, view, projection)
+are those of the frame last drawn. `scene.getCamera()` recomputes the view matrix in place.
+So the restyle runs in an animation frame, after Plotly's own, once a frame.
+
+**Testing.** Headless Firefox through selenium, a script that sets the camera, reads the
+page's state, and saves a screenshot to look at. It caught stale matrices and showed which
+line-padding variants moved a title. Tried by the user in Firefox, Chrome, and Safari, with a
+trackpad and a mouse. Safari prompts to save a local page opened by a `file:` address (cause
+not found; the files are ordinary); serving the built book with `python -m http.server`
+works. Safari has a slight lag when rotating, left as it is.
+
+**A working habit** (the user): a change to be judged in a browser ends the turn, since a
+message sent while a turn runs arrives late and cannot be matched to a build.
