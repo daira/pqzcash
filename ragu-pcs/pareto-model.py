@@ -2503,24 +2503,34 @@ def absorb_piop(bytes_, hp, whole=False):
 # scalars' bit checks, the range comparisons, and the step's glue, priced as bit operations,
 # one gate, AND gate or committed bit each, which understates any among them that multiply
 # field elements; `bits_as_mults` prices them as multiplications instead, for the prose's
-# bound. The windows are 85 for a 254-bit scalar and 17 for a 51-bit amount. Per-note steps
-# (NoteSeed, NullifierDerive, the spendable and anchor-span steps) run in the background and
-# are not counted, as in the benchmarks.
-TACHYON_STEPS = {  # Pasta gates at header 9 and stage 5; Poseidon permutations; windows; openings
-    # the nullifier pair; the value's 51 bits and the blind's 254
-    "SpendBind": (1614, 2, 102, 0),
-    # the payment key, the randomizer, and two for the action digest; the randomizer's 254 bits
-    "SpendAction": (1872, 4, 85, 2),
-    # the note commitment and the padding tachygram; the value's 51 bits and the blind's 254
-    "OutputBind": (1452, 2, 102, 0),
-    # the randomizer and two for the action digest; the randomizer's 254 bits
-    "OutputAction": (1569, 3, 85, 2),
-    "ActionMerge": (17, 0, 0, 6),
-    # the fee blind, the change commitment, and the fee digest; the blind's 254 bits and the
-    # slack's 51
-    "FeeFuse": (1849, 3, 102, 4),
-    "Rerandomize": (20, 0, 0, 0),
+# bound. Tachyon's windows are 85 for a 254-bit scalar and 17 for a 51-bit amount. Per-note
+# steps (NoteSeed, NullifierDerive, the spendable and anchor-span steps) run in the background
+# and are not counted, as in the benchmarks.
+#
+# A circuit adapted to another proof system may be optimized again for it, so long as it
+# proves the same statement. So in Kishu's arithmetizations, and in the Boolean circuits of
+# the Flock rows and BitZ, a step's fixed-base multiplications take wide windows, evenly
+# divided, in the number of least cost for the scalar's length, as the recovery circuit's
+# do (`tachyon_windows`). Each window's addition stays an incomplete one, three
+# multiplications, as in Tachyon, whose argument that the points added are never equal or
+# opposite carries over to any window width: a window's entries are offset so that the
+# running sum stays below the point being added. The arithmetizations over prime fields
+# keep Tachyon's three-bit windows.
+TACHYON_STEPS = {  # Pasta gates at header 9 and stage 5; Poseidon permutations; the bits of each fixed-base scalar; openings
+    # the nullifier pair; the value and the blind
+    "SpendBind": (1614, 2, (51, 254), 0),
+    # the payment key, the randomizer, and two for the action digest; the randomizer
+    "SpendAction": (1872, 4, (254,), 2),
+    # the note commitment and the padding tachygram; the value and the blind
+    "OutputBind": (1452, 2, (51, 254), 0),
+    # the randomizer and two for the action digest; the randomizer
+    "OutputAction": (1569, 3, (254,), 2),
+    "ActionMerge": (17, 0, (), 6),
+    # the fee blind, the change commitment, and the fee digest; the slack and the blind
+    "FeeFuse": (1849, 3, (51, 254), 4),
+    "Rerandomize": (20, 0, (), 0),
 }
+TACHYON_WINDOW_BITS = 3
 POSEIDON_RAGU_GATES = 192
 WINDOW_SELECTION_GATES = 2  # Ragu's gates selecting a window's point among eight
 WINDOW_SELECTION_OFF_PASTA = 4  # the three bits' four monomials, in any other unit
@@ -2562,13 +2572,64 @@ def tachyon_nodes(spends, outputs):
     )
 
 
+def tachyon_step_parts(node):
+    """A step's gates, permutations, scalars, and openings, with Tachyon's own windows and
+    the gates that are none of those: the bit checks, the comparisons, and the glue."""
+    gates, perms, scalars, openings = TACHYON_STEPS[node]
+    windows = sum(ceil_div(bits, TACHYON_WINDOW_BITS) for bits in scalars)
+    other = (
+        gates
+        - perms * POSEIDON_RAGU_GATES
+        - windows * (WINDOW_SELECTION_GATES + WINDOW_ADDITION_GATES)
+        - openings * OPENING_GATES
+    )
+    assert other >= 0, node
+    return perms, scalars, openings, windows, other
+
+
+@functools.lru_cache(maxsize=None)
+def tachyon_windows(field, bits, mult=None):
+    """The windows of a step's fixed-base multiplication of `bits` bits as `field`'s
+    arithmetization takes them, a count for each width: the number of least cost, evenly
+    divided, in Kishu's arithmetizations (by doodads with zero knowledge) and in the Boolean
+    circuits (by `mult`, a Pallas multiplication in the field's unit), and None elsewhere,
+    for Tachyon's own."""
+    candidates = range(ceil_div(bits, MAX_WINDOW_BITS), bits + 1)
+    if field in KISHU_ARITHS:
+        mult_digits, mult_piop = MULT_ROUTES[kishu_route(field)]
+
+        def cost(windows):
+            widths = fixed_base_widths(bits, windows)
+            additions = windows * WINDOW_ADDITION_GATES
+            return doodads(
+                additions * mult_digits + sum(n * selection(w)[0] for w, n in widths.items()),
+                piop_sum(
+                    (additions, mult_piop), *((n, selection(w)[1]) for w, n in widths.items())
+                ),
+                True,
+            )
+
+    elif field in AND_LOGIC_ARITHS:
+
+        def cost(windows):
+            widths = fixed_base_widths(bits, windows)
+            return windows * WINDOW_ADDITION_GATES * mult + sum(
+                n * and_selection(w) for w, n in widths.items()
+            )
+
+    else:
+        return None
+    return fixed_base_widths(bits, min(candidates, key=cost))
+
+
 def tachyon_node_cost(field, hp, node, bits_as_mults=False):
     """One proof-tree node's circuit in the unit of `field`'s arithmetization: its Poseidon
     permutations under policy `hp` where the field has a Poseidon, by BLAKE3 otherwise, its
-    window selections as bit monomials, its window additions and openings as Pallas
-    multiplications, and its other gates as bit operations, or as multiplications too under
-    `bits_as_mults`."""
-    gates, perms, windows, openings = TACHYON_STEPS[node]
+    window selections, its window additions and openings as Pallas multiplications, and its
+    other gates as bit operations, or as multiplications too under `bits_as_mults`. The
+    windows are the field's own where it optimizes them (`tachyon_windows`), and otherwise
+    Tachyon's, a selection being the three bits' four monomials off Pasta."""
+    perms, scalars, openings, windows, other = tachyon_step_parts(node)
     unit = logic_unit(field)
     if field == Arithmetization.PASTA:
         mult = 1
@@ -2582,14 +2643,24 @@ def tachyon_node_cost(field, hp, node, bits_as_mults=False):
         permutation = RECOVERY_PATH_POSEIDON[field] / 33
     else:
         permutation = RECOVERY_PATH_BLAKE3[unit] / 33
-    selection = (
-        WINDOW_SELECTION_GATES if field == Arithmetization.PASTA else WINDOW_SELECTION_OFF_PASTA
+    select = (
+        (lambda w: selection(w)[0])
+        if field in KISHU_ARITHS
+        else and_selection
+        if field in AND_LOGIC_ARITHS
+        else None
     )
+    if select:
+        widths = [tachyon_windows(field, bits, mult) for bits in scalars]
+        windows = sum(sum(w.values()) for w in widths)
+        selections = sum(n * select(w) for ws in widths for w, n in ws.items())
+    else:
+        selections = windows * (
+            WINDOW_SELECTION_GATES if field == Arithmetization.PASTA else WINDOW_SELECTION_OFF_PASTA
+        )
     mults = windows * WINDOW_ADDITION_GATES + openings * OPENING_GATES
-    other = gates - perms * POSEIDON_RAGU_GATES - windows * WINDOW_SELECTION_GATES - mults
-    assert other >= 0, node
     bit = mult if bits_as_mults else BIT_GATE_OFF_PASTA
-    return perms * permutation + windows * selection + mults * mult + other * bit
+    return perms * permutation + selections + mults * mult + other * bit
 
 
 def recovery_piop(route):
@@ -2718,12 +2789,13 @@ def path_piop():
 
 
 def tachyon_node_piop(route, node):
-    gates, perms, windows, openings = TACHYON_STEPS[node]
+    perms, scalars, openings, _, other = tachyon_step_parts(node)
+    widths = [tachyon_windows(KISHU_ARITH[route], bits) for bits in scalars]
+    windows = sum(sum(w.values()) for w in widths)
     mults = windows * WINDOW_ADDITION_GATES + openings * OPENING_GATES
-    other = gates - perms * POSEIDON_RAGU_GATES - windows * WINDOW_SELECTION_GATES - mults
     return piop_sum(
         (perms, BLAKE3_PIOP),
-        (windows, (4, 12, 0)),
+        *((n, selection(w)[1]) for ws in widths for w, n in ws.items()),
         (mults, MULT_ROUTES[route][1]),
         (other, BIT_CHECK_PIOP),
     )

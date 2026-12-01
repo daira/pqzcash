@@ -1969,22 +1969,22 @@ code { font-family: var(--mono); font-size: 0.92em; }
   and <!--fig:tx_zoodles_leansphincs_blake3_flock_s-->0.322<!--/fig--> s; and Akita over its 64‑bit field
   with a Poseidon tree <!--fig:tx_zoodles_preimage_fp64_s-->0.287<!--/fig-->
   and <!--fig:tx_zoodles_leansphincs_blake3_fp64_s-->4.68<!--/fig--> s. <!--guard:zoodles_preimage_beats_tachyon:db8cb2-->Tachyon's own four tachyactions, with their
-  curve arithmetic, take <!--fig:tx_tachyon4_kishu_zk_s-->0.137<!--/fig--> s in Kishu with zero
-  knowledge and <!--fig:tx_tachyon4_kishu_s-->0.0893<!--/fig--> without,
-  and <!--fig:tx_tachyon4_bitz_zk_s-->1.23<!--/fig--> s in BitZ, so Zoodles by preimage costs less
-  in each, <!--fig:zoodles_preimage_of_tachyon_pct-->23<!--/fig--> percent of Tachyon with zero
+  curve arithmetic, take <!--fig:tx_tachyon4_kishu_zk_s-->0.114<!--/fig--> s in Kishu with zero
+  knowledge and <!--fig:tx_tachyon4_kishu_s-->0.0772<!--/fig--> without,
+  and <!--fig:tx_tachyon4_bitz_zk_s-->1.18<!--/fig--> s in BitZ, so Zoodles by preimage costs less
+  in each, <!--fig:zoodles_preimage_of_tachyon_pct-->27<!--/fig--> percent of Tachyon with zero
   knowledge.<!--/guard--> <!--guard:zoodles_merkle_beats_tachyon:6c09f8-->A simpler Zoodles that
   proves a 32-level Merkle path in each spend, opening the note there and deriving one nullifier,
   with no set polynomials, is <!--fig:app_zoodles_merkle_preimage_kishu-->919,071<!--/fig--> digits
   by preimage and <!--fig:tx_zoodles_merkle_preimage_kishu_zk_s-->0.0402<!--/fig--> s with zero
-  knowledge, <!--fig:zoodles_merkle_of_tachyon_pct-->29<!--/fig--> percent of Tachyon, and still
+  knowledge, <!--fig:zoodles_merkle_of_tachyon_pct-->35<!--/fig--> percent of Tachyon, and still
   costs less than Tachyon in Kishu and BitZ;<!--/guard--> by leanSPHINCS with BLAKE3 it
   is <!--fig:tx_zoodles_merkle_leansphincs_blake3_kishu_zk_s-->0.131<!--/fig--> s. <!--guard:zoodles_merkle_paths_most:00acfc-->Its two paths are most of its digits.<!--/guard-->
   The Pasta-native families reverse the order: with Pedersen-IPA under the arithmetic-hash option
   Tachyon is <!--fig:tx_tachyon4_pedersen_s-->8.44<!--/fig--> s and the Merkle
   variant <!--fig:tx_zoodles_merkle_pedersen_s-->50.6<!--/fig-->, since a path's hashes cost a prime
-  field more than the curve does. Flock takes <!--fig:tx_tachyon4_flock_s-->25.4<!--/fig--> s on
-  Tachyon, <!--fig:tachyon4_over_zoodles_flock-->79<!--/fig--> times its Zoodles figure, due to the
+  field more than the curve does. Flock takes <!--fig:tx_tachyon4_flock_s-->7.07<!--/fig--> s on
+  Tachyon, <!--fig:tachyon4_over_zoodles_flock-->22<!--/fig--> times its Zoodles figure, due to the
   Pallas multiplications in a Boolean circuit.</p>
   <p>The lineage's own cost is the wallet's witness update, one step per note per epoch
   of <!--fig:zoodles_epoch_blocks-->4,096<!--/fig--> blocks,
@@ -2098,17 +2098,22 @@ code { font-family: var(--mono); font-size: 0.92em; }
   output's, <!--fig:tachyon_ActionMerge_gates-->17<!--/fig--> for an action merge
   and <!--fig:tachyon_FeeFuse_gates-->1,849<!--/fig--> for the fee step, in Pasta gates with
   Poseidon, all within step rank 13's <!--fig:tachyon_rank13_gates-->2,048<!--/fig-->.<!--/guard--> In
-  the other arithmetizations the transaction is Tachyon's circuits as they are, a pre-quantum
-  protocol proven in a post-quantum proof system: the Poseidon
+  the other arithmetizations the transaction is Tachyon's statements, a pre-quantum protocol proven
+  in a post-quantum proof system. The Poseidon
   permutations, <!--fig:poseidon_ragu_gates-->192<!--/fig--> gates each in Ragu's gate model, are
-  hashed under the page's policy; the fixed-base multiplications' window selections cost the bits'
-  four monomials; and the window additions and the openings of staged values at $\zeta$ are Pallas
-  multiplications. The remaining gates are the scalars' bit checks, the canonicity and range
-  comparisons and the step's glue, priced as bit operations, one gate or committed bit each, which
+  hashed under the page's policy. The window additions of the fixed-base multiplications, and the
+  openings of polynomials at $\zeta$, are Pallas multiplications.</p>
+  <p>A circuit adapted to another proof system may be optimized again for it, so long as it proves the
+  same statement. So in Kishu, and in the Boolean circuits of the Flock rows and BitZ, the fixed-base
+  multiplications take wide windows, in the number of least cost for each scalar, as the recovery
+  circuit's do. The rows of the arithmetizations over prime fields keep Tachyon's three-bit windows,
+  whose selections cost the bits' four monomials there.</p>
+  <p>The remaining gates are the scalars' bit checks, the range
+  comparisons, and the step's glue, priced as bit operations, one gate or committed bit each, which
   understates any among them that multiply field elements. So a node that is one step over Pasta
   is <!--fig:tachyon_node_gold17_min-->9<!--/fig-->
   to <!--fig:tachyon_node_gold17_max-->11<!--/fig--> steps of step rank 17 over Akita's 64‑bit field with Poseidon
-  and <!--fig:tachyon_node_bool_min-->8<!--/fig--> to <!--fig:tachyon_node_bool_max-->9<!--/fig-->
+  and <!--fig:tachyon_node_bool_min-->2<!--/fig--> to <!--fig:tachyon_node_bool_max-->3<!--/fig-->
   Boolean steps, which is where the range of step counts comes
   from. <!--guard:tachyon_bits_as_mults_more_steps:acd090-->Pricing the remaining gates as
   multiplications too would give <!--fig:tachyon_node_gold17_upper_min-->28<!--/fig-->
@@ -2126,22 +2131,22 @@ code { font-family: var(--mono); font-size: 0.92em; }
   step <!--fig:tx_tachyon2_pedersen15_steps-->4<!--/fig-->
   fuses, <!--fig:tx_tachyon2_pedersen15_s-->8.44<!--/fig--> s; Akita over Pasta with commitments over $\mathbb{F}_{2^{64} - 59}$ <!--fig:tx_tachyon2_pasta_q64_s-->4.11<!--/fig--> s at
   step rank <!--fig:tx_tachyon2_pasta_q64_rank-->15<!--/fig--> with Poseidon;
-  BitZ <!--fig:tx_tachyon2_bitz_s-->1.18<!--/fig--> s at
-  step rank <!--fig:tx_tachyon2_bitz_rank-->20<!--/fig-->;
-  Kishu <!--fig:tx_tachyon2_kishu_s-->0.0762<!--/fig--> s in a step of <!--fig:tx_tachyon2_kishu_rank-->$1.875 \times 2^{20}$<!--/fig--> digits
+  BitZ <!--fig:tx_tachyon2_bitz_s-->1.17<!--/fig--> s at
+  step rank <!--fig:tx_tachyon2_bitz_rank-->19<!--/fig-->;
+  Kishu <!--fig:tx_tachyon2_kishu_s-->0.0675<!--/fig--> s in a step of <!--fig:tx_tachyon2_kishu_rank-->$1.75 \times 2^{20}$<!--/fig--> digits
   with <!--fig:tx_tachyon2_kishu_hash-->BLAKE3<!--/fig--> by
   the <!--fig:tx_tachyon2_kishu_route-->limbs<!--/fig--> route; Akita over its
   64‑bit field <!--fig:tx_tachyon2_fp64_s-->1.66<!--/fig--> s
   in <!--fig:tx_tachyon2_fp64_steps-->52<!--/fig--> steps with Poseidon; and the
-  $\mathbb{F}_2$ family <!--fig:tx_tachyon2_f2_s-->14.5<!--/fig--> s
-  in <!--fig:tx_tachyon2_f2_steps-->45<!--/fig-->. <!--guard:bitz_tachyon2_zk_unchanged:9728d1-->With zero knowledge Akita over Pasta with commitments over $\mathbb{F}_{2^{64} - 59}$ takes <!--fig:tx_tachyon2_pasta_q64_zk_s-->4.37<!--/fig--> s and
-  Kishu <!--fig:tx_tachyon2_kishu_zk_s-->0.114<!--/fig--> s, and BitZ is unchanged.<!--/guard--></p>
+  $\mathbb{F}_2$ family <!--fig:tx_tachyon2_f2_s-->4.18<!--/fig--> s
+  in <!--fig:tx_tachyon2_f2_steps-->13<!--/fig-->. <!--guard:bitz_tachyon2_zk_unchanged:9728d1-->With zero knowledge Akita over Pasta with commitments over $\mathbb{F}_{2^{64} - 59}$ takes <!--fig:tx_tachyon2_pasta_q64_zk_s-->4.37<!--/fig--> s and
+  Kishu <!--fig:tx_tachyon2_kishu_zk_s-->0.101<!--/fig--> s, and BitZ is unchanged.<!--/guard--></p>
   <p>Sixteen tachyactions take: Pedersen-IPA <!--fig:tx_tachyon16_pedersen_s-->51.1<!--/fig--> s
   in <!--fig:tx_tachyon16_pedersen_steps-->35<!--/fig--> steps at step rank 13,
   or <!--fig:tx_tachyon16_pedersen15_s-->19.0<!--/fig--> s
   in <!--fig:tx_tachyon16_pedersen15_steps-->9<!--/fig--> steps at step rank 15; Akita over Pasta with commitments over $\mathbb{F}_{2^{64} - 59}$ <!--fig:tx_tachyon16_pasta_q64_s-->5.58<!--/fig--> s;
-  BitZ <!--fig:tx_tachyon16_bitz_s-->1.51<!--/fig--> s;
-  Kishu <!--fig:tx_tachyon16_kishu_s-->0.145<!--/fig--> s;
+  BitZ <!--fig:tx_tachyon16_bitz_s-->1.32<!--/fig--> s;
+  Kishu <!--fig:tx_tachyon16_kishu_s-->0.127<!--/fig--> s;
   Akita over its 64‑bit field <!--fig:tx_tachyon16_fp64_s-->10.5<!--/fig--> s.</p>
   <p>For scale, Orchard's Halo 2 prover, measured on the same machine with assembly,
   takes <!--fig:halo2_2_s-->1.88<!--/fig--> s for two actions and

@@ -95,8 +95,8 @@ long-running jobs to run under `caffeinate -i` to stop the machine from sleeping
   `work/gates/` in the Tachyon checkout (its manifest points at `../../crates/tachyon` and at the
   worktree beside the checkout), and `cargo run --release` there. It prints the gates and
   constraints of each of Tachyon's steps, and of Ragu's rerandomization step, at header 9 and a
-  stage of 5 values. The model's entries also name each step's Poseidon permutations, its fixed-base
-  windows, and its openings, which are read off the step's source in
+  stage of 5 values. The model's entries also name each step's Poseidon permutations, the lengths
+  of its fixed-base scalars, and its openings, which are read off the step's source in
   `crates/tachyon/src/stamp/proof/`.
 - **Halo 2** (`HALO2_SECONDS`): Orchard 0.16.0's `benches/circuit.rs` proving group with the
   recipient counts widened, built with rustc 1.100.0 and `pasta_curves` 0.6.1 with `asm`; the
