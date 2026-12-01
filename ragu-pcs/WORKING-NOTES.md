@@ -6606,3 +6606,92 @@ user's request).
 
 **Statements** are to be written once and transcluded into both a Statements section and the
 page of their protocol (the user).
+
+## 2026-12-01, 07:57 UTC: Akita measured for the lattice rates; the recosting half done
+
+PR #19 (a draft, branch `tachyon-current`) is open. This entry's work is on the branch
+`measured-lattice-rates`, from it. The user's order for what follows: a measured rate for the
+lattice commitment, Ragu's stage sizes at the new revision, the six Tachyon statements, the
+migration statements, then TransactionMerge and a Zoodles equivalent.
+
+**STATE AT THE END OF THE SESSION: the model is mid-edit and does NOT pass its check.** The
+measured commitment rate is in `pareto-model.py`, uncommitted, and three guards fail (below).
+The three Akita patches and these notes are committed. Finish the recosting before anything
+else.
+
+**Three measurements of Akita's code**, all one thread on mains, as tracked patches under
+`scripts/patches/akita/`: 0004 and 0005 apply to the 147-bit worktree (there on the branch
+`packed-range-check`), 0006 to the clone at 60b82bc.
+
+1. The commitment at the modulus 2^64 - 59 (0006; Akita's `ntt_matvec` benchmark with a group
+   added). Per digit committed, for digits of up to 8 bits, by (ring degree, module rank):
+   (512, 1) 1.87 ns; (1,024, 1) 2.05; (512, 2) 2.42; (1,024, 2) 2.61. The model's count,
+   (rank + log2(degree) / 2) x 2 word multiplications, gave 3.67 to 4.67 ns, so it was about
+   twice too dear. The shape fits: 0.89 word multiplications for each unit of the
+   transform's part and 1.55 a rank. 16-bit digits cost 11% to 23% more.
+2. Narrow digits do not help: 1-bit, 3-bit, and 8-bit digits take the same time to 1%, and
+   Akita's kernel for pre-decomposed digit planes is about 30% slower than the exact 16-bit
+   kernel at this modulus. The number of small primes is set by the product's size.
+3. The whole range check (Stage 1) by digit base (0005). Nanoseconds a digit at 2^20, 2^22,
+   2^24 digits: base 4: 2.31, 2.28, 2.22; base 8: 9.05, 5.81, 4.73; base 16: 21.8, 20.6,
+   21.3; base 32: 54.0, 52.9, 51.6; base 64: 105.8, 106.0, 106.4. Bases 4 and 8 have a path
+   of four rounds from tables with the table built at a sixteenth; the wider bases get two
+   table rounds, a quarter-size table, and whole product stages.
+
+**A discarded run.** The first commitment run was 1.6 times slower; the user said the machine
+was not on mains. `pmset -g batt` reported AC power before both runs, so it does not detect
+whatever was wrong. Take the user's word as the check, and compare with a known figure.
+
+**Digits stay three bits wide** (the question was whether wider digits pay, since the
+commitment is flat in the width). Per bit of a value digit, with commitment, bit image, range
+check, and under zero knowledge the mask: base 8 is 3.3 to 4.7 ns plain and 9.0 to 10.4 with
+zero knowledge; base 16 is 6.6 and 10.9; base 64 is 18.5 and 21. The Akita paper's section
+2.3 and its book's `how/optimizations.md` describe the range tree; the paper's footnote 10
+says "For prover efficiency, we choose b = 8". A range check whose cost per digit does not
+grow with the alphabet, a lookup argument, would change this; the user NOTED it as new
+protocol work, not for now. TO WRITE (the user): a brief argument for tribits on the
+arithmetization page, and a detailed one on "What Kishu is made of", with the measurements
+as figures.
+
+**The bit check is already free**, and stays so at any base: Akita's range image is the bit
+image plus twice the digit, w(w + 1) = w(w - 1) + 2w, so Akita's tree can run on a table
+that the constraint sum-check already binds, and the bits' Booleanity rides on the one
+product every digit pays. With a base above 8, bits that share the wide block are no longer
+skipped by the product stages (they zero only the first leaf).
+
+**The mask's commitment** got DEARER by the measurement: its coordinates are 25 to 32 bits,
+priced as two passes of the 16-bit kernel, and Kishu's masked matrix is rank 2 at degree
+1,024. A digit of the recovery step, in word multiplications: its own commitment 5.6 plain
+and 7.8 under the masked matrix (14.0 by the old count); the mask's share 51.8 (45.6). The
+recovery transaction with zero knowledge is 0.0925 s (0.0918), and without 0.0286 s
+(0.0336). Expected to be recoverable (the user: plausible): a kernel taking a 32-bit input
+in one pass should cost about 1.4 to 1.9 times a narrow pass, by the step from 8 to 16 bits,
+against 2.2 to 2.5 for two passes; Akita has no such kernel. The model keeps two passes,
+and the page is to say that one pass is expected to cost less, as an extrapolation.
+
+**The doodad rule** changes one constant, in the user's wording: a digit costs "its bits plus
+a half, plus an extra five with zero knowledge". The doodad stays about 10.3 word
+multiplications and a product term 5/3. A plain commitment is 0.55 of a doodad and zero
+knowledge's extra 5.3; the user: fine as it is, what matters is the ratio of the two.
+
+**What is left of the recosting**, in order:
+
+1. `doodads()`: half a doodad a digit, or five and a half with zero knowledge; the rule's
+   unit as (commitment + product) / 1.5; the guard `digit_cost_rule`'s text and test; then
+   every place the pages state the rule or a digit's cost (2 and 4, 7 and 9, become 1.5 and
+   3.5, 6.5 and 8.5).
+2. The guard `mask_cost_factor`: compute the factors from the measured rates; Kishu's is 1.39
+   where the text has 14/11.
+3. The guard `f2_prover_more_than_gold_blake3`: the binary-field family's least prover is
+   now 2.0 times Akita's over its 64-bit field with BLAKE3 (1.4); restate.
+4. The prose that explains the commitment's rate as a count (the frontier page's "Prover
+   commitment work", the made-of page's commitment section, the arithmetization page).
+5. `TIME_BASIS`: Kishu and Akita's two variants at the 64-bit modulus become calibrated for
+   their commitments; the section's table to match.
+6. The range check's measurements as constants, with a guard that the model's 2.25 products
+   for a tribit lie within the measured base-8 range, which closes "to refine".
+7. The regeneration chapter and `scripts/akita-checkout.sh` for patches 0004 to 0006.
+8. Percentages for the commit message from the figures saved before the change.
+
+**Also found:** a comment in the model calls 23.7 word multiplications a digit "Akita's own"
+rate; it is the model's earlier estimate. To correct.

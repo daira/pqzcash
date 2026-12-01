@@ -1,0 +1,177 @@
+From 47f0bb52b3ab83a8c3d071af45e66d41e2538818 Mon Sep 17 00:00:00 2001
+From: Daira-Emma Hopwood <daira@jacaranda.org>
+Date: Fri, 27 Nov 2026 23:46:46 +0000
+Subject: [PATCH 4/5] bench: time the Stage-1 direct range-check prover alone
+
+Adds a harness that times the low-basis digit-range sum-check prover on
+a flat table of random balanced digits over the 64-bit preset's
+quadratic extension, by phase: the octet-prefix setup scan, each of the
+four octet-prefix rounds, and the later rounds over the materialized
+table. STAGE1_BASIS selects basis 4 or 8.
+
+The prover's constructor is crate-internal, so benchmark_support gains
+a helper that builds it and one that packs the digits.
+
+Co-Authored-By: Claude Mythos 5.2 <noreply@anthropic.com>
+---
+ crates/akita-cpu-backend/Cargo.toml           |  4 +
+ .../akita-cpu-backend/benches/stage1_range.rs | 86 +++++++++++++++++++
+ crates/akita-cpu-backend/src/lib.rs           | 35 ++++++++
+ 3 files changed, 125 insertions(+)
+ create mode 100644 crates/akita-cpu-backend/benches/stage1_range.rs
+
+diff --git a/crates/akita-cpu-backend/Cargo.toml b/crates/akita-cpu-backend/Cargo.toml
+index 3e61aaa..61722ff 100644
+--- a/crates/akita-cpu-backend/Cargo.toml
++++ b/crates/akita-cpu-backend/Cargo.toml
+@@ -104,5 +104,9 @@ harness = false
+ name = "quotient_kernels"
+ harness = false
+ 
++[[bench]]
++name = "stage1_range"
++harness = false
++
+ [lints]
+ workspace = true
+diff --git a/crates/akita-cpu-backend/benches/stage1_range.rs b/crates/akita-cpu-backend/benches/stage1_range.rs
+new file mode 100644
+index 0000000..5bb4f82
+--- /dev/null
++++ b/crates/akita-cpu-backend/benches/stage1_range.rs
+@@ -0,0 +1,86 @@
++#![allow(missing_docs)]
++//! Times the Stage-1 direct digit-range sum-check prover alone, by phase:
++//! construction (the octet-prefix setup scan, with the digits already packed),
++//! each of the four octet-prefix rounds, and the later rounds over the
++//! materialized table. A round's time is its polynomial and the fold that follows,
++//! which also prepares the next round.
++//!
++//!     cargo bench -p akita-cpu-backend --bench stage1_range
++//!
++//! `STAGE1_BASIS` (4, the default, or 8), `STAGE1_LOG_SIZES` (default
++//! "20,22,24"), and `STAGE1_REPS` (default 7) choose the digit alphabet, the
++//! table sizes, and the repetitions; the least time of each phase
++//! is reported. Without the `parallel` feature the prover is single-threaded.
++
++use akita_config::proof_optimized::fp64;
++use akita_cpu_backend::benchmark_support::{low_basis_range_check_prover, pack_digits};
++use akita_sumcheck::EqFactoredSumcheckInstanceProver;
++use jolt_field::{Field, Zero};
++use rand::rngs::StdRng;
++use rand::{Rng, SeedableRng};
++use std::hint::black_box;
++use std::time::{Duration, Instant};
++
++type E = fp64::ExtensionField;
++const PREFIX_ROUNDS: usize = 4;
++
++fn main() {
++    let sizes = std::env::var("STAGE1_LOG_SIZES").unwrap_or_else(|_| "20,22,24".into());
++    let reps: usize = std::env::var("STAGE1_REPS")
++        .ok()
++        .and_then(|v| v.parse().ok())
++        .unwrap_or(7);
++    let basis: usize = std::env::var("STAGE1_BASIS")
++        .ok()
++        .and_then(|v| v.parse().ok())
++        .unwrap_or(4);
++    println!("basis {basis}, field fp64 Ext2, {reps} repetitions, least time of each phase");
++    println!("log2(digits)  setup ms  round0 ms  round1 ms  round2 ms  round3 ms  later ms  total ms  ns/digit");
++    for n in sizes.split(',').map(|s| s.trim().parse::<usize>().unwrap()) {
++        let mut rng = StdRng::seed_from_u64(0x5741_6e67 + n as u64);
++        let half = (basis / 2) as i8;
++        let digits: Vec<i8> = (0..1usize << n)
++            .map(|_| rng.gen_range(-half..half))
++            .collect();
++        let tau: Vec<E> = (0..n).map(|_| E::random(&mut rng)).collect();
++        let challenges: Vec<E> = (0..n).map(|_| E::random(&mut rng)).collect();
++        let mut best = [Duration::MAX; 6];
++        for _ in 0..reps {
++            let digits = pack_digits(digits.clone());
++            let start = Instant::now();
++            let mut prover = low_basis_range_check_prover::<E>(digits, &tau, basis).unwrap();
++            let setup = start.elapsed();
++            let mut prefix = [Duration::ZERO; PREFIX_ROUNDS];
++            let mut later = Duration::ZERO;
++            for (round, &r) in challenges.iter().enumerate() {
++                let start = Instant::now();
++                black_box(prover.compute_round_eq_factored(round, E::zero()));
++                prover.ingest_challenge(round, r);
++                let elapsed = start.elapsed();
++                if round < PREFIX_ROUNDS {
++                    prefix[round] = elapsed;
++                } else {
++                    later += elapsed;
++                }
++            }
++            black_box(prover.final_range_image_eval().unwrap());
++            for (b, t) in best
++                .iter_mut()
++                .zip([setup, prefix[0], prefix[1], prefix[2], prefix[3], later])
++            {
++                *b = (*b).min(t);
++            }
++        }
++        let ms = |d: Duration| d.as_secs_f64() * 1e3;
++        let total: Duration = best.iter().sum();
++        print!("{n:>12}");
++        for d in best {
++            print!("  {:>9.3}", ms(d));
++        }
++        println!(
++            "  {:>8.3}  {:>8.3}",
++            ms(total),
++            total.as_secs_f64() * 1e9 / (1u64 << n) as f64
++        );
++    }
++}
+diff --git a/crates/akita-cpu-backend/src/lib.rs b/crates/akita-cpu-backend/src/lib.rs
+index 7097dcd..a17d6bb 100644
+--- a/crates/akita-cpu-backend/src/lib.rs
++++ b/crates/akita-cpu-backend/src/lib.rs
+@@ -73,6 +73,41 @@ pub mod benchmark_support {
+         mat_vec_mul_ntt_digits_i8, FusedQuotientRows,
+     };
+     pub use crate::sources::poly_helpers::balanced_ring_decompose_fold_partitioned;
++
++    /// A witness table of balanced digits in the prover's packed form.
++    pub struct PackedDigits(crate::sources::packed_digits::PackedSignedDigits);
++
++    /// Pack a flat table of balanced digits.
++    pub fn pack_digits(digits: Vec<i8>) -> PackedDigits {
++        PackedDigits(crate::sources::packed_digits::PackedSignedDigits::from_i8_digits_auto(digits))
++    }
++
++    /// The Stage-1 direct range-check prover over a flat table of
++    /// `2^tau.len()` balanced digits, for timing it alone.
++    ///
++    /// # Errors
++    ///
++    /// As `LowBasisRangeCheckProver::new`.
++    pub fn low_basis_range_check_prover<E>(
++        digits: PackedDigits,
++        tau: &[E],
++        basis: usize,
++    ) -> Result<
++        crate::opaque::sumcheck::digit_range::LowBasisRangeCheckProver<E>,
++        akita_error::AkitaError,
++    >
++    where
++        E: jolt_field::Field + jolt_field::Ring + jolt_field::Unreduced,
++    {
++        crate::opaque::sumcheck::digit_range::LowBasisRangeCheckProver::new(
++            digits.0,
++            tau,
++            akita_params::DigitRangePlan::new(basis)?,
++            1,
++            0,
++            tau.len(),
++        )
++    }
+ }
+ 
+ /// Prover-side output of the inner Ajtai commit step.
+-- 
+2.55.0
+
