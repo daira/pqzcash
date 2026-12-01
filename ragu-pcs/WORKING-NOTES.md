@@ -6558,3 +6558,51 @@ asked for. The model has 1.46 s, at 8109a41c without assembly. NOT applied: the 
 the time by a fuse's 96 commitments, counted at 8109a41c, and Ragu's internals have changed
 (27 native endoscaling steps where there were 25; profiles), so the count, the proof size,
 and the gate budget are to be re-derived at 7914b3b8 first, and all updated together.
+
+## 2026-12-01, 03:46 UTC: Ragu re-pinned; where the times come from
+
+Branch `tachyon-current`, continuing the entry above.
+
+**Ragu's facts are read at 7914b3b8**, the revision Tachyon pins (`RAGU_REVISION`; Tachyon's
+is `TACHYON_REVISION`). What moved:
+
+- The fuse: 1.10 s on one core, with Udon's AArch64 assembly, which is on by default there
+  (1.46 s before, at 8109a41c without it). A fuse is 98 commitments (96).
+- The compressed proof: 7,268 bytes of payload, 7,296 with the envelope. It no longer carries
+  its headers or the six online openings; the instance is 104 points and 17 scalars, with 48
+  native and 45 nested rx polynomials (43 nested before). Ragu's own test pins that length
+  (`encoded_length_is_a_function_of_profile_and_rank`), and the frontier model asserts that
+  the size model reproduces it. The page still adds 64 bytes a header element to every row.
+- The internal circuits' gates, from `crates/ragu_pcd/tests/internal.rs`. An endoscaling
+  step is 437 gates a point over 256 (native) or 275 (nested), now measured from the last,
+  shorter step, where it was derived.
+- The Pedersen rows: the recovery transaction 6.72 to 5.06 minutes; four tachyactions 8.44
+  to 5.91 s; Tachyon against Halo 2 per action 2.8 to 4.1 times (3.6 to 5.4).
+
+NOT re-read: the sizes of Ragu's stages (`STAGE_VALUES`), on which the lattice rows'
+accumulators are modelled. Ragu's tests pin new stage sizes that look different (a preamble
+of 339 gates). Changing them moves every lattice row, so it needs its own look.
+
+**For the next re-pin** (the user: make future updates easier, and add guards or figures for
+unguarded prose wherever spotted). The two revisions are constants that the prose cites
+through figures; `check_revision_links` fails the run if a link or a full revision in the
+tracked text differs from them. About 25 of Ragu's numbers that the prose stated by hand are
+figures. The regeneration chapter lists the steps after a Ragu change.
+
+**Where the times come from** (the user: for comparability the other proof systems should be
+assembly-optimized, or the page should say when they are not). The frontier table has a
+"Time basis" column, from `TIME_BASIS` in the model: measured (BitZ), calibrated (Ragu with
+Pedersen, the binary-field family, Boolean circuits over Akita), or modelled (Akita, Kishu,
+WHIR, Plonky3). A section of that name gives each family's source and its optimization. The
+lattice rows assume none: the model's rate is about that of plain scalar code. The user's
+points: doodads already mark the Kishu pages' costs as not measured; making multiplications
+the default unit would not help, since a modelled value would still be compared with a
+measured one. STILL TO DO: measure the lattice commitment's inner loop with vector
+instructions at the 64-bit modulus (a benchmark; tell the user first), and find out how the
+Booleanity sum-check's figure and Akita's decider time were obtained.
+
+**The private artifact** of the frontier page is now a pointer to the book's chapter (the
+user's request).
+
+**Statements** are to be written once and transcluded into both a Statements section and the
+page of their protocol (the user).
