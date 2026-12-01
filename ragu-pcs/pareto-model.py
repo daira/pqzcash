@@ -6025,6 +6025,48 @@ ASSUMPTION_LEVEL = {
 # that needs no more, which keeps the best parameter-only configurations on the frontier beside
 # what the changes buy.
 CHANGE_LEVEL = {"none": 0, "code": 1, "design": 2}
+# Where a family's prover times come from (the frontier table's "Time basis" column, and the
+# page's section of that name). The page shows every family's work in one unit, so the unit
+# does not say which figures are a stopwatch's and which are a count at an assumed rate:
+#   - measured: times from runs of the scheme's implementation at or near a row's size;
+#   - calibrated: a count of operations, with its rate fitted to a measured or published run
+#     of the scheme's implementation at one size;
+#   - modelled: a count of operations at the page's rates, with no prover of the scheme run.
+TIME_BASES = ("measured", "calibrated", "modelled")
+TIME_BASIS_GROUPS = {
+    "pedersen": ("calibrated", (Family.RAGU_PEDERSEN,)),
+    "akita": (
+        "modelled",
+        (
+            Family.AKITA_FP128,
+            Family.AKITA_FP64,
+            Family.AKITA_PASTA_Q64,
+            Family.AKITA_PASTA_SIS,
+            Family.AKITA_PASTA,
+        ),
+    ),
+    "kishu": ("modelled", (Family.KISHU_FP64_BLAKE3, Family.KISHU_FP64_POSEIDON)),
+    "bitz": ("measured", (Family.BITZ_ARC, Family.BITZ_REC)),
+    "flock": ("calibrated", (Family.FLOCK_ARC, Family.FLOCK_REC)),
+    "whir": (
+        "modelled",
+        (
+            Family.WHIR_PASTA_ARC,
+            Family.WHIR_GOLD_ARC,
+            Family.WHIR_PASTA_GOLD_ARC,
+            Family.PLONKY3_GOLD_ARC,
+            Family.WHIR_PASTA_REC,
+            Family.WHIR_GOLD_REC,
+            Family.WHIR_PASTA_GOLD_REC,
+            Family.PLONKY3_GOLD_REC,
+        ),
+    ),
+    "flock_akita": ("calibrated", (Family.FLOCK_AKITA_Q128,)),
+}
+TIME_BASIS = {
+    family: basis for basis, families in TIME_BASIS_GROUPS.values() for family in families
+}
+assert set(TIME_BASIS) == set(Family) and set(TIME_BASIS.values()) <= set(TIME_BASES)
 
 for p in points:
     mul_route = p.get("route") or FIXED_MUL_ROUTE.get(p["family"])
@@ -6734,6 +6776,8 @@ def define_figures():
     fig("bits_per_value", BITS_PER_VALUE)
     fig("digits_pasta_q64", DIGITS[LatticeVariant.PASTA_Q64])
     fig("poseidon_ragu_gates", POSEIDON_RAGU_GATES)
+    for group, (basis, _) in TIME_BASIS_GROUPS.items():
+        fig(f"time_basis_{group}", basis)
     fig("mask_attempts", sig(MASK_ATTEMPTS))
     fig("mask_sample_word_mults", MASK_SAMPLE_WORD_MULTS)
     fig(
@@ -10401,6 +10445,7 @@ data = dict(
     leaf_handoff=sorted(LEAF_HANDOFF),
     wallet_handoff=sorted(WALLET_HANDOFF),
     change_level=CHANGE_LEVEL,
+    time_basis={f.value: basis for f, basis in TIME_BASIS.items()},
     frontier_tolerance=FRONTIER_TOLERANCE,
     tachyon_header=TACHYON_HEADER,
     header_element_bytes=HEADER_ELEMENT_BYTES,

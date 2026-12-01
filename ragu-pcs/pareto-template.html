@@ -508,7 +508,7 @@ code { font-family: var(--mono); font-size: 0.92em; }
   quarter smaller (<!--fig:f2_rec_1_8_192_kb-->176 kbytes<!--/fig-->
   against <!--fig:f2_1_8_192_kb-->240 kbytes<!--/fig--> at rate 1/8).<!--/guard--></p>
   <div class="tablewrap" id="frontier-table"><table id="table"><thead><tr>
-    <th>Family</th><th>Configuration</th><th class="num">Proof size</th><th class="num">Prover<br>commitments</th><th class="num">Accumulation prover</th><th class="num">Decider</th><th class="num">Transaction</th><th class="num">Accumulator memory</th><th class="num">Peak fuse memory</th><th class="num">Accumulation</th><th class="num">Merge circuit</th><th class="num">Commitments<br>folded</th><th>Pasta<br>arithmetic</th><th>Assumption</th><th>Changes<br>needed</th><th>Frontier</th>
+    <th>Family</th><th>Configuration</th><th class="num">Proof size</th><th class="num">Prover<br>commitments</th><th class="num">Accumulation prover</th><th class="num">Decider</th><th class="num">Transaction</th><th class="num">Accumulator memory</th><th class="num">Peak fuse memory</th><th class="num">Accumulation</th><th class="num">Merge circuit</th><th class="num">Commitments<br>folded</th><th>Pasta<br>arithmetic</th><th>Assumption</th><th>Changes<br>needed</th><th>Time<br>basis</th><th>Frontier</th>
   </tr></thead><tbody></tbody></table></div>
 
   <h2 id="axes">What the axes mean</h2>
@@ -562,6 +562,51 @@ code { font-family: var(--mono); font-size: 0.92em; }
   batching of about 95 polynomials and a 100-point linear combination, is about one percent of it;
   the hash-based rows' ARC step already hashes the new accumulator; and the binary-groups row's
   measured opening includes its sum-checks.</p>
+  <h3 id="time-basis">Where the times come from</h3>
+  <p>The page shows every family's prover work in one unit, 64‑bit multiplications or the
+  milliseconds they take at one rate. The unit does not say which figures come from a stopwatch
+  and which from a count. <a href="#frontier-table">The table's Time basis column</a> does, in
+  three kinds:</p>
+  <ul>
+    <li><b>measured</b>: times from runs of the scheme's implementation, at or near a row's
+    size;</li>
+    <li><b>calibrated</b>: a count of operations, with its rate fitted to a measured or published
+    run of the scheme's implementation at one size;</li>
+    <li><b>modelled</b>: a count of operations at the page's rates, with no prover of the scheme
+    run.</li>
+  </ul>
+  <p>A comparison between rows of different kinds compares a count with a measurement. How far the
+  code behind each figure was optimized for the processor matters as well, and it differs:</p>
+  <div class="tablewrap narrow"><table><thead><tr>
+    <th>Family</th><th>Time basis</th><th>From</th><th>Optimization for the processor</th>
+  </tr></thead><tbody>
+    <tr><td>Ragu with Pedersen-IPA</td><td><!--fig:time_basis_pedersen-->calibrated<!--/fig--></td><td>Ragu's fuse, measured at
+    step rank 13; other step ranks by Pippenger's scaling</td><td>Udon's AArch64 field
+    assembly</td></tr>
+    <tr><td>Akita, every variant</td><td><!--fig:time_basis_akita-->modelled<!--/fig--></td><td>multiplications counted for
+    the commitments and the fold's sum-checks; the decider's time is measured from Akita's
+    implementation</td><td>none assumed: the rate is about that of plain scalar code</td></tr>
+    <tr><td>Kishu</td><td><!--fig:time_basis_kishu-->modelled<!--/fig--></td><td>as Akita, with the rate of its Booleanity
+    sum-check from a measurement by that check's authors</td><td>none assumed for the
+    commitments</td></tr>
+    <tr><td>BitZ</td><td><!--fig:time_basis_bitz-->measured<!--/fig--></td><td>its proof of concept, on one thread of the
+    machine that measured Ragu's fuse, interpolated between the sizes run; its PIOP's share from
+    the paper's tables</td><td>built for the machine's own processor, with vector kernels</td></tr>
+    <tr><td>The $\mathbb{F}_2$ family (Flock)</td><td><!--fig:time_basis_flock-->calibrated<!--/fig--></td><td>operations
+    counted by the optimizer, with rates fitted to the papers' single-threaded times on their
+    authors' machines</td><td>the papers' implementations'; the carry-less multiplication measured
+    here uses the processor's instruction for it</td></tr>
+    <tr><td>WHIR, the limb hybrid, and Plonky3</td><td><!--fig:time_basis_whir-->modelled<!--/fig--></td><td>hashes and
+    queries counted from runs of the reference implementations; a transform and a hash at the
+    page's rates</td><td>the hash rate is an optimized BLAKE3's; none assumed for the
+    transform</td></tr>
+    <tr><td>Boolean circuits over Akita's binary groups</td><td><!--fig:time_basis_flock_akita-->calibrated<!--/fig--></td><td>Akita's
+    measured opening of a binary source at one size, extrapolated, and taken as ten times
+    slower on one thread than on the threads it ran on</td><td>Akita's implementation's</td></tr>
+  </tbody></table></div>
+  <p>So the lattice-based rows, Akita's and Kishu's, are the ones with no optimization assumed,
+  beside a Pedersen-IPA figure that has field arithmetic in assembly. An optimized lattice prover
+  would be faster than these rows by an amount that this study has not measured.</p>
   <h3 id="accumulator-memory">Accumulator memory</h3>
   <p>What the prover holds between fuses, in bytes. A fuse holds the step's witness and one or two
   of them: two when both children are real proofs, one when the other child is the bootstrap proof.
@@ -3338,7 +3383,7 @@ function render() {
   const rows = [...front, ...familyOnly].sort((a, b) => a.bytes - b.bytes);
   for (const p of rows) {
     const tr = document.createElement('tr'); tr.className = 'frontier';
-    tr.innerHTML = `<td><span class="swatch ${SYMBOL[p.change]}" style="background:${COLORS[p.family]}"></span> ${DATA.labels[p.family]}</td><td>${powers(p.label)}</td><td class="num">${fmt(p.bytes)} bytes</td><td class="num">${fmtWork(val(p, 'prover'))} ${uname}</td><td class="num">${fmtWork(val(p, 'accumulation_prover'))} ${uname}</td><td class="num">${fmtWork(val(p, 'verify'))} ${uname}</td><td class="num">${p.step_prover === null ? '' : sides.map(side => p[`transaction_${side}`] === null ? '' : `${fmtWork(val(p, `transaction_${side}`))} ${uname}<br>(${stepsText(p, side)})`).join(' / ')}</td><td class="num">${fmt(p.memory)} bytes</td><td class="num">${fmt(p.peak_memory)} bytes</td><td class="num">${p.accumulation} atoms</td><td class="num">${fmt(p.gates)} ${mergeUnitPadded(p.family)}</td><td class="num">${p.folded}</td><td>${p.pasta_arith}</td><td>${ASSUMPTION[p.family]}</td><td>${CHANGE[p.change]}</td><td>${front.has(p) ? 'overall' : 'family'}</td>`;
+    tr.innerHTML = `<td><span class="swatch ${SYMBOL[p.change]}" style="background:${COLORS[p.family]}"></span> ${DATA.labels[p.family]}</td><td>${powers(p.label)}</td><td class="num">${fmt(p.bytes)} bytes</td><td class="num">${fmtWork(val(p, 'prover'))} ${uname}</td><td class="num">${fmtWork(val(p, 'accumulation_prover'))} ${uname}</td><td class="num">${fmtWork(val(p, 'verify'))} ${uname}</td><td class="num">${p.step_prover === null ? '' : sides.map(side => p[`transaction_${side}`] === null ? '' : `${fmtWork(val(p, `transaction_${side}`))} ${uname}<br>(${stepsText(p, side)})`).join(' / ')}</td><td class="num">${fmt(p.memory)} bytes</td><td class="num">${fmt(p.peak_memory)} bytes</td><td class="num">${p.accumulation} atoms</td><td class="num">${fmt(p.gates)} ${mergeUnitPadded(p.family)}</td><td class="num">${p.folded}</td><td>${p.pasta_arith}</td><td>${ASSUMPTION[p.family]}</td><td>${CHANGE[p.change]}</td><td>${DATA.time_basis[p.family]}</td><td>${front.has(p) ? 'overall' : 'family'}</td>`;
     tbody.appendChild(tr);
   }
   if (!rows.length) tbody.innerHTML = '<tr><td colspan="16">No family selected.</td></tr>';
