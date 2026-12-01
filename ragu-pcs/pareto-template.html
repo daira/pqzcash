@@ -2530,40 +2530,72 @@ const CAMERA_REF_WIDTH = 600;
 const plotWidth = () => document.getElementById('plot').clientWidth || CAMERA_REF_WIDTH;
 const cameraScale = w => Math.max(1, CAMERA_REF_WIDTH / w);
 const scaledEye = (eye, k) => ({ x: eye.x * k, y: eye.y * k, z: eye.z * k });
+// The eye's distance from the point it looks at, at the reference width. The orthographic
+// projection ignores the distance and shows a unit of height either side of that point. The
+// perspective projection, whose field of view is a quarter turn's half, shows the same there
+// from 1 / tan(pi / 8). The eye is a little farther than that, by EYE_BACK, since perspective
+// enlarges the near side of the scene and the whole then looks closer than it does under the
+// orthographic projection. So the two projections draw the scene at about one size, and the
+// zoom, which scales the scene, means the same under both. Nothing else moves the eye nearer
+// or farther, so every render puts it at this distance.
+const EYE_BACK = 1.05;
+const EYE_DISTANCE = EYE_BACK / Math.tan(Math.PI / 8);
+function eyeAtDistance(camera, k, upright) {
+  const c = camera.center || { x: 0, y: 0, z: 0 };
+  const d = { x: camera.eye.x - c.x, y: camera.eye.y - c.y, z: camera.eye.z - c.z };
+  const f = EYE_DISTANCE * k / Math.hypot(d.x, d.y, d.z);
+  return { ...camera, eye: { x: c.x + d.x * f, y: c.y + d.y * f, z: c.z + d.z * f }, ...(upright ? { up: { x: 0, y: 0, z: 1 } } : {}) };
+}
+// Every render asks for the drag by name: the orbit if the reader chose it from the mode bar,
+// and otherwise the turntable, with the view drawn upright. Left to its
+// default, Plotly picks the drag from the camera it is given: the turntable where the camera's
+// up is within about 2.6 degrees of the vertical axis, and otherwise the orbit, in which a
+// drag turns the view freely about any axis. And under the turntable it turns a camera that
+// is not upright back to upright over half a second, at every render, without correcting a
+// tilt below that threshold in the layout. So a view rolled by the wheel got the orbit at the
+// next render, or, rolled only a little, swayed at each one. Under the turntable a roll
+// lasts until the next render; under the orbit it is kept, and the wheel's rotation has no
+// notch, since upright is no special place there.
 let plotWidthRendered = 0;
-// Toggling the projection carries the live camera into the next render, so that only the
-// projection changes and not the view direction.
+// Toggling the projection carries the live camera and the zoom into the next render, so that
+// only the projection changes and not the view.
 let carryCamera = false;
 document.getElementById('ortho').addEventListener('change', () => { carryCamera = true; });
-// Under the orthographic projection Plotly zooms by a fixed step, a tenth, for every wheel
-// event, whatever the event's size, and a trackpad sends many events for one gesture. So the
-// zoom is far too quick there, and coarse. This takes the wheel events before Plotly's own
-// listener, on the canvas below, sees them, and rescales the scene itself, by a step in
-// proportion to the event's size: exp(-ORTHO_WHEEL_RATE) a pixel scrolled. A fast swipe sends
-// large events, and they count in full up to ORTHO_WHEEL_CAP pixels, so that the zoom
+// The 3D view's wheel handling, under either projection. Under the orthographic projection
+// Plotly zooms by a fixed step, a tenth, for every wheel event, whatever the event's size, and
+// a trackpad sends many events for one gesture. So the zoom is far too quick there, and
+// coarse. This takes the wheel events before Plotly's own listener, on the canvas below, sees
+// them, and rescales the scene itself, by a step in proportion to the event's size:
+// exp(-WHEEL_RATE) a pixel scrolled. Under the perspective projection, scaling the scene
+// about its centre gives the same picture as moving the camera toward it, so the one zoom
+// serves both, and its state is the same whichever is shown. A fast swipe sends
+// large events, and they count in full up to WHEEL_CAP pixels, so that the zoom
 // accelerates with the swipe. A mouse wheel that reports lines, as Firefox's does, has a line
 // counted as the pixels that make its three-line notch Plotly's step of a tenth. Then it saves the
 // zoom into the layout and reports it, as Plotly does after its own step. An event that is
 // more horizontal than vertical rotates the view about the axis through the screen, by the
-// camera's own formula, as it does under the perspective projection. A gesture is one or the
-// other: its first ORTHO_WHEEL_LOCK pixels decide which, by the larger of the two directions,
-// and it stays that until the wheel has been still for ORTHO_WHEEL_PAUSE milliseconds.
-const ORTHO_WHEEL_RATE = 0.006;
-const ORTHO_WHEEL_CAP = 50;
-const ORTHO_WHEEL_LINE = Math.log(1.1) / 3 / ORTHO_WHEEL_RATE;
-const ORTHO_WHEEL_LOCK = 4;
-const ORTHO_WHEEL_PAUSE = 200;
-// The zoom stays between these scales of the scene, where 1 is the scale it is first drawn at.
-const ORTHO_ZOOM_OUT_LIMIT = 0.75;
-const ORTHO_ZOOM_IN_LIMIT = 6;
+// camera's own formula. A gesture is one or the
+// other: its first WHEEL_LOCK pixels decide which, by the larger of the two directions,
+// and it stays that until the wheel has been still for WHEEL_PAUSE milliseconds.
+const WHEEL_RATE = 0.006;
+const WHEEL_CAP = 50;
+const WHEEL_LINE = Math.log(1.1) / 3 / WHEEL_RATE;
+const WHEEL_LOCK = 4;
+const WHEEL_PAUSE = 200;
+// The scene is first drawn at FIRST_SCALE of the size at which its cube fills the plot's
+// height, which leaves room for the axes' text. The zoom stays between these scales of the
+// scene, where 1 is the scale it is first drawn at.
+const FIRST_SCALE = 0.85;
+const ZOOM_OUT_LIMIT = 0.75;
+const ZOOM_IN_LIMIT = 6;
 // The rotation has a notch where the scene's vertical axis is upright on the screen. A rotation
-// that reaches upright stops there, and leaves only after ORTHO_ROLL_NOTCH more pixels of scroll.
-const ORTHO_ROLL_NOTCH = 30;
-const ORTHO_ROLL_HELD = 0.002;
-let orthoWheel = { kind: null, last: 0, x: 0, y: 0, notch: 0 };
+// that reaches upright stops there, and leaves only after ROLL_NOTCH more pixels of scroll.
+const ROLL_NOTCH = 30;
+const ROLL_HELD = 0.002;
+let wheelGesture = { kind: null, last: 0, x: 0, y: 0, notch: 0 };
 // The view's roll in radians: the angle on the screen between the camera's up and the scene's
 // vertical axis, zero when upright; null where the view looks straight along that axis.
-function orthoRoll(c) {
+function viewRoll(c) {
   const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
   const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
   const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
@@ -2575,53 +2607,52 @@ function orthoRoll(c) {
   if (!upright || !up) return null;
   return Math.atan2(dot(v, cross(upright, up)), dot(upright, up));
 }
-function listenForOrthoWheel(gd) {
+function listenForWheel(gd) {
   gd.addEventListener('wheel', ev => {
-    if (!document.getElementById('ortho').checked) return;
     if (document.querySelector('input[name=view]:checked').value !== '3d') return;
     const scene = gd._fullLayout.scene && gd._fullLayout.scene._scene;
     if (!scene || !scene.glplot) return;
     ev.stopImmediatePropagation();
     ev.preventDefault();
-    const lines = ev.deltaMode === 1 ? ORTHO_WHEEL_LINE : 1;
+    const lines = ev.deltaMode === 1 ? WHEEL_LINE : 1;
     let dx = ev.deltaX * lines, dy = ev.deltaY * lines;
     const now = performance.now();
-    if (now - orthoWheel.last > ORTHO_WHEEL_PAUSE) orthoWheel = { kind: null, last: now, x: 0, y: 0, notch: 0 };
-    orthoWheel.last = now;
-    if (orthoWheel.kind === null) {
+    if (now - wheelGesture.last > WHEEL_PAUSE) wheelGesture = { kind: null, last: now, x: 0, y: 0, notch: 0 };
+    wheelGesture.last = now;
+    if (wheelGesture.kind === null) {
       // Not yet decided: gather the gesture's first pixels, and apply them once it is.
-      dx = orthoWheel.x += dx;
-      dy = orthoWheel.y += dy;
-      if (Math.max(Math.abs(dx), Math.abs(dy)) < ORTHO_WHEEL_LOCK) return;
-      orthoWheel.kind = Math.abs(dx) > Math.abs(dy) ? 'rotate' : 'zoom';
+      dx = wheelGesture.x += dx;
+      dy = wheelGesture.y += dy;
+      if (Math.max(Math.abs(dx), Math.abs(dy)) < WHEEL_LOCK) return;
+      wheelGesture.kind = Math.abs(dx) > Math.abs(dy) ? 'rotate' : 'zoom';
     }
     const update = {};
-    if (orthoWheel.kind === 'rotate') {
+    if (wheelGesture.kind === 'rotate') {
       const camera = scene.camera;
-      const roll = orthoRoll(scene.getCamera());
-      if (roll !== null && Math.abs(roll) < ORTHO_ROLL_HELD) {
+      const roll = gd._fullLayout.scene.dragmode === 'orbit' ? null : viewRoll(scene.getCamera());
+      if (roll !== null && Math.abs(roll) < ROLL_HELD) {
         // In the notch: scroll is gathered, and nothing turns until there is enough of it.
-        orthoWheel.notch += dx;
-        if (Math.abs(orthoWheel.notch) < ORTHO_ROLL_NOTCH) return;
-        orthoWheel.notch = 0;
+        wheelGesture.notch += dx;
+        if (Math.abs(wheelGesture.notch) < ROLL_NOTCH) return;
+        wheelGesture.notch = 0;
       }
       camera.view.rotate(now, 0, 0, -dx * (camera.flipX ? 1 : -1) * Math.PI * camera.rotateSpeed / window.innerWidth);
-      const after = orthoRoll(scene.getCamera());
-      if (roll !== null && after !== null && Math.abs(roll) >= ORTHO_ROLL_HELD && Math.abs(roll) < Math.PI / 2 && roll * after <= 0) {
+      const after = viewRoll(scene.getCamera());
+      if (roll !== null && after !== null && Math.abs(roll) >= ROLL_HELD && Math.abs(roll) < Math.PI / 2 && roll * after <= 0) {
         // The turn passed upright: stop exactly there.
         const c = scene.getCamera();
         camera.lookAt([c.eye.x, c.eye.y, c.eye.z], [c.center.x, c.center.y, c.center.z], [0, 0, 1]);
-        orthoWheel.notch = 0;
+        wheelGesture.notch = 0;
       }
       update['scene.camera'] = scene.getCamera();
     } else {
       const a = scene.glplot.getAspectratio();
-      const scale = Math.max(a.x, a.y, a.z);
-      const wanted = Math.exp(-ORTHO_WHEEL_RATE * Math.max(-ORTHO_WHEEL_CAP, Math.min(ORTHO_WHEEL_CAP, dy)));
+      const scale = Math.max(a.x, a.y, a.z) / FIRST_SCALE;
+      const wanted = Math.exp(-WHEEL_RATE * Math.max(-WHEEL_CAP, Math.min(WHEEL_CAP, dy)));
       // A step that would cross a limit is shortened to land on it; one already past it does nothing.
       const step = wanted < 1
-        ? Math.max(wanted, Math.min(1, ORTHO_ZOOM_OUT_LIMIT / scale))
-        : Math.min(wanted, Math.max(1, ORTHO_ZOOM_IN_LIMIT / scale));
+        ? Math.max(wanted, Math.min(1, ZOOM_OUT_LIMIT / scale))
+        : Math.min(wanted, Math.max(1, ZOOM_IN_LIMIT / scale));
       scene.glplot.setAspectratio({ x: step * a.x, y: step * a.y, z: step * a.z });
       update['scene.aspectratio'] = scene.glplot.getAspectratio();
       if (gd.layout.scene.aspectmode !== 'manual') {
@@ -3012,7 +3043,9 @@ function render() {
   // when the traces change under it.
   const live = document.getElementById('plot')._fullLayout || {};
   const camera = (hold || carryCamera) && live.scene && live.scene.camera ? JSON.parse(JSON.stringify(live.scene.camera)) : undefined;
+  const aspect = (hold || carryCamera) && live.scene && live.scene.aspectmode === 'manual' && live.scene.aspectratio ? { ...live.scene.aspectratio } : undefined;
   carryCamera = false;
+  const orbit = !!(live.scene && live.scene.dragmode === 'orbit');
   const log = scale === 'log';
   // Prover work, gates and decider work span orders of magnitude; atoms do not.
   const logFor = m => m !== 'accumulation' && log;
@@ -3047,7 +3080,7 @@ function render() {
     layout.xaxis = { ...axis('compressed proof bytes'), type: scale, range: rx, autorange: false };
     layout.yaxis = { ...axis(measureTitle(s)), type: ylog ? 'log' : 'linear', range: ry, autorange: false };
   } else {
-    layout.scene = { xaxis: { ...axis('proof bytes'), type: scale, range: rx }, yaxis: { ...axis(measureTitle(s)), type: ylog ? 'log' : 'linear', range: ry }, zaxis: { ...axis(measureTitle(t)), type: zlog ? 'log' : 'linear', range: rz }, aspectmode: 'cube', bgcolor: surface, camera: { ...(camera || { ...DEFAULT_CAMERA, eye: scaledEye(DEFAULT_CAMERA.eye, cameraScale(plotWidth())) }), projection: { type: document.getElementById('ortho').checked ? 'orthographic' : 'perspective' } } };
+    layout.scene = { xaxis: { ...axis('proof bytes'), type: scale, range: rx }, yaxis: { ...axis(measureTitle(s)), type: ylog ? 'log' : 'linear', range: ry }, zaxis: { ...axis(measureTitle(t)), type: zlog ? 'log' : 'linear', range: rz }, aspectmode: 'manual', aspectratio: aspect || { x: FIRST_SCALE, y: FIRST_SCALE, z: FIRST_SCALE }, bgcolor: surface, dragmode: orbit ? 'orbit' : 'turntable', camera: { ...eyeAtDistance(camera || DEFAULT_CAMERA, cameraScale(plotWidth()), !orbit), projection: { type: document.getElementById('ortho').checked ? 'orthographic' : 'perspective' } } };
     layout.margin = { l: 0, r: 0, t: 0, b: 0 };
   }
   keepCameraOnce = false;
@@ -3065,7 +3098,7 @@ function render() {
   pinKey = view === '2d' ? 'annotations' : 'scene.annotations';
   (view === '2d' ? layout : layout.scene).annotations = pinned ? [pinAnnotation(pinned)] : [];
   Plotly.react('plot', traces, layout, { responsive: true, displaylogo: false }).then(gd => {
-    if (!pinListening) { listenForPins(gd); listenForOrthoWheel(gd); pinListening = true; }
+    if (!pinListening) { listenForPins(gd); listenForWheel(gd); pinListening = true; }
   });
   plotWidthRendered = plotWidth();
   // The plot's box changes width without a window resize when the book's sidebar opens or
