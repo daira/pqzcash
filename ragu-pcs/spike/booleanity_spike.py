@@ -21,6 +21,9 @@ The commitment is mocked: an oracle holds s and answers the one evaluation query
 opening proof, Fiat-Shamir, hiding and the certified projection parameters are what the real
 system adds. Verifier randomness comes from a seeded RNG, standing in for AES counter mode.
 
+This predates the current definition of Kishu and has not been revised to match it; the README
+beside this file lists the differences known.
+
 Run: python booleanity_spike.py [seed]
 """
 import math

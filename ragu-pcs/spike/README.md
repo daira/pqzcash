@@ -1,7 +1,26 @@
-# Spike: Kishu (BitZ over Akita), the Booleanity-by-projection frontend
+# Spike: Booleanity by projection, from an early form of Kishu
 
-`booleanity_spike.py` is a toy of Kishu, the study's BitZ-over-Akita frontend: the internal draft
-"Efficient Booleanity Checking via Structured Modular Projections" (2026-09-23) together with
+**Status: this spike predates the current definition of Kishu, and has not been revised to match
+it.** It is kept as a working example of the Booleanity check by projection. For the scheme as it
+stands, read [Kishu's Arithmetization](../kishu-arithmetization.md) and [What Kishu Is Made
+Of](../kishu-made-of.md). The differences known are:
+
+- The spike's witness is bits alone. Kishu's has tribits and bits, with a range check over both.
+- The spike proves Booleanity by the projection, which reveals coordinates of the witness. That is
+  one of two forms of the check that the study prices. Kishu's rows with zero knowledge take the
+  other, the sum-check form.
+- The spike reads a Pasta value through linear claims with Pasta coefficients, by the
+  decoupled-modulus bridge. Kishu's claimed evaluations are in its 64-bit field, and arithmetic in
+  a larger field is a technique of the circuit's writer ([Writing Kishu
+  Circuits](../kishu-circuits.md)), not part of Kishu.
+- The last section's mapping to a row of the frontier page describes a row that the page no longer
+  has under that name, and charges that have since changed.
+
+The sections below are as they were written, and what they say of "the real system" and of the
+page's row has not been checked against the current pages.
+
+`booleanity_spike.py` is a toy of a frontend in BitZ's style over Akita's commitments: the internal
+draft "Efficient Booleanity Checking via Structured Modular Projections" (2026-09-23) together with
 the decoupled-modulus bridge of `pasta-proof-size.md` §6.3. It is pure Python 3 with no
 dependencies and runs in under a second at n = 2^12. `python booleanity_spike.py [seed]` runs an
 honest prover and three cheats and asserts the outcomes. It exists to make the protocol
