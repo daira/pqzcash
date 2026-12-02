@@ -430,24 +430,23 @@ code { font-family: var(--mono); font-size: 0.92em; }
   arithmetizations, and $2^r$ bits or digits for BitZ and Kishu, which alone go past step rank 17. Kishu's steps are at eight lengths to
   each doubling, so a box in the step-rank control covers the lengths from $2^r$ up to, but not
   including, $2^{r+1}$.</p>
-  <p>Three things have sizes on this page, and they nest. A <b>node</b> of a proof tree has a
-  circuit, such as one of Tachyon's steps or the recovery circuit. A <b>step</b> is one fuse of the
-  accumulation: it proves some of the application's nodes and merges the proofs below it. A
-  <b>slice</b> is the unit that a step's work is committed in. At step rank $r$ a slice is one
-  committed witness of $2^r$ coefficients, which holds $2^{r-2}$ gates of four wires and carries
-  one evaluation claim.</p>
-  <p>For Ragu, Akita, and the WHIR-type families, a step holds one slice of the application, and
-  its merge circuit is spread over as many further slices as it needs, which is often many. The
-  nodes' circuits are packed into the application's slices. A node that fits a slice is kept
-  whole, and small nodes share one. Only a node larger than a slice is divided: it takes whole
-  slices, and its remainder shares one. A divided circuit has to pass its state from step to step
-  through headers, which is not costed here. So a circuit can be smaller than a slice or span
-  several, and a transaction's steps are as many as the slices that its nodes fill. In Ragu itself every slice is a circuit of its own, and Ragu's documentation
-  calls it one. This page keeps "circuit" for what expresses a statement, as
+  <p>A <b>node</b> of a proof-carrying-data graph has a circuit, such as one of Tachyon's steps or
+  the recovery circuit. A <b>step</b> is one step of the accumulation scheme: the prover commits a
+  witness, and a merge circuit verifies the fold of the proofs that the step takes in. The nodes'
+  circuits are compiled into steps.</p>
+  <p>Ragu, Akita, and the WHIR-type families have steps of a fixed size, which the step rank sets:
+  a committed witness of $2^r$ coefficients, which holds $2^{r-2}$ gates of four wires and carries
+  one evaluation claim. A circuit larger than that is compiled into several such witnesses, its
+  <b>slices</b>. The merge circuit is, in most rows, and often into many. The application's part
+  of a step is one slice: a node that fits it is kept whole, and small nodes share one. Only a
+  node larger than a slice is divided, into whole slices and a remainder that shares one. A divided
+  circuit has to pass its state from step to step through headers, which is not costed here. In
+  Ragu itself every slice is a circuit of its own, and Ragu's documentation calls it one. This page
+  keeps "circuit" for what expresses a statement, as
   <a href="naming-survey.html#the-roles">the naming survey</a> defines it, and for Ragu's own named
   circuits.</p>
-  <p>Kishu's step is not divided into slices. It is one witness of a chosen length with one
-  evaluation claim, and the merge and the packed nodes share it.</p>
+  <p>Kishu has no slices. Its step is one witness of a chosen length with one evaluation claim,
+  which the merge and the nodes' circuits share.</p>
   <p>For Pedersen-IPA, the slice budget below limits the endoscalings per step and the binders at
   each step rank, which makes step rank a real trade-off. A larger slice holds more endoscalings and fewer
   binders, which removes committed components and with them bytes and atoms, while the IPA grows by

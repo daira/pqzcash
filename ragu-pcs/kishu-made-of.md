@@ -350,8 +350,7 @@ length and not the circuits in it, and a transaction pays it once.
 <figcaption>A transaction of four nodes in three steps. The last accumulator is one step long, and the mask has a coordinate for each of its digits, used or not. Lengths are not to scale.</figcaption>
 </figure>
 
-[The naming survey](../book/src/proof-systems/naming-survey.md) has these terms beside the slices of
-the other schemes, which Kishu's steps do not have.
+[The naming survey](../book/src/proof-systems/naming-survey.md) has these terms.
 
 ## The merge
 

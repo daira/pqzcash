@@ -230,6 +230,10 @@ No source has a general term. The nearest usages are:
 | **host** | the field of whoever integrates the scheme, as "host field" (Akita's book); the commitment curve, as "host curve" (Ragu) |
 | **target** | the checking field (WHIR's implementation); the non-native modulus (barretenberg) |
 | **coefficient field** | the field of a committed polynomial's coefficients (Akita, Diamond and Posen), which is the native ring only when the commitment is to native values |
+| **circuit** | what expresses a statement in an arithmetization (the circuit frameworks, this study); each committed witness of a step, since each is a separately defined circuit there (Ragu) |
+| **step** | one step of an accumulation scheme (this study); a node's circuit (Ragu's `Step`, Tachyon's steps) |
+| **slice** | one of the witnesses of a step's size that a larger circuit is compiled into (this study); one of the parts in which the outer commitment's matrix is applied, a "B slice" (Akita's book); a machine's part of one opening's witness (Akita's distributed prover) |
+| **split** | split accumulation (Ragu, after Bünz et al.); the cut of a committed table into blocks, a "block split" (Akita's book); dividing a circuit or a witness in general |
 | **claim field** | Akita's book uses "claim field" twice for the checking field, after the evaluation claims that a proof system makes internally. Previous revisions of this book also used it that way. In the model above, a claim is what a statement makes, over whatever structure suits it. The term misled the model's own author for some time. |
 
 ## Implications for this study's names
@@ -278,22 +282,38 @@ No source has a general term. The nearest usages are:
 - **Statement**, **arithmetization**, and **circuit** as in [the model above](#the-roles). The
   pages' "claim field" becomes the checking field, and an evaluation claim inside the proof system
   is called that, in full.
-- **Node**, **step**, and **slice** for the three sizes of a proof-carrying-data scheme, which
-  nest. A node of the proof tree has a circuit. A step is one fuse of the accumulation: it proves
-  some of the application's nodes and merges the proofs below it. A slice is the unit that a step's
-  work is committed in: one committed witness of a fixed length, with one evaluation claim. A
-  circuit can be smaller than a slice, or be divided over several, as a merge circuit often is.
-
-  Ragu's book and code call each slice a **circuit**. In Ragu every slice is a separately defined
-  circuit, the step's own or one of its internal recursion circuits, so the two coincide there. They
-  come apart as soon as a circuit is larger than a slice, or a step is not divided at all, as
-  Kishu's is not. So the pages keep "circuit" for what expresses a statement, and for Ragu's own
-  named circuits. They say that a circuit is "divided" over slices, since "split" would suggest
-  split accumulation.
+- **Node** for a vertex of a proof-carrying-data graph. A node has a circuit, which takes the
+  headers of the nodes that it depends on, checks whatever the application needs, and publishes a
+  header of its own. The scheme attests that every node of the graph was satisfied.
+- **Step** for one step of an accumulation scheme. In a step the prover commits a witness, and the
+  proofs that the step takes in are folded into one accumulator; a merge circuit, proved in the
+  step, verifies that fold. The nodes' circuits are compiled into steps.
+- **Slice** for a way of compiling a circuit that is larger than a step, in an accumulation scheme
+  whose steps have a fixed size. The circuit becomes several committed witnesses of that size, the
+  slices, each with its own evaluation claim. Kishu's steps have a chosen length, and it has no
+  slices. The pages keep "circuit" for what expresses a statement, and for Ragu's own named
+  circuits. For schemes other than Kishu and Ragu, they say that a circuit is "divided" over
+  slices, as a merge circuit is for some of the schemes. **Split** is not used, to avoid confusion
+  with split accumulation.
 
 Akita's own presets are named for the native field (`fp128`, `fp64`, `fp32`), and its tables for the
 commitment ring's modulus (`q128`, `q64`, `q32`). The cost model's keys follow the same two
 conventions.
+
+## Terms specific to Akita
+
+These are terms of Akita's commitment scheme that the pages take from [Akita's
+book](https://github.com/LayerZero-Labs/akita). They are below the level of the roles above, and a
+reader of the other schemes does not need them.
+
+- **Digit plane** for one digit position of a vector's coordinates, taken across the whole vector:
+  a coordinate of several digits is that many digit planes, each a vector of digits as long as the
+  original. A masked accumulator's coordinates are nine to eleven base-8 digit planes.
+- **Block** for one of the equal parts that a committed table is cut into for the fold, whose
+  response is one block long. The book calls the cut a "block split".
+- **B slice** for one of the one, two, four, or eight parts in which the outer commitment's matrix
+  is applied, which the book also calls "commitment slicing". The pages do not use it, and it is
+  not the slice of a step.
 
 ## Sources
 
