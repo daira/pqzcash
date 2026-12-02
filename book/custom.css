@@ -455,6 +455,28 @@ em {
     font-weight: 400;
 }
 
+/* A table's column titles: less of mdBook's 20px side padding, and closer lines, so that a
+   title of several words takes fewer lines and less room. */
+table thead th {
+    padding: 3px 14px;
+    line-height: 1.3;
+    /* The lines between columns carry on through the titles, lighter than the titles'
+       background in every theme. */
+    border-inline: 1px solid var(--table-title-line);
+}
+
+/* A table's lines, around it and between its cells, a little stronger than mdBook's: its
+   line colour with a fifth of the text colour mixed in. */
+table {
+    --table-line: color-mix(in srgb, var(--table-border-color) 80%, var(--fg));
+    --table-title-line: color-mix(in srgb, var(--table-header-bg) 60%, white);
+}
+
+table td,
+table thead tr {
+    border-color: var(--table-line);
+}
+
 /* The sidebar's chapter list is all titles, so it is set as the titles are. */
 .sidebar {
     font-family: 'raleway', 'Open Sans', sans-serif;
