@@ -59,8 +59,9 @@ certificates are conditional and not yet formalized; [Kishu's Soundness
 Obligations](kishu-soundness.md) states what has to be proved.
 
 Beneath the step interface, Kishu accumulates as Ragu does: each step's proof is folded into an
-accumulator rather than verified, and a step's circuit is accompanied by a circuit that verifies the
-fold of its input proofs' accumulators, the merge, written in the same arithmetization. The sections
+accumulator rather than verified, and a step holds, beside the application's nodes, a circuit
+that verifies the fold of its input proofs' accumulators, the merge, written in the same
+arithmetization. The sections
 below give how the witness is committed and range-checked, and price the arithmetization's units and
 the merge. [Writing Kishu Circuits](kishu-circuits.md) prices hashes, arithmetic in a larger field,
 and an application.
@@ -93,8 +94,8 @@ The remaining constant shift $s_j$ is absorbed through the constant digit $\math
 digit is a tribit, so its committed value $\mathbf{w}'_0$ is $-3$, and adding $-s_j / 3$ to the
 first entry of $\mathbf{c}'_j$ removes $s_j$ from the constraint.
 
-So the offsets are a detail of the implementation, cancelled in the coefficients when the circuit is
-compiled, and the arithmetization does not depend on the commitment scheme's alphabets.
+So the offsets are a detail of the implementation, cancelled in the coefficients when the step
+circuit is compiled, and the arithmetization does not depend on the commitment scheme's alphabets.
 
 ## The range check
 
@@ -102,7 +103,10 @@ The range check follows Akita's, extended to a witness of two widths. Akita chec
 a whole table, and its smallest alphabet has four values. Kishu checks two alphabets, one inside the
 other.
 
-**The layout.** The positions are ordered by width, as [the circuit's
+**The layout.** What is committed and range-checked is a step. The nodes that a step holds, or the
+parts of them, are compiled with the step's merge into one circuit in the same arithmetization, the
+**step circuit**. The threshold $\theta$ is chosen for the compiled step circuit: it is the number
+of tribits that the step uses. The step circuit's positions are ordered by width, as [the circuit's
 definition](kishu-arithmetization.md#the-arithmetization) has them: tribits at $[0, \theta)$, and
 bits at $[\theta, N)$. Without loss of generality, the description below takes the number of
 positions to be a power of two, $N = 2^n$. If it is not, then we can virtually zero-pad the
@@ -131,7 +135,7 @@ form because those sets have the same sum. Fully factored, $R_8$ would take thre
 **The block.** The tribit block is the first $2^\ell$ positions, with $\ell$ least such that
 $2^\ell \ge \theta$: the positions whose top $n - \ell$ index bits are 0. It may hold bits besides
 the tribits. The block depends on the number of tribits alone, and not on the witness's length or
-its padding. A circuit that gains tribits past a power of two takes the next larger block. That
+its padding. A step circuit that gains tribits past a power of two takes the next larger block. That
 costs the block's sum-check one more round and no more, since the bits in a block cost its check
 nothing.
 
@@ -144,7 +148,7 @@ are two claims. Write $[P]$ for 1 if $P$ holds and 0 otherwise.
    $$0 = \sum_{x < 2^\ell} \operatorname{eq}(\tau_8, x)\; R_8\bigl(w'(x)\bigr),$$
    with $R_8$ in the form above. The table $a$ is virtual: it is not committed. The sum-check
    ends at a point $r_8$, with values $s_8$ and $t_8$ that the prover sends for $\widetilde a$ and
-   $\widetilde{w'}$ there. A circuit whose only tribit is the constant digit has no such claim,
+   $\widetilde{w'}$ there. A step circuit whose only tribit is the constant digit has no such claim,
    since the constraint at index 0 already fixes that digit.
 2. Two terms more in the constraint sum-check, for a fresh point $\tau'$ and a batching scalar
    $\alpha$:
@@ -161,11 +165,11 @@ factor of $R_8$, so to the block's check they are a run of zeros beside the trib
 prover skips.
 
 **Who checks it.** A step's proofs are verified by the merge of the next step. That merge takes
-$\theta$ as a private input, bound to the circuit's description as the coefficient matrices are.
-Only the Booleanity weight reads it. Its multilinear extension at the constraint sum-check's final
-point $\rho$ is $\sum_{x \ge \theta} \operatorname{eq}(\tau', x) \operatorname{eq}(\rho, x)$, which
-takes a number of multiplications linear in $n$, since the interval is a union of at most $n$ blocks
-on each of which the sum is a product. Nothing that depends on the threshold is folded.
+$\theta$ as a private input, bound to the step circuit's description as the coefficient matrices
+are. Only the Booleanity weight reads it. Its multilinear extension at the constraint sum-check's
+final point $\rho$ is $\sum_{x \ge \theta} \operatorname{eq}(\tau', x) \operatorname{eq}(\rho, x)$,
+which takes a number of multiplications linear in $n$, since the interval is a union of at most $n$
+blocks on each of which the sum is a product. Nothing that depends on the threshold is folded.
 
 **Its cost.** Every digit pays one product, for its bit image in the second claim. A tribit pays two
 multiplications more at each point of the first claim's sum-check. The first's summand has degree 4
@@ -287,8 +291,10 @@ circuits share one. Only a circuit longer than a step is divided over several. T
 the step below it and folds that step's commitment into the accumulator. So a later step has less
 room for the application than a leaf has, by the merge's digits.
 
-A position that no circuit uses holds a zero digit. It costs the commitment and the range check
-nothing, and a merge's sum-checks pass over it.
+Whatever a step holds is compiled into one circuit in Kishu's arithmetization, the step circuit,
+with its tribits placed first ([the range check's layout](#the-range-check) says how). A position
+that no circuit uses holds a zero digit. It costs the commitment and the range check nothing, and a
+merge's sum-checks pass over it.
 
 With zero knowledge the user ends with one **fold**, which hides the last accumulator behind a
 mask before it is handed to the aggregator. The accumulator is one step long, whatever the step
@@ -357,8 +363,7 @@ accounting, by what its output is used for.
 BLAKE3 splits a message into chunks of <!--fig:blake3_chunk_bytes-->1,024<!--/fig--> bytes, each a
 chain of compressions over its 64-byte blocks, and joins the chunks' outputs by a binary tree of
 parent compressions, one fewer than the chunks. Over a whole transcript the parents would
-be <!--fig:blake3_parent_overhead_pct-->6.25<!--/fig-->% more compressions, and that would compound,
-since the merge absorbs each step circuit's evaluation claim and a dearer merge needs more circuits.
+be <!--fig:blake3_parent_overhead_pct-->6.25<!--/fig-->% more compressions in every merge.
 
 So the transcript is a Merkle–Damgård chain at the application level. Each link is a keyed BLAKE3
 call on one 64-byte block of the transcript, whose key is the previous call's output. Every call is
@@ -393,11 +398,11 @@ field. As in BitZ, the constraint PIOP runs over the ring itself, and only the f
 proved on the bits. So a multiplication there is one constraint, with no bit decomposition and no
 quotient. But every wire is committed as tribits: <!--fig:fp64_digits-->22<!--/fig--> digits for a
 field element and <!--fig:e_mult_digits-->44<!--/fig--> for a product in the extension. So the
-sum-check's arithmetic is <!--fig:sumcheck_gates-->400<!--/fig--> such products, each circuit's
+sum-check's arithmetic is <!--fig:sumcheck_gates-->400<!--/fig--> such products, each step's
 evaluation claim <!--fig:claim_gates-->4<!--/fig--> and the Booleanity sum-check's verifier
 about <!--fig:bool_sumcheck_merge_mults-->3,000<!--/fig-->; the projection verifier
 scans <!--fig:bool_projection_scan-->3.1 million<!--/fig--> sampled coefficients, a digit each. The
-transcript's elements and each circuit's claimed evaluation are elements of the
+transcript's elements and each step's claimed evaluation are elements of the
 extension, <!--fig:kishu_claim_bytes-->16<!--/fig--> bytes, and the Booleanity sum-check's own
 transcript is absorbed with them.
 
@@ -459,6 +464,61 @@ prover](pareto-template.html#transaction-prover) say how each is counted, and it
 rank](pareto-template.html#step-rank) section how the step size is chosen. Zero knowledge adds the
 masked accumulation matrix's rate to every digit and the masking fold once per transaction, as [Zero
 Knowledge for a Lattice Accumulation Step](zk-fiat-shamir-with-aborts.md) describes.
+
+## Differences from Ragu
+
+[Relation to Ragu's arithmetization](kishu-arithmetization.md#relation-to-ragus-arithmetization)
+compares the two arithmetizations. In brief: a Ragu circuit of $g$ gates is over the Pallas base
+field, with four wires to a gate, two fixed products in each gate, and $4g$ linear constraints. A
+Kishu circuit's wires are digits of one or three bits, and its constraints are quadratic over the
+64-bit field, with any number of products each.
+
+This section compares the rest of the two schemes.
+
+Ragu commits a step's trace as one structured polynomial of degree below $4g$, by Pedersen, and
+checks the gates and constraints together by one revdot identity at random points, sound by
+Schwartz–Zippel in the field. A step of step rank $r$ commits $2^r$ coefficients, so
+$2^{r-2}$ gates: at step rank 13, Ragu's production step rank, 2,048 gates, which every one of
+Tachyon's circuits fits. Kishu differs in these ways:
+
+- **A value's digits cost less than a coefficient.** Ragu's gate costs about one Pallas
+  multiplication of Pedersen work per wire, about <!--fig:pedersen_per_coeff_13-->4,100<!--/fig-->
+  word multiplications a coefficient at step rank 13. Kishu's digit
+  costs <!--fig:kishu_digit_mults-->5.62<!--/fig--> 64-bit word multiplications to commit, so a
+  Pasta value's <!--fig:value_digits-->85<!--/fig--> tribits
+  cost <!--fig:kishu_value_commit_mults-->477<!--/fig-->, well under one coefficient.
+- **Constraints are a sum-check, not a gate identity.** Ragu's constraints are the fixed gate shape
+  and linear combinations, checked by one polynomial identity over the field. Kishu's are a
+  sum-check PIOP over the committed table, as in BitZ and Zinc+'s universal constraint systems, with
+  integer relations projected to the 64-bit field or to random primes. A constraint is charged by
+  its product terms and nonzeros rather than by gates.
+- **Hashes are cheap and Pasta arithmetic is dear.** In Ragu a Poseidon permutation over Pallas is
+  about 192 gates and a Pasta multiplication one gate, while a bit-oriented hash would cost a gate
+  per bit operation. In Kishu a BLAKE3 compression
+  is <!--fig:blake3_bits-->11,344<!--/fig--> digits, one per bit, and a Pasta
+  multiplication <!--fig:mult_fingerprint_digits-->170<!--/fig-->
+  or <!--fig:mult_limbs_digits-->374<!--/fig--> digits by relation, since the field is not Pasta's.
+  That is why the recovery circuit
+  is <!--fig:app_recovery_kishu_fingerprint-->2.3 million<!--/fig--> digits
+  against <!--fig:app_recovery_pasta_poseidon-->560,000<!--/fig--> Pasta gates, and why Zoodles,
+  with no Pasta arithmetic, suits it. Kishu is not specialized to Pasta at all. Given that, it does
+  well on Pasta in prover time, as the frontier page's transaction measure shows, and it would do as
+  well on any large-field arithmetic.
+- **The checking field is small.** Ragu's claimed evaluations are Pallas elements; Kishu's are
+  elements of the 64-bit field's quadratic
+  extension, <!--fig:kishu_claim_bytes-->16<!--/fig--> bytes, so a Pasta value is proved through
+  limbs or a fingerprint.
+- **The step is larger and its size is a knob.** Ragu's step is fixed at $2^{13}$ coefficients;
+  Kishu's is $2^{\text{step rank}}$ digits over a range of step ranks, and one Kishu step holds
+  several of Tachyon's circuits, as the [Zoodles](zoodles.md) page's packing shows.
+- **The merge verifies a lattice fold.** Ragu's merge circuits verify Pedersen-IPA accumulation with
+  Poseidon transcripts over Pallas ([the frontier page's slice
+  budget](pareto-template.html#slice-budget)); Kishu's verify Akita's fold, its sum-checks and
+  images, with a BLAKE3 or Poseidon transcript in digits, as [The merge](#the-merge)
+  describes.
+- **Zero knowledge by masking.** Ragu rerandomizes its proofs in two steps of their own; Kishu's
+  accumulation is made zero-knowledge by a masking fold with rejection sampling, paid once per
+  transaction, as the [zero-knowledge note](zk-fiat-shamir-with-aborts.md) describes.
 
 ## References
 
