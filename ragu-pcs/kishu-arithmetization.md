@@ -68,6 +68,11 @@ digit.
 That every digit of $\mathbf{w}$ lies in its alphabet is enforced for the whole witness at once by
 [the range check](kishu-made-of.md#the-range-check), not by a constraint per digit.
 
+The wider digit is three bits because that is the cheapest width at which to hold a bit of a
+value. A digit costs about the same to commit and to mask at any small width, which favours wide
+digits, but the range check's cost for each digit grows quickly beyond eight values. [Why
+tribits](kishu-made-of.md#why-tribits) has the measurements.
+
 ### Relation to R1CS
 
 This is a generalization of R1CS over $\mathbb{F}_q$ with several products allowed in one
@@ -136,11 +141,11 @@ $2^{r-2}$ gates: at step rank 13, Ragu's production step rank, 2,048 gates, wh
 Tachyon's circuits fits. Kishu differs in these ways:
 
 - **A value's digits cost less than a coefficient.** Ragu's gate costs about one Pallas
-  multiplication of Pedersen work per wire, about <!--fig:pedersen_per_coeff_13-->5,600<!--/fig-->
+  multiplication of Pedersen work per wire, about <!--fig:pedersen_per_coeff_13-->4,100<!--/fig-->
   word multiplications a coefficient at step rank 13. Kishu's digit
-  costs <!--fig:kishu_digit_mults-->11.0<!--/fig--> 64-bit word multiplications to commit, so a
+  costs <!--fig:kishu_digit_mults-->5.62<!--/fig--> 64-bit word multiplications to commit, so a
   Pasta value's <!--fig:value_digits-->85<!--/fig--> tribits
-  cost <!--fig:kishu_value_commit_mults-->935<!--/fig-->, well under one coefficient.
+  cost <!--fig:kishu_value_commit_mults-->477<!--/fig-->, well under one coefficient.
 - **Constraints are a sum-check, not a gate identity.** Ragu's constraints are the fixed gate shape
   and linear combinations, checked by one polynomial identity over the field. Kishu's are a
   sum-check PIOP over the committed table, as in BitZ and Zinc+'s universal constraint systems, with
@@ -153,7 +158,7 @@ Tachyon's circuits fits. Kishu differs in these ways:
   multiplication <!--fig:mult_fingerprint_digits-->170<!--/fig-->
   or <!--fig:mult_limbs_digits-->374<!--/fig--> digits by relation, since the field is not Pasta's.
   That is why the recovery circuit
-  is <!--fig:app_recovery_kishu_fingerprint-->2.2 million<!--/fig--> digits
+  is <!--fig:app_recovery_kishu_fingerprint-->2.3 million<!--/fig--> digits
   against <!--fig:app_recovery_pasta_poseidon-->560,000<!--/fig--> Pasta gates, and why Zoodles,
   with no Pasta arithmetic, suits it. Kishu is not specialized to Pasta at all. Given that, it does
   well on Pasta in prover time, as the frontier page's transaction measure shows, and it would do as

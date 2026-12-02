@@ -11,9 +11,8 @@ and a third measure: the merge circuit's gates or the atoms it absorbs, the deci
 verification work, or the prover's work for a whole transaction; the `proxies` of the page's
 data define them. The numbers come from:
   - ragu-size-model.py: the compressed Pedersen-IPA proof, counted from Ragu's structs and
-    checked against Ragu's wire format, `CompressedProof::encoded_len` (7,908 bytes of payload
-    at the checked-in configuration, 7,936 with the 28-byte envelope, at tachyon-zcash/ragu
-    8109a41c), and the circuit budget: the internal circuits' measured gate counts,
+    checked against Ragu's wire format, `CompressedProof::encoded_len`, at RAGU_REVISION, and
+    the circuit budget: the internal circuits' measured gate counts,
     which bound the endoscalings per step and the binders at each step rank;
   - the Akita planner runs in estimates/ and work/akita-pasta-out/groups/: opening sizes per
     number of separately committed groups, at each width variant (pasta-proof-size.md §8);
@@ -24,7 +23,7 @@ data define them. The numbers come from:
 Writes pareto.html next to this script: a self-contained page with the data inlined.
 """
 
-import csv, enum, functools, hashlib, itertools, json, math, pathlib, re, statistics, subprocess, sys
+import contextlib, csv, enum, functools, hashlib, itertools, json, math, pathlib, re, statistics, subprocess, sys
 import frib_optimizer as frib
 
 
@@ -386,14 +385,11 @@ DIGITS = {
 #
 # Pedersen over Pasta: a size-n multi-scalar multiplication with 255-bit scalars by Pippenger
 # costs about 255/log2(n) mixed point additions per point, so the cost per coefficient falls
-# as 1/step rank. The constant is measured (2026-11-14). Ragu's fuse of its production step at
-# step rank 13 (tachyon-zcash/ragu 8109a41c) commits the step's own circuit and the Standard
-# profile's 91 circuits with their four stage polynomials: 96 commitments of 2^13
-# coefficients. It takes 1.46 s on one core of an Apple M4 Max with rustc 1.100.0 and no
-# assembly, and 1.27 s with udon's AArch64 assembly, which Ragu does not enable. At the
-# page's rate that is about 5,570 word multiplications per coefficient at step rank 13. The
-# earlier estimate, 11 field multiplications of 32 word multiplications per addition, gave
-# 6,900, 24 percent more.
+# as 1/step rank. The constant is measured (PEDERSEN_FUSE_SECONDS below). Ragu's fuse of its
+# production step at step rank 13 commits the step's own circuit and the Standard profile's
+# circuits with their four stage polynomials, PEDERSEN_FUSE_COMMITMENTS commitments of 2^13
+# coefficients. The earlier estimate, 11 field multiplications of 32 word multiplications per
+# addition, gave 6,900 word multiplications a coefficient at step rank 13.
 #
 # Ajtai over R_q = Z_q[X]/(X^d + 1) by NTT, with the accumulation matrix shaped as Akita's
 # catalog shapes its own: a module of `rank` rows over a ring of degree d, 512 or 1024 (the
@@ -433,6 +429,47 @@ MODULUS = {
 }
 ACCUMULATION_DEGREES = (512, 1024)
 ACCUMULATION_MAX_MODULE_RANK = 6
+# Akita's commitment at the 64-bit modulus, measured. The modulus 2^64 - 59 has no large
+# power-of-two roots of unity, so Akita computes a matrix-vector product over several small
+# primes with vector instructions and recombines. Its own benchmark of that, `ntt_matvec`,
+# was run for LayerZero-Labs/akita at 60b82bc on one core of an Apple M4 Max on 2026-12-01
+# (scripts/patches/akita/0006-*, which adds the narrow digits at this modulus):
+#     cargo bench -p akita-cpu-backend --bench ntt_matvec -- 'ntt_matvec_q64/small_digits'
+#     cargo bench -p akita-cpu-backend --bench ntt_matvec -- \
+#         'ntt_matvec_q64/rank_ring_dim/w128/i16_l16_base/d(512|1024)_r[12]_'
+# The entries are microseconds for a matrix of AKITA_MATVEC_COLUMNS ring elements, by
+# (ring degree, module rank). "narrow" is digits of up to 8 bits by the exact i16 kernel told
+# their bound: 1-bit, 3-bit, and 8-bit digits take the same time to within 1%, and the
+# kernel for pre-decomposed digit planes is about 30% slower at this modulus. "sixteen" is
+# 16-bit digits. A wider coordinate, a mask's, is priced as limbs of 16 bits, a pass each. A
+# module rank beyond 2 is extrapolated linearly, which the two measured ranks fit.
+AKITA_MATVEC_COLUMNS = 128
+AKITA_MATVEC_US = {
+    "narrow": {(512, 1): 122.69, (1024, 1): 269.00, (512, 2): 158.47, (1024, 2): 342.27},
+    "sixteen": {(512, 1): 133.57, (1024, 1): 292.09, (512, 2): 184.66, (1024, 2): 411.46},
+}
+NARROW_DIGIT_BITS = 8
+MATVEC_LIMB_BITS = 16
+assert {d for table in AKITA_MATVEC_US.values() for d, _ in table} == set(ACCUMULATION_DEGREES)
+
+
+def q64_commit_ns(degree, module_rank, digit_bits=NARROW_DIGIT_BITS):
+    """Nanoseconds to commit one digit or coordinate of `digit_bits` bits at the 64-bit
+    modulus, from Akita's measured matrix-vector product."""
+    table = AKITA_MATVEC_US["narrow" if digit_bits <= NARROW_DIGIT_BITS else "sixteen"]
+    one, two = table[(degree, 1)], table[(degree, 2)]
+    microseconds = one + (module_rank - 1) * (two - one)
+    limbs = max(1, ceil_div(digit_bits, MATVEC_LIMB_BITS))
+    return limbs * microseconds * 1000 / (AKITA_MATVEC_COLUMNS * degree)
+
+
+def commit_word_mults(variant, cost, module_rank, degree, digit_bits=NARROW_DIGIT_BITS):
+    """Word multiplications to commit one digit under an accumulation matrix: measured at the
+    64-bit modulus (q64_commit_ns, at the page's rate), and elsewhere the count, `cost` field
+    multiplications at the modulus's width."""
+    if MODULUS[variant] == Modulus.Q64:
+        return q64_commit_ns(degree, module_rank, digit_bits) * WORD_MULTS_PER_MS / 1e6
+    return cost * WORD_MULTS[variant]
 
 
 LINF_SOURCES = {}  # (modulus, floor) -> the files its rows came from
@@ -672,11 +709,19 @@ def peak_fuse_bytes(accumulator_bytes_, digits, table_element_bytes, zk, mask_bi
 
 
 def ajtai_per_coefficient(
-    variant, zk=False, floor=DEFAULT_FLOOR, alpha=MASK_ALPHA, log_n=MASK_LOG_N, digit_max=4
+    variant,
+    zk=False,
+    floor=DEFAULT_FLOOR,
+    alpha=MASK_ALPHA,
+    log_n=MASK_LOG_N,
+    digit_max=4,
+    mask=False,
 ):
     """Word multiplications to commit one coefficient's digits under the accumulation matrix
     that the floor's ℓ∞ table certifies for a vector of 2^log_n digits at the bound in force:
-    the masked bound at α under zero knowledge, the fold's otherwise."""
+    the masked bound at α under zero knowledge, the fold's otherwise. With `mask`, what is
+    committed is the mask itself, a coordinate at its own width in place of each digit."""
+    assert zk or not mask
     # The floor's challenge weight enters the bound through the mask's width, or the fold's
     # output, and again through the extraction slack, which is proportional to it.
     c_l1 = challenge_l1(floor)
@@ -685,12 +730,25 @@ def ajtai_per_coefficient(
         if zk
         else unmasked_log_beta_inf(c_l1, digit_max)
     ) + math.log2(c_l1 / MASK_CHALLENGE_L1)
-    cost = accumulation_matrix(variant, floor, log_beta, log_n)[0]
-    return DIGITS[variant] * cost * WORD_MULTS[variant]
+    cost, module_rank, degree, _ = accumulation_matrix(variant, floor, log_beta, log_n)
+    bits = mask_coordinate_bits(alpha, c_l1, log_n, digit_max) if mask else NARROW_DIGIT_BITS
+    return DIGITS[variant] * commit_word_mults(variant, cost, module_rank, degree, bits)
 
 
-PEDERSEN_FUSE_SECONDS = 1.46  # Ragu's fuse at the checked-in configuration, one core, no assembly
-PEDERSEN_FUSE_COMMITMENTS = 96  # the step's circuit, the Standard profile's 91 and four stages
+# The revisions that the model's facts about Ragu and Tachyon are read from. Tachyon pins
+# Ragu at this revision. The prose cites them through figures, and its links are checked
+# against them (`check_revision_links`), so a re-pin changes them here.
+RAGU_REVISION = "7914b3b86037e1fb0795a3ffd0cbf9198c2ade92"
+TACHYON_REVISION = "b482fbf32fb9e3329754674460647dd921561fcc"
+# Ragu's fuse of its nontrivial Merge2 step at the wallet rank, measured on 2026-12-01 at
+# RAGU_REVISION: `cargo bench -p ragu_pcd --features multicore --bench criterion_fuse`, one
+# worker, the accelerated backend, on one core of an Apple M4 Max, the mean of two runs
+# (1.106 s and 1.100 s; the reference backend 1.160 s and 1.127 s). Udon's AArch64 assembly
+# is on, as it is by default at that revision. PEDERSEN_FUSE_SECONDS_BEFORE is the figure the
+# model had, measured on 2026-11-14 at 8109a41c without the assembly.
+PEDERSEN_FUSE_SECONDS = 1.10
+PEDERSEN_FUSE_SECONDS_BEFORE = 1.46
+PEDERSEN_FUSE_COMMITMENTS = 98  # the step's circuit, the Standard profile's 93, and four stages
 PEDERSEN_FUSE_STEP_RANK = 13
 
 
@@ -752,7 +810,8 @@ def mask_fold(variant, coefficients, floor):
     its own σ and bound."""
     digits = DIGITS[variant] * coefficients
     per_digit = (
-        ajtai_per_coefficient(variant, True, floor, log_n=math.log2(digits)) / DIGITS[variant]
+        ajtai_per_coefficient(variant, True, floor, log_n=math.log2(digits), mask=True)
+        / DIGITS[variant]
     )
     return MASK_ATTEMPTS * digits * (per_digit + MASK_SAMPLE_WORD_MULTS)
 
@@ -1361,14 +1420,30 @@ BITZ_GATE_BITS = 510  # a Pasta gate as committed bits in BitZ's arithmetization
 # sum-check's: degree 3 with the equality weight, so 4 evaluation points a round, and 2
 # multiplications a point. A digit's bit image is one. A tribit's block sum-check has degree 5
 # and 3 multiplications a point, 6 x 3 against 4 x 2, so 2.25
-# more. That is a count, not a measurement: Akita's basis-8 range check alone measures 4.8 ns a
-# digit at 2^24 digits and 9.1 at 2^20, against 7.4 ns for 2.25 products, so small tribit blocks
-# may be underpriced. TO REFINE against a measurement of the block's sum-check. The products
-# beyond one a digit
+# more. That is a count, not a measurement of Kishu's block; the guard
+# `tribit_range_within_measured` holds it within Akita's measured range check at base 8
+# (AKITA_STAGE1_NS), whose rate falls as the table grows. The products beyond one a digit
 # are charged to the application's PIOP (word_range_piop). Bitwise operations keep bits:
 # tribits have no degree-two XOR.
 WORD_DIGIT_BITS = 3
 RANGE_PRODUCTS = {1: 1, 3: 3.25}  # products a digit of the range check, by the digit's bits
+# Akita's whole range check (its Stage 1: the product stages that a digit base has, then the
+# range leaf) over one flat table of random balanced digits, by digit base: nanoseconds a
+# digit at tables of 2^20, 2^22, and 2^24 digits, over the quadratic extension of the field
+# of 2^64 - 59 elements. Measured for LayerZero-Labs/akita at 60b82bc under the 147-bit
+# policy on one core of an Apple M4 Max on 2026-12-01, the run of least total of five
+# (scripts/patches/akita/0004-* and 0005-*, which add the harness):
+#     cargo bench -p akita-cpu-backend --bench stage1_bases
+# Bases 4 and 8 take Akita's path of four rounds computed from small tables; a wider base
+# gets two such rounds and whole product stages.
+AKITA_STAGE1_LOG_SIZES = (20, 22, 24)
+AKITA_STAGE1_NS = {
+    4: (2.306, 2.276, 2.217),
+    8: (9.052, 5.806, 4.728),
+    16: (21.758, 20.618, 21.295),
+    32: (54.021, 52.878, 51.557),
+    64: (105.750, 106.005, 106.360),
+}
 
 
 def word_digits(bits):
@@ -1499,30 +1574,42 @@ def piop_range_word_mults(piop):
     return (piop[3] if len(piop) > 3 else 0) * CONSTRAINT_TERM_WORD_MULTS
 
 
-DOODADS_PER_TERM = 5 / 3
-
-
-DOODADS_PER_NONZERO = 1 / 5
+# The rule of thumb for a circuit's cost (the page "What Kishu is made of"), in doodads. The
+# unit is a quarter of a committed bit's cost, a little under four word multiplications; the
+# guard `digit_cost_rule` holds each constant to the model's costs.
+DOODADS_PER_BIT = 3  # a product of the range check, for each bit a digit holds
+DOODADS_PER_DIGIT = 1  # a digit's commitment
+DOODADS_PER_DIGIT_ZK = 1 / 2  # more for a digit with zero knowledge: the masked matrix's rate
+DOODADS_PER_MASK_DIGIT = 14  # the masking fold, a digit of the handed-off step's length
+DOODADS_PER_TERM = 4.5  # a product term of a constraint, with a few coefficients
+DOODADS_PER_WIDE_TERM = 2.5  # a product term alone, where coefficients are counted
+DOODADS_PER_NONZERO = 1 / 2  # a counted coefficient
 
 
 def doodads(digits, piop, zk=False):
-    """A circuit's cost by the rule of thumb (the page "What Kishu is made of"), to a whole
-    doodad: one for each bit that its digits hold, one for each digit or six with zero
-    knowledge, and 5/3 for each product term. The digits' tribits are read off the range
-    check's products beyond one a digit, which only tribits have. The 5/3 is a heuristic that
-    allows a term a few coefficients. Where a constraint's linear combinations are very large
-    the count is precise instead: one doodad for each of its terms and a fifth for each of its
-    nonzeros, a nonzero's two word multiplications."""
+    """A circuit's cost by the rule of thumb, to a whole doodad: three for each bit that its
+    digits hold, one for each digit, a half more for each digit with zero knowledge, and 4.5
+    for each product term. The digits' tribits are read off the range check's products beyond
+    one a digit, which only tribits have. The 4.5 is a heuristic that allows a term a few
+    coefficients. Where a constraint's linear combinations are very large the count is precise
+    instead: 2.5 for each of its terms and a half for each of its nonzeros, a nonzero's two
+    word multiplications. With zero knowledge this is the circuit's cost in any step; the
+    transaction's mask is mask_doodads, once."""
     _, _, _, range_products, wide_terms, wide_nonzeros = (*piop, 0, 0, 0)[:PIOP_PARTS]
     tribits = range_products / (RANGE_PRODUCTS[3] - 1)
     return round(
-        digits
-        + 2 * tribits
-        + (6 if zk else 1) * digits
+        DOODADS_PER_BIT * (digits + 2 * tribits)
+        + (DOODADS_PER_DIGIT + (DOODADS_PER_DIGIT_ZK if zk else 0)) * digits
         + DOODADS_PER_TERM * piop[0]
-        + wide_terms
+        + DOODADS_PER_WIDE_TERM * wide_terms
         + DOODADS_PER_NONZERO * wide_nonzeros
     )
+
+
+def mask_doodads(step_digits):
+    """The masking fold's cost by the rule of thumb: a transaction with zero knowledge pays it
+    once, for each digit of the length of the step that it hands off."""
+    return round(DOODADS_PER_MASK_DIGIT * step_digits)
 
 
 def blake2or3_piop(rounds, word_bits, output):
@@ -1689,6 +1776,32 @@ FIXED_BASE_SCALAR_BITS = {"fixed_base_full": BITS_PER_VALUE, "fixed_base_short":
 
 
 MAX_WINDOW_BITS = 14  # the widest window tried
+# A fixed-base multiplication's windows trade digits against cost: wider windows mean fewer
+# additions, so fewer digits, and larger tables. Which trade is best depends on what a digit
+# is worth to the transaction around the circuit: nothing while the circuit fits its steps,
+# and a step's merge, or a shorter step's mask, where fewer digits save one. So a Kishu row
+# chooses among alternatives of each application that has such multiplications
+# (ALTERNATIVES), one for each price of a digit in DIGIT_PRICES, in doodads: at a price the
+# windows are those of least cost with the price added for each digit. Price 0 is the
+# circuit's own least cost, the default that the circuits page describes; the last price is
+# high enough to give the fewest digits. The alternatives are the lower convex hull of the
+# trade, which is every choice that is best at some price.
+# Only Kishu has the trade. The Boolean circuits and BitZ are counted in one unit, which is
+# both size and work, so their windows of fewest units (and_logic_windows) are the best at any
+# step size. The prime-field arithmetizations keep the circuits' own three-bit windows.
+DIGIT_PRICES = (0, 1, 2, 4, 8, 16, 32, 64, 10**6)
+DIGIT_PRICE = 0  # the price in force while a circuit is sized; set by digit_price()
+
+
+@contextlib.contextmanager
+def digit_price(price):
+    """Size circuits at a digit's price within the block."""
+    global DIGIT_PRICE
+    before, DIGIT_PRICE = DIGIT_PRICE, price
+    try:
+        yield
+    finally:
+        DIGIT_PRICE = before
 
 
 def fixed_base_widths(bits, windows):
@@ -1707,7 +1820,7 @@ def curve_counts(name, route, windows=None):
     if name == "variable_base_full":
         return BITS_PER_VALUE * VARIABLE_BASE_MULTS_PER_BIT, {}, BITS_PER_VALUE
     bits = FIXED_BASE_SCALAR_BITS[name]
-    windows = windows or FIXED_BASE_WINDOWS[route][name]
+    windows = windows or fixed_base_windows_at(route, name, DIGIT_PRICE)
     return windows * COMPLETE_ADDITION_MULTS, fixed_base_widths(bits, windows), bits
 
 
@@ -1731,10 +1844,19 @@ FIXED_BASE_WINDOW_CANDIDATES = {
     }
     for route in MULT_ROUTES
 }
-FIXED_BASE_WINDOWS = {
-    route: {name: min(costs, key=costs.get) for name, costs in candidates.items()}
-    for route, candidates in FIXED_BASE_WINDOW_CANDIDATES.items()
-}
+
+
+@functools.lru_cache(maxsize=None)
+def fixed_base_windows_at(route, name, price):
+    """The number of windows of a fixed-base multiplication of least cost at a digit's price:
+    its own doodads with zero knowledge, plus `price` doodads for each of its digits."""
+    costs = FIXED_BASE_WINDOW_CANDIDATES[route][name]
+    return min(
+        costs,
+        key=lambda windows: costs[windows] + price * curve_operation(name, route, windows)[0],
+    )
+
+
 # The recovery circuit has five fixed-base multiplications. In Kishu's digits each takes the
 # route's windows in place of the estimate's, so it has fewer complete additions than the
 # estimate's RECOVERY_MULTS counts, and its windows' selections are charged.
@@ -2471,55 +2593,71 @@ def absorb_piop(bytes_, hp, whole=False):
     return piop_sum(*hashing)
 
 
-# A Tachyon transaction keeps Tachyon's own proof tree (tachyon-zcash/tachyon 73031f7,
-# `Stamp::prove`). A spend is a SpendBind and a SpendAction step, and an output an OutputBind
-# seed and an OutputAction step. Each action after the first is an ActionMerge; then come the
-# FeeFuse and Ragu's rerandomization, two fuses with the public bootstrap proof as the right
-# child in Ragu at ef7668fb (one in the older Ragu that Tachyon pins). So a transaction of s
-# spends and o outputs is 3s + 3o + 2 nodes. The page re-packs the tree for each step rank's step
-# size: a node larger than a step takes whole steps and its remainder joins the rest, which
-# fill steps first-fit decreasing, and each rerandomization fuse, the list's last two nodes,
-# is its own step. At step rank 13 over
-# Pasta no two action circuits share a step and the merge rides with the fee step; at step rank 15
-# every circuit of two tachyactions fits one step. The circuits were measured on 2026-11-14
-# through Ragu's synthesis analysis on Tachyon's steps, at its header size of 9 over its
-# stage of 5 values. They are Pasta gates with Poseidon, a gate being one multiplication with
-# free linear constraints, and all are within the 2,048 of step rank 13. In the other
+# A Tachyon transaction keeps Tachyon's own proof tree (tachyon-zcash/tachyon at
+# b482fbf32fb9e3329754674460647dd921561fcc, `Plan::prove` in crates/tachyon/src/stamp.rs). A
+# spend is a SpendBind and a SpendAction step, and an output an OutputBind seed and an
+# OutputAction step. Each action after the first is an ActionMerge; then comes the FeeFuse,
+# which turns the actions into a transaction. Proving does not rerandomize: the publisher
+# does, before the proof leaves the wallet, by Ragu's `Application::rerandomize`, two fuses
+# of the internal rerandomization step with the public bootstrap proof as the right child
+# (Ragu at 7914b3b8, the revision Tachyon pins). So a transaction of s spends and o outputs
+# is 3s + 3o + 2 nodes. A spend whose note was proved spendable at an earlier anchor than
+# the transaction's takes an ActionLift for each span of anchors between them, which is not
+# counted: the transaction here spends at its notes' anchor. The page re-packs the tree for
+# each step rank's step size: a node larger than a step takes whole steps and its remainder
+# joins the rest, which fill steps first-fit decreasing, and each rerandomization fuse, the
+# list's last two nodes, is its own step. At step rank 13 over Pasta no two action circuits
+# share a step and the merge rides with the fee step; at step rank 16 every circuit of two
+# tachyactions fits one step. The circuits were measured on 2026-12-01 through Ragu's
+# synthesis analysis of each step as `ragu_pcd`'s adapter makes a circuit of it
+# (scripts/tachyon-gates, with scripts/patches/ragu), at Tachyon's header size of 9 over
+# its stage of 5 values. They are Pasta gates with Poseidon, a gate being one multiplication
+# with free linear constraints, and all are within the 2,048 of step rank 13. In the other
 # arithmetizations the transaction is Tachyon's circuits as they are: a pre-quantum protocol
 # proven in a post-quantum proof system. That is not a useful deployment, which Zoodles is,
 # but it compares the proof systems on the same application. The Poseidon permutations, two
-# gates per S-box of degree 5 and 192 per permutation, are hashed under the page's policy. The
-# fixed-base scalar multiplications' window selections, two gates per three-bit window in
-# Ragu, cost the bits' four monomials in any unit, since the limbs' selections are then
-# linear; each window's point addition, two gates, and each opening of a staged value at zeta,
-# two gates by the action merge's 17 for six, are Pallas base-field multiplications. The
-# remaining gates are the scalars' bit checks, the canonicity and range comparisons and the
-# step's glue (the statements note), priced as bit operations, one gate, AND gate or committed
-# bit each, which understates any among them that multiply field elements; `bits_as_mults`
-# prices them as multiplications instead, for the prose's bound. The windows are 85 for a
-# 255-bit scalar and 17 for a 51-bit amount (keep/tachyon-statements.md, the cost table). The
-# rerandomization's circuit is the adapter's own handful of gates. Per-note steps (NoteSeed,
-# NullifierDerive, the spendable and anchor-span steps) run in the background and are not
-# counted, as in the benchmarks.
-TACHYON_STEPS = {  # Pasta gates at header 9 and stage 5; Poseidon permutations; windows; openings
-    "SpendBind": (1630, 2, 102, 0),
-    "SpendAction": (1649, 3, 85, 2),
-    "OutputBind": (1467, 2, 102, 0),
-    "OutputAction": (1351, 2, 85, 2),
-    "ActionMerge": (17, 0, 0, 6),
-    "FeeFuse": (
-        1934,
-        3,
-        102,
-        4,
-    ),  # the fee blind, the fee digest and the change commitment; the blind's 255-bit and the slack's 51-bit multiplications (stamp/proof/stamp.rs, gadgets/note.rs)
-    "Rerandomize": (20, 0, 0, 0),
+# gates per S-box of degree 5 and 192 per permutation, are hashed under the page's policy.
+# A fixed-base scalar multiplication of N bits in W = ceil(N / 3) windows is N + 2W + 3
+# gates (Ragu's `FixedBase::mul`): two for each window's selection, which cost the bits'
+# four monomials in any other unit, since the limbs' selections are then linear; and three
+# for each window's point addition, which are Pallas base-field multiplications, as are the
+# two gates of each opening of a polynomial at the challenge. The remaining gates are the
+# scalars' bit checks, the range comparisons, and the step's glue, priced as bit operations,
+# one gate, AND gate or committed bit each, which understates any among them that multiply
+# field elements; `bits_as_mults` prices them as multiplications instead, for the prose's
+# bound. Tachyon's windows are 85 for a 254-bit scalar and 17 for a 51-bit amount. Per-note
+# steps (NoteSeed, NullifierDerive, the spendable and anchor-span steps) run in the background
+# and are not counted, as in the benchmarks.
+#
+# A circuit adapted to another proof system may be optimized again for it, so long as it
+# proves the same statement. So in Kishu's arithmetizations, and in the Boolean circuits of
+# the Flock rows and BitZ, a step's fixed-base multiplications take wide windows, evenly
+# divided, in the number of least cost for the scalar's length, as the recovery circuit's
+# do (`tachyon_windows`). Each window's addition stays an incomplete one, three
+# multiplications, as in Tachyon, whose argument that the points added are never equal or
+# opposite carries over to any window width: a window's entries are offset so that the
+# running sum stays below the point being added. The arithmetizations over prime fields
+# keep Tachyon's three-bit windows.
+TACHYON_STEPS = {  # Pasta gates at header 9 and stage 5; Poseidon permutations; the bits of each fixed-base scalar; openings
+    # the nullifier pair; the value and the blind
+    "SpendBind": (1614, 2, (51, 254), 0),
+    # the payment key, the randomizer, and two for the action digest; the randomizer
+    "SpendAction": (1872, 4, (254,), 2),
+    # the note commitment and the padding tachygram; the value and the blind
+    "OutputBind": (1452, 2, (51, 254), 0),
+    # the randomizer and two for the action digest; the randomizer
+    "OutputAction": (1569, 3, (254,), 2),
+    "ActionMerge": (17, 0, (), 6),
+    # the fee blind, the change commitment, and the fee digest; the slack and the blind
+    "FeeFuse": (1849, 3, (51, 254), 4),
+    "Rerandomize": (20, 0, (), 0),
 }
+TACHYON_WINDOW_BITS = 3
 POSEIDON_RAGU_GATES = 192
 WINDOW_SELECTION_GATES = 2  # Ragu's gates selecting a window's point among eight
 WINDOW_SELECTION_OFF_PASTA = 4  # the three bits' four monomials, in any other unit
-WINDOW_ADDITION_GATES = 2  # Ragu's gates adding a window's point, field multiplications
-OPENING_GATES = 2  # Ragu's gates evaluating a staged value at zeta, field multiplications
+WINDOW_ADDITION_GATES = 3  # Ragu's gates adding a window's point, field multiplications
+OPENING_GATES = 2  # Ragu's gates opening a polynomial at zeta, field multiplications
 BIT_GATE_OFF_PASTA = 1  # a bit check or a comparison's bit: one gate, AND gate or committed bit
 BIT_CHECK_PIOP = (1, 2, 0)  # b² = b in Kishu's PIOP: one product term, two small nonzeros
 # Tachyon's other gates stay priced as bits in Kishu too, since the measured counts do not
@@ -2556,13 +2694,68 @@ def tachyon_nodes(spends, outputs):
     )
 
 
+def tachyon_step_parts(node):
+    """A step's gates, permutations, scalars, and openings, with Tachyon's own windows and
+    the gates that are none of those: the bit checks, the comparisons, and the glue."""
+    gates, perms, scalars, openings = TACHYON_STEPS[node]
+    windows = sum(ceil_div(bits, TACHYON_WINDOW_BITS) for bits in scalars)
+    other = (
+        gates
+        - perms * POSEIDON_RAGU_GATES
+        - windows * (WINDOW_SELECTION_GATES + WINDOW_ADDITION_GATES)
+        - openings * OPENING_GATES
+    )
+    assert other >= 0, node
+    return perms, scalars, openings, windows, other
+
+
+def tachyon_windows(field, bits, mult=None):
+    """A step's fixed-base windows at the digit price in force (tachyon_windows_at)."""
+    return tachyon_windows_at(field, bits, mult, DIGIT_PRICE if field in KISHU_ARITHS else 0)
+
+
+@functools.lru_cache(maxsize=None)
+def tachyon_windows_at(field, bits, mult, price):
+    """The windows of a step's fixed-base multiplication of `bits` bits as `field`'s
+    arithmetization takes them, a count for each width: the number of least cost, evenly
+    divided, in Kishu's arithmetizations (by doodads with zero knowledge, plus `price` doodads
+    for each digit) and in the Boolean
+    circuits (by `mult`, a Pallas multiplication in the field's unit), and None elsewhere,
+    for Tachyon's own."""
+    candidates = range(ceil_div(bits, MAX_WINDOW_BITS), bits + 1)
+    if field in KISHU_ARITHS:
+        mult_digits, mult_piop = MULT_ROUTES[kishu_route(field)]
+
+        def cost(windows):
+            widths = fixed_base_widths(bits, windows)
+            additions = windows * WINDOW_ADDITION_GATES
+            digits = additions * mult_digits + sum(n * selection(w)[0] for w, n in widths.items())
+            piop = piop_sum(
+                (additions, mult_piop), *((n, selection(w)[1]) for w, n in widths.items())
+            )
+            return doodads(digits, piop, True) + price * digits
+
+    elif field in AND_LOGIC_ARITHS:
+
+        def cost(windows):
+            widths = fixed_base_widths(bits, windows)
+            return windows * WINDOW_ADDITION_GATES * mult + sum(
+                n * and_selection(w) for w, n in widths.items()
+            )
+
+    else:
+        return None
+    return fixed_base_widths(bits, min(candidates, key=cost))
+
+
 def tachyon_node_cost(field, hp, node, bits_as_mults=False):
     """One proof-tree node's circuit in the unit of `field`'s arithmetization: its Poseidon
     permutations under policy `hp` where the field has a Poseidon, by BLAKE3 otherwise, its
-    window selections as bit monomials, its window additions and openings as Pallas
-    multiplications, and its other gates as bit operations, or as multiplications too under
-    `bits_as_mults`."""
-    gates, perms, windows, openings = TACHYON_STEPS[node]
+    window selections, its window additions and openings as Pallas multiplications, and its
+    other gates as bit operations, or as multiplications too under `bits_as_mults`. The
+    windows are the field's own where it optimizes them (`tachyon_windows`), and otherwise
+    Tachyon's, a selection being the three bits' four monomials off Pasta."""
+    perms, scalars, openings, windows, other = tachyon_step_parts(node)
     unit = logic_unit(field)
     if field == Arithmetization.PASTA:
         mult = 1
@@ -2576,14 +2769,24 @@ def tachyon_node_cost(field, hp, node, bits_as_mults=False):
         permutation = RECOVERY_PATH_POSEIDON[field] / 33
     else:
         permutation = RECOVERY_PATH_BLAKE3[unit] / 33
-    selection = (
-        WINDOW_SELECTION_GATES if field == Arithmetization.PASTA else WINDOW_SELECTION_OFF_PASTA
+    select = (
+        (lambda w: selection(w)[0])
+        if field in KISHU_ARITHS
+        else and_selection
+        if field in AND_LOGIC_ARITHS
+        else None
     )
+    if select:
+        widths = [tachyon_windows(field, bits, mult) for bits in scalars]
+        windows = sum(sum(w.values()) for w in widths)
+        selections = sum(n * select(w) for ws in widths for w, n in ws.items())
+    else:
+        selections = windows * (
+            WINDOW_SELECTION_GATES if field == Arithmetization.PASTA else WINDOW_SELECTION_OFF_PASTA
+        )
     mults = windows * WINDOW_ADDITION_GATES + openings * OPENING_GATES
-    other = gates - perms * POSEIDON_RAGU_GATES - windows * WINDOW_SELECTION_GATES - mults
-    assert other >= 0, node
     bit = mult if bits_as_mults else BIT_GATE_OFF_PASTA
-    return perms * permutation + windows * selection + mults * mult + other * bit
+    return perms * permutation + selections + mults * mult + other * bit
 
 
 def recovery_piop(route):
@@ -2712,12 +2915,13 @@ def path_piop():
 
 
 def tachyon_node_piop(route, node):
-    gates, perms, windows, openings = TACHYON_STEPS[node]
+    perms, scalars, openings, _, other = tachyon_step_parts(node)
+    widths = [tachyon_windows(KISHU_ARITH[route], bits) for bits in scalars]
+    windows = sum(sum(w.values()) for w in widths)
     mults = windows * WINDOW_ADDITION_GATES + openings * OPENING_GATES
-    other = gates - perms * POSEIDON_RAGU_GATES - windows * WINDOW_SELECTION_GATES - mults
     return piop_sum(
         (perms, BLAKE3_PIOP),
-        (windows, (4, 12, 0)),
+        *((n, selection(w)[1]) for ws in widths for w, n in ws.items()),
         (mults, MULT_ROUTES[route][1]),
         (other, BIT_CHECK_PIOP),
     )
@@ -3426,6 +3630,58 @@ LEAF_HANDOFF = {"qk"}
 # estimate.
 WALLET_HANDOFF = {"recovery_wallet"}
 
+
+def sized_application(app, a, hp):
+    """(units, PIOP work) of an application with Pasta multiplications in a Kishu
+    arithmetization, at the digit price in force. At price 0 these are APPLICATIONS' and
+    PIOP_WORK's entries, which is asserted below."""
+    route = kishu_route(a)
+    work = lambda *piops: round(sum(piop_word_mults(piop) for piop in piops))
+    if app in ("recovery", "recovery_wallet"):
+        return round(recovery_cost(a, hp)), work(recovery_piop(route))
+    if app.startswith("recovery_shared"):
+        notes = int(app.removeprefix("recovery_shared"))
+        key, note = piop_word_mults(recovery_key_part(route)[1]), recovery_note_piop(route)
+        return (
+            round(recovery_shared_cost(a, hp, notes)),
+            round(key + notes * piop_word_mults(note)),
+        )
+    if app in MIGRATIONS:
+        nodes = migration_nodes(*MIGRATIONS[app])
+        return (
+            [round(migration_node_cost(a, hp, node)) for node in nodes],
+            work(*(migration_node_piop(route, node) for node in nodes)),
+        )
+    nodes = tachyon_nodes(*TACHYON_TRANSACTIONS[int(app.removeprefix("tachyon"))])
+    return (
+        [round(tachyon_node_cost(a, hp, node)) for node in nodes],
+        work(*(tachyon_node_piop(route, node) for node in nodes)),
+    )
+
+
+def application_alternatives():
+    """{application: {arithmetization: {policy: [(units, PIOP work), ...]}}}: the distinct
+    sizings of each application with Pasta multiplications in Kishu's arithmetizations, over
+    the digit prices in order, so in decreasing order of digits; the first is the default."""
+    table = {}
+    for app, has_mults in APPLICATION_MULTS.items():
+        if not has_mults:
+            continue
+        for a in KISHU_ARITHS:
+            for hp in HASH_POLICIES:
+                sizings = []
+                for price in DIGIT_PRICES:
+                    with digit_price(price):
+                        sizing = sized_application(app, a, hp)
+                    if sizing not in sizings:
+                        sizings.append(sizing)
+                assert sizings[0] == (APPLICATIONS[app][a][hp], PIOP_WORK[app][a]), (app, a, hp)
+                table.setdefault(app, {}).setdefault(a, {})[hp] = sizings
+    return table
+
+
+ALTERNATIVES = application_alternatives()
+
 # The arithmetization of each family's application circuit, for `step_gates`; Kishu's rows
 # set theirs by multiplication route.
 FIELD = {
@@ -3473,7 +3729,7 @@ for step_rank in STEP_RANKS:
         continue  # a step rank-12 circuit holds no binder challenge and no endoscaling point
     for packing in (False, True):
         Fn, Fm = fixed_counts(step_rank, packing)
-        if packing and (Fn, Fm) == (19, 14):
+        if packing and (Fn, Fm) == fixed_counts(step_rank, False):
             continue
         Emax = max_endoscalings(step_rank)
         for E in sorted({e for e in (4, 6, 8, 12, 16, 24, 32, Emax) if e <= Emax}):
@@ -5296,8 +5552,7 @@ for mode in ("arc", "rec"):
 # draft's single-thread measurements at 2^27 bits over 2^64 - 59 on an M4 Max: the projection
 # prover 113 ms, the optimized conventional Booleanity sumcheck 438 ms; verifiers 0.85 and
 # 0.023 ms; reduction payloads 2,592 and 1,744 bytes; no commitment opening or hiding. Per
-# bit that is 2.5 and 9.8 word multiplications, beside Akita's own 23.7 per digit at the 64-bit
-# modulus. A step commits 2^(step rank) digits, one bit each. The merge is Akita's, costed in digits
+# bit that is 2.5 and 9.8 word multiplications. A step commits 2^(step rank) digits, one bit each. The merge is Akita's, costed in digits
 # as the recovery circuit is in recovery_cost. Its arithmetic is over the 64-bit field F_q and
 # its quadratic extension E, the PIOP's own field. As in BitZ, the constraint PIOP runs over
 # the ring itself, and only the final linear claim is proved on the bits. So a multiplication
@@ -5418,12 +5673,10 @@ def fingerprint_step_extra_digits(log_len, hp):
     )
 
 
-# A Kishu step keeps at least this many circuits of 2^(step rank) digits for the application beside
-# its merge, so that the step rank sets the step's capacity for the application as it does for the
-# other families, and the merge's slack adds to it.
 # The step lengths offered, in digits: eight to each doubling, those at which the application's
 # room, the step less its merge and its own transcript's digits, is a share of the step within
-# KISHU_APPLICATION_SHARE. The transaction measure takes the least work over them.
+# KISHU_APPLICATION_SHARE. The lower end leaves out steps that are nearly all merge. The
+# transaction measure takes the least work over them.
 KISHU_STEP_MULTIPLES = tuple(1 + k / 8 for k in range(8))
 KISHU_STEP_LENGTHS = tuple(round(k * 2**r) for r in range(19, 26) for k in KISHU_STEP_MULTIPLES)
 KISHU_APPLICATION_SHARE = (1 / 16, 1)
@@ -5525,13 +5778,19 @@ def kishu_costs(
         / DIGITS[LatticeVariant.PASTA_Q64]
     )
     masked_digit = (
-        ajtai_per_coefficient(LatticeVariant.PASTA_Q64, True, floor, alpha, log_n, bits)
+        ajtai_per_coefficient(LatticeVariant.PASTA_Q64, True, floor, alpha, log_n, bits, mask=True)
         / DIGITS[LatticeVariant.PASTA_Q64]
     )
     # A bare leaf's mask has the leaf's own σ and bound.
     leaf_masked_digit = (
         ajtai_per_coefficient(
-            LatticeVariant.PASTA_Q64, True, floor, alpha, math.log2(KISHU_LEAF_DIGITS), bits
+            LatticeVariant.PASTA_Q64,
+            True,
+            floor,
+            alpha,
+            math.log2(KISHU_LEAF_DIGITS),
+            bits,
+            mask=True,
         )
         / DIGITS[LatticeVariant.PASTA_Q64]
     )
@@ -5939,6 +6198,42 @@ ASSUMPTION_LEVEL = {
 # that needs no more, which keeps the best parameter-only configurations on the frontier beside
 # what the changes buy.
 CHANGE_LEVEL = {"none": 0, "code": 1, "design": 2}
+# Where a family's prover times come from (the frontier table's "Time basis" column, and the
+# page's section of that name). The page shows every family's work in one unit, so the unit
+# does not say which figures are a stopwatch's and which are a count at an assumed rate:
+#   - measured: times from runs of the scheme's implementation at or near a row's size;
+#   - calibrated: a count of operations, with its rate fitted to a measured or published run
+#     of the scheme's implementation at one size;
+#   - modelled: a count of operations at the page's rates, with no prover of the scheme run.
+# The lattice rows at the 64-bit commitment modulus are calibrated for their commitments
+# (AKITA_MATVEC_US); their sum-checks are counted.
+TIME_BASES = ("measured", "calibrated", "modelled")
+TIME_BASIS_GROUPS = {
+    "pedersen": ("calibrated", (Family.RAGU_PEDERSEN,)),
+    "akita": ("modelled", (Family.AKITA_FP128, Family.AKITA_PASTA_SIS, Family.AKITA_PASTA)),
+    "akita_q64": ("calibrated", (Family.AKITA_FP64, Family.AKITA_PASTA_Q64)),
+    "kishu": ("calibrated", (Family.KISHU_FP64_BLAKE3, Family.KISHU_FP64_POSEIDON)),
+    "bitz": ("measured", (Family.BITZ_ARC, Family.BITZ_REC)),
+    "flock": ("calibrated", (Family.FLOCK_ARC, Family.FLOCK_REC)),
+    "whir": (
+        "modelled",
+        (
+            Family.WHIR_PASTA_ARC,
+            Family.WHIR_GOLD_ARC,
+            Family.WHIR_PASTA_GOLD_ARC,
+            Family.PLONKY3_GOLD_ARC,
+            Family.WHIR_PASTA_REC,
+            Family.WHIR_GOLD_REC,
+            Family.WHIR_PASTA_GOLD_REC,
+            Family.PLONKY3_GOLD_REC,
+        ),
+    ),
+    "flock_akita": ("calibrated", (Family.FLOCK_AKITA_Q128,)),
+}
+TIME_BASIS = {
+    family: basis for basis, families in TIME_BASIS_GROUPS.values() for family in families
+}
+assert set(TIME_BASIS) == set(Family) and set(TIME_BASIS.values()) <= set(TIME_BASES)
 
 for p in points:
     mul_route = p.get("route") or FIXED_MUL_ROUTE.get(p["family"])
@@ -6205,12 +6500,6 @@ budget = [
 RATE_PER_S = 1000 * WORD_MULTS_PER_MS  # word multiplications per second of one core
 
 
-def app_units(p, app, policy):
-    """The application's units in the row's arithmetization under the row's hash policy, or
-    under the page's for a row priced under either: a number, or a proof tree's nodes."""
-    return APPLICATIONS[app][p["arith"]][application_policy(p["hashes"], policy)]
-
-
 def pack_nodes(nodes, cap, own, leaf_extra=0):
     """The page's packNodes: a proof tree's nodes into steps of capacity `cap`, a node larger
     than a step taking whole steps and its remainder joining the rest, which fill steps
@@ -6246,13 +6535,6 @@ def step_capacity(p, app):
     return p["step_units"]
 
 
-def tx_steps(p, app, policy, count=1):
-    """The page's txStepsFor (pareto-template.html): the application's units in as many steps
-    as the row's step holds, rounded up, a proof tree packed by pack_nodes; infinite where the
-    row's step has no capacity for the application."""
-    return tx_packing(p, app, policy, count)[0]
-
-
 def leaf_extra(p, app):
     """The room a step with no merge has beyond a step with one: the merge's digits, for a row
     whose step shares its room between the two (Kishu), and none otherwise or for an
@@ -6262,13 +6544,25 @@ def leaf_extra(p, app):
     return p["leaf_units"] - p["step_units"]
 
 
-def tx_packing(p, app, policy, count=1):
-    """(steps, packed steps) of the application on the row: the steps in all, and those of
-    them that hold the application's units, the rest being steps of their own."""
-    units = app_units(p, app, policy)
+def app_sizings(p, app, policy):
+    """The page's appSizings: the sizings of the application that the row chooses among, each
+    its units in the row's arithmetization and Kishu's application PIOP work. A Kishu row has
+    several where the application has fixed-base multiplications (ALTERNATIVES), and every
+    other row the one."""
+    hp = application_policy(p["hashes"], policy)
+    several = ALTERNATIVES.get(app, {}).get(p["arith"])
+    if several:
+        return several[hp]
+    return [(APPLICATIONS[app][p["arith"]][hp], PIOP_WORK.get(app, {}).get(p["arith"], 0))]
+
+
+def packing_of(p, app, units, count):
+    """(steps, packed steps) of a sizing's units on the row: the steps in all, and those of
+    them that hold the application's units, the rest being steps of their own; None where the
+    row's step has no capacity for the application."""
     cap = step_capacity(p, app)
     if cap is None:
-        return math.inf, math.inf
+        return None
     extra = leaf_extra(p, app)
     if not isinstance(units, list):
         packed = max(1, math.ceil((units * count - extra) / cap))
@@ -6276,28 +6570,18 @@ def tx_packing(p, app, policy, count=1):
     return pack_nodes(units, cap, OWN_LAST_STEPS.get(app, 0), extra)
 
 
-def app_fold(p, app):
-    """The application's masking fold: over the leaf alone for a bare leaf handed over without
-    a fuse (LEAF_HANDOFF), over the chain's accumulator otherwise, and both for a transaction
-    that takes such a leaf in (WALLET_HANDOFF)."""
-    if app in WALLET_HANDOFF:
-        return p["fold"] + p["fold_leaf"]
-    return p["fold_leaf"] if app in LEAF_HANDOFF else p["fold"]
-
-
-def tx_parts(p, app, policy, count=1):
-    """The parts of the page's txWork, whose sum it is: the application's units at the row's
+def parts_of(p, app, units, piop, count):
+    """The parts of a sizing's transaction on the row, with its steps; None where the row's
+    step has no room for the application. The parts are the application's units at the row's
     cost per unit where it has one (Kishu, whose steps the merge and the application share),
     with the steps' merges; or else the per-step cost of as many steps, which holds both; the
     fingerprint route's per-step cost on an application with multiplications; the masking
-    fold; and Kishu's application PIOP. None where the row's step has no room for the
-    application. A figure that quotes a share of a transaction takes it from here, so that the
-    shares sum to the whole."""
-    steps, packed = tx_packing(p, app, policy, count)
-    if steps == math.inf:
+    fold; and Kishu's application PIOP."""
+    packing = packing_of(p, app, units, count)
+    if packing is None:
         return None
+    steps, packed = packing
     if p.get("unit_cost") is not None:
-        units = app_units(p, app, policy)
         total = sum(units) if isinstance(units, list) else units * count
         # A transaction's first step has no children and holds no merge, unless its leaf is
         # made elsewhere and the row's step is the merge that takes it in (LEAF_HANDOFF). A
@@ -6311,15 +6595,53 @@ def tx_parts(p, app, policy, count=1):
     else:
         application = steps * (p["step_prover"] + p["accumulation_prover"])
         merge = 0
-    return dict(
+    parts = dict(
         application=application,
         merges=merge,
         route=(packed if app in WALLET_HANDOFF else steps) * p.get("route_step", 0)
         if APPLICATION_MULTS[app]
         else 0,
         fold=app_fold(p, app),
-        piop=PIOP_WORK.get(app, {}).get(p["arith"], 0) * count,
+        piop=piop * count,
     )
+    return parts, steps
+
+
+def tx_choice(p, app, policy, count=1):
+    """The page's txChoice: the row's transaction for the application at the sizing of least
+    work, as (parts, steps, the sizing's index), the first of equals; None where the row's
+    step has no room for the application at any sizing. A figure that quotes a share of a
+    transaction takes it from the parts, so that the shares sum to the whole."""
+    best = None
+    for index, (units, piop) in enumerate(app_sizings(p, app, policy)):
+        found = parts_of(p, app, units, piop, count)
+        if found is not None and (best is None or sum(found[0].values()) < sum(best[0].values())):
+            best = (*found, index)
+    return best
+
+
+def tx_steps(p, app, policy, count=1):
+    """The page's txStepsFor (pareto-template.html): the steps of the row's transaction for
+    the application, a proof tree packed by pack_nodes; infinite where the row's step has no
+    capacity for the application."""
+    choice = tx_choice(p, app, policy, count)
+    return math.inf if choice is None else choice[1]
+
+
+def app_fold(p, app):
+    """The application's masking fold: over the leaf alone for a bare leaf handed over without
+    a fuse (LEAF_HANDOFF), over the chain's accumulator otherwise, and both for a transaction
+    that takes such a leaf in (WALLET_HANDOFF)."""
+    if app in WALLET_HANDOFF:
+        return p["fold"] + p["fold_leaf"]
+    return p["fold_leaf"] if app in LEAF_HANDOFF else p["fold"]
+
+
+def tx_parts(p, app, policy, count=1):
+    """The parts of the page's txWork, whose sum it is, at the sizing the row chooses; None
+    where the row's step has no room for the application."""
+    choice = tx_choice(p, app, policy, count)
+    return None if choice is None else choice[0]
 
 
 def tx_work(p, app, policy, count=1):
@@ -6648,6 +6970,8 @@ def define_figures():
     fig("bits_per_value", BITS_PER_VALUE)
     fig("digits_pasta_q64", DIGITS[LatticeVariant.PASTA_Q64])
     fig("poseidon_ragu_gates", POSEIDON_RAGU_GATES)
+    for group, (basis, _) in TIME_BASIS_GROUPS.items():
+        fig(f"time_basis_{group}", basis)
     fig("mask_attempts", sig(MASK_ATTEMPTS))
     fig("mask_sample_word_mults", MASK_SAMPLE_WORD_MULTS)
     fig(
@@ -6771,13 +7095,13 @@ def define_figures():
     )
     guard(
         "curve_operations_match_recovery",
-        "the recovery circuit's field multiplications fall with its fixed-base windows, fewest in the Boolean circuits, then Kishu by the limb route, BitZ, and Kishu by the fingerprint route, and most at the prime fields' windows of three bits, whose count is within a twentieth of five fixed-base multiplications, a variable-base one, and 160 complete additions at the curve operations' counts",
+        "the recovery circuit's field multiplications fall with its fixed-base windows, fewest in the Boolean circuits, then Kishu by the limb route, then BitZ with no fewer, and Kishu by the fingerprint route, and most at the prime fields' windows of three bits, whose count is within a twentieth of five fixed-base multiplications, a variable-base one, and 160 complete additions at the curve operations' counts",
         abs(estimate_curve_mults / RECOVERY_MULTS - 1) < 0.05
         and all(recovery_kishu_mults(route) < RECOVERY_MULTS for route in MULT_ROUTES)
         and all(and_logic_recovery_mults(field) < RECOVERY_MULTS for field in AND_LOGIC_ARITHS)
         and and_logic_recovery_mults(Arithmetization.BOOLEAN)
         < recovery_kishu_mults(KishuMulRoute.LIMBS)
-        < and_logic_recovery_mults(Arithmetization.BITZ)
+        <= and_logic_recovery_mults(Arithmetization.BITZ)
         < recovery_kishu_mults(KishuMulRoute.FINGERPRINT),
     )
     for route in MULT_ROUTES:
@@ -6802,9 +7126,9 @@ def define_figures():
     fig("estimate_window_bits", ESTIMATE_WINDOW_BITS)
     # The costs table of "Writing Kishu Circuits", in its rows' order.
     costs_table = (
-        (0, (32, 0, 0)),
         (33, (1, 0, 0)),
         (34, (1, 0, 0)),
+        (0, (32, 0, 0)),
         (FP64_DIGITS, piop_sum((1, (1, 0, 0)), (1, word_range_piop(FP64_BITS)))),
         (32, (32, 0, 0)),
         (32, (64, 0, 0)),
@@ -7736,27 +8060,164 @@ def define_figures():
         / DIGITS[LatticeVariant.PASTA_Q64]
     )
     fig("kishu_digit_mults_masked", sig(digit_mults_masked, 3))
-    # The rule of thumb for a circuit's writer (the page "What Kishu is made of"), in doodads, a
-    # unit of half a bit's cost, about ten word multiplications: a digit costs one doodad for
-    # each of its bits and one for the digit, or six for the digit with zero knowledge, and a
-    # product term 5/3, which covers its coefficients. A digit's cost here is its commitment and
-    # its range check; with zero knowledge, also the mask's share, the recovery row's fold over
-    # its step's digits. A hash's cost is its bits' and its constraints', nonzeros included. The
-    # guard holds the rule to within a twentieth of the model's costs, for each width of digit
-    # and for a BLAKE3 compression and a Keccak permutation, whose constraints differ in shape.
-    rule_unit = (digit_mults + RANGE_PRODUCTS[1] * CONSTRAINT_TERM_WORD_MULTS) / 2
+    # The measured commitment at the 64-bit modulus, for the page's "Prover commitment work":
+    # each measured shape in nanoseconds a digit and in word multiplications at the page's
+    # rate, beside the count that the model used before the measurement, a multiplication
+    # at the modulus for each pointwise product and each butterfly.
+    of_count = []
+    for degree in ACCUMULATION_DEGREES:
+        for module_rank in (1, 2):
+            ns = q64_commit_ns(degree, module_rank)
+            mults = ns * WORD_MULTS_PER_MS / 1e6
+            count = (module_rank + math.log2(degree) / 2) * WORD_MULTS[LatticeVariant.PASTA_Q64]
+            of_count.append(mults / count)
+            fig(f"q64_commit_ns_{degree}_{module_rank}", sig(ns, 3))
+            fig(f"q64_commit_mults_{degree}_{module_rank}", sig(mults, 2))
+            fig(f"q64_count_mults_{degree}_{module_rank}", sig(count, 2))
+    fig("q64_commit_of_count_pct_min", round(100 * min(of_count)))
+    fig("q64_commit_of_count_pct_max", round(100 * max(of_count)))
+    sixteen = [
+        q64_commit_ns(d, r, MATVEC_LIMB_BITS) / q64_commit_ns(d, r) - 1
+        for d in ACCUMULATION_DEGREES
+        for r in (1, 2)
+    ]
+    fig("q64_sixteen_over_narrow_pct_min", round(100 * min(sixteen)))
+    fig("q64_sixteen_over_narrow_pct_max", round(100 * max(sixteen)))
+    fig("akita_matvec_columns", AKITA_MATVEC_COLUMNS)
+    fig("matvec_limb_bits", MATVEC_LIMB_BITS)
+    # The mask's own commitment: a coordinate in place of a digit, in passes of the 16-bit
+    # kernel, under the recovery row's masked matrix.
+    recovery_mask_bits = mask_coordinate_bits(log_n=recovery_log_n, digit_max=kishu_bits)
+    fig("kishu_mask_passes", ceil_div(recovery_mask_bits, MATVEC_LIMB_BITS))
+    mask_coordinate_mults = (
+        ajtai_per_coefficient(
+            LatticeVariant.PASTA_Q64,
+            True,
+            DEFAULT_FLOOR,
+            log_n=recovery_log_n,
+            digit_max=kishu_bits,
+            mask=True,
+        )
+        / DIGITS[LatticeVariant.PASTA_Q64]
+    )
+    fig("kishu_mask_coordinate_mults", sig(mask_coordinate_mults, 3))
+    fig("kishu_mask_coordinate_over_digit", sig(mask_coordinate_mults / digit_mults_masked, 2))
+    guard(
+        "q64_commit_under_count",
+        "Akita's measured commitment at the 64-bit modulus is between two fifths and three fifths of the count of a multiplication for each pointwise product and butterfly, at each measured shape",
+        all(0.4 < r < 0.6 for r in of_count),
+    )
+    # The rule of thumb for a circuit's writer (the page "What Kishu is made of"), in doodads,
+    # a unit of a quarter of a committed bit's cost: the constants at DOODADS_PER_BIT. A
+    # digit's cost here is its commitment and its range check; with zero knowledge its
+    # commitment is under the masked matrix. The mask is apart: the recovery row's fold over
+    # its step's digits, which a transaction pays once. A hash's cost is its bits' and its
+    # constraints', nonzeros included. The guard holds the rule to within a twentieth of the
+    # model's costs: for each width of digit, with and without zero knowledge; for the mask;
+    # for a term and a nonzero where they are counted; and for a BLAKE3 compression and a
+    # Keccak permutation, whose constraints differ in shape.
+    bit_doodads = DOODADS_PER_BIT + DOODADS_PER_DIGIT
+    rule_unit = (digit_mults + RANGE_PRODUCTS[1] * CONSTRAINT_TERM_WORD_MULTS) / bit_doodads
     mask_per_digit = p["fold"] / 2 ** p["step_rank"]
 
     def digit_cost(bits, masked):
-        commit = digit_mults_masked + mask_per_digit if masked else digit_mults
+        """The model's cost of a digit in doodads; `masked` is under the masked matrix."""
+        commit = digit_mults_masked if masked else digit_mults
         return (commit + RANGE_PRODUCTS[bits] * CONSTRAINT_TERM_WORD_MULTS) / rule_unit
 
     def bit_circuit_fit(bits, piop):
         """The model's cost of a circuit of bits over the rule's, without zero knowledge."""
         actual = (bits * digit_cost(1, False) * rule_unit + piop_word_mults(piop)) / rule_unit
-        return actual / (2 * bits + DOODADS_PER_TERM * piop[0])
+        return actual / (bit_doodads * bits + DOODADS_PER_TERM * piop[0])
 
+    def digit_rule(bits, masked):
+        return DOODADS_PER_BIT * bits + DOODADS_PER_DIGIT + (DOODADS_PER_DIGIT_ZK if masked else 0)
+
+    within = lambda actual, rule: abs(actual / rule - 1) < 0.05
     fig("digit_rule_unit_mults", sig(rule_unit, 2))
+    fig("doodads_per_bit", DOODADS_PER_BIT)
+    fig("doodads_per_digit", DOODADS_PER_DIGIT)
+    fig("doodads_per_digit_zk", f"{DOODADS_PER_DIGIT_ZK:g}")
+    fig("doodads_per_mask_digit", DOODADS_PER_MASK_DIGIT)
+    fig("doodads_per_term", f"{DOODADS_PER_TERM:g}")
+    fig("doodads_per_wide_term", f"{DOODADS_PER_WIDE_TERM:g}")
+    fig("doodads_per_nonzero", f"{DOODADS_PER_NONZERO:g}")
+    fig("recovery_mask_doodads", millions(mask_doodads(2 ** p["step_rank"]), 3))
+    # Why digits are three bits wide (the page "What Kishu is made of"): what a bit of a value
+    # costs the prover when it is held in a digit of each base that Akita's range check has,
+    # in nanoseconds. A digit of any of these widths pays the measured commitment, which is
+    # flat in the width, one product for its bit image, and Akita's measured range check at
+    # its base. With zero knowledge the commitment is under the masked matrix and the digit
+    # pays the recovery row's share of the masking fold, which is per digit; a wider digit
+    # would also widen the mask, which is left out, in the wider digit's favour. A bit pays
+    # no range check beyond its bit image.
+    term_ns = CONSTRAINT_TERM_WORD_MULTS / WORD_MULTS_PER_MS * 1e6
+    ns_of = lambda mults: mults / WORD_MULTS_PER_MS * 1e6
+    plain_ns, masked_ns = ns_of(digit_mults), ns_of(digit_mults_masked + mask_per_digit)
+
+    def per_bit_ns(base, masked):
+        """A value bit's cost in a digit of `base`, at each measured table size."""
+        range_ns = AKITA_STAGE1_NS[base] if base > 2 else (0,) * len(AKITA_STAGE1_LOG_SIZES)
+        fixed = (masked_ns if masked else plain_ns) + term_ns
+        return [(fixed + r) / math.log2(base) for r in range_ns]
+
+    fig("bit_image_ns", sig(term_ns, 3))
+    fig("mask_share_ns", sig(ns_of(mask_per_digit), 3))
+
+    def span(values):
+        """A range of figures, or the one figure where its ends round alike."""
+        low, high = sig(min(values), 3), sig(max(values), 3)
+        return low if low == high else f"{low} to {high}"
+
+    for base in (2, *AKITA_STAGE1_NS):
+        if base > 2:
+            fig(f"range_ns_{base}", span(AKITA_STAGE1_NS[base]))
+        fig(f"per_bit_ns_{base}", span(per_bit_ns(base, False)))
+        fig(f"per_bit_ns_{base}_zk", span(per_bit_ns(base, True)))
+    fig("range_ns_8_min", sig(min(AKITA_STAGE1_NS[8]), 3))
+    fig("range_ns_8_max", sig(max(AKITA_STAGE1_NS[8]), 3))
+    for base in (16, 64):
+        ratios = [w / n for w, n in zip(AKITA_STAGE1_NS[base], AKITA_STAGE1_NS[8])]
+        fig(f"range_{base}_over_8_min", sig(min(ratios), 2))
+        fig(f"range_{base}_over_8_max", sig(max(ratios), 2))
+    tribit_range_ns = (RANGE_PRODUCTS[3] - 1) * term_ns
+    fig("tribit_range_model_ns", sig(tribit_range_ns, 2))
+    guard(
+        "tribit_range_within_measured",
+        "the model's charge for a tribit's range check beyond its bit image lies within Akita's measured range check at base 8, between its rates at the largest and the smallest table measured",
+        AKITA_STAGE1_LOG_SIZES == (20, 22, 24)
+        and min(AKITA_STAGE1_NS[8]) < tribit_range_ns < max(AKITA_STAGE1_NS[8])
+        and list(AKITA_STAGE1_NS[8]) == sorted(AKITA_STAGE1_NS[8], reverse=True),
+    )
+    others = [b for b in (2, *AKITA_STAGE1_NS) if b != 8]
+    sizes = range(len(AKITA_STAGE1_LOG_SIZES))
+    guard(
+        "tribits_least_per_bit_zk",
+        "with zero knowledge, in a step that pays for the mask, a value bit costs least in a digit of base 8, at every measured table size, among bits and Akita's bases 4 to 64",
+        all(per_bit_ns(8, True)[i] < per_bit_ns(b, True)[i] for b in others for i in sizes),
+    )
+    guard(
+        "narrow_bases_least_per_bit",
+        "without zero knowledge a value bit costs less in a digit of base 4 or 8 than in a bit or a digit of base 16 to 64, at every measured table size; base 8 is the least of all at the largest table, and base 4 at the smallest",
+        all(
+            per_bit_ns(n, False)[i] < per_bit_ns(b, False)[i]
+            for n in (4, 8)
+            for b in (2, 16, 32, 64)
+            for i in sizes
+        )
+        and per_bit_ns(8, False)[-1] < per_bit_ns(4, False)[-1]
+        and per_bit_ns(4, False)[0] < per_bit_ns(8, False)[0],
+    )
+    for bits, name in ((1, "bit"), (3, "tribit")):
+        fig(f"{name}_doodads", f"{digit_rule(bits, False):g}")
+        fig(f"{name}_doodads_zk", f"{digit_rule(bits, True):g}")
+    fig("three_bits_doodads", f"{3 * digit_rule(1, False):g}")
+    fig("three_bits_doodads_zk", f"{3 * digit_rule(1, True):g}")
+    guard(
+        "mask_digit_over_own",
+        "the mask's doodads for a digit of the step's length are more than any digit's own cost by the rule, with zero knowledge",
+        DOODADS_PER_MASK_DIGIT > max(digit_rule(bits, True) for bits in (1, 3)),
+    )
     # A doodad as time on one core, at the page's rate of word multiplications.
     fig("word_mults_per_s_billions", round(WORD_MULTS_PER_MS / 1e6))
     fig("doodad_ns", sig(rule_unit / WORD_MULTS_PER_MS * 1e6, 2))
@@ -7776,15 +8237,102 @@ def define_figures():
     fig("selection_doodads_per_point", sig(2 * SELECTION_LIMBS * DOODADS_PER_NONZERO, 2))
     guard(
         "digit_cost_rule",
-        "a doodad is about ten word multiplications; a digit costs its bits plus one doodad, or its bits plus six with zero knowledge, and a product term 5/3; each digit's cost, a BLAKE3 compression's, and a Keccak permutation's are within a twentieth of the rule",
+        "a doodad is a little under four word multiplications; a digit costs three doodads for each of its bits and one for the digit, with half a doodad more for the digit with zero knowledge; the mask costs 14 doodads for each digit of the handed-off step's length; a product term costs 4.5, or 2.5 and a half for each coefficient where they are counted; each digit's cost, the mask's, a counted term's and coefficient's, a BLAKE3 compression's, and a Keccak permutation's are within a twentieth of the rule",
         all(
-            abs(digit_cost(bits, masked) / (bits + (6 if masked else 1)) - 1) < 0.05
+            within(digit_cost(bits, masked), digit_rule(bits, masked))
             for bits in (1, 3)
             for masked in (False, True)
         )
-        and abs(bit_circuit_fit(BLAKE3_BITS, BLAKE3_PIOP) - 1) < 0.05
-        and abs(bit_circuit_fit(KECCAK_BITS, KECCAK_PIOP) - 1) < 0.05
-        and abs(rule_unit / 10 - 1) < 0.05,
+        and within(mask_per_digit / rule_unit, DOODADS_PER_MASK_DIGIT)
+        and within(CONSTRAINT_TERM_WORD_MULTS / rule_unit, DOODADS_PER_WIDE_TERM)
+        and within(NONZERO_SMALL_WORD_MULTS / rule_unit, DOODADS_PER_NONZERO)
+        and within(bit_circuit_fit(BLAKE3_BITS, BLAKE3_PIOP), 1)
+        and within(bit_circuit_fit(KECCAK_BITS, KECCAK_PIOP), 1)
+        and 3.5 < rule_unit < 4,
+    )
+    guard(
+        "kishu_step_room",
+        "Kishu's step lengths are eight to each doubling, and every Kishu row leaves the application at least a sixteenth of its step",
+        KISHU_STEP_MULTIPLES == tuple(1 + k / 8 for k in range(8))
+        and KISHU_APPLICATION_SHARE[0] == 1 / 16
+        and all(
+            row["step_units"] >= 2 ** row["step_rank"] / 16
+            for row in points
+            if row["family"] in KISHU
+        ),
+    )
+    # The windows that a Kishu row chooses with its step length (app_sizings), against every
+    # row taking the circuit's own least-cost windows: which applications' best rows take
+    # wider windows, and what the transaction gains.
+    window_apps = list(
+        dict.fromkeys(
+            [(app, n) for app, n in PAGE_APPLICATIONS if app in ALTERNATIVES]
+            + [("recovery", 2), ("recovery_wallet", 1)]
+            + [(f"recovery_shared{n}", 1) for n in RECOVERY_SHARED_NOTES]
+        )
+    )
+
+    def window_choice(app, count, zk):
+        """The best row's sizing index and the gain over the best row at the default sizing."""
+        row, work = kishu_best(app, zk=zk, count=count)
+        index = tx_choice(row, app, HashPolicy.BLAKE3, count)[2]
+        default_work = min(
+            sum(found[0].values())
+            for f in KISHU_DEFAULT
+            for q in shown(f, HashPolicy.BLAKE3, zk=zk)
+            if q["step_prover"] is not None
+            for found in [parts_of(q, app, *app_sizings(q, app, HashPolicy.BLAKE3)[0], count)]
+            if found is not None
+        )
+        return row, index, 1 - work / default_work
+
+    choices = {
+        (app, n, zk): window_choice(app, n, zk) for app, n in window_apps for zk in (True, False)
+    }
+    gains = {
+        zk: [gain for (_, _, z), (_, _, gain) in choices.items() if z == zk] for zk in (True, False)
+    }
+    fig("window_choice_apps", len(window_apps))
+    fig(
+        "window_choice_wider_zk",
+        sum(index > 0 for (_, _, zk), (_, index, _) in choices.items() if zk),
+    )
+    fig("window_choice_gain_zk_pct_max", sig(100 * max(gains[True]), 2))
+    fig("window_choice_gain_plain_pct_max", sig(100 * max(gains[False]), 2))
+
+    def chosen_windows(app, count):
+        """The full-width scalar's windows at the sizing that the best zero-knowledge row takes."""
+        row, index, _ = choices[(app, count, True)]
+        hp = application_policy(row["hashes"], HashPolicy.BLAKE3)
+        sizing = app_sizings(row, app, HashPolicy.BLAKE3)[index]
+        for price in DIGIT_PRICES:
+            with digit_price(price):
+                if sized_application(app, row["arith"], hp) == sizing:
+                    windows = fixed_base_windows_at(
+                        kishu_route(row["arith"]), "fixed_base_full", price
+                    )
+                    return row, windows, fixed_base_widths(BITS_PER_VALUE, windows)
+
+    for name, (app, count) in (
+        ("recovery2", ("recovery", 2)),
+        ("recovery4_shared", ("recovery_shared4", 1)),
+    ):
+        row, windows, widths = chosen_windows(app, count)
+        fig(f"window_choice_{name}_windows", windows)
+        fig(
+            f"window_choice_{name}_widths",
+            " and ".join(f"{n} of {w}\u00a0bits" for w, n in widths.items()),
+        )
+        fig(f"window_choice_{name}_gain_pct", sig(100 * choices[(app, count, True)][2], 2))
+        fig(f"window_choice_{name}_rank", tex_step(step_rank_text(row)))
+    guard(
+        "window_choice_gains",
+        "a Kishu row's choice of windows with its step length never costs more than the circuit's own least-cost windows; the best rows of some applications take wider windows with zero knowledge, gaining under a twentieth, and without it the gain is under a hundredth; the single recovery transaction keeps the circuit's own windows either way",
+        all(gain >= 0 for gain in gains[True] + gains[False])
+        and 0 < max(gains[True]) < 0.05
+        and max(gains[False]) < 0.01
+        and any(index > 0 for (_, _, zk), (_, index, _) in choices.items() if zk)
+        and all(choices[("recovery", 1, zk)][1] == 0 for zk in (True, False)),
     )
     # The static cap of the recovery circuit's Merkle path, as Kishu's rows take it: what it
     # saves at the recovery transaction's own masked rate, against a path hashed all the way.
@@ -8073,13 +8621,15 @@ def define_figures():
         tx_steps(checked_in, "tachyon2", HashPolicy.POSEIDON)
         == len(tachyon_nodes(*TACHYON_TRANSACTIONS[2])) - 1,
     )
-    rank15 = best_for(
-        Family.RAGU_PEDERSEN, "tachyon2", HashPolicy.POSEIDON, step_rank=15, floor=128
-    )[0]
+    rank15, rank16 = (
+        best_for(Family.RAGU_PEDERSEN, "tachyon2", HashPolicy.POSEIDON, step_rank=r, floor=128)[0]
+        for r in (15, 16)
+    )
     guard(
-        "tachyon2_rank15_one_step",
-        "at step rank 15 every circuit of two tachyactions fits one step beside the two rerandomization fuses",
-        tx_steps(rank15, "tachyon2", HashPolicy.POSEIDON) == 3,
+        "tachyon2_rank16_one_step",
+        "at step rank 16, and not at 15, every circuit of two tachyactions fits one step beside the two rerandomization fuses",
+        tx_steps(rank16, "tachyon2", HashPolicy.POSEIDON) == 3
+        and tx_steps(rank15, "tachyon2", HashPolicy.POSEIDON) > 3,
     )
     w = tx_work(checked_in, "tachyon2", HashPolicy.POSEIDON)
     tx_checks.append(
@@ -8373,7 +8923,61 @@ def define_figures():
     # item, the Rank paragraph, and pasta-proof-size.md's budget paragraphs).
     ch = pick(Family.RAGU_PEDERSEN, floor=128, step_rank=13, E=4, binders=4, packing=False)
     fig("pedersen_checked_in_bytes", fmt(ch["bytes"] + 4 * HEADER_ELEMENT_BYTES))
-    fig("pedersen_checked_in_wire_bytes", fmt(ch["bytes"] + 4 * HEADER_ELEMENT_BYTES + 28))
+    # Ragu's wire format: the payload behind a 28-byte envelope, with no headers.
+    fig("pedersen_checked_in_wire_bytes", fmt(ch["bytes"] + 28))
+    assert ch["bytes"] + 28 == 28 + 4 + (104 + 17 + 2 * (6 + 2 * 13 + 21)) * 32, (
+        "the size model no longer gives the length that Ragu's own test pins "
+        "(crates/ragu_pcd/src/serialization/format.rs)"
+    )
+    nat, nes = _model["counts"](*fixed_counts(13, False), 4, 4, 4)
+    fig("ragu_rev", RAGU_REVISION[:8])
+    fig("tachyon_rev", TACHYON_REVISION[:7])
+    fig("pedersen_native_rx", nat)
+    fig("pedersen_nested_rx", nes)
+    fig("pedersen_components", nat + nes)
+    fig("pedersen_instance_native", nat + 2)
+    fig("pedersen_instance_nested", nes + 2)
+    fig("pedersen_instance_points", _model["instance_points"](nat, nes))
+    fig("pedersen_instance_scalars", _model["INSTANCE_SCALARS"])
+    fig("pedersen_instance_bytes", fmt(_model["instance_bytes"](nat, nes)))
+    fig("pedersen_per_curve_bytes", fmt(_model["per_curve_bytes"](13)))
+    fig("pedersen_online_commitment_bytes", _model["ONLINE_POLYS"] * 32)
+    native_steps = nat - fixed_counts(13, False)[0] - 4
+    nested_steps = nes - fixed_counts(13, False)[1]
+    fig("pedersen_endoscaling_steps", native_steps + nested_steps)
+    fig("pedersen_binders", 4)
+    fig("pedersen_fuse_seconds", f"{PEDERSEN_FUSE_SECONDS:.2f}")
+    fig("pedersen_fuse_seconds_before", f"{PEDERSEN_FUSE_SECONDS_BEFORE:.2f}")
+    fig(
+        "pedersen_fuse_faster_pct",
+        round(100 * (1 - PEDERSEN_FUSE_SECONDS / PEDERSEN_FUSE_SECONDS_BEFORE)),
+    )
+    fig("pedersen_fuse_commitments", PEDERSEN_FUSE_COMMITMENTS)
+    fig(
+        "pedersen_estimate_over_pct",
+        round(100 * (11 * 32 * 255 / 13 / pedersen_per_coefficient(13) - 1)),
+    )
+    fig("binder_gates_min", fmt(min(_model["BINDER_GATES"])))
+    fig("binder_gates_max", fmt(max(_model["BINDER_GATES"])))
+    # The effect of the endoscalings a step holds on the proof, at step rank 14 with four
+    # binders: the components and bytes that wider steps remove.
+    by_E = {E: _model["counts"](*fixed_counts(14, False), 4, E, E) for E in (4, 8, 16)}
+    fig("pedersen_E4_to_E8_components", sum(by_E[4]) - sum(by_E[8]))
+    fig("pedersen_E4_to_E8_bytes", fmt(32 * (sum(by_E[4]) - sum(by_E[8]))))
+    fig("pedersen_E8_to_E16_bytes", fmt(32 * (sum(by_E[8]) - sum(by_E[16]))))
+    # What no parameter changes, at step rank 14: the circuit index, the instance's scalars,
+    # the online polynomial commitments, and both curves' messages.
+    fig(
+        "pedersen_fixed_kb",
+        sig(
+            (
+                4
+                + (_model["INSTANCE_SCALARS"] + _model["ONLINE_POLYS"]) * 32
+                + 2 * _model["per_curve_bytes"](14)
+            )
+            / 1000
+        ),
+    )
     fig("pedersen_checked_in_h2_bytes", fmt(ch["bytes"] + 2 * HEADER_ELEMENT_BYTES))
     fig("pedersen_checked_in_h0_bytes", fmt(ch["bytes"]))
     guard(
@@ -8426,7 +9030,7 @@ def define_figures():
             for r in (15, 16)
         ),
     )
-    fig("pedersen_rank14_E16_b1_bytes", fmt(size(19, 14, 1, 16, 16, 14, 2)[0]))
+    fig("pedersen_rank14_E16_b1_bytes", fmt(size(*fixed_counts(14, False), 1, 16, 16, 14, 2)[0]))
     fig("pedersen13_decider_ms", sig(ch["verify"] / WORD_MULTS_PER_MS, 3))
     fig("pedersen_per_coeff_13", sig(pedersen_per_coefficient(13)))
     fig("pedersen_per_coeff_14", sig(pedersen_per_coefficient(14)))
@@ -9364,8 +9968,8 @@ def define_figures():
     )
     guard(
         "f2_prover_more_than_gold_blake3",
-        "the 𝔽₂ family's least prover is more than Akita over its 64-bit field's with BLAKE3, and less than twice it",
-        1 < f_least["prover"] / a16[(LatticeVariant.FP64, HashPolicy.BLAKE3)]["prover"] < 2,
+        "the 𝔽₂ family's least prover is more than Akita over its 64-bit field's with BLAKE3, and less than three times it",
+        1 < f_least["prover"] / a16[(LatticeVariant.FP64, HashPolicy.BLAKE3)]["prover"] < 3,
     )
     fig("f2_1_8_prover", sci(f8["prover"]))
     fig("f2_1_8_kb", kb(f8["bytes"]))
@@ -9880,15 +10484,31 @@ def define_figures():
         return unmasked, masked
 
     shapes = {}  # (floor, key) -> the row's two matrices at its floor's table
+    variants = {}  # (floor, key) -> the row's lattice variant
     for floor in FLOORS:
         for key, v, log_n, dm, zk in lattice_rows(floor):
             shapes[(floor, key)] = (*matrices(v, floor, log_n, dm), log_n, dm)
-    zk_shapes = [s for (fl, key), s in shapes.items() if key[-2]]
-    factors = [m[0] / u[0] for u, m, _, _ in zk_shapes]
-    kishu_factor = FIGURES["kishu_digit_mults_masked"], FIGURES["kishu_digit_mults"]
+            variants[(floor, key)] = v
+    zk_keys = [k for k in shapes if k[1][-2]]
+    zk_shapes = [shapes[k] for k in zk_keys]
+
+    def rate(variant, matrix):
+        """A digit's commitment under a matrix, in word multiplications: measured at the
+        64-bit modulus, counted elsewhere."""
+        cost, module_rank, degree = matrix[:3]
+        return commit_word_mults(variant, cost, module_rank, degree)
+
+    factors = [rate(variants[k], shapes[k][1]) / rate(variants[k], shapes[k][0]) for k in zk_keys]
+    kishu_keys = [k for k in zk_keys if k[1][0] in KISHU]
+    kishu_factors = {
+        shapes[k][0][2]: sig(rate(variants[k], shapes[k][1]) / rate(variants[k], shapes[k][0]), 3)
+        for k in kishu_keys
+    }
     fig("mask_cost_factor_min", sig(min(factors)))
     fig("mask_cost_factor_max", sig(max(factors), 3))
-    fig("kishu_mask_cost_factor", sig(float(kishu_factor[0]) / float(kishu_factor[1]), 3))
+    assert set(kishu_factors) == set(ACCUMULATION_DEGREES)
+    fig("kishu_mask_cost_factor", kishu_factors[512])
+    fig("kishu_mask_cost_factor_1024", kishu_factors[1024])
     fig(
         "mask_bits_min",
         min(mask_coordinate_bits(log_n=lg, digit_max=dm) for _, _, lg, dm in zk_shapes),
@@ -9916,11 +10536,11 @@ def define_figures():
     )
     guard(
         "mask_cost_factor",
-        "the masked accumulation matrix's rate is 1.0 to 1.4 times the unmasked one's across the lattice rows, with a rank and a degree more at most, and 14/11 on Kishu's rows",
+        "the masked accumulation matrix's rate is 1.0 to 1.6 times the unmasked one's across the lattice rows, with a rank and a degree more at most; Kishu's rows go from module rank 1, at degree 512 or 1,024, to module rank 2 at 1,024",
         min(factors) >= 1.0
-        and max(factors) < 1.4
+        and max(factors) < 1.6
         and all(m[1] <= u[1] + 2 and m[2] >= u[2] for u, m, _, _ in zk_shapes)
-        and abs(float(kishu_factor[0]) / float(kishu_factor[1]) - 14 / 11) < 0.01,
+        and all(shapes[k][0][1] == 1 and shapes[k][1][1:3] == (2, 1024) for k in kishu_keys),
     )
     # How the matrices move with the floor: the rows shown at both floors, those whose rank
     # or degree differs between the 128-bit and 147-bit tables, and those that would move at
@@ -10097,7 +10717,6 @@ def define_figures():
                 f"challenges_per_binder_{r}",
                 min(_model["challenges_per_binder"](r), _model["CHALLENGES_BOUND"]),
             )
-    fig("pedersen_checked_in_h2_wire_bytes", fmt(ch["bytes"] + 2 * HEADER_ELEMENT_BYTES + 28))
 
 
 # The page's step-rank control has a box for each whole step rank and shows a row when the
@@ -10134,7 +10753,25 @@ PROSE_FILES = (
     "recovery-ironwood.md",
     "recovery-tachyon.md",
 )
+# Tracked files that cite revisions and carry no figures.
+REVISION_FILES = ("../book/src/proof-systems/regenerating.md",)
 MARKER = re.compile(r"<!--fig:([\w.]+)-->(.*?)<!--/fig-->", re.S)
+
+
+def check_revision_links():
+    """Every full revision that the prose gives for Tachyon or Ragu, in a link or in words, is
+    the one the model's facts are read from."""
+    pinned = {"tachyon": TACHYON_REVISION, "ragu": RAGU_REVISION}
+    cited = re.compile(r"tachyon-zcash/(tachyon|ragu)(?:/blob/| at )([0-9a-f]{40})")
+    for name in PROSE_FILES + REVISION_FILES:
+        for repository, revision in cited.findall((HERE / name).read_text(encoding="utf-8")):
+            assert revision == pinned[repository], (
+                f"{name} cites tachyon-zcash/{repository} at {revision[:8]}, "
+                f"and the model reads it at {pinned[repository][:8]}"
+            )
+
+
+check_revision_links()
 # A guard's sentence sits between `<!--guard:names:hash-->` and `<!--/guard-->`, the names
 # comma-separated where one sentence carries several guards, the hash the first six hex digits
 # of SHA-256 over the guards' texts, so that rewording a guard stales its sentence's marker.
@@ -10237,11 +10874,20 @@ data = dict(
     piop={
         app: {a.value: work for a, work in by_arith.items()} for app, by_arith in PIOP_WORK.items()
     },
+    alternatives={
+        app: {
+            a.value: {hp.value: sizings for hp, sizings in by_policy.items()}
+            for a, by_policy in by_arith.items()
+            if any(len(sizings) > 1 for sizings in by_policy.values())
+        }
+        for app, by_arith in ALTERNATIVES.items()
+    },
     has_mults=APPLICATION_MULTS,
     own_last_steps=OWN_LAST_STEPS,
     leaf_handoff=sorted(LEAF_HANDOFF),
     wallet_handoff=sorted(WALLET_HANDOFF),
     change_level=CHANGE_LEVEL,
+    time_basis={f.value: basis for f, basis in TIME_BASIS.items()},
     frontier_tolerance=FRONTIER_TOLERANCE,
     tachyon_header=TACHYON_HEADER,
     header_element_bytes=HEADER_ELEMENT_BYTES,

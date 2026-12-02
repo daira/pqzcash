@@ -422,13 +422,13 @@ attempts per fold.
   nanoseconds. These are costs at Pasta's modulus. What a post-quantum Zcash would prove with such a
   fold is a migration, which [the frontier page](pareto-template.html#transaction-prover) prices
   with Kishu, whose commitments are at a 64-bit modulus. Recovering one or four Tachyon or Ironwood
-  notes into a Zoodles note takes <!--fig:zk_note_migration_min_s-->0.0153<!--/fig-->
-  to <!--fig:zk_note_migration_max_s-->0.106<!--/fig--> s of prover there without zero knowledge,
-  and <!--fig:zk_note_migration_zk_min_s-->0.0586<!--/fig-->
-  to <!--fig:zk_note_migration_zk_max_s-->0.294<!--/fig--> s with
+  notes into a Zoodles note takes <!--fig:zk_note_migration_min_s-->0.0123<!--/fig-->
+  to <!--fig:zk_note_migration_max_s-->0.0896<!--/fig--> s of prover there without zero knowledge,
+  and <!--fig:zk_note_migration_zk_min_s-->0.0603<!--/fig-->
+  to <!--fig:zk_note_migration_zk_max_s-->0.288<!--/fig--> s with
   it. <!--guard:kishu_migration_zk_overhead:ba9fd7-->So zero knowledge
-  adds <!--fig:zk_note_zk_over_plain_pct_min-->180<!--/fig-->
-  to <!--fig:zk_note_zk_over_plain_pct_max-->280<!--/fig--> percent to such a transaction, more than
+  adds <!--fig:zk_note_zk_over_plain_pct_min-->220<!--/fig-->
+  to <!--fig:zk_note_zk_over_plain_pct_max-->390<!--/fig--> percent to such a transaction, more than
   the whole prover without it: unmasked, a migration that fits one step has no merge at
   all.<!--/guard--> [§5.8](#58-the-users-online-cost) moves the attempts and the obligations off the
   device's critical path. The merge circuit sees only the accepted attempt.
@@ -591,7 +591,7 @@ keeps growing, and from $\alpha = 59$ the coordinates take a tenth slice. The pa
 measure prices the user's whole chain, and in it each attempt commits the whole mask. On the page's
 $\ell_\infty$ route ([§5.5](#55-checking-the-ranks-with-akitas-estimator)) the matrix does not move
 across these widths, so that measure alone prefers a far wider mask, and 48 is
-within <!--fig:kishu_zk_alpha_page_excess_pct-->21<!--/fig--> percent of its least ([its
+within <!--fig:kishu_zk_alpha_page_excess_pct-->23<!--/fig--> percent of its least ([its
 zero-knowledge section](pareto-template.html#zero-knowledge)); what a wider mask costs there is
 outside the measure, the coordinates' bits and slices in the transfer and the aggregator's range
 checks, and the public merges' rate. On this section's Euclidean route a wider mask costs rank as
@@ -744,8 +744,10 @@ save is the masked matrix's rate on the transaction's steps and merges. On this 
 route that is a factor of 1.7 to 1.9 on their commitments, about a quarter of a second for a
 $2^{17}$-gate transaction over Akita's 64‑bit field at step rank 13 on the page, against a masking
 fold of under half a second. On the page's $\ell_\infty$ route
-([§5.5](#55-checking-the-ranks-with-akitas-estimator)) it is a factor of 1.0 to 1.33, 14/11 for
-Kishu, so far less. So with a conventional hash the opening costs several times what it saves per
+([§5.5](#55-checking-the-ranks-with-akitas-estimator)) it is a factor
+of <!--fig:mask_cost_factor_min-->1.0<!--/fig-->
+to <!--fig:mask_cost_factor_max-->1.54<!--/fig-->, <!--fig:kishu_mask_cost_factor-->1.39<!--/fig-->
+for Kishu, so less. So with a conventional hash the opening costs several times what it saves per
 transaction, and with Poseidon the two are close on the Euclidean route and not on the other.
 System-wide the picture is different, since the masked matrix's rate is also what every public merge
 pays, and that is the whole zero-knowledge cost in the page's merge-prover measure.

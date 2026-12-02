@@ -1,0 +1,194 @@
+From 3134cf051b2b1c993ac81d2d561c13bb917d1482 Mon Sep 17 00:00:00 2001
+From: Daira-Emma Hopwood <daira@jacaranda.org>
+Date: Tue, 1 Dec 2026 07:45:46 +0000
+Subject: [PATCH 5/5] bench: time the whole Stage-1 range check at each digit
+ basis
+
+A benchmark-support function drives the digit-range session, its product stages and then the leaf, over one flat table, and reports each stage's time. The session gains an accessor for its running claim, which each round is checked against.
+
+Co-Authored-By: Claude Mythos 5.2 <noreply@anthropic.com>
+---
+ crates/akita-cpu-backend/Cargo.toml           |  4 ++
+ .../akita-cpu-backend/benches/stage1_bases.rs | 66 +++++++++++++++++++
+ crates/akita-cpu-backend/src/lib.rs           | 61 +++++++++++++++++
+ .../opaque/sumcheck/digit_range/session.rs    |  5 ++
+ 4 files changed, 136 insertions(+)
+ create mode 100644 crates/akita-cpu-backend/benches/stage1_bases.rs
+
+diff --git a/crates/akita-cpu-backend/Cargo.toml b/crates/akita-cpu-backend/Cargo.toml
+index 61722ff..a96aa68 100644
+--- a/crates/akita-cpu-backend/Cargo.toml
++++ b/crates/akita-cpu-backend/Cargo.toml
+@@ -108,5 +108,9 @@ harness = false
+ name = "stage1_range"
+ harness = false
+ 
++[[bench]]
++name = "stage1_bases"
++harness = false
++
+ [lints]
+ workspace = true
+diff --git a/crates/akita-cpu-backend/benches/stage1_bases.rs b/crates/akita-cpu-backend/benches/stage1_bases.rs
+new file mode 100644
+index 0000000..22ff403
+--- /dev/null
++++ b/crates/akita-cpu-backend/benches/stage1_bases.rs
+@@ -0,0 +1,66 @@
++#![allow(missing_docs)]
++//! Times the whole Stage-1 digit-range protocol alone, at each digit basis:
++//! the product stages that the basis has, then the range leaf.
++//!
++//!     cargo bench -p akita-cpu-backend --bench stage1_bases
++//!
++//! `STAGE1_BASES` (default "4,8,16,32,64"), `STAGE1_LOG_SIZES` (default
++//! "20,22,24"), and `STAGE1_REPS` (default 5) choose the alphabets, the table
++//! sizes, and the repetitions. The least total of the repetitions is
++//! reported, with its stages. Without the `parallel` feature the prover is
++//! single-threaded.
++
++use akita_config::proof_optimized::fp64;
++use akita_cpu_backend::benchmark_support::{pack_digits, time_stage1};
++use jolt_field::Field;
++use rand::rngs::StdRng;
++use rand::{Rng, SeedableRng};
++use std::time::Duration;
++
++type E = fp64::ExtensionField;
++
++fn env_list(name: &str, default: &str) -> Vec<usize> {
++    std::env::var(name)
++        .unwrap_or_else(|_| default.into())
++        .split(',')
++        .map(|s| s.trim().parse().unwrap())
++        .collect()
++}
++
++fn main() {
++    let reps = env_list("STAGE1_REPS", "5")[0];
++    println!("field fp64 Ext2, {reps} repetitions, the run of least total");
++    println!("basis  log2(digits)  setup ms  stages ms (products, then the leaf)  total ms  ns/digit  ns/bit");
++    for basis in env_list("STAGE1_BASES", "4,8,16,32,64") {
++        for n in env_list("STAGE1_LOG_SIZES", "20,22,24") {
++            let mut rng = StdRng::seed_from_u64(0x5741_6e67 + n as u64 + ((basis as u64) << 8));
++            let half = (basis / 2) as i8;
++            let digits: Vec<i8> = (0..1usize << n).map(|_| rng.gen_range(-half..half)).collect();
++            let tau: Vec<E> = (0..n).map(|_| E::random(&mut rng)).collect();
++            let challenges: Vec<E> = (0..n).map(|_| E::random(&mut rng)).collect();
++            let gammas: Vec<E> = (0..4).map(|_| E::random(&mut rng)).collect();
++            let mut best: Option<Vec<Duration>> = None;
++            for _ in 0..reps {
++                let packed = pack_digits(digits.clone());
++                let times = time_stage1::<E>(packed, basis, &tau, &challenges, &gammas).unwrap();
++                let total: Duration = times.iter().sum();
++                if best.as_ref().is_none_or(|b| total < b.iter().sum()) {
++                    best = Some(times);
++                }
++            }
++            let best = best.unwrap();
++            let ms = |d: Duration| d.as_secs_f64() * 1e3;
++            let total: Duration = best.iter().sum();
++            let stages: Vec<String> = best[1..].iter().map(|&d| format!("{:.3}", ms(d))).collect();
++            let per_digit = total.as_secs_f64() * 1e9 / (1u64 << n) as f64;
++            println!(
++                "{basis:>5}  {n:>12}  {:>8.3}  {:<36}  {:>8.3}  {:>8.3}  {:>6.3}",
++                ms(best[0]),
++                stages.join(", "),
++                ms(total),
++                per_digit,
++                per_digit / (basis as f64).log2()
++            );
++        }
++    }
++}
+diff --git a/crates/akita-cpu-backend/src/lib.rs b/crates/akita-cpu-backend/src/lib.rs
+index a17d6bb..05b063d 100644
+--- a/crates/akita-cpu-backend/src/lib.rs
++++ b/crates/akita-cpu-backend/src/lib.rs
+@@ -82,6 +82,67 @@ pub mod benchmark_support {
+         PackedDigits(crate::sources::packed_digits::PackedSignedDigits::from_i8_digits_auto(digits))
+     }
+ 
++    /// Runs the whole Stage-1 digit-range protocol over a flat table of
++    /// `2^tau.len()` balanced digits, for timing it alone: the product
++    /// stages that the basis has and then the range leaf, each a sum-check of
++    /// `challenges.len()` rounds, with `gammas` as the interstage batching
++    /// challenges. Returns the time of the session's construction, then of
++    /// each stage, a stage's time including the claims it hands on.
++    ///
++    /// # Errors
++    ///
++    /// As the range-check session's.
++    pub fn time_stage1<E>(
++        digits: PackedDigits,
++        basis: usize,
++        tau: &[E],
++        challenges: &[E],
++        gammas: &[E],
++    ) -> Result<Vec<std::time::Duration>, akita_error::AkitaError>
++    where
++        E: jolt_field::Field + jolt_field::Ring + jolt_field::Fold + jolt_field::Unreduced,
++    {
++        use crate::opaque::sumcheck::digit_range::{DigitRangeProver, DigitRangeSession};
++        use crate::opaque::{Stage1Step, Stage1Transition};
++        use std::hint::black_box;
++        use std::time::Instant;
++
++        let plan = akita_params::DigitRangePlan::new(basis)?;
++        let domain = akita_params::FlatBooleanDomain::new(1usize << tau.len(), tau.len())?;
++        let point = akita_types::DigitRangeEqualityPoint::from_column_then_ring_challenges(
++            tau,
++            0,
++            tau.len(),
++        )?;
++        let mut times = Vec::new();
++        let start = Instant::now();
++        let prover = DigitRangeProver::from_packed_digits(digits.0, plan, domain, point)?;
++        let mut session = DigitRangeSession::new(prover, None)?;
++        times.push(start.elapsed());
++        let products = plan.product_stage_arities().len();
++        for stage in 0..=products {
++            let step = if stage < products {
++                Stage1Step::Product(stage)
++            } else {
++                Stage1Step::RangeLeaf
++            };
++            let start = Instant::now();
++            for (round, &challenge) in challenges.iter().enumerate() {
++                let claim = session.current_claim();
++                black_box(session.round_polynomial(step, round, claim)?);
++                session.bind_challenge(step, round, challenge)?;
++            }
++            black_box(session.public_transition(step)?);
++            if stage < products {
++                session
++                    .bind_batch_challenge(Stage1Transition::ProductBatch(stage), gammas[stage])?;
++            }
++            times.push(start.elapsed());
++        }
++        black_box(session.finish()?);
++        Ok(times)
++    }
++
+     /// The Stage-1 direct range-check prover over a flat table of
+     /// `2^tau.len()` balanced digits, for timing it alone.
+     ///
+diff --git a/crates/akita-cpu-backend/src/opaque/sumcheck/digit_range/session.rs b/crates/akita-cpu-backend/src/opaque/sumcheck/digit_range/session.rs
+index fdf57da..5ce6384 100644
+--- a/crates/akita-cpu-backend/src/opaque/sumcheck/digit_range/session.rs
++++ b/crates/akita-cpu-backend/src/opaque/sumcheck/digit_range/session.rs
+@@ -335,6 +335,11 @@ impl<E: Field + Ring + Fold + Unreduced> DigitRangeSession<E> {
+         self.point.clear();
+     }
+ 
++    /// The claim that the next round's polynomial is computed against.
++    pub(crate) fn current_claim(&self) -> E {
++        self.claim
++    }
++
+     pub(crate) fn round_polynomial(
+         &mut self,
+         step: Stage1Step,
+-- 
+2.55.0
+

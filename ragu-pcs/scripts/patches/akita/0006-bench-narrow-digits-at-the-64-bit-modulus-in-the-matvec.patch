@@ -1,0 +1,115 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Daira-Emma Hopwood <daira@jacaranda.org>
+Date: Tue, 1 Dec 2026 00:00:00 +0000
+Subject: [PATCH] bench: narrow digits at the 64-bit modulus in the matvec
+ benchmark
+
+A group of the NTT matrix-vector benchmark for the modulus 2^64 - 59 with
+digits of 1, 3, and 8 bits, at ring degrees 512 and 1,024 and module ranks 1
+and 2: by the i8 digit-plane kernel, and by the exact i16 kernel told the
+digits' bound. The two are checked to agree before they are timed.
+
+Co-Authored-By: Claude Mythos 5.2 <noreply@anthropic.com>
+---
+diff --git a/crates/akita-cpu-backend/benches/ntt_matvec.rs b/crates/akita-cpu-backend/benches/ntt_matvec.rs
+index 38ad44a..66b8d48 100644
+--- a/crates/akita-cpu-backend/benches/ntt_matvec.rs
++++ b/crates/akita-cpu-backend/benches/ntt_matvec.rs
+@@ -469,12 +469,93 @@ fn bench_q128_exact(c: &mut Criterion) {
+     group.finish();
+ }
+ 
++/// The 64-bit modulus with narrow digits: bits, base-8 digits, and bytes, each by the i8
++/// digit-plane kernel and by the exact i16 kernel at the digits' own bound.
++fn bench_q64_small_digit_shape<const D: usize>(
++    group: &mut BenchmarkGroup<'_, WallTime>,
++    rank: usize,
++    width: usize,
++) {
++    type Q = Prime64Offset59;
++    let shape = format!("d{D}_r{rank}_w{width}");
++    let matrix = sample_matrix_for::<Q, D>(rank, width);
++    let i8_cache = prepare_for(&matrix, rank, width, NttCacheMode::BothTransforms);
++    group.throughput(Throughput::Elements((rank * width * D) as u64));
++    for log_basis in [1, 3, 8] {
++        let i8_digits = sample_i8_digits::<D>(width, log_basis);
++        let i16_digits = i8_digits
++            .iter()
++            .map(|ring| ring.map(i16::from))
++            .collect::<Vec<_>>();
++        let cache = prepare_for(
++            &matrix,
++            rank,
++            width,
++            NttCacheMode::ExactNegacyclic {
++                width,
++                rhs_abs_bound: 1 << (log_basis - 1),
++            },
++        );
++        let layout = if cache.has_exactness_tail() {
++            "tail"
++        } else {
++            "base"
++        };
++        let blocks = [i8_digits.as_slice()];
++        let i8_reference = mat_vec_mul_ntt_digits_i8::<Q, D>(&i8_cache, rank, width, &blocks, log_basis)
++            .expect("i8 small-digit matvec")
++            .into_iter()
++            .next()
++            .expect("one block");
++        assert_eq!(
++            cache
++                .mat_vec_i16::<Q>(log_basis, rank, &i16_digits)
++                .expect("i16 small-digit reference"),
++            i8_reference,
++            "i8 and i16 L{log_basis} paths disagree for {shape}"
++        );
++        group.bench_function(
++            BenchmarkId::new(format!("i8_l{log_basis}_prover"), &shape),
++            |bench| {
++                bench.iter(|| {
++                    let blocks = [black_box(i8_digits.as_slice())];
++                    black_box(
++                        mat_vec_mul_ntt_digits_i8::<Q, D>(&i8_cache, rank, width, &blocks, log_basis)
++                            .expect("i8 small-digit matvec"),
++                    )
++                })
++            },
++        );
++        group.bench_function(
++            BenchmarkId::new(format!("i16_l{log_basis}_{layout}"), &shape),
++            |bench| {
++                bench.iter(|| {
++                    black_box(
++                        cache
++                            .mat_vec_i16::<Q>(log_basis, rank, black_box(&i16_digits))
++                            .expect("i16 small-digit matvec"),
++                    )
++                })
++            },
++        );
++    }
++}
++
++fn bench_q64_small_digits(c: &mut Criterion) {
++    let mut group = c.benchmark_group("ntt_matvec_q64/small_digits/w128");
++    for rank in [1, 2] {
++        bench_q64_small_digit_shape::<512>(&mut group, rank, FIXED_WIDTH);
++        bench_q64_small_digit_shape::<1024>(&mut group, rank, FIXED_WIDTH);
++    }
++    group.finish();
++}
++
+ criterion_group! {
+     name = ntt_matvec;
+     config = Criterion::default()
+         .sample_size(10)
+         .warm_up_time(Duration::from_millis(200))
+         .measurement_time(Duration::from_secs(1));
+-    targets = bench_rank_ring_dim, bench_q32_rank_ring_dim, bench_q64_rank_ring_dim, bench_width, bench_equal_output, bench_q64_exact, bench_q32_exact, bench_q128_exact, bench_q32_one_core_traversal
++    targets = bench_rank_ring_dim, bench_q32_rank_ring_dim, bench_q64_rank_ring_dim, bench_q64_small_digits, bench_width, bench_equal_output, bench_q64_exact, bench_q32_exact, bench_q128_exact, bench_q32_one_core_traversal
+ }
+ criterion_main!(ntt_matvec);
+-- 
+2.0
+

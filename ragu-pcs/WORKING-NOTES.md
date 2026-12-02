@@ -6502,3 +6502,289 @@ works. Safari has a slight lag when rotating, left as it is.
 
 **A working habit** (the user): a change to be judged in a browser ends the turn, since a
 message sent while a turn runs arrives late and cannot be matched to a build.
+
+## 2026-12-01, 03:00 UTC: Tachyon at its current revision; statements to write
+
+Branch `tachyon-current`, from main at the merge of PR #18.
+
+**The task** (the user): every circuit the model prices is to have its statement in the book,
+the migration transactions' first. For Tachyon, link the Tachyon book's page and the source at
+the exact commit used, and use Tachyon's current main,
+b482fbf32fb9e3329754674460647dd921561fcc (2026-11-30), with statements AND model both there.
+Scope for now: the six Tachyon statements that the unpublished statements file already has
+(Output Bind, Output Action, Spend Bind, Spend Action, Action Merge, Fee Fuse), brought up to
+date; no statements for Tachyon's per-note lineage steps. Queued after the existing types:
+TransactionMerge and its Zoodles equivalent.
+
+**Done, two commits.**
+
+- Tachyon's steps re-measured. Tachyon now proves with Ragu itself, pinned at 7914b3b8, where
+  the old revision ran a mock. The count goes through a `counting` feature that a tracked patch
+  adds to `ragu_pcd` (in the worktree `ragu-tachyon-pin`, branch `tachyon-pin-counting`), and
+  the tracked tool `scripts/tachyon-gates`, copied into the Tachyon checkout. SpendAction 1,872
+  gates and OutputAction 1,569, a Poseidon permutation more each; the others within 4%.
+  CORRECTION: a window's point addition is three gates, where the model had two; that was
+  wrong at the old revision too.
+- The steps' fixed-base multiplications optimized for Kishu, Flock, and BitZ, by the user's
+  rule: a circuit adapted to another proof system may be optimized again for it so long as it
+  proves the same statement. Additions stay incomplete, as in Tachyon (the user: fair, since
+  Tachyon's circuits are there to compare proof systems on a fixed circuit). Four tachyactions
+  at the 147-bit floor: Flock 17.4 s to 7.07 s, Kishu with zero knowledge 0.121 s to 0.114 s.
+
+**What changed in Tachyon's tree.** The stamp header is split in two: `Actions` (proven
+actions at one anchor, no fee) and `Transaction` (the same with optional fee leaves, possibly
+empty, with a bridge hash of its tachygram set). New steps: TransactionMerge, ActionLift and
+TransactionLift (re-anchoring across an AnchorSpan), FeeSeed (no actions, zero fee), and
+TransactionUnmerge (division of set polynomials). A simple transaction uses none of them:
+its tree is still 3s + 3o + 2 nodes. Proving no longer rerandomizes; the publisher does, by
+two fuses. The code documents each header's "Injectivity" and each step's "Soundness", which
+is the source for the statements.
+
+**For the statements, read and not yet written.** Changes against the old file: the action
+digest absorbs the tachygram pair as its sum and product, so the pair is unordered; blinds
+are 254 free bits and the randomizer alpha is the 254-bit decomposition of a digest; rcm is
+held nonzero where a commitment is derived; the fee step derives its blind by a digest of
+(pk, psi, rcm) and commits the maximum fee through a slack of MAX_MONEY minus it.
+
+**The migration statements' review status** (checked in the transcript): Sapling, Orchard,
+and Sprout were reviewed by the user, as tables of components and costs, not as formal
+statements. The transparent P2PKH one was NOT reviewed. All need review again once written
+in the specification's style.
+
+**Ragu's fuse re-benchmarked** (the user's request), at 7914b3b8, one worker, on mains, two
+runs: accelerated backend 1.106 s and 1.100 s, reference 1.160 s and 1.127 s. Udon's AArch64
+assembly is on by default there (`ragu_pcd`'s `asm` feature), where at 8109a41c it had to be
+asked for. The model has 1.46 s, at 8109a41c without assembly. NOT applied: the model divides
+the time by a fuse's 96 commitments, counted at 8109a41c, and Ragu's internals have changed
+(27 native endoscaling steps where there were 25; profiles), so the count, the proof size,
+and the gate budget are to be re-derived at 7914b3b8 first, and all updated together.
+
+## 2026-12-01, 03:46 UTC: Ragu re-pinned; where the times come from
+
+Branch `tachyon-current`, continuing the entry above.
+
+**Ragu's facts are read at 7914b3b8**, the revision Tachyon pins (`RAGU_REVISION`; Tachyon's
+is `TACHYON_REVISION`). What moved:
+
+- The fuse: 1.10 s on one core, with Udon's AArch64 assembly, which is on by default there
+  (1.46 s before, at 8109a41c without it). A fuse is 98 commitments (96).
+- The compressed proof: 7,268 bytes of payload, 7,296 with the envelope. It no longer carries
+  its headers or the six online openings; the instance is 104 points and 17 scalars, with 48
+  native and 45 nested rx polynomials (43 nested before). Ragu's own test pins that length
+  (`encoded_length_is_a_function_of_profile_and_rank`), and the frontier model asserts that
+  the size model reproduces it. The page still adds 64 bytes a header element to every row.
+- The internal circuits' gates, from `crates/ragu_pcd/tests/internal.rs`. An endoscaling
+  step is 437 gates a point over 256 (native) or 275 (nested), now measured from the last,
+  shorter step, where it was derived.
+- The Pedersen rows: the recovery transaction 6.72 to 5.06 minutes; four tachyactions 8.44
+  to 5.91 s; Tachyon against Halo 2 per action 2.8 to 4.1 times (3.6 to 5.4).
+
+NOT re-read: the sizes of Ragu's stages (`STAGE_VALUES`), on which the lattice rows'
+accumulators are modelled. Ragu's tests pin new stage sizes that look different (a preamble
+of 339 gates). Changing them moves every lattice row, so it needs its own look.
+
+**For the next re-pin** (the user: make future updates easier, and add guards or figures for
+unguarded prose wherever spotted). The two revisions are constants that the prose cites
+through figures; `check_revision_links` fails the run if a link or a full revision in the
+tracked text differs from them. About 25 of Ragu's numbers that the prose stated by hand are
+figures. The regeneration chapter lists the steps after a Ragu change.
+
+**Where the times come from** (the user: for comparability the other proof systems should be
+assembly-optimized, or the page should say when they are not). The frontier table has a
+"Time basis" column, from `TIME_BASIS` in the model: measured (BitZ), calibrated (Ragu with
+Pedersen, the binary-field family, Boolean circuits over Akita), or modelled (Akita, Kishu,
+WHIR, Plonky3). A section of that name gives each family's source and its optimization. The
+lattice rows assume none: the model's rate is about that of plain scalar code. The user's
+points: doodads already mark the Kishu pages' costs as not measured; making multiplications
+the default unit would not help, since a modelled value would still be compared with a
+measured one. STILL TO DO: measure the lattice commitment's inner loop with vector
+instructions at the 64-bit modulus (a benchmark; tell the user first), and find out how the
+Booleanity sum-check's figure and Akita's decider time were obtained.
+
+**The private artifact** of the frontier page is now a pointer to the book's chapter (the
+user's request).
+
+**Statements** are to be written once and transcluded into both a Statements section and the
+page of their protocol (the user).
+
+## 2026-12-01, 07:57 UTC: Akita measured for the lattice rates; the recosting half done
+
+PR #19 (a draft, branch `tachyon-current`) is open. This entry's work is on the branch
+`measured-lattice-rates`, from it. The user's order for what follows: a measured rate for the
+lattice commitment, Ragu's stage sizes at the new revision, the six Tachyon statements, the
+migration statements, then TransactionMerge and a Zoodles equivalent.
+
+**STATE AT THE END OF THE SESSION: the model is mid-edit and does NOT pass its check.** The
+measured commitment rate is in `pareto-model.py`, uncommitted, and three guards fail (below).
+The three Akita patches and these notes are committed. Finish the recosting before anything
+else.
+
+**Three measurements of Akita's code**, all one thread on mains, as tracked patches under
+`scripts/patches/akita/`: 0004 and 0005 apply to the 147-bit worktree (there on the branch
+`packed-range-check`), 0006 to the clone at 60b82bc.
+
+1. The commitment at the modulus 2^64 - 59 (0006; Akita's `ntt_matvec` benchmark with a group
+   added). Per digit committed, for digits of up to 8 bits, by (ring degree, module rank):
+   (512, 1) 1.87 ns; (1,024, 1) 2.05; (512, 2) 2.42; (1,024, 2) 2.61. The model's count,
+   (rank + log2(degree) / 2) x 2 word multiplications, gave 3.67 to 4.67 ns, so it was about
+   twice too dear. The shape fits: 0.89 word multiplications for each unit of the
+   transform's part and 1.55 a rank. 16-bit digits cost 11% to 23% more.
+2. Narrow digits do not help: 1-bit, 3-bit, and 8-bit digits take the same time to 1%, and
+   Akita's kernel for pre-decomposed digit planes is about 30% slower than the exact 16-bit
+   kernel at this modulus. The number of small primes is set by the product's size.
+3. The whole range check (Stage 1) by digit base (0005). Nanoseconds a digit at 2^20, 2^22,
+   2^24 digits: base 4: 2.31, 2.28, 2.22; base 8: 9.05, 5.81, 4.73; base 16: 21.8, 20.6,
+   21.3; base 32: 54.0, 52.9, 51.6; base 64: 105.8, 106.0, 106.4. Bases 4 and 8 have a path
+   of four rounds from tables with the table built at a sixteenth; the wider bases get two
+   table rounds, a quarter-size table, and whole product stages.
+
+**A discarded run.** The first commitment run was 1.6 times slower; the user said the machine
+was not on mains. `pmset -g batt` reported AC power before both runs, so it does not detect
+whatever was wrong. Take the user's word as the check, and compare with a known figure.
+
+**Digits stay three bits wide** (the question was whether wider digits pay, since the
+commitment is flat in the width). Per bit of a value digit, with commitment, bit image, range
+check, and under zero knowledge the mask: base 8 is 3.3 to 4.7 ns plain and 9.0 to 10.4 with
+zero knowledge; base 16 is 6.6 and 10.9; base 64 is 18.5 and 21. The Akita paper's section
+2.3 and its book's `how/optimizations.md` describe the range tree; the paper's footnote 10
+says "For prover efficiency, we choose b = 8". A range check whose cost per digit does not
+grow with the alphabet, a lookup argument, would change this; the user NOTED it as new
+protocol work, not for now. TO WRITE (the user): a brief argument for tribits on the
+arithmetization page, and a detailed one on "What Kishu is made of", with the measurements
+as figures.
+
+**The bit check is already free**, and stays so at any base: Akita's range image is the bit
+image plus twice the digit, w(w + 1) = w(w - 1) + 2w, so Akita's tree can run on a table
+that the constraint sum-check already binds, and the bits' Booleanity rides on the one
+product every digit pays. With a base above 8, bits that share the wide block are no longer
+skipped by the product stages (they zero only the first leaf).
+
+**The mask's commitment** got DEARER by the measurement: its coordinates are 25 to 32 bits,
+priced as two passes of the 16-bit kernel, and Kishu's masked matrix is rank 2 at degree
+1,024. A digit of the recovery step, in word multiplications: its own commitment 5.6 plain
+and 7.8 under the masked matrix (14.0 by the old count); the mask's share 51.8 (45.6). The
+recovery transaction with zero knowledge is 0.0925 s (0.0918), and without 0.0286 s
+(0.0336). Expected to be recoverable (the user: plausible): a kernel taking a 32-bit input
+in one pass should cost about 1.4 to 1.9 times a narrow pass, by the step from 8 to 16 bits,
+against 2.2 to 2.5 for two passes; Akita has no such kernel. The model keeps two passes,
+and the page is to say that one pass is expected to cost less, as an extrapolation.
+
+**The doodad rule** changes one constant, in the user's wording: a digit costs "its bits plus
+a half, plus an extra five with zero knowledge". The doodad stays about 10.3 word
+multiplications and a product term 5/3. A plain commitment is 0.55 of a doodad and zero
+knowledge's extra 5.3; the user: fine as it is, what matters is the ratio of the two.
+
+**What is left of the recosting**, in order:
+
+1. `doodads()`: half a doodad a digit, or five and a half with zero knowledge; the rule's
+   unit as (commitment + product) / 1.5; the guard `digit_cost_rule`'s text and test; then
+   every place the pages state the rule or a digit's cost (2 and 4, 7 and 9, become 1.5 and
+   3.5, 6.5 and 8.5).
+2. The guard `mask_cost_factor`: compute the factors from the measured rates; Kishu's is 1.39
+   where the text has 14/11.
+3. The guard `f2_prover_more_than_gold_blake3`: the binary-field family's least prover is
+   now 2.0 times Akita's over its 64-bit field with BLAKE3 (1.4); restate.
+4. The prose that explains the commitment's rate as a count (the frontier page's "Prover
+   commitment work", the made-of page's commitment section, the arithmetization page).
+5. `TIME_BASIS`: Kishu and Akita's two variants at the 64-bit modulus become calibrated for
+   their commitments; the section's table to match.
+6. The range check's measurements as constants, with a guard that the model's 2.25 products
+   for a tribit lie within the measured base-8 range, which closes "to refine".
+7. The regeneration chapter and `scripts/akita-checkout.sh` for patches 0004 to 0006.
+8. Percentages for the commit message from the figures saved before the change.
+
+**Also found:** a comment in the model calls 23.7 word multiplications a digit "Akita's own"
+rate; it is the model's earlier estimate. To correct.
+
+## 2026-12-02, 09:32 UTC: the measured rate applied; doodads apart from the mask; windows chosen by the row
+
+Branch `measured-lattice-rates`, from `tachyon-current` (PR #19, a draft). Seven commits past the
+notes commit of the entry above; the tree is clean. The model passes, and the page's self-check
+agrees with it in a headless browser. The branch has no pull request yet.
+
+**The recosting is finished.** The eight steps of the entry above are done, over three commits.
+
+- The commitment at the 64-bit modulus is Akita's measured rate, in place of the count. No
+  lattice parameter changed: every row keeps its matrix, and only the cost attached to a
+  (degree, rank) shape moved. The mask's factor on the commitment rate is computed from the
+  rates in force: 1.39 for Kishu's rows from degree 512, 1.27 for its longest steps, which are
+  at degree 1,024 without the mask, and up to 1.54 elsewhere.
+- CORRECTION to the entry above: 16-bit digits cost 9% to 20% more than narrow ones, not 11%
+  to 23%.
+- The time basis of Kishu and of Akita at the 64-bit modulus is "calibrated".
+- Akita's range check by digit base is in the model (`AKITA_STAGE1_NS`). The made-of page has
+  a section "Why tribits", and the arithmetization page a paragraph that points to it. In a
+  step that pays for the mask a tribit is the cheapest holder of a value bit at every table
+  size measured; without the mask bases 4 and 8 are close. The user: the costs with zero
+  knowledge are the ones that matter, so dropping dibits stands.
+- The regeneration chapter and `scripts/akita-checkout.sh` cover patches 0004 to 0006.
+
+**The doodad rule, as it ended** (the user's, after three rounds). The unit is a quarter of a
+committed bit's cost, a little under four word multiplications, about 1.3 ns:
+
+- a digit costs 3 for each of its bits, plus 1: a bit 4, a tribit 10;
+- with zero knowledge a digit costs a half more, in any step (the masked matrix's rate);
+- the mask costs 14 for each digit of the length of the step that is handed off, once for a
+  transaction (`mask_doodads`);
+- a product term costs 4.5; where coefficients are counted, a term 2.5 and a coefficient a
+  half.
+
+Every constant is within 3% of the model, and the guard holds each to a twentieth. What
+decided the unit was that the counted term and coefficient came out at 2.54 and 0.52.
+
+**Why the mask is apart.** The earlier rule charged zero knowledge to every digit of a circuit
+("plus six"). That is right only for a transaction of one step whose length follows the
+circuit. In general the masked matrix's rate falls on every digit of every step, and the fold
+is paid once, over the handed-off accumulator, which is one step long whatever the step holds.
+The share of the mask that falls on a circuit's digit is 14 divided by the number of steps
+where the step length is tuned to the transaction, and nothing where a deployment fixes it.
+An inner step pays the Booleanity sum-check either way, since the projection's verifier would
+scan 3.1 million coefficients in the next merge. The costs tables' zero-knowledge columns are
+labelled "less the mask".
+
+**A Kishu row chooses its windows with its step length** (the user's product argument: for
+each step length the cheapest sizing that fits, then the best over lengths, loses nothing; a
+global choice made first can). Each application with fixed-base multiplications is sized at a
+ladder of prices for a digit (`DIGIT_PRICES`, `ALTERNATIVES`), and a row takes the sizing of
+least transaction work (`tx_choice`; the page's `txChoice`). Six of fourteen applications take
+wider windows with zero knowledge at their best row, gaining up to 4.3%; the single recovery
+transaction keeps the circuit's own windows. The ladder gives the convex hull of the trade and
+can miss a choice strictly inside it. Only Kishu has the choice: the Boolean circuits and BitZ
+are counted in one unit that is both size and work, and the prime-field families keep the
+circuits' three-bit windows. The page says that a deployment would fix the step size and
+likely the window size for a mix, and that the choice for each transaction stands in for that
+(the user's wording).
+
+**Corrected on the way.** Three hand-written leftovers that no figure covered: the proof-size
+note's "2 word multiplications each"; the zk note's "1.0 to 1.33, 14/11 for Kishu"; and the
+frontier page's "at least half a circuit" for a Kishu step's room, where the model's rule is
+a sixteenth of the step. The hashes control is greyed at the 165-bit level, which has no rows
+under an arithmetic hash because Poseidon's instances are at 128 bits.
+
+**Open, in no order.**
+
+1. The last step's sum-checks. The merge that verifies the fold has the last step's sum-check
+   transcripts in its trace, which the aggregator receives, and a sum-check's messages are
+   sums over the unmasked witness. The zk note's §3.1 has the remedy, masking coefficients in
+   the committed vector, and the model carries them for the hardware wallet's leaf only. The
+   cost is negligible; the description of a general step is incomplete. Inner steps do not
+   need them.
+2. The static cap of the recovery circuit's Merkle path is the next choice with two
+   currencies (table entries against path hashes) that is still made once.
+3. Reducing the cost of zero knowledge (the user wants to return to it). Of the recovery
+   transaction's extra 0.064 s, sampling is 45%, the masks' commitments 40%, the dearer step
+   13%. Candidates: precomputed masks (the zk note's §5.8; moves work off the critical path
+   and adds some); a wider mask, if the estimator's ladder allows, since the page's α is 23%
+   above the least; a one-pass product for a mask's coordinate; a faster sampler; the
+   projection made zero-knowledge; a shorter mask by folding before masking, which is close
+   to the zk note's §5.9 and not settled by it.
+4. The estimator patch and the tracked estimates still carry a Goldilocks modulus, though
+   Akita's 64-bit field is 2^64 - 59. Removing it should change no figure, since the model
+   reads the 64-bit modulus's table.
+5. A merge has not been expressed in doodads. With it, a transaction by the rule is its
+   circuits, a merge for each step, and the mask; a guard could hold that sum to the model's
+   transaction.
+6. A diagram of leaves, steps, nodes, merges, and the fold (the user's request).
+
+**Then, in the user's order:** Ragu's stage sizes at the new revision; the six Tachyon
+statements; the migration statements; TransactionMerge and a Zoodles equivalent.

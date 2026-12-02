@@ -1,0 +1,124 @@
+From 4f1a53f76cfb73b17012415017f1c8b479220af4 Mon Sep 17 00:00:00 2001
+From: Daira-Emma Hopwood <daira@jacaranda.org>
+Date: Tue, 1 Dec 2026 02:18:52 +0000
+Subject: [PATCH] ragu_pcd: count a step's gates and constraints as its adapter
+ synthesizes it
+
+A `counting` feature exposes the size of the circuit that the adapter makes of a step, and of the internal rerandomization step, through the production synthesis analysis. For cost analysis; it proves nothing.
+
+Co-Authored-By: Claude Mythos 5.2 <noreply@anthropic.com>
+---
+ Cargo.toml                      |  2 ++
+ crates/ragu_pcd/Cargo.toml      |  3 ++
+ crates/ragu_pcd/src/counting.rs | 58 +++++++++++++++++++++++++++++++++
+ crates/ragu_pcd/src/lib.rs      |  2 ++
+ 4 files changed, 65 insertions(+)
+ create mode 100644 crates/ragu_pcd/src/counting.rs
+
+diff --git a/Cargo.toml b/Cargo.toml
+index 2e48438a..2f0e42e8 100644
+--- a/Cargo.toml
++++ b/Cargo.toml
+@@ -39,6 +39,8 @@ std = [
+   "ragu_pcd/std",
+   "ragu_primitives/std",
+ ]
++# Exposes `pcd::counting`: the gate and constraint counts of a step's circuit.
++counting = ["ragu_pcd/counting"]
+ # Exposes `Application::verify_uncompressed` as a test oracle. Production
+ # verification goes through `Application::verify_compressed`.
+ test-utils = ["ragu_pcd/test-utils"]
+diff --git a/crates/ragu_pcd/Cargo.toml b/crates/ragu_pcd/Cargo.toml
+index 77ca6057..4fa5ec24 100644
+--- a/crates/ragu_pcd/Cargo.toml
++++ b/crates/ragu_pcd/Cargo.toml
+@@ -45,6 +45,9 @@ multicore = ["maybe-rayon/threads", "ragu_acceleration/multicore", "ragu_backend
+ std = ["alloc", "ragu_core/std"]
+ # `serde::{Serialize, Deserialize}` for `Proof` and `CompressedProof`, as their wire bytes.
+ serde = ["dep:serde"]
++# Exposes `counting`: the gate and constraint counts of a step's circuit, for
++# cost analysis.
++counting = ["ragu_circuits/test-utils"]
+ # Exposes `Application::verify_uncompressed` as a test oracle for the crate's
+ # own tests, benchmarks and the fuzz harness. Production verification goes
+ # through `Application::verify_compressed`.
+diff --git a/crates/ragu_pcd/src/counting.rs b/crates/ragu_pcd/src/counting.rs
+new file mode 100644
+index 00000000..53688969
+--- /dev/null
++++ b/crates/ragu_pcd/src/counting.rs
+@@ -0,0 +1,58 @@
++//! Gate and constraint counts of a step's circuit, for cost analysis.
++//!
++//! A [`Step`] is proved as the circuit that this crate's adapter makes of it:
++//! the application stage, the step's oracles and its own constraints, the
++//! openings of the slots it leaves unopened, and its three padded headers.
++//! These functions run the production synthesis analysis over that circuit
++//! and report its size. They prove nothing and need no parameters.
++
++use ragu_circuits::{
++    polynomials::Rank,
++    testing::{SynthesisCounts, synthesis_counts},
++};
++use ragu_core::{Cycle, Result};
++
++use crate::{
++    Header,
++    step::{
++        Step,
++        internal::{adapter::Adapter, rerandomize::Rerandomize},
++    },
++};
++
++/// The counts of `step`'s circuit over an application stage of `stage_size`
++/// values, at rank `R` and header size `HEADER_SIZE`.
++///
++/// `stage_size` is the largest [`NUM_STAGED`](Step::NUM_STAGED) among the
++/// application's registered steps, since every step circuit reserves the
++/// stage.
++///
++/// # Errors
++///
++/// Fails if the step stages more values than `stage_size`, or if its
++/// synthesis fails.
++pub fn step_synthesis_counts<C: Cycle, S: Step<C>, R: Rank, const HEADER_SIZE: usize>(
++    step: S,
++    stage_size: usize,
++) -> Result<SynthesisCounts> {
++    let adapter = Adapter::<C, S, R, HEADER_SIZE>::with_stage(step, stage_size)?;
++    synthesis_counts::<C::CircuitField, _>(&adapter)
++}
++
++/// The counts of the internal rerandomization step's circuit for a proof with
++/// header `H`. [`Application::rerandomize`](crate::Application::rerandomize)
++/// fuses this step twice.
++///
++/// # Errors
++///
++/// Fails if the step's synthesis fails.
++pub fn rerandomize_synthesis_counts<
++    C: Cycle,
++    H: Header<C::CircuitField>,
++    R: Rank,
++    const HEADER_SIZE: usize,
++>(
++    stage_size: usize,
++) -> Result<SynthesisCounts> {
++    step_synthesis_counts::<C, _, R, HEADER_SIZE>(Rerandomize::<H>::new(), stage_size)
++}
+diff --git a/crates/ragu_pcd/src/lib.rs b/crates/ragu_pcd/src/lib.rs
+index f7d4b71a..3cd70693 100644
+--- a/crates/ragu_pcd/src/lib.rs
++++ b/crates/ragu_pcd/src/lib.rs
+@@ -86,6 +86,8 @@ mod decompress;
+ mod fuse;
+ #[path = "../tests/fuzzing/mod.rs"]
+ pub mod fuzzing;
++#[cfg(feature = "counting")]
++pub mod counting;
+ mod internal;
+ pub mod pasta;
+ pub mod profile;
+-- 
+2.55.0
+
