@@ -108,12 +108,53 @@ counts are obtained.
 | a BLAKE3 compression | <!--fig:blake3_bits-->11,344<!--/fig--> | <!--fig:blake3_piop_terms-->11,120<!--/fig--> | <!--fig:blake3_doodads-->95,416<!--/fig--> | <!--fig:blake3_doodads_zk-->101,088<!--/fig--> |
 | a BLAKE2s compression | <!--fig:blake2s_bits-->16,096<!--/fig--> | <!--fig:blake2s_piop_terms-->16,032<!--/fig--> | <!--fig:blake2s_doodads-->136,528<!--/fig--> | <!--fig:blake2s_doodads_zk-->144,576<!--/fig--> |
 | a BLAKE2b compression | <!--fig:blake2b_bits_kishu-->38,528<!--/fig--> | <!--fig:blake2b_piop_terms-->38,272<!--/fig--> | <!--fig:blake2b_doodads-->326,336<!--/fig--> | <!--fig:blake2b_doodads_zk-->345,600<!--/fig--> |
-| the fingerprint route's column sums, for a step of $2^{21}$ digits | <!--fig:fingerprint_step_digits_21-->91,287<!--/fig--> | | <!--fig:fingerprint_step_21_doodads-->886,788<!--/fig--> | <!--fig:fingerprint_step_21_doodads_zk-->932,432<!--/fig--> |
 | a Keccak-f[1600] permutation, as in SHA-3 | <!--fig:keccak_bits-->92,160<!--/fig--> | <!--fig:keccak_piop_terms-->184,320<!--/fig--> | <!--fig:keccak_doodads-->1,198,080<!--/fig--> | <!--fig:keccak_doodads_zk-->1,244,160<!--/fig--> |
 | the recovery circuit by the fingerprint route | <!--fig:app_recovery_kishu_fingerprint-->2.3 million<!--/fig--> | | <!--fig:app_recovery_kishu_fingerprint_doodads-->24.7 million<!--/fig--> | <!--fig:app_recovery_kishu_fingerprint_doodads_zk-->25.8 million<!--/fig--> |
 | the recovery circuit by the limb route | <!--fig:app_recovery_kishu_limbs-->4.3 million<!--/fig--> | | <!--fig:app_recovery_kishu_limbs_doodads-->48.7 million<!--/fig--> | <!--fig:app_recovery_kishu_limbs_doodads_zk-->50.8 million<!--/fig--> |
 
 So the circuits that suit Kishu are the hash-heavy ones.
+
+## Filling a step
+
+A step is one committed witness of a chosen length in digits, with one evaluation claim, since the
+constraints are a sum-check over the whole table. The frontier page's rows are at lengths
+from <!--fig:kishu_fp64_blake3_min_step-->$1.5 \times 2^{20}$<!--/fig-->
+to <!--fig:kishu_max_step-->$1.875 \times 2^{25}$<!--/fig--> digits. A transaction's first step
+holds the application alone. In each later step the merge's digits take the first part, and the
+application's nodes fill the rest, as many as fit, as the [Zoodles](zoodles.md) page's packing
+shows. Zero knowledge asks nothing of the circuit's writer: the scheme hides the witness, and no
+randomizer or blinding wire is needed.
+
+Two costs follow a step's length and not the circuits in it: the zk mask and the column sums. The
+table gives them by the rule of thumb, for the power-of-two step lengths that Kishu's rows span.
+
+<table>
+<thead>
+<tr><th rowspan="2">Step length,<br>digits</th><th rowspan="2">Mask,<br>doodads</th><th colspan="3">Column sums</th></tr>
+<tr><th>digits</th><th>doodads</th><th>with zk, less mask</th></tr>
+</thead>
+<tbody>
+<tr><td style="text-align: center">$2^{19}$</td><td style="text-align: right"><!--fig:step_mask_doodads_19-->7,340,032<!--/fig--></td><td style="text-align: right"><!--fig:fingerprint_step_digits_19-->45,675<!--/fig--></td><td style="text-align: right"><!--fig:fingerprint_step_19_doodads-->443,700<!--/fig--></td><td style="text-align: right"><!--fig:fingerprint_step_19_doodads_zk-->466,538<!--/fig--></td></tr>
+<tr><td style="text-align: center">$2^{20}$</td><td style="text-align: right"><!--fig:step_mask_doodads_20-->14,680,064<!--/fig--></td><td style="text-align: right"><!--fig:fingerprint_step_digits_20-->64,512<!--/fig--></td><td style="text-align: right"><!--fig:fingerprint_step_20_doodads-->626,688<!--/fig--></td><td style="text-align: right"><!--fig:fingerprint_step_20_doodads_zk-->658,944<!--/fig--></td></tr>
+<tr><td style="text-align: center">$2^{21}$</td><td style="text-align: right"><!--fig:step_mask_doodads_21-->29,360,128<!--/fig--></td><td style="text-align: right"><!--fig:fingerprint_step_digits_21-->91,287<!--/fig--></td><td style="text-align: right"><!--fig:fingerprint_step_21_doodads-->886,788<!--/fig--></td><td style="text-align: right"><!--fig:fingerprint_step_21_doodads_zk-->932,432<!--/fig--></td></tr>
+<tr><td style="text-align: center">$2^{22}$</td><td style="text-align: right"><!--fig:step_mask_doodads_22-->58,720,256<!--/fig--></td><td style="text-align: right"><!--fig:fingerprint_step_digits_22-->129,024<!--/fig--></td><td style="text-align: right"><!--fig:fingerprint_step_22_doodads-->1,253,376<!--/fig--></td><td style="text-align: right"><!--fig:fingerprint_step_22_doodads_zk-->1,317,888<!--/fig--></td></tr>
+<tr><td style="text-align: center">$2^{23}$</td><td style="text-align: right"><!--fig:step_mask_doodads_23-->117,440,512<!--/fig--></td><td style="text-align: right"><!--fig:fingerprint_step_digits_23-->182,511<!--/fig--></td><td style="text-align: right"><!--fig:fingerprint_step_23_doodads-->1,772,964<!--/fig--></td><td style="text-align: right"><!--fig:fingerprint_step_23_doodads_zk-->1,864,220<!--/fig--></td></tr>
+<tr><td style="text-align: center">$2^{24}$</td><td style="text-align: right"><!--fig:step_mask_doodads_24-->234,881,024<!--/fig--></td><td style="text-align: right"><!--fig:fingerprint_step_digits_24-->258,048<!--/fig--></td><td style="text-align: right"><!--fig:fingerprint_step_24_doodads-->2,506,752<!--/fig--></td><td style="text-align: right"><!--fig:fingerprint_step_24_doodads_zk-->2,635,776<!--/fig--></td></tr>
+<tr><td style="text-align: center">$2^{25}$</td><td style="text-align: right"><!--fig:step_mask_doodads_25-->469,762,048<!--/fig--></td><td style="text-align: right"><!--fig:fingerprint_step_digits_25-->364,959<!--/fig--></td><td style="text-align: right"><!--fig:fingerprint_step_25_doodads-->3,545,316<!--/fig--></td><td style="text-align: right"><!--fig:fingerprint_step_25_doodads_zk-->3,727,796<!--/fig--></td></tr>
+</tbody>
+</table>
+
+The mask is paid once by a transaction with zero knowledge, at the length of the step that it hands
+off, whatever that step holds and whichever route its multiplications take. The column sums are
+specific to [The fingerprint route](#the-fingerprint-route): each step that has multiplications by
+that route pays for them, and their digits take room in the step.
+
+So a transaction's cost by the rule of thumb has four parts:
+
+- its circuits, from the table under [Costs](#costs);
+- the merge in each step after the first, which [The merge](kishu-made-of.md#the-merge) prices;
+- the column sums of each step that has multiplications by the fingerprint route; and
+- with zero knowledge, one mask.
 
 ## Conventional hashes
 
@@ -190,24 +231,36 @@ differently.
 
 Akita's claimed evaluations are in one fixed field, so a Pasta multiplication
 $a \cdot b = k \cdot p + r$ over committed digits cannot be checked modulo that field alone: the
-prover could choose $r$. Kishu's rows therefore come in two routes, each a row. By the limb route
-the relation is checked coefficient by coefficient over 29-bit limbs, which are linear in the digits
+prover could choose $r$. Kishu's rows therefore come in two routes, each a row.
+
+#### The limb route
+
+The relation is checked coefficient by coefficient over 29-bit limbs, which are linear in the digits
 and cost nothing to commit. That is <!--fig:mult_coefficients-->17<!--/fig--> constraints of up to
 nine product terms each, bounded below half the modulus so that they hold over the integers, with a
 committed carry of <!--fig:mult_carry_bits-->34<!--/fig--> bits each. A multiplication is
 then <!--fig:mult_limbs_digits-->374<!--/fig--> digits and <!--fig:mult_limbs_terms-->98<!--/fig-->
-product terms, <!--fig:mult_limbs_doodads-->4,079<!--/fig--> doodads. By the fingerprint route the
-relation is one constraint in each of <!--fig:fingerprint_instances-->3<!--/fig--> PIOP instances
-over random 52-bit primes, as BitZ checks it,
+product terms, <!--fig:mult_limbs_doodads-->4,079<!--/fig--> doodads.
+
+#### The fingerprint route
+
+The relation is one constraint in each of <!--fig:fingerprint_instances-->3<!--/fig--> PIOP
+instances over random 52-bit primes, as BitZ checks it,
 at <!--fig:mult_fingerprint_digits-->170<!--/fig--> digits, <!--fig:mult_fingerprint_doodads-->1,714<!--/fig-->
-doodads. The route has a further price for each step that has multiplications, so a step of hashes
-alone pays nothing and the routes tie on the path applications. Each instance's evaluation claim
-becomes about $\sqrt{2^{\text{step rank}}}$ integer column sums by BitZ's tensor split, each exact
-as one linear claim in the 64-bit field and committed as a word
+doodads.
+
+The route has a further price, which belongs to a step and not to a circuit. Each step that has
+multiplications pays it, so a step of hashes alone pays nothing and the routes tie on the path
+applications. Each instance's evaluation claim becomes about $\sqrt{2^{\text{step rank}}}$ integer
+column sums by BitZ's tensor split, each exact as one linear claim in the 64-bit field and committed
+as a word
 of <!--fig:column_sum_bits-->61<!--/fig--> bits, <!--fig:column_sum_digits-->21<!--/fig--> digits.
-For a step of rank 21 that is <!--fig:fingerprint_step_digits_21-->91,287<!--/fig--> digits,
-or <!--fig:fingerprint_step_21_doodads-->886,788<!--/fig--> doodads, with three more transcripts for
-the merge above. So the recovery circuit
+The merge above has three more transcripts to absorb. [Filling a step](#filling-a-step) has the
+column sums' cost by step length.
+
+#### The recovery circuit by each route
+
+The recovery circuit
 is <!--fig:app_recovery_kishu_limbs-->4.3 million<!--/fig--> digits by the limb route
 and <!--fig:app_recovery_kishu_fingerprint-->2.3 million<!--/fig--> by the fingerprint
 route: <!--fig:app_recovery_kishu_limbs_doodads-->48.7 million<!--/fig-->
@@ -404,17 +457,6 @@ in <!--fig:app_recovery_kishu_limbs-->4.3 million<!--/fig-->
 or <!--fig:app_recovery_kishu_fingerprint-->2.3 million<!--/fig--> digits. In Pasta arithmetic it
 is <!--fig:app_recovery_pasta_poseidon-->560,000<!--/fig--> gates. The frontier page's transaction
 measure uses those counts together with the constraint PIOP's work.
-
-## Filling a step
-
-A step is one committed witness of a chosen length in digits, with one evaluation claim, since the
-constraints are a sum-check over the whole table. The frontier page's rows are at lengths
-from <!--fig:kishu_fp64_blake3_min_step-->$1.5 \times 2^{20}$<!--/fig-->
-to <!--fig:kishu_max_step-->$1.875 \times 2^{25}$<!--/fig--> digits. A transaction's first step
-holds the application alone. In each later step the merge's digits take the first part, and the
-application's nodes fill the rest, as many as fit, as the [Zoodles](zoodles.md) page's packing
-shows. Zero knowledge asks nothing of the circuit's writer: the scheme hides the witness, and no
-randomizer or blinding wire is needed.
 
 ## References
 

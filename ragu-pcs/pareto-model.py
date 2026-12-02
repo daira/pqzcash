@@ -5678,7 +5678,11 @@ def fingerprint_step_extra_digits(log_len, hp):
 # KISHU_APPLICATION_SHARE. The lower end leaves out steps that are nearly all merge. The
 # transaction measure takes the least work over them.
 KISHU_STEP_MULTIPLES = tuple(1 + k / 8 for k in range(8))
-KISHU_STEP_LENGTHS = tuple(round(k * 2**r) for r in range(19, 26) for k in KISHU_STEP_MULTIPLES)
+KISHU_STEP_RANKS = range(19, 26)
+KISHU_STEP_LENGTHS = tuple(round(k * 2**r) for r in KISHU_STEP_RANKS for k in KISHU_STEP_MULTIPLES)
+# The power-of-two step lengths at which the circuits page tabulates the fingerprint route's
+# column sums.
+FINGERPRINT_STEP_RANKS = tuple(KISHU_STEP_RANKS)
 KISHU_APPLICATION_SHARE = (1 / 16, 1)
 # A bare leaf, handed over without a fuse, is a step with no merge in it: the application's
 # digits alone. Its length is taken as the least power of two that holds the hardware wallet's
@@ -7022,10 +7026,15 @@ def define_figures():
             ("xor32_uncommitted", 0, (32, 0, 0)),
             ("add32", 33, (1, 0, 0)),
             ("add32_three", 34, (1, 0, 0)),
-            (
-                "fingerprint_step_21",
-                fingerprint_step_digits(21),
-                (0, 0, 0, fingerprint_step_sums(21) * word_range_products(COLUMN_SUM_BITS)),
+            # The fingerprint route's column sums, for a step of each power-of-two length that
+            # Kishu's rows span: a cost of the step and not of a circuit in it.
+            *(
+                (
+                    f"fingerprint_step_{rank}",
+                    fingerprint_step_digits(rank),
+                    (0, 0, 0, fingerprint_step_sums(rank) * word_range_products(COLUMN_SUM_BITS)),
+                )
+                for rank in FINGERPRINT_STEP_RANKS
             ),
         ):
             fig(f"{name}_doodads{suffix}", fmt(doodads(digits, piop, zk)))
@@ -7140,10 +7149,6 @@ def define_figures():
         (BLAKE3_BITS, BLAKE3_PIOP),
         (BLAKE2S_BITS, BLAKE2S_PIOP),
         (BLAKE2B_BITS_KISHU, BLAKE2B_PIOP),
-        (
-            fingerprint_step_digits(21),
-            (0, 0, 0, fingerprint_step_sums(21) * word_range_products(COLUMN_SUM_BITS)),
-        ),
         (KECCAK_BITS, KECCAK_PIOP),
         *(
             (APP["recovery"][KISHU_ARITH[route]][HashPolicy.BLAKE3], recovery_piop(route))
@@ -7160,7 +7165,10 @@ def define_figures():
     fig("mult_carry_bits", MULT_CARRY_BITS)
     fig("fingerprint_instances", FINGERPRINT_INSTANCES)
     fig("column_sum_bits", COLUMN_SUM_BITS)
-    fig("fingerprint_step_digits_21", fmt(round(fingerprint_step_digits(21))))
+    for rank in FINGERPRINT_STEP_RANKS:
+        fig(f"fingerprint_step_digits_{rank}", fmt(round(fingerprint_step_digits(rank))))
+        # The mask of a step of that length, were it the step that is handed off.
+        fig(f"step_mask_doodads_{rank}", fmt(mask_doodads(2**rank)))
     fig("blake2b_bits_kishu", fmt(BLAKE2B_BITS_KISHU))
     fig("blake2b_piop_terms", fmt(BLAKE2B_PIOP[0]))
     fig("constraint_term_mults", sig(CONSTRAINT_TERM_WORD_MULTS))

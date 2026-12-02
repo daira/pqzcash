@@ -358,10 +358,10 @@ code { font-family: var(--mono); font-size: 0.92em; }
     <li><b>relation, limbs</b>: the multiplication as an integer relation over committed digits,
     with the result and the quotient committed and no committed intermediate wires, checked
     coefficient by coefficient over 29‑bit limbs with their carries committed
-    (<span class="noteref" data-note="kishu-circuits" data-section="#pasta-multiplication-by-two-routes">Kishu's limb route</span>);</li>
+    (<span class="noteref" data-note="kishu-circuits" data-section="#the-limb-route">Kishu's limb route</span>);</li>
     <li><b>relation, fingerprint</b>: the same relation checked in a few PIOP instances over random
     primes, as BitZ does it, without the limbs and carries (<a href="#bitz">BitZ</a>,
-    and <span class="noteref" data-note="kishu-circuits" data-section="#pasta-multiplication-by-two-routes">Kishu's fingerprint route</span>);</li>
+    and <span class="noteref" data-note="kishu-circuits" data-section="#the-fingerprint-route">Kishu's fingerprint route</span>);</li>
     <li><b>limbs</b>: <a href="#application-costs">limb products as committed wires in another
     field</a> (Akita's 128‑bit and 64‑bit rows, WHIR over Goldilocks, and Plonky3); or</li>
     <li><b>bits</b>: a Boolean circuit (the <a href="#binary-field-systems">$\mathbb{F}_2$
