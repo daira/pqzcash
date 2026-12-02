@@ -16,6 +16,12 @@ fragment kept, unless the link's text is a code span, which names the file itsel
 it on GitHub; `ragu-pcs/pareto-template.html` counts as the frontier chapter, which includes the
 page generated from it. Any other target inside the repository becomes a GitHub link, and a
 target that does not exist fails the build.
+
+A link whose text is the title of the section or chapter that it points to is set as the titles
+are: its text is wrapped in a span of class `title-ref`, which `custom.css` gives the headings'
+typeface. The text counts as the title if it is the heading's text but for case, begins with a
+capital, and has more than one word, so that a scheme's name used as a word in a sentence, which
+may also be a section's whole title, is left as it is.
 """
 
 import json
@@ -64,7 +70,9 @@ def rewrite(content, chapter_path, chapters):
         target = (base_dir / path).resolve()
         # A link whose text is a code span names the file itself; a title names the chapter.
         if target in chapters and not text.startswith("`"):
-            rel = Path(os.path.relpath(SRC / chapters[target], source.parent)).as_posix()
+            rel = Path(
+                os.path.relpath(SRC / chapters[target], source.parent)
+            ).as_posix()
             return f"[{text}]({rel}{fragment})"
         if target.is_relative_to(SRC):
             # A book page, which an included note reaches as `../book/src/…`: from the chapter.
@@ -73,10 +81,70 @@ def rewrite(content, chapter_path, chapters):
         if not target.is_relative_to(REPO):
             return m.group(0)
         if not target.exists():
-            sys.exit(f"{chapter_path}: a link to {path}, which is not in the repository")
+            sys.exit(
+                f"{chapter_path}: a link to {path}, which is not in the repository"
+            )
         kind = "tree" if path.endswith("/") or target.is_dir() else "blob"
         rel = target.relative_to(REPO).as_posix()
         return f"[{text}]({REPOSITORY}/{kind}/main/{rel}{fragment})"
+
+    return LINK.sub(sub, content)
+
+
+HEADING = re.compile(r"^(#{1,6})[ \t]+(.+?)[ \t]*$", re.M)
+HTML_HEADING = re.compile(r'<h[1-6][^>]*\bid="([^"]+)"[^>]*>(.*?)</h[1-6]>', re.S)
+TAG = re.compile(r"<[^>]+>")
+
+
+def plain(text):
+    """A heading's or a link's text for comparison: no markup, single spaces, no case."""
+    text = TAG.sub("", text).replace("\\", "")
+    text = re.sub(r"[`*_]", "", text)
+    return " ".join(text.split()).casefold()
+
+
+def heading_id(title):
+    """mdBook's id for a heading: its text in lower case, punctuation dropped, spaces as hyphens."""
+    text = TAG.sub("", title).lower()
+    return "".join(
+        "-" if c.isspace() else c for c in text if c.isalnum() or c in "-_ \t"
+    )
+
+
+def titles_of(chapter):
+    """(the chapter's own titles, {heading id: title}) for a chapter, all as `plain` gives them."""
+    content = chapter["content"]
+    by_id = {
+        heading_id(m.group(2)): plain(m.group(2)) for m in HEADING.finditer(content)
+    }
+    by_id |= {m.group(1): plain(m.group(2)) for m in HTML_HEADING.finditer(content)}
+    first = HEADING.search(content)
+    own = {plain(chapter["name"])} | ({plain(first.group(2))} if first else set())
+    return own, by_id
+
+
+def style_title_links(content, chapter_path, titles):
+    """Wrap the text of each link that is its target's title in a span of class `title-ref`."""
+    source = SRC / chapter_path
+
+    def sub(m):
+        text, path, fragment = m.group(1), m.group(2), m.group(3) or ""
+        if path and (SCHEME.match(path) or path.startswith("/")):
+            return m.group(0)
+        target = chapter_path
+        if path:
+            resolved = (source.parent / path).resolve()
+            if not resolved.is_relative_to(SRC):
+                return m.group(0)
+            target = resolved.relative_to(SRC).as_posix()
+        if target not in titles:
+            return m.group(0)
+        own, by_id = titles[target]
+        wanted = {by_id.get(fragment[1:])} if fragment else own
+        said = plain(text)
+        if said not in wanted or not text[:1].isupper() or " " not in said:
+            return m.group(0)
+        return f'[<span class="title-ref">{text}</span>]({path or ""}{fragment})'
 
     return LINK.sub(sub, content)
 
@@ -105,6 +173,11 @@ def main():
             by_source[source] = chapter["path"]
     for chapter in chapters:
         chapter["content"] = rewrite(chapter["content"], chapter["path"], by_source)
+    titles = {chapter["path"]: titles_of(chapter) for chapter in chapters}
+    for chapter in chapters:
+        chapter["content"] = style_title_links(
+            chapter["content"], chapter["path"], titles
+        )
     json.dump(book, sys.stdout)
 
 

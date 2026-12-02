@@ -438,6 +438,13 @@ em {
     font-weight: 500 !important;
 }
 
+/* A link whose text is the title of the section or chapter it points to, set as the titles
+   are (the repo-links preprocessor marks them). */
+.title-ref {
+    font-family: 'raleway', 'Open Sans', sans-serif;
+    font-weight: 500;
+}
+
 /* Headings and the book title in upright Raleway (body text stays the theme font).
    The menu title shares the font but must not share the headings' top margin:
    a margin inside the fixed-height menu bar makes the bar taller than
