@@ -272,6 +272,81 @@ Its opening proof and decider are priced on the plan and measurement of Akita's 
 same profile, at Kishu's digit count.
 
 ## The merge
+## Nodes, steps, and the fold
+
+A transaction's proof is a directed acyclic graph of **nodes**, each with a circuit: the recovery
+circuit is one, and so is each of a Tachyon transaction's actions. An edge runs from a node to one
+that uses its output. The prover works through the graph in **steps**, each node after the ones it
+depends on. A
+Kishu step is one committed witness of a chosen length in digits, the same for every step of a
+transaction, and it has one evaluation claim.
+
+The nodes' circuits are packed into the steps. A circuit that fits a step is kept whole, and small
+circuits share one. Only a circuit longer than a step is divided over several. The first step, a
+**leaf**, holds circuits alone. Every later step also holds a **merge**: the circuit that verifies
+the step below it and folds that step's commitment into the accumulator. So a later step has less
+room for the application than a leaf has, by the merge's digits.
+
+A position that no circuit uses holds a zero digit. It costs the commitment and the range check
+nothing, and a merge's sum-checks pass over it.
+
+With zero knowledge the user ends with one **fold**, which hides the last accumulator behind a
+mask before it is handed to the aggregator. The accumulator is one step long, whatever the step
+holds, and the mask has a coordinate for each of its digits. So the mask's cost follows the step's
+length and not the circuits in it, and a transaction pays it once.
+
+<figure id="structure-figure">
+<svg viewBox="0 0 760 444" role="img" aria-labelledby="structure-title structure-description" style="width: 100%; max-width: 760px; color: var(--fg); font-size: 13px">
+<title id="structure-title">A Kishu transaction: a directed acyclic graph of nodes, packed into steps, each step merging the one below, and one masking fold</title>
+<desc id="structure-description">Four nodes form a directed acyclic graph: node 3 uses the outputs of nodes 1 and 2, and node 4 uses those of nodes 2 and 3. The nodes are packed into three steps of equal length. Step 1, a leaf, holds nodes 1 and 2 and some unused positions, and no merge. Step 2 holds the merge of step 1, then node 3, then unused positions. Step 3 holds the merge of step 2, then node 4, then unused positions. Each step passes its proofs and the accumulator to the merge in the next step. After step 3, the fold adds a mask as long as a step to the last accumulator, and the masked accumulator goes to the aggregator.</desc>
+<style>#structure-figure text { fill: currentColor; } #structure-figure .small { font-size: 11.5px; } #structure-figure rect { stroke: currentColor; stroke-width: 1; } #structure-figure .node { fill: var(--table-alternate-bg, #eee); } #structure-figure .merge { fill: var(--quote-bg, #ddd); } #structure-figure .unused { fill: none; stroke-dasharray: 4 3; } #structure-figure .mask { fill: var(--links, #48c); fill-opacity: 0.25; } #structure-figure .arrow, #structure-figure .edge { fill: none; stroke: currentColor; marker-end: url(#structure-arrowhead); } #structure-figure .arrow { stroke-width: 1.2; } #structure-figure .edge { stroke-width: 0.8; }</style>
+<defs><marker id="structure-arrowhead" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="currentColor"/></marker></defs>
+<text x="20" y="22">A transaction's nodes, each with its circuit, in a directed acyclic graph</text>
+<rect class="node" x="20" y="34" width="110" height="36"/><text x="75" y="57" text-anchor="middle">node 1</text>
+<rect class="node" x="20" y="86" width="70" height="36"/><text x="55" y="109" text-anchor="middle">node 2</text>
+<rect class="node" x="250" y="34" width="150" height="36"/><text x="325" y="57" text-anchor="middle">node 3</text>
+<rect class="node" x="520" y="86" width="120" height="36"/><text x="580" y="109" text-anchor="middle">node 4</text>
+<path class="edge" d="M130 52 L248 52"/>
+<path class="edge" d="M90 104 L248 52"/>
+<path class="edge" d="M90 104 L518 104"/>
+<path class="edge" d="M400 52 L518 104"/>
+<text x="20" y="172">Its steps, each one committed witness of the same chosen length</text>
+<text x="20" y="196" class="small">step 1, a leaf: no merge</text>
+<rect class="node" x="20" y="204" width="110" height="36"/><text x="75" y="227" text-anchor="middle">node 1</text>
+<rect class="node" x="130" y="204" width="70" height="36"/><text x="165" y="227" text-anchor="middle">node 2</text>
+<rect class="unused" x="200" y="204" width="40" height="36"/>
+<text x="270" y="196" class="small">step 2</text>
+<rect class="merge" x="270" y="204" width="50" height="36"/><text x="295" y="227" text-anchor="middle">merge</text>
+<rect class="node" x="320" y="204" width="150" height="36"/><text x="395" y="227" text-anchor="middle">node 3</text>
+<rect class="unused" x="470" y="204" width="20" height="36"/>
+<text x="520" y="196" class="small">step 3</text>
+<rect class="merge" x="520" y="204" width="50" height="36"/><text x="545" y="227" text-anchor="middle">merge</text>
+<rect class="node" x="570" y="204" width="120" height="36"/><text x="630" y="227" text-anchor="middle">node 4</text>
+<rect class="unused" x="690" y="204" width="50" height="36"/>
+<path class="arrow" d="M240 222 H266"/>
+<path class="arrow" d="M490 222 H516"/>
+<text x="255" y="260" class="small" text-anchor="middle">proofs and</text>
+<text x="255" y="274" class="small" text-anchor="middle">accumulator</text>
+<path class="arrow" d="M630 240 V298"/>
+<text x="20" y="322">The fold, once for the transaction</text>
+<rect class="node" x="520" y="302" width="220" height="36"/><text x="630" y="325" text-anchor="middle">last accumulator</text>
+<text x="506" y="361" text-anchor="end">+</text>
+<rect class="mask" x="520" y="338" width="220" height="36"/><text x="630" y="361" text-anchor="middle">mask</text>
+<path class="arrow" d="M630 374 V408"/>
+<text x="630" y="428" class="small" text-anchor="middle">masked accumulator, to the aggregator</text>
+<rect class="node" x="20" y="386" width="22" height="14"/>
+<text x="50" y="398" class="small">a node's circuit: digits in use</text>
+<rect class="merge" x="20" y="406" width="22" height="14"/>
+<text x="50" y="418" class="small">the merge of the step below</text>
+<rect class="unused" x="20" y="426" width="22" height="14"/>
+<text x="50" y="438" class="small">unused positions</text>
+</svg>
+<figcaption>A transaction of four nodes in three steps. The last accumulator is one step long, and the mask has a coordinate for each of its digits, used or not. Lengths are not to scale.</figcaption>
+</figure>
+
+[The naming survey](../book/src/proof-systems/naming-survey.md) has these terms beside the slices of
+the other schemes, which Kishu's steps do not have.
+
 
 Kishu's merge is Akita's, costed in digits. A committed bit is one digit, so a BLAKE3 compression of
 the transcript is <!--fig:blake3_chained_bits-->11,216<!--/fig--> digits and the images' reductions

@@ -1,0 +1,165 @@
+#!/usr/bin/env python
+"""Draw the figure of a Kishu transaction's structure on the page "What Kishu is made of":
+the directed acyclic graph of its nodes, the nodes packed into steps, each later step merging
+the one below, and the one masking fold.
+
+The figure is an inline SVG inside <figure id="structure-figure"> ... </figure> in
+kishu-made-of.md. This script holds its layout; edit the layout here and run
+
+    python scripts/structure-figure.py --write
+
+from the ragu-pcs directory to rewrite the figure in place. Without --write it checks that the
+page's figure is the one this script draws, and exits 1 if not. The colours are the book
+theme's variables, so the figure follows the theme. Lengths in it are not to scale.
+"""
+
+import pathlib
+import re
+import sys
+
+PAGE = pathlib.Path(__file__).resolve().parent.parent / "kishu-made-of.md"
+BAR = 36  # the height of a bar
+# The transaction's nodes, a directed acyclic graph: each node's left edge, top, and width, and
+# the edges, from a node to one that uses its output.
+NODES = {
+    "node 1": (20, 34, 110),
+    "node 2": (20, 86, 70),
+    "node 3": (250, 34, 150),
+    "node 4": (520, 86, 120),
+}
+EDGES = (("node 1", "node 3"), ("node 2", "node 3"), ("node 2", "node 4"), ("node 3", "node 4"))
+# Its steps: the left edge, the title, and the parts as (class, width, label). Every step is
+# 220 wide. A part's class is one of the styles below.
+STEPS = (
+    (
+        20,
+        "step 1, a leaf: no merge",
+        (("node", 110, "node 1"), ("node", 70, "node 2"), ("unused", 40, "")),
+    ),
+    (270, "step 2", (("merge", 50, "merge"), ("node", 150, "node 3"), ("unused", 20, ""))),
+    (520, "step 3", (("merge", 50, "merge"), ("node", 120, "node 4"), ("unused", 50, ""))),
+)
+LEGEND = (
+    ("node", "a node's circuit: digits in use"),
+    ("merge", "the merge of the step below"),
+    ("unused", "unused positions"),
+)
+STYLE = (
+    "#structure-figure text { fill: currentColor; } "
+    "#structure-figure .small { font-size: 11.5px; } "
+    "#structure-figure rect { stroke: currentColor; stroke-width: 1; } "
+    "#structure-figure .node { fill: var(--table-alternate-bg, #eee); } "
+    "#structure-figure .merge { fill: var(--quote-bg, #ddd); } "
+    "#structure-figure .unused { fill: none; stroke-dasharray: 4 3; } "
+    "#structure-figure .mask { fill: var(--links, #48c); fill-opacity: 0.25; } "
+    "#structure-figure .arrow, #structure-figure .edge { fill: none; stroke: currentColor; "
+    "marker-end: url(#structure-arrowhead); } "
+    "#structure-figure .arrow { stroke-width: 1.2; } "
+    "#structure-figure .edge { stroke-width: 0.8; }"
+)
+TITLE = (
+    "A Kishu transaction: a directed acyclic graph of nodes, packed into steps, each step "
+    "merging the one below, and one masking fold"
+)
+# The description that a screen reader gives in place of the drawing.
+DESCRIPTION = (
+    "Four nodes form a directed acyclic graph: node 3 uses the outputs of nodes 1 and 2, and "
+    "node 4 uses those of nodes 2 and 3. The nodes are packed into three steps of equal length. "
+    "Step 1, a leaf, holds nodes 1 and 2 and some unused positions, and no merge. Step 2 holds "
+    "the merge of step 1, then node 3, then unused positions. Step 3 holds the merge of step 2, "
+    "then node 4, then unused positions. Each step passes its proofs and the accumulator to the "
+    "merge in the next step. After step 3, the fold adds a mask as long as a step to the last "
+    "accumulator, and the masked accumulator goes to the aggregator."
+)
+CAPTION = (
+    "A transaction of four nodes in three steps. The last accumulator is one step long, and the "
+    "mask has a coordinate for each of its digits, used or not. Lengths are not to scale."
+)
+
+
+def bar(x, y, width, style, label):
+    """One part of a bar, with its label centred in it."""
+    out = f'<rect class="{style}" x="{x}" y="{y}" width="{width}" height="{BAR}"/>'
+    if label:
+        out += f'<text x="{x + width / 2:g}" y="{y + 23}" text-anchor="middle">{label}</text>'
+    return out
+
+
+def text(x, y, body, small=False, anchor=None):
+    attrs = (' class="small"' if small else "") + (f' text-anchor="{anchor}"' if anchor else "")
+    return f'<text x="{x}" y="{y}"{attrs}>{body}</text>'
+
+
+def arrow(path):
+    return f'<path class="arrow" d="{path}"/>'
+
+
+def edge(source, target):
+    """An arrow from the right edge of one node to the left edge of another."""
+    sx, sy, sw = NODES[source]
+    tx, ty, _ = NODES[target]
+    return f'<path class="edge" d="M{sx + sw} {sy + BAR / 2:g} L{tx - 2} {ty + BAR / 2:g}"/>'
+
+
+def figure():
+    rows = [
+        text(20, 22, "A transaction's nodes, each with its circuit, in a directed acyclic graph")
+    ]
+    rows += [bar(x, y, width, "node", name) for name, (x, y, width) in NODES.items()]
+    rows += [edge(source, target) for source, target in EDGES]
+    rows.append(text(20, 172, "Its steps, each one committed witness of the same chosen length"))
+    for left, title, parts in STEPS:
+        rows.append(text(left, 196, title, small=True))
+        x = left
+        for style, width, label in parts:
+            rows.append(bar(x, 204, width, style, label))
+            x += width
+    # A step's proofs and the accumulator go to the merge in the next step.
+    rows += [arrow(f"M{x} 222 H{x + 26}") for x in (240, 490)]
+    rows.append(text(255, 260, "proofs and", small=True, anchor="middle"))
+    rows.append(text(255, 274, "accumulator", small=True, anchor="middle"))
+    # The fold: the last accumulator, the mask of the same length, and what is handed over.
+    rows.append(arrow("M630 240 V298"))
+    rows.append(text(20, 322, "The fold, once for the transaction"))
+    rows.append(bar(520, 302, 220, "node", "last accumulator"))
+    rows.append(text(506, 361, "+", anchor="end"))
+    rows.append(bar(520, 338, 220, "mask", "mask"))
+    rows.append(arrow("M630 374 V408"))
+    rows.append(
+        text(630, 428, "masked accumulator, to the aggregator", small=True, anchor="middle")
+    )
+    for row, (style, label) in enumerate(LEGEND):
+        y = 386 + 20 * row
+        rows.append(f'<rect class="{style}" x="20" y="{y}" width="22" height="14"/>')
+        rows.append(text(50, y + 12, label, small=True))
+    return (
+        '<figure id="structure-figure">\n'
+        '<svg viewBox="0 0 760 444" role="img" aria-labelledby="structure-title structure-description" '
+        'style="width: 100%; max-width: 760px; color: var(--fg); font-size: 13px">\n'
+        f'<title id="structure-title">{TITLE}</title>\n'
+        f'<desc id="structure-description">{DESCRIPTION}</desc>\n'
+        f"<style>{STYLE}</style>\n"
+        '<defs><marker id="structure-arrowhead" viewBox="0 0 10 10" refX="9" refY="5" '
+        'markerWidth="7" markerHeight="7" orient="auto-start-reverse">'
+        '<path d="M0 0 L10 5 L0 10 z" fill="currentColor"/></marker></defs>\n'
+        + "\n".join(rows)
+        + "\n</svg>\n"
+        f"<figcaption>{CAPTION}</figcaption>\n"
+        "</figure>\n"
+    )
+
+
+def main():
+    page = PAGE.read_text()
+    block = re.compile(r'<figure id="structure-figure">\n.*?</figure>\n', re.S)
+    found = block.findall(page)
+    assert len(found) == 1, "the page should hold the figure once"
+    drawn = figure()
+    if "--write" in sys.argv:
+        PAGE.write_text(page.replace(found[0], drawn))
+    elif found[0] != drawn:
+        sys.exit(f"{PAGE.name}: the figure is not the one this script draws; run it with --write")
+
+
+if __name__ == "__main__":
+    main()
