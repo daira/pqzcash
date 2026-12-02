@@ -7,9 +7,59 @@
     --todo-badge-bg: rgba(192, 57, 43, 0.10);
 }
 
+/* The coal theme's text, slightly whiter than mdBook's: its body text is #98a3ad, 7.1 to 1
+   against the background, and its sidebar text #a1adb8, 6.1 to 1. These are 9.8 and 8.1.
+   Its two blues are lighter at the same hue, since they were under the 4.5 to 1 that text
+   needs: links #2b79a2 at 3.8 are 7.2 here, and the sidebar's active entry #3473ad at 2.8
+   is 5.6. */
+.coal {
+    --fg: #b6bfc7;
+    --sidebar-fg: #bcc6cf;
+    --links: #5eabd4;
+    --sidebar-active: #76a8d6;
+    --icons: #7a838b;
+    --icons-hover: #f3f5f7;
+}
+
+/* The navy theme has the same two blues as coal had, both #2b79a2: links at 3.6 to 1 and the
+   sidebar's active entry at 2.8. With coal's lighter ones they are 6.9 and 5.4. */
+.navy {
+    --links: #5eabd4;
+    --sidebar-active: #76a8d6;
+    --icons: #82838f;
+    --icons-hover: #f7f7f9;
+}
+
+/* The menu bar's title and controls take `--icons`, which mdBook sets below what text needs
+   against the page in every theme but the light one: 3.5 to 1 in rust, 2.0 in coal, 3.8 in
+   navy, 4.0 in ayu. Each is moved, at its own hue, to just over 4.5; coal's and navy's are
+   above. Rust's links, the same #2b79a2 on a light page at 3.7, are darker at 5.2.
+   scripts/check-contrast.py holds all of these when the book is built.
+
+   Moving `--icons` brought it nearer to the colour of a control under the pointer, so that
+   colour moves further: to black on rust's light page and near white on the dark ones,
+   about 3.5 to 1 against the control at rest (it was about 2). This is a preference and not
+   something WCAG asks for. */
 .rust {
-    --todo-badge-color: #b75555;
-    --todo-badge-bg: rgba(183, 85, 85, 0.12);
+    --links: #226081;
+    --icons: #60616b;
+    --icons-hover: #000000;
+}
+
+.ayu {
+    --icons: #80818d;
+    --icons-hover: #f4f5f7;
+}
+
+/* The badge sits in the sidebar, which is dark in every theme but the light one. There the
+   badge's red is lighter, about 5 to 1 against its own tint on the sidebar (it was about
+   2.5); the light theme's is 4.5. */
+.rust,
+.coal,
+.navy,
+.ayu {
+    --todo-badge-color: #f5aba2;
+    --todo-badge-bg: rgba(245, 171, 162, 0.18);
 }
 
 .todo-badge::after {
@@ -475,5 +525,5 @@ li.chapter-item > .chapter-link-wrapper > a {
 /* ==================== */
 
 :root, .light, .rust, .coal, .navy, .ayu {
-    --sidebar-non-existant: color-mix(in srgb, var(--sidebar-fg) 65%, var(--sidebar-bg));
+    --sidebar-non-existant: color-mix(in srgb, var(--sidebar-fg) 70%, var(--sidebar-bg));
 }

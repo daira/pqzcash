@@ -27,4 +27,9 @@ cd "$(dirname "$0")/.."
 cp ragu-pcs/pareto-book.html ragu-pcs/pareto.css ragu-pcs/pareto.js ragu-pcs/pareto-data.js book/src/proof-systems/
 
 # Run from within book/ so the todo preprocessor's relative command path resolves.
-cd book && mdbook build
+(cd book && mdbook build)
+
+# The themes' colours, mdBook's with the overrides of book/custom.css, are held to the contrast
+# that WCAG recommends: 4.5 to 1 for text and 3 to 1 for controls. It reads the built book's
+# stylesheet, so it runs last.
+"${PYTHON:-python3}" scripts/check-contrast.py
