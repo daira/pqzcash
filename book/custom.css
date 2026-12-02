@@ -405,7 +405,44 @@ em {
 /* The headings of the page that is open, listed under its entry, at the entries' own weight:
    the rule for `.chapter-item > div` above would make them bold. */
 .chapter-item > div.on-this-page {
-    font-weight: 400;
+    font-weight: 320;
+}
+
+/* The chapters' titles a very little heavier than the open page's headings under them. Their
+   numbers are in <strong>, whose "bolder" comes to the same weight as before. */
+li.chapter-item > .chapter-link-wrapper > a {
+    font-weight: 450;
+}
+
+/* The sidebar's spacing. mdBook separates sibling headings of the open page by a margin below
+   each, which leaves a heading's own subsections, and the page's first heading, hard against
+   the title above them. Give those the siblings' gap. Then everything is a tenth closer than
+   mdBook's own 1.5em lines, 0.6em between chapters, and 0.5em between headings. */
+.chapter li.chapter-item {
+    line-height: 1.35em;
+    margin-block-start: 0.54em;
+}
+
+.chapter li.header-item {
+    line-height: 1.35em;
+    margin-block-end: 0.45em;
+}
+
+.chapter li.header-item > ol,
+.chapter-item > div.on-this-page {
+    margin-block-start: 0.45em;
+}
+
+/* A little more room after a list ends than between its items, so that the list is set off
+   from the entry that follows it. These margins collapse with the neighbouring ones, so each
+   is the whole gap, not an addition to it. */
+.chapter li.header-item > ol {
+    margin-block-end: 0.7em;
+}
+
+.chapter li.chapter-item > ol,
+.chapter-item > div.on-this-page {
+    margin-block-end: 0.8em;
 }
 
 /* Inside headings, italic pool identifiers should take the heading's weight,
