@@ -6695,3 +6695,96 @@ knowledge's extra 5.3; the user: fine as it is, what matters is the ratio of the
 
 **Also found:** a comment in the model calls 23.7 word multiplications a digit "Akita's own"
 rate; it is the model's earlier estimate. To correct.
+
+## 2026-12-02, 09:32 UTC: the measured rate applied; doodads apart from the mask; windows chosen by the row
+
+Branch `measured-lattice-rates`, from `tachyon-current` (PR #19, a draft). Seven commits past the
+notes commit of the entry above; the tree is clean. The model passes, and the page's self-check
+agrees with it in a headless browser. The branch has no pull request yet.
+
+**The recosting is finished.** The eight steps of the entry above are done, over three commits.
+
+- The commitment at the 64-bit modulus is Akita's measured rate, in place of the count. No
+  lattice parameter changed: every row keeps its matrix, and only the cost attached to a
+  (degree, rank) shape moved. The mask's factor on the commitment rate is computed from the
+  rates in force: 1.39 for Kishu's rows from degree 512, 1.27 for its longest steps, which are
+  at degree 1,024 without the mask, and up to 1.54 elsewhere.
+- CORRECTION to the entry above: 16-bit digits cost 9% to 20% more than narrow ones, not 11%
+  to 23%.
+- The time basis of Kishu and of Akita at the 64-bit modulus is "calibrated".
+- Akita's range check by digit base is in the model (`AKITA_STAGE1_NS`). The made-of page has
+  a section "Why tribits", and the arithmetization page a paragraph that points to it. In a
+  step that pays for the mask a tribit is the cheapest holder of a value bit at every table
+  size measured; without the mask bases 4 and 8 are close. The user: the costs with zero
+  knowledge are the ones that matter, so dropping dibits stands.
+- The regeneration chapter and `scripts/akita-checkout.sh` cover patches 0004 to 0006.
+
+**The doodad rule, as it ended** (the user's, after three rounds). The unit is a quarter of a
+committed bit's cost, a little under four word multiplications, about 1.3 ns:
+
+- a digit costs 3 for each of its bits, plus 1: a bit 4, a tribit 10;
+- with zero knowledge a digit costs a half more, in any step (the masked matrix's rate);
+- the mask costs 14 for each digit of the length of the step that is handed off, once for a
+  transaction (`mask_doodads`);
+- a product term costs 4.5; where coefficients are counted, a term 2.5 and a coefficient a
+  half.
+
+Every constant is within 3% of the model, and the guard holds each to a twentieth. What
+decided the unit was that the counted term and coefficient came out at 2.54 and 0.52.
+
+**Why the mask is apart.** The earlier rule charged zero knowledge to every digit of a circuit
+("plus six"). That is right only for a transaction of one step whose length follows the
+circuit. In general the masked matrix's rate falls on every digit of every step, and the fold
+is paid once, over the handed-off accumulator, which is one step long whatever the step holds.
+The share of the mask that falls on a circuit's digit is 14 divided by the number of steps
+where the step length is tuned to the transaction, and nothing where a deployment fixes it.
+An inner step pays the Booleanity sum-check either way, since the projection's verifier would
+scan 3.1 million coefficients in the next merge. The costs tables' zero-knowledge columns are
+labelled "less the mask".
+
+**A Kishu row chooses its windows with its step length** (the user's product argument: for
+each step length the cheapest sizing that fits, then the best over lengths, loses nothing; a
+global choice made first can). Each application with fixed-base multiplications is sized at a
+ladder of prices for a digit (`DIGIT_PRICES`, `ALTERNATIVES`), and a row takes the sizing of
+least transaction work (`tx_choice`; the page's `txChoice`). Six of fourteen applications take
+wider windows with zero knowledge at their best row, gaining up to 4.3%; the single recovery
+transaction keeps the circuit's own windows. The ladder gives the convex hull of the trade and
+can miss a choice strictly inside it. Only Kishu has the choice: the Boolean circuits and BitZ
+are counted in one unit that is both size and work, and the prime-field families keep the
+circuits' three-bit windows. The page says that a deployment would fix the step size and
+likely the window size for a mix, and that the choice for each transaction stands in for that
+(the user's wording).
+
+**Corrected on the way.** Three hand-written leftovers that no figure covered: the proof-size
+note's "2 word multiplications each"; the zk note's "1.0 to 1.33, 14/11 for Kishu"; and the
+frontier page's "at least half a circuit" for a Kishu step's room, where the model's rule is
+a sixteenth of the step. The hashes control is greyed at the 165-bit level, which has no rows
+under an arithmetic hash because Poseidon's instances are at 128 bits.
+
+**Open, in no order.**
+
+1. The last step's sum-checks. The merge that verifies the fold has the last step's sum-check
+   transcripts in its trace, which the aggregator receives, and a sum-check's messages are
+   sums over the unmasked witness. The zk note's §3.1 has the remedy, masking coefficients in
+   the committed vector, and the model carries them for the hardware wallet's leaf only. The
+   cost is negligible; the description of a general step is incomplete. Inner steps do not
+   need them.
+2. The static cap of the recovery circuit's Merkle path is the next choice with two
+   currencies (table entries against path hashes) that is still made once.
+3. Reducing the cost of zero knowledge (the user wants to return to it). Of the recovery
+   transaction's extra 0.064 s, sampling is 45%, the masks' commitments 40%, the dearer step
+   13%. Candidates: precomputed masks (the zk note's §5.8; moves work off the critical path
+   and adds some); a wider mask, if the estimator's ladder allows, since the page's α is 23%
+   above the least; a one-pass product for a mask's coordinate; a faster sampler; the
+   projection made zero-knowledge; a shorter mask by folding before masking, which is close
+   to the zk note's §5.9 and not settled by it.
+4. The estimator patch and the tracked estimates still carry a Goldilocks modulus, though
+   Akita's 64-bit field is 2^64 - 59. Removing it should change no figure, since the model
+   reads the 64-bit modulus's table.
+5. A merge has not been expressed in doodads. With it, a transaction by the rule is its
+   circuits, a merge for each step, and the mask; a guard could hold that sum to the model's
+   transaction.
+6. A diagram of leaves, steps, nodes, merges, and the fold (the user's request).
+
+**Then, in the user's order:** Ragu's stage sizes at the new revision; the six Tachyon
+statements; the migration statements; TransactionMerge and a Zoodles equivalent.
