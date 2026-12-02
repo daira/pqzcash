@@ -174,14 +174,19 @@ blocks on each of which the sum is a product. Nothing that depends on the thresh
 **Its cost.** Every digit pays one product, for its bit image in the second claim. A tribit pays two
 multiplications more at each point of the first claim's sum-check. The first's summand has degree 4
 in the tables $a$ and $w'$ however it is grouped, so its sum-check has the degree of Akita's at
-basis 8. The model charges a tribit the equivalent of 2.25 products beyond its bit image. A
-product's rate is measured for a sum-check with 4 evaluation points a round and 2 multiplications at
-each; the tribit block's has 6 points and 3 multiplications, and 18 is 2.25 times 8. That is a count
-and not a measurement of Kishu's block. <!--guard:tribit_range_within_measured:373ecc-->At the
-page's rate it is <!--fig:tribit_range_model_ns-->7.3<!--/fig--> ns a tribit, which lies within what
-Akita's own range check at base 8 measures: <!--fig:range_ns_8_max-->9.05<!--/fig--> ns a digit at a
-table of $2^{20}$ digits, falling to <!--fig:range_ns_8_min-->4.73<!--/fig--> ns at
-$2^{24}$.<!--/guard-->
+basis 8. A product's rate is measured for a sum-check with 4 evaluation points a round and 2
+multiplications at each; the tribit block's has 6 points and 3 multiplications, and 18 is 2.25 times
+8. So a plain count would charge a tribit 3.25 products: one for its bit image and 2.25 for the
+block.
+
+That would be too much. The two together are the whole of Akita's range check at basis 8, its
+product stages and the leaf that ties them to the witness, and Akita's check measures less than 3.25
+products at every table size, since it computes its first rounds from small tables. So the model
+charges a tribit 2.25 products for its whole range check, and does not charge its bit image
+again. <!--guard:tribit_range_within_measured:928b2c-->At the page's rate that
+is <!--fig:tribit_range_model_ns-->7.3<!--/fig--> ns a tribit, which lies within what Akita's own
+range check at base 8 measures: <!--fig:range_ns_8_max-->9.05<!--/fig--> ns a digit at a table of
+$2^{20}$ digits, falling to <!--fig:range_ns_8_min-->4.73<!--/fig--> ns at $2^{24}$.<!--/guard-->
 
 **Its soundness.** Each $R_b$ has $b$ distinct roots in $\mathbb{F}_q$ and no others, so no lift to
 the integers is needed. The first claim has the degree of Akita's range sum-check at basis 8, and so
@@ -214,8 +219,9 @@ to <!--fig:range_16_over_8_max-->4.5<!--/fig--> times as long a digit as at base
 64, <!--fig:range_64_over_8_min-->12<!--/fig--> to <!--fig:range_64_over_8_max-->22<!--/fig-->
 times.
 
-The table adds these up. A digit of each width pays the measured commitment, one product for its
-bit image, and Akita's measured range check at its base. With zero knowledge it also pays the
+The table adds these up. A bit pays the measured commitment and one product, its Booleanity
+check. A digit of a wider base pays the measured commitment and Akita's measured range check at its
+base, which is the whole check. With zero knowledge it also pays the
 masked matrix's rate and the mask's share. A transaction pays for its mask once, on the digits of
 the step that it hands off, so the last column is for a digit of that step. In a transaction of
 one step that is every digit. A digit of an earlier step pays the masked matrix's rate and no
@@ -225,23 +231,23 @@ table sizes measured.
 | Digit | Bits | Range check, a digit | A value bit | A value bit of the<br>handed-off step, zk |
 |---|:---:|:---:|:---:|:---:|
 | a bit | 1 | none | <!--fig:per_bit_ns_2-->5.13<!--/fig--> ns | <!--fig:per_bit_ns_2_zk-->23.6<!--/fig--> ns |
-| base 4 | 2 | <!--fig:range_ns_4-->2.22 to 2.31<!--/fig--> ns | <!--fig:per_bit_ns_4-->3.68 to 3.72<!--/fig--> ns | <!--fig:per_bit_ns_4_zk-->12.9 to 13.0<!--/fig--> ns |
-| base 8, a tribit | 3 | <!--fig:range_ns_8-->4.73 to 9.05<!--/fig--> ns | <!--fig:per_bit_ns_8-->3.29 to 4.73<!--/fig--> ns | <!--fig:per_bit_ns_8_zk-->9.45 to 10.9<!--/fig--> ns |
-| base 16 | 4 | <!--fig:range_ns_16-->20.6 to 21.8<!--/fig--> ns | <!--fig:per_bit_ns_16-->6.44 to 6.72<!--/fig--> ns | <!--fig:per_bit_ns_16_zk-->11.1 to 11.3<!--/fig--> ns |
-| base 32 | 5 | <!--fig:range_ns_32-->51.6 to 54.0<!--/fig--> ns | <!--fig:per_bit_ns_32-->11.3 to 11.8<!--/fig--> ns | <!--fig:per_bit_ns_32_zk-->15.0 to 15.5<!--/fig--> ns |
-| base 64 | 6 | <!--fig:range_ns_64-->106<!--/fig--> ns | <!--fig:per_bit_ns_64-->18.5 to 18.6<!--/fig--> ns | <!--fig:per_bit_ns_64_zk-->21.6 to 21.7<!--/fig--> ns |
+| base 4 | 2 | <!--fig:range_ns_4-->2.22 to 2.31<!--/fig--> ns | <!--fig:per_bit_ns_4-->2.04 to 2.09<!--/fig--> ns | <!--fig:per_bit_ns_4_zk-->11.3<!--/fig--> ns |
+| base 8, a tribit | 3 | <!--fig:range_ns_8-->4.73 to 9.05<!--/fig--> ns | <!--fig:per_bit_ns_8-->2.20 to 3.64<!--/fig--> ns | <!--fig:per_bit_ns_8_zk-->8.36 to 9.80<!--/fig--> ns |
+| base 16 | 4 | <!--fig:range_ns_16-->20.6 to 21.8<!--/fig--> ns | <!--fig:per_bit_ns_16-->5.62 to 5.91<!--/fig--> ns | <!--fig:per_bit_ns_16_zk-->10.2 to 10.5<!--/fig--> ns |
+| base 32 | 5 | <!--fig:range_ns_32-->51.6 to 54.0<!--/fig--> ns | <!--fig:per_bit_ns_32-->10.7 to 11.2<!--/fig--> ns | <!--fig:per_bit_ns_32_zk-->14.4 to 14.9<!--/fig--> ns |
+| base 64 | 6 | <!--fig:range_ns_64-->106<!--/fig--> ns | <!--fig:per_bit_ns_64-->17.9 to 18.0<!--/fig--> ns | <!--fig:per_bit_ns_64_zk-->21.0 to 21.1<!--/fig--> ns |
 
 The result is clear where the mask is paid and close where it is
 not. <!--guard:tribits_least_per_bit_zk:f4eaa5-->With zero knowledge, in a step that pays for the
 mask, a tribit is the cheapest way to hold a bit of a value, at every table size
-measured.<!--/guard--> <!--guard:narrow_bases_least_per_bit:55a85b-->Without zero knowledge bases 4
-and 8 are close, and both are cheaper than a bit or any wider base: base 8 is the cheaper at the
-largest table and base 4 at the smallest.<!--/guard--> Akita's authors chose the same base for the
-same reason: "For prover efficiency, we choose $b = 8$" ([\[DBK+26\]](#ref-dbk26), footnote 10).
+measured.<!--/guard--> <!--guard:narrow_bases_least_per_bit:aab90a-->Without zero knowledge base 4
+is the cheapest at every table size and base 8 the next, and both are cheaper than a bit or any
+wider base.<!--/guard--> Akita's authors chose the same base for the same reason: "For prover
+efficiency, we choose $b = 8$" ([\[DBK+26\]](#ref-dbk26), footnote 10).
 
-Bits remain as the second width because bitwise operations need them: tribits have no XOR of
-degree two. Base 4 as a third width would be cheaper only at small tables without zero knowledge,
-and dearer with it, and each width adds a block to the range check.
+Bits remain as the second width because bitwise operations need them: tribits have no XOR of degree
+two. Base 4 as a third width would be cheaper without zero knowledge and dearer with it, and each
+width adds a block to the range check.
 
 The comparison depends on the range check's cost growing with the alphabet. A range check whose
 cost for each digit did not grow, such as a lookup argument, would favour wider digits. Akita has
@@ -253,7 +259,7 @@ Kishu commits its digits over Akita's 64-bit modulus, plus [the range check](#th
 Every digit pays one product of it, in the constraint sum-check. For a bit that product is the
 Booleanity check, at <!--fig:bool_projection_per_bit-->2.5<!--/fig-->
 or <!--fig:bool_sumcheck_per_bit-->9.8<!--/fig--> word multiplications by the projection or the
-sum-check form. A tribit pays the equivalent of 2.25 more, in the range sum-check over the tribit
+sum-check form. A tribit pays the equivalent of 2.25 in all, in the range sum-check over the tribit
 block. The model charges those at the rate of a constraint's product term, with the application's
 constraints. A step commits its length in digits. Its constraints are charged as well as its digits:
 the constraint PIOP, a sum-check over the committed table, costs
@@ -415,11 +421,13 @@ is <!--fig:fp64_poseidon_mults-->276<!--/fig--> constraints
 with <!--fig:poseidon_fp64_piop_nonzeros-->13,800<!--/fig--> nonzeros of field constants, where a
 BLAKE3 compression is <!--fig:blake3_piop_terms-->11,120<!--/fig-->
 with <!--fig:blake3_piop_nonzeros-->37,760<!--/fig--> of small ones, and these are charged at the
-rates above. <!--guard:hash_blake3_dearer_by_under_half:00ba86-->Per 64 bytes absorbed, commitments
+rates above. <!--guard:hash_blake3_dearer_by_under_half:2b45e2-->Per 64 bytes absorbed, commitments
 and constraints together, BLAKE3 costs <!--fig:blake3_64b_mults-->360,000<!--/fig--> word
-multiplications and Poseidon <!--fig:poseidon_64b_mults-->280,000<!--/fig-->, so BLAKE3 is the
-dearer by <!--fig:hash_64b_within_pct-->29<!--/fig-->%.<!--/guard--> The rates behind both figures
-are rough, and that margin is within what they could move. So both hashes are kept as variants of
+multiplications and Poseidon <!--fig:poseidon_64b_mults-->220,000<!--/fig-->, so BLAKE3 is the
+dearer by <!--fig:hash_64b_within_pct-->62<!--/fig-->%.<!--/guard--> BLAKE3 is the default all the
+same. An arithmetic hash such as Poseidon is more exposed to cryptanalytic attack, and BLAKE3's cost
+is still deployable. The rates behind both figures are rough besides, and the margin moves with
+them. Both hashes are kept as variants of
 Kishu on the frontier page, each a family of its own in the list and the plot. The BLAKE3 rows
 appear under either hash option and the Poseidon rows under the arithmetic-hash option, and the
 frontier decides between them.
@@ -430,15 +438,15 @@ The unit costs above, gathered. A digit is one committed bit or tribit. A term i
 product term of a constraint, or one product of the range check beyond the first. The word
 multiplications are native 64-bit ones on the prover.
 
-**A rule of thumb.** <!--guard:digit_cost_rule:d2a16a-->Costs are counted in doodads, a unit of
-about <!--fig:digit_rule_unit_mults-->3.8<!--/fig--> word multiplications. A digit costs three
-doodads for each of its bits, plus one: <!--fig:bit_doodads-->4<!--/fig--> for a bit
-and <!--fig:tribit_doodads-->10<!--/fig--> for a tribit. With zero knowledge a digit costs half a
-doodad more. A transaction with zero knowledge also pays for its mask once: 14 doodads for each
-digit of the length of the step that it hands off, whatever that step holds. A product term of a
-constraint costs 4.5 doodads, which covers its coefficients.<!--/guard--> The 4.5 is a heuristic: it
-allows a term a few coefficients, as a hash's terms have. Where a constraint's linear combinations
-are very large, as in [selecting one of many fixed
+**A rule of thumb.** <!--guard:digit_cost_rule:660252-->Costs are counted in doodads, a unit of
+about <!--fig:digit_rule_unit_mults-->3.8<!--/fig--> word multiplications. A bit
+costs <!--fig:bit_doodads-->4<!--/fig--> doodads and a tribit <!--fig:tribit_doodads-->7<!--/fig-->:
+one for the digit's commitment, and three or six for its range check. With zero knowledge a digit
+costs half a doodad more. A transaction with zero knowledge also pays for its mask once: 14 doodads
+for each digit of the length of the step that it hands off, whatever that step holds. A product term
+of a constraint costs 4.5 doodads, which covers its coefficients.<!--/guard--> The 4.5 is a
+heuristic: it allows a term a few coefficients, as a hash's terms have. Where a constraint's linear
+combinations are very large, as in [selecting one of many fixed
 points](kishu-circuits.md#selecting-a-fixed-point), the count is precise instead: 2.5 doodads for
 each of the constraint's terms, and half a doodad for each of its nonzero coefficients, which is a
 nonzero's two word multiplications. The model's own costs, which the rule approximates to within a
@@ -446,7 +454,7 @@ twentieth, are in the table.
 
 | What | Digits | Terms | Prover work |
 |---|---|---|---|
-| a committed digit | 1 | 0 for a bit, 2.25 for a tribit | <!--fig:kishu_digit_mults-->5.62<!--/fig--> word multiplications to commit, <!--fig:kishu_digit_mults_masked-->7.83<!--/fig--> under zero knowledge |
+| a committed digit | 1 | 0 for a bit, 1.25 for a tribit | <!--fig:kishu_digit_mults-->5.62<!--/fig--> word multiplications to commit, <!--fig:kishu_digit_mults_masked-->7.83<!--/fig--> under zero knowledge |
 | a constraint term | | 1 | <!--fig:constraint_term_mults-->9.8<!--/fig--> word multiplications; a nonzero <!--fig:nonzero_small_mults-->2<!--/fig--> or <!--fig:nonzero_field_mults-->4<!--/fig--> |
 | a field element of $\mathbb{F}_q$; a product in $E$ | <!--fig:fp64_digits-->22<!--/fig-->; <!--fig:e_mult_digits-->44<!--/fig--> | 1 | |
 | a step | its length, chosen | | its digits' commitment and its constraints' PIOP |

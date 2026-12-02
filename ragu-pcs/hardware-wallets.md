@@ -62,11 +62,11 @@ identity, and the fold of the evaluation claims. The decomposition and the range
 deferred to the host (the zk note's [§5.8](zk-fiat-shamir-with-aborts.md#58-the-users-online-cost)).
 For a one-compression leaf the host's merge is most of the
 cost. <!--guard:qk_merge_and_fold:732196-->The
-measure's <!--fig:tx_qk_kishu_zk_s-->0.0295<!--/fig--> s in a step
+measure's <!--fig:tx_qk_kishu_zk_s-->0.0290<!--/fig--> s in a step
 of <!--fig:tx_qk_kishu_zk_rank-->$1.75 \times 2^{20}$<!--/fig--> digits
-is <!--fig:tx_qk_kishu_zk_merges_pct-->91.8<!--/fig--> percent merge
-and <!--fig:tx_qk_kishu_zk_fold_pct-->7.74<!--/fig--> percent fold, and the circuit itself
-is <!--fig:tx_qk_kishu_zk_circuit_pct-->0.434<!--/fig--> percent.<!--/guard-->
+is <!--fig:tx_qk_kishu_zk_merges_pct-->91.7<!--/fig--> percent merge
+and <!--fig:tx_qk_kishu_zk_fold_pct-->7.87<!--/fig--> percent fold, and the circuit itself
+is <!--fig:tx_qk_kishu_zk_circuit_pct-->0.441<!--/fig--> percent.<!--/guard-->
 
 The wallet need not prove that fold. The zk note's
 [§4.2](zk-fiat-shamir-with-aborts.md#42-what-the-proof-needs) lists the handoff merge's witness as
@@ -298,12 +298,12 @@ accumulator, and the handoff's fold beside the fold of the host's own accumulato
 circuit's first step instead would lengthen the step that the mask covers, and costs more.
 
 The frontier page has this as an application. With zero knowledge it
-takes <!--fig:tx_recovery_wallet_kishu_zk_s-->0.138<!--/fig--> s in Kishu,
+takes <!--fig:tx_recovery_wallet_kishu_zk_s-->0.132<!--/fig--> s in Kishu,
 in <!--fig:tx_recovery_wallet_kishu_zk_steps-->2<!--/fig--> steps
 of <!--fig:tx_recovery_wallet_kishu_zk_rank-->$1.5 \times 2^{21}$<!--/fig--> digits. <!--guard:wallet_handoff_costs:caaaa9-->That
-is <!--fig:tx_recovery_wallet_over_alone_pct-->50<!--/fig--> percent more than the recovery
+is <!--fig:tx_recovery_wallet_over_alone_pct-->53<!--/fig--> percent more than the recovery
 transaction alone.<!--/guard--> Most of the difference is the merge, whose sum-checks run over the
-recovery circuit's digits: it is <!--fig:tx_recovery_wallet_merge_s-->0.0439<!--/fig--> s of that,
+recovery circuit's digits: it is <!--fig:tx_recovery_wallet_merge_s-->0.0434<!--/fig--> s of that,
 and the handoff's fold <!--fig:tx_recovery_wallet_fold_leaf_s-->0.00228<!--/fig--> s. The handoff's
 fold is taken over a whole step's digits, as the device statement's is, which is more than the
 wallet's vector. So the figure is an upper estimate.

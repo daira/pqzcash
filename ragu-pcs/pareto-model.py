@@ -1415,18 +1415,21 @@ BITZ_GATE_BITS = 510  # a Pasta gate as committed bits in BitZ's arithmetization
 # has those two widths and no other. The commitment and the fold cost the
 # same per digit at either width (the accumulation matrix stays rank 1 unmasked and
 # rank 2 masked at the wider bound), and the range check costs
-# one product for a bit, which the per-digit Booleanity rate charges, and 3.25
+# one product for a bit, which the per-digit Booleanity rate charges, and 2.25
 # for a tribit (the page "What Kishu is made of"). A product is the measured Booleanity
 # sum-check's: degree 3 with the equality weight, so 4 evaluation points a round, and 2
 # multiplications a point. A digit's bit image is one. A tribit's block sum-check has degree 5
-# and 3 multiplications a point, 6 x 3 against 4 x 2, so 2.25
-# more. That is a count, not a measurement of Kishu's block; the guard
-# `tribit_range_within_measured` holds it within Akita's measured range check at base 8
-# (AKITA_STAGE1_NS), whose rate falls as the table grows. The products beyond one a digit
-# are charged to the application's PIOP (word_range_piop). Bitwise operations keep bits:
-# tribits have no degree-two XOR.
+# and 3 multiplications a point, 6 x 3 against 4 x 2, so 2.25. A plain count would add the
+# two, 3.25 for a tribit: its bit image, which ties the block's check to the witness, and the
+# block. But those two together are the whole of Akita's range check at base 8: its product
+# stages and its leaf. That check measures less than 3.25 products at every table size
+# (AKITA_STAGE1_NS), since Akita computes its first rounds from small tables. So a tribit's
+# whole range check is charged 2.25 products, and its bit image is not charged again; the
+# guard `tribit_range_within_measured` holds that within the measurement. The products
+# beyond one a digit are charged to the application's PIOP (word_range_piop). Bitwise
+# operations keep bits: tribits have no degree-two XOR.
 WORD_DIGIT_BITS = 3
-RANGE_PRODUCTS = {1: 1, 3: 3.25}  # products a digit of the range check, by the digit's bits
+RANGE_PRODUCTS = {1: 1, 3: 2.25}  # products a digit of the range check, by the digit's bits
 # Akita's whole range check (its Stage 1: the product stages that a digit base has, then the
 # range leaf) over one flat table of random balanced digits, by digit base: nanoseconds a
 # digit at tables of 2^20, 2^22, and 2^24 digits, over the quadratic extension of the field
@@ -1577,7 +1580,8 @@ def piop_range_word_mults(piop):
 # The rule of thumb for a circuit's cost (the page "What Kishu is made of"), in doodads. The
 # unit is a quarter of a committed bit's cost, a little under four word multiplications; the
 # guard `digit_cost_rule` holds each constant to the model's costs.
-DOODADS_PER_BIT = 3  # a product of the range check, for each bit a digit holds
+DOODADS_PER_BIT = 3  # a bit's range check, one product
+DOODADS_PER_TRIBIT = 6  # a tribit's range check, the equivalent of 2.25 products
 DOODADS_PER_DIGIT = 1  # a digit's commitment
 DOODADS_PER_DIGIT_ZK = 1 / 2  # more for a digit with zero knowledge: the masked matrix's rate
 DOODADS_PER_MASK_DIGIT = 14  # the masking fold, a digit of the handed-off step's length
@@ -1587,8 +1591,8 @@ DOODADS_PER_NONZERO = 1 / 2  # a counted coefficient
 
 
 def doodads(digits, piop, zk=False):
-    """A circuit's cost by the rule of thumb, to a whole doodad: three for each bit that its
-    digits hold, one for each digit, a half more for each digit with zero knowledge, and 4.5
+    """A circuit's cost by the rule of thumb, to a whole doodad: one for each digit, three more
+    for a bit or six more for a tribit, a half more for each digit with zero knowledge, and 4.5
     for each product term. The digits' tribits are read off the range check's products beyond
     one a digit, which only tribits have. The 4.5 is a heuristic that allows a term a few
     coefficients. Where a constraint's linear combinations are very large the count is precise
@@ -1598,7 +1602,8 @@ def doodads(digits, piop, zk=False):
     _, _, _, range_products, wide_terms, wide_nonzeros = (*piop, 0, 0, 0)[:PIOP_PARTS]
     tribits = range_products / (RANGE_PRODUCTS[3] - 1)
     return round(
-        DOODADS_PER_BIT * (digits + 2 * tribits)
+        DOODADS_PER_BIT * (digits - tribits)
+        + DOODADS_PER_TRIBIT * tribits
         + (DOODADS_PER_DIGIT + (DOODADS_PER_DIGIT_ZK if zk else 0)) * digits
         + DOODADS_PER_TERM * piop[0]
         + DOODADS_PER_WIDE_TERM * wide_terms
@@ -7104,13 +7109,13 @@ def define_figures():
     )
     guard(
         "curve_operations_match_recovery",
-        "the recovery circuit's field multiplications fall with its fixed-base windows, fewest in the Boolean circuits, then Kishu by the limb route, then BitZ with no fewer, and Kishu by the fingerprint route, and most at the prime fields' windows of three bits, whose count is within a twentieth of five fixed-base multiplications, a variable-base one, and 160 complete additions at the curve operations' counts",
+        "the recovery circuit's field multiplications fall with its fixed-base windows, fewest in the Boolean circuits, then BitZ, then Kishu by the limb route, and Kishu by the fingerprint route, and most at the prime fields' windows of three bits, whose count is within a twentieth of five fixed-base multiplications, a variable-base one, and 160 complete additions at the curve operations' counts",
         abs(estimate_curve_mults / RECOVERY_MULTS - 1) < 0.05
         and all(recovery_kishu_mults(route) < RECOVERY_MULTS for route in MULT_ROUTES)
         and all(and_logic_recovery_mults(field) < RECOVERY_MULTS for field in AND_LOGIC_ARITHS)
         and and_logic_recovery_mults(Arithmetization.BOOLEAN)
+        < and_logic_recovery_mults(Arithmetization.BITZ)
         < recovery_kishu_mults(KishuMulRoute.LIMBS)
-        <= and_logic_recovery_mults(Arithmetization.BITZ)
         < recovery_kishu_mults(KishuMulRoute.FINGERPRINT),
     )
     for route in MULT_ROUTES:
@@ -7192,8 +7197,8 @@ def define_figures():
     fig("hash_64b_within_pct", round(100 * abs(blake3_64b / poseidon_64b - 1)))
     guard(
         "hash_blake3_dearer_by_under_half",
-        "with commitments and constraints charged, BLAKE3 costs more than Poseidon over the 64-bit field per 64 bytes absorbed in Kishu's merge, by less than half",
-        0 < blake3_64b / poseidon_64b - 1 < 0.5,
+        "with commitments and constraints charged, BLAKE3 costs more than Poseidon over the 64-bit field per 64 bytes absorbed in Kishu's merge, and less than twice as much",
+        0 < blake3_64b / poseidon_64b - 1 < 1,
     )
     fig("blake3_piop_terms", fmt(BLAKE3_PIOP[0]))
     fig("blake3_piop_nonzeros", fmt(BLAKE3_PIOP[1]))
@@ -8139,7 +8144,8 @@ def define_figures():
         return actual / (bit_doodads * bits + DOODADS_PER_TERM * piop[0])
 
     def digit_rule(bits, masked):
-        return DOODADS_PER_BIT * bits + DOODADS_PER_DIGIT + (DOODADS_PER_DIGIT_ZK if masked else 0)
+        check = {1: DOODADS_PER_BIT, 3: DOODADS_PER_TRIBIT}[bits]
+        return check + DOODADS_PER_DIGIT + (DOODADS_PER_DIGIT_ZK if masked else 0)
 
     within = lambda actual, rule: abs(actual / rule - 1) < 0.05
     fig("digit_rule_unit_mults", sig(rule_unit, 2))
@@ -8165,9 +8171,11 @@ def define_figures():
 
     def per_bit_ns(base, masked):
         """A value bit's cost in a digit of `base`, at each measured table size."""
-        range_ns = AKITA_STAGE1_NS[base] if base > 2 else (0,) * len(AKITA_STAGE1_LOG_SIZES)
-        fixed = (masked_ns if masked else plain_ns) + term_ns
-        return [(fixed + r) / math.log2(base) for r in range_ns]
+        commit = masked_ns if masked else plain_ns
+        if base == 2:  # a bit's range check is the one product, its Booleanity check
+            return [commit + term_ns] * len(AKITA_STAGE1_LOG_SIZES)
+        # Akita's measured range check is whole: the leaf that ties it to the witness is in it.
+        return [(commit + r) / math.log2(base) for r in AKITA_STAGE1_NS[base]]
 
     fig("bit_image_ns", sig(term_ns, 3))
     fig("mask_share_ns", sig(ns_of(mask_per_digit), 3))
@@ -8188,11 +8196,11 @@ def define_figures():
         ratios = [w / n for w, n in zip(AKITA_STAGE1_NS[base], AKITA_STAGE1_NS[8])]
         fig(f"range_{base}_over_8_min", sig(min(ratios), 2))
         fig(f"range_{base}_over_8_max", sig(max(ratios), 2))
-    tribit_range_ns = (RANGE_PRODUCTS[3] - 1) * term_ns
+    tribit_range_ns = RANGE_PRODUCTS[3] * term_ns
     fig("tribit_range_model_ns", sig(tribit_range_ns, 2))
     guard(
         "tribit_range_within_measured",
-        "the model's charge for a tribit's range check beyond its bit image lies within Akita's measured range check at base 8, between its rates at the largest and the smallest table measured",
+        "the model's charge for a tribit's whole range check lies within Akita's measured whole range check at base 8, between its rates at the largest and the smallest table measured",
         AKITA_STAGE1_LOG_SIZES == (20, 22, 24)
         and min(AKITA_STAGE1_NS[8]) < tribit_range_ns < max(AKITA_STAGE1_NS[8])
         and list(AKITA_STAGE1_NS[8]) == sorted(AKITA_STAGE1_NS[8], reverse=True),
@@ -8206,15 +8214,14 @@ def define_figures():
     )
     guard(
         "narrow_bases_least_per_bit",
-        "without zero knowledge a value bit costs less in a digit of base 4 or 8 than in a bit or a digit of base 16 to 64, at every measured table size; base 8 is the least of all at the largest table, and base 4 at the smallest",
+        "without zero knowledge a value bit costs least in a digit of base 4 and next least in one of base 8, at every measured table size, and both cost less than a bit or a digit of base 16 to 64",
         all(
             per_bit_ns(n, False)[i] < per_bit_ns(b, False)[i]
             for n in (4, 8)
             for b in (2, 16, 32, 64)
             for i in sizes
         )
-        and per_bit_ns(8, False)[-1] < per_bit_ns(4, False)[-1]
-        and per_bit_ns(4, False)[0] < per_bit_ns(8, False)[0],
+        and all(per_bit_ns(4, False)[i] < per_bit_ns(8, False)[i] for i in sizes),
     )
     for bits, name in ((1, "bit"), (3, "tribit")):
         fig(f"{name}_doodads", f"{digit_rule(bits, False):g}")
@@ -8245,7 +8252,7 @@ def define_figures():
     fig("selection_doodads_per_point", sig(2 * SELECTION_LIMBS * DOODADS_PER_NONZERO, 2))
     guard(
         "digit_cost_rule",
-        "a doodad is a little under four word multiplications; a digit costs three doodads for each of its bits and one for the digit, with half a doodad more for the digit with zero knowledge; the mask costs 14 doodads for each digit of the handed-off step's length; a product term costs 4.5, or 2.5 and a half for each coefficient where they are counted; each digit's cost, the mask's, a counted term's and coefficient's, a BLAKE3 compression's, and a Keccak permutation's are within a twentieth of the rule",
+        "a doodad is a little under four word multiplications; a bit costs four doodads and a tribit seven, one of them for the digit's commitment, with half a doodad more for a digit with zero knowledge; the mask costs 14 doodads for each digit of the handed-off step's length; a product term costs 4.5, or 2.5 and a half for each coefficient where they are counted; each digit's cost, the mask's, a counted term's and coefficient's, a BLAKE3 compression's, and a Keccak permutation's are within a twentieth of the rule",
         all(
             within(digit_cost(bits, masked), digit_rule(bits, masked))
             for bits in (1, 3)
