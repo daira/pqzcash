@@ -6788,3 +6788,94 @@ under an arithmetic hash because Poseidon's instances are at 128 bits.
 
 **Then, in the user's order:** Ragu's stage sizes at the new revision; the six Tachyon
 statements; the migration statements; TransactionMerge and a Zoodles equivalent.
+
+## 2026-12-02, 22:35 UTC: vocabulary, the book's presentation, and a tribit charged once
+
+PRs #19 (Tachyon and Ragu at their current revisions) and #20 (the measured commitment rate,
+the doodad rule, windows chosen by the row) are merged. This entry's work is on the branch
+`book-improvements`, from main: pushed once at its eighth commit, with more commits since, and
+no pull request yet (the user's wish). The repository has ONE remote now, `origin`.
+
+**A tribit's range check is charged once** (a correction to what #20 merged). The model
+charged a tribit one product for its bit image and 2.25 for the block, 3.25 in all. Those
+together are the whole of Akita's range check at base 8, product stages and leaf, which
+measures 4.73 to 9.05 ns a digit; the guard had compared the block's 2.25 alone with that
+whole. Now a tribit's whole check is 2.25 products, 7.3 ns, and its bit image is not charged
+again (the user: the 7.3 ns is fine so long as the Booleanity check is not charged twice).
+The recovery transaction with zero knowledge is 0.0860 s (0.0922), and without 0.0219 s
+(0.0283). THE DOODAD RULE: a bit 4, a tribit 7 (one for the commitment, three or six for the
+range check); half more with zero knowledge; the mask 14 a digit of the handed-off step's
+length; a term 4.5, or 2.5 and a half a coefficient where they are counted. The comparison of
+digit bases had counted the leaf twice above base 2: without the mask base 4 is cheapest at
+every table size, and with it a tribit still is. BLAKE3 now costs 62% more than Poseidon in
+the merge (29%); its own cost did not move. It stays the default (the user): an arithmetic
+hash is more exposed to cryptanalysis, and BLAKE3's cost is deployable.
+
+**Vocabulary settled on this branch.**
+
+- **Slice** for the frontier page's size-unit sense of "circuit": in a scheme whose steps
+  have a fixed size, a circuit larger than a step is compiled into several committed
+  witnesses of that size, each with an evaluation claim. Ragu calls each a circuit. A circuit
+  is "divided" over slices, never "split" (split accumulation). Kishu has no slices, and its
+  pages do not use the word (the user: a Kishu user should not need it). Node, step, and
+  slice are defined apart, not as things that nest: a node is a vertex of the
+  proof-carrying-data graph, which is a DIRECTED ACYCLIC GRAPH and not a tree; a step is a
+  step of the accumulation scheme.
+- **Step circuit** for what a Kishu step's nodes and merge are compiled into; the threshold
+  between tribits and bits is the compiled step circuit's. A transaction's first step is
+  "the first step", not "a leaf".
+- **Digit plane** (Akita's term) for the base-8 digit positions of a mask's coordinates,
+  which the zk note called slices. The survey has a section "Terms specific to Akita".
+- Kishu HAS an arithmetization and is not one: it expresses circuits in an arithmetization in
+  the style of BitZ, and commits witness values over Akita.
+- STILL TO DO: "row" for a configuration of the frontier table is undefined, and the user
+  prefers "configuration" (about 245 uses on the frontier page; not every "row" is one). The
+  model's identifiers still say circuits, slices (of a mask), rows, and leaf; a baseline for
+  an identifier pass was saved before the vocabulary changes and is now out of date, so take
+  a new one. The other pages' size-unit "circuits" (the proof-size note has most).
+
+**The book's presentation.** A figure of a Kishu transaction's nodes, steps, merges, and fold
+on the made-of page, drawn by `scripts/structure-figure.py` (`--write` rewrites it in place;
+plain checks it). Links whose text is their target's title are set in the headings' typeface
+by the link preprocessor. The sidebar is in that typeface, with its spacing and weights
+adjusted. `scripts/check-contrast.py` holds every theme to WCAG's contrast at the end of the
+build, and the stylesheet overrides mdBook's colours where they fell short. Tables' titles
+and lines are restyled. The badge reads DRAFT, on seven sections. The circuits page has a
+table of the costs that follow a step's length (the mask and the fingerprint route's column
+sums), and the two multiplication routes as subsections.
+
+**Found and not yet done.**
+
+1. A MERGE IN DOODADS. The model's merge is very regular: about 21 million doodads of its
+   own at any step length, plus 5.7 for each digit in use in the step it merges. For four
+   tachyactions the merges are over half the transaction. Proposed to the user and not
+   answered: add those two constants to the rule, and guard that the rule's parts sum to the
+   model's transaction.
+2. The fingerprint route's cost for a step is about three times its column sums alone, since
+   the model also charges three more transcripts and the extra instances' rounds. The
+   circuits page's table has the column sums only.
+3. Without zero knowledge the rule overstates a step that proves Booleanity by the
+   projection, by about a quarter. The page does not say that the rule is for the sum-check.
+4. Whether the model's merge is priced for two real inputs. It is Ragu's two-input fuse, but
+   its description verifies "the child's" constraint proof, singular. In a user's chain one
+   input is the bootstrap proof; in public aggregation both are real. Not traced.
+5. A merge of accumulators of two step lengths is still not modelled, which bears on public
+   aggregation.
+6. The made-of page's "Digits and constraints" paragraph is too long; a three-paragraph draft
+   was shown to the user and not applied. Its assumption that a word's bits lie in a row has
+   not been reconciled with ordering the witness by width.
+7. From the entry above, still open: the last step's sum-checks need masking coefficients;
+   the recovery path's static cap is chosen once; the Goldilocks modulus in the estimator
+   patch; ways to cut zero knowledge's cost.
+
+**A new consideration** (the user, on an advisory of December 2026 from the NSA, "Immediate
+Actions to Push Toward Post-Quantum"): the migration work matters more. The advisory's suite
+is ML-KEM-1024, ML-DSA-87, and SHA-384 or SHA-512, with hash-based signatures for firmware
+only. Two candidates follow for the study, neither costed: a spend authorized by ML-DSA and
+verified in a Kishu circuit, since that is what hardware will sign with; and SHA-512 as a
+priced hash. The book should also say why a proof's floor may be lower than a key
+agreement's.
+
+**Then, in the user's order:** the migration statements (Sapling, Orchard, Sprout, and the
+transparent one, which is unreviewed), each written once and transcluded; Ragu's stage sizes
+at the new revision; the six Tachyon statements; TransactionMerge and a Zoodles equivalent.
