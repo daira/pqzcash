@@ -104,11 +104,11 @@ is <!--fig:recovery_key_digits-->0.464 million<!--/fig--> digits, <!--fig:reco
 of the circuit, and <!--fig:recovery_key_doodads_zk_pct-->21<!--/fig--> percent of its doodads with
 zero knowledge. <!--guard:recovery_shared_key_saves:b6e49d-->So a zero-knowledge recovery
 transaction of four notes under one key
-takes <!--fig:tx_recovery4_shared_kishu_zk_s-->0.273<!--/fig--> s, where four notes each with its
+takes <!--fig:tx_recovery4_shared_kishu_zk_s-->0.262<!--/fig--> s, where four notes each with its
 own authorization
-take <!--fig:tx_recovery4_separate_kishu_zk_s-->0.307<!--/fig--> s: <!--fig:tx_recovery4_shared_saving_pct-->11<!--/fig--> percent
+take <!--fig:tx_recovery4_separate_kishu_zk_s-->0.307<!--/fig--> s: <!--fig:tx_recovery4_shared_saving_pct-->15<!--/fig--> percent
 less. For two notes it is <!--fig:tx_recovery2_shared_kishu_zk_s-->0.154<!--/fig--> s
-against <!--fig:tx_recovery2_separate_kishu_zk_s-->0.170<!--/fig--> s, <!--fig:tx_recovery2_shared_saving_pct-->9<!--/fig--> percent
+against <!--fig:tx_recovery2_separate_kishu_zk_s-->0.164<!--/fig--> s, <!--fig:tx_recovery2_shared_saving_pct-->6<!--/fig--> percent
 less.<!--/guard--> The saving approaches the key's share as the notes grow in number.
 
 Notes that were sent to the same diversified address also share $[\mathsf{ivk}]\,g_d$, the
@@ -121,7 +121,7 @@ under one key:
 
 | Scheme | Each note with its own authorization | The key's part proved once | Saving |
 |---|---:|---:|---:|
-| Kishu, zero knowledge | <!--fig:tx_recovery4_separate_kishu_zk_s-->0.307<!--/fig--> s | <!--fig:tx_recovery4_shared_kishu_zk_s-->0.273<!--/fig--> s | <!--fig:tx_recovery4_shared_saving_pct-->11<!--/fig-->% |
+| Kishu, zero knowledge | <!--fig:tx_recovery4_separate_kishu_zk_s-->0.307<!--/fig--> s | <!--fig:tx_recovery4_shared_kishu_zk_s-->0.262<!--/fig--> s | <!--fig:tx_recovery4_shared_saving_pct-->15<!--/fig-->% |
 | Flock with ARC | <!--fig:tx_recovery4_separate_flock_s-->351<!--/fig--> s | <!--fig:tx_recovery4_shared_flock_s-->314<!--/fig--> s | <!--fig:tx_recovery4_shared_flock_saving_pct-->11<!--/fig-->% |
 | BitZ with ARC, zero knowledge | <!--fig:tx_recovery4_separate_bitz_s-->1.25<!--/fig--> s | <!--fig:tx_recovery4_shared_bitz_s-->1.25<!--/fig--> s | <!--fig:tx_recovery4_shared_bitz_saving_pct-->0<!--/fig-->% |
 

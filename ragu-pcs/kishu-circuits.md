@@ -317,10 +317,13 @@ The modelling assumptions:
   Orchard circuit uses windows of three bits, but for Kishu it pays to use wider windows. The
   scalar's bits are divided among the windows as evenly as they go, so that the widths differ by at
   most a bit. That costs less than equal windows with a short last one, since a selection's cost
-  about doubles with each bit. The model takes the number of windows of least cost with zero
+  about doubles with each bit. The figures here take the number of windows of least cost with zero
   knowledge, by the rule of thumb for a circuit's own digits; the mask does not enter, since the
-  step's length fixes it. For a full-width scalar that
-  is <!--fig:curve_fixed_base_full_windows_fingerprint-->28<!--/fig--> windows by the fingerprint
+  step's length fixes it. That is the best for a circuit alone. A transaction can do better with
+  wider windows where fewer digits let it fit a shorter step or one step fewer, so on the frontier
+  page [a row chooses its windows with its step length](pareto-template.html#transaction-prover).
+  For a full-width scalar that is <!--fig:curve_fixed_base_full_windows_fingerprint-->28<!--/fig-->
+  windows by the fingerprint
   route, <!--fig:curve_fixed_base_full_widths_fingerprint-->3 of 10 bits and 25 of 9 bits<!--/fig-->,
   and <!--fig:curve_fixed_base_full_windows_limbs-->25<!--/fig--> windows by the limb
   route, <!--fig:curve_fixed_base_full_widths_limbs-->5 of 11 bits and 20 of 10 bits<!--/fig-->. A

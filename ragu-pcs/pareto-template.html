@@ -1942,6 +1942,29 @@ code { font-family: var(--mono); font-size: 0.92em; }
   application's nodes fill the rest, at least half a circuit, as many as fit. Its digits are charged
   at their own number, at the row's cost per digit, since a zero digit costs the Ajtai hash and the
   range sum-check nothing, while the fold's sum-checks and the mask run over the whole slot.</p>
+  <p>A Kishu row also chooses how wide the windows of an application's fixed-base multiplications
+  are. Wider windows mean fewer additions, so fewer digits, and larger tables, so more work for
+  each digit saved. Which trade is best depends on the step around the circuit: while the circuit
+  fits its steps a digit saved is worth nothing, and where fewer digits let the transaction take a
+  shorter step or one step fewer, they save part of a mask or a merge. So each such application is
+  sized several ways, from the windows of least cost for the circuit alone to the widest, and a row
+  takes the sizing of least work for the whole transaction. A deployed protocol would need to
+  fix the step size and would likely also fix the window size, i.e. it would choose parameters that
+  work reasonably well over an assumed transaction mix. The per-transaction optimization stands in
+  for this global optimization in the meantime.</p>
+  <p><!--guard:window_choice_gains:15f09c-->Of
+  the <!--fig:window_choice_apps-->14<!--/fig--> applications with such multiplications,
+  <!--fig:window_choice_wider_zk-->6<!--/fig--> take wider windows at their best row with zero knowledge, and gain
+  up to <!--fig:window_choice_gain_zk_pct_max-->4.3<!--/fig-->% over the circuit's own windows. Without zero
+  knowledge the gain is at most <!--fig:window_choice_gain_plain_pct_max-->0.67<!--/fig-->%. The single recovery
+  transaction keeps the circuit's own windows.<!--/guard--> Two recovery inputs proved separately
+  take <!--fig:window_choice_recovery2_windows-->23<!--/fig--> windows for a full-width
+  scalar, <!--fig:window_choice_recovery2_widths-->2 of 12 bits and 21 of 11 bits<!--/fig-->, in a step
+  of <!--fig:window_choice_recovery2_rank-->$1.25 \times 2^{22}$<!--/fig--> digits, <!--fig:window_choice_recovery2_gain_pct-->3.7<!--/fig-->% less
+  work than at the circuit's own windows. Four notes under one key
+  take <!--fig:window_choice_recovery4_shared_windows-->25<!--/fig-->, <!--fig:window_choice_recovery4_shared_widths-->5 of 11 bits and 20 of 10 bits<!--/fig-->,
+  in two steps of <!--fig:window_choice_recovery4_shared_rank-->$1.25 \times 2^{22}$<!--/fig--> digits,
+  and <!--fig:window_choice_recovery4_shared_gain_pct-->4.3<!--/fig-->% less work.</p>
   <h4 id="application-costs">The application in each arithmetization</h4>
   <p>Off Pasta the recovery circuit's curve arithmetic is emulated, in the
   ways <a href="#requirements">the requirements section</a> lists: about 14,500 multiplications in
@@ -2052,15 +2075,15 @@ code { font-family: var(--mono); font-size: 0.92em; }
   and <!--fig:tx_zoodles_leansphincs_blake3_flock_s-->0.322<!--/fig--> s; and Akita over its 64‑bit field
   with a Poseidon tree <!--fig:tx_zoodles_preimage_fp64_s-->0.241<!--/fig-->
   and <!--fig:tx_zoodles_leansphincs_blake3_fp64_s-->3.94<!--/fig--> s. <!--guard:zoodles_preimage_beats_tachyon:db8cb2-->Tachyon's own four tachyactions, with their
-  curve arithmetic, take <!--fig:tx_tachyon4_kishu_zk_s-->0.111<!--/fig--> s in Kishu with zero
-  knowledge and <!--fig:tx_tachyon4_kishu_s-->0.0710<!--/fig--> without,
+  curve arithmetic, take <!--fig:tx_tachyon4_kishu_zk_s-->0.109<!--/fig--> s in Kishu with zero
+  knowledge and <!--fig:tx_tachyon4_kishu_s-->0.0707<!--/fig--> without,
   and <!--fig:tx_tachyon4_bitz_zk_s-->1.18<!--/fig--> s in BitZ, so Zoodles by preimage costs less
   in each, <!--fig:zoodles_preimage_of_tachyon_pct-->31<!--/fig--> percent of Tachyon with zero
   knowledge.<!--/guard--> <!--guard:zoodles_merkle_beats_tachyon:6c09f8-->A simpler Zoodles that
   proves a 32-level Merkle path in each spend, opening the note there and deriving one nullifier,
   with no set polynomials, is <!--fig:app_zoodles_merkle_preimage_kishu-->919,071<!--/fig--> digits
   by preimage and <!--fig:tx_zoodles_merkle_preimage_kishu_zk_s-->0.0416<!--/fig--> s with zero
-  knowledge, <!--fig:zoodles_merkle_of_tachyon_pct-->37<!--/fig--> percent of Tachyon, and still
+  knowledge, <!--fig:zoodles_merkle_of_tachyon_pct-->38<!--/fig--> percent of Tachyon, and still
   costs less than Tachyon in Kishu and BitZ;<!--/guard--> by leanSPHINCS with BLAKE3 it
   is <!--fig:tx_zoodles_merkle_leansphincs_blake3_kishu_zk_s-->0.132<!--/fig--> s. <!--guard:zoodles_merkle_paths_most:00acfc-->Its two paths are most of its digits.<!--/guard-->
   The Pasta-native families reverse the order: with Pedersen-IPA under the arithmetic-hash option
@@ -2216,14 +2239,14 @@ code { font-family: var(--mono); font-size: 0.92em; }
   step rank <!--fig:tx_tachyon2_pasta_q64_rank-->15<!--/fig--> with Poseidon;
   BitZ <!--fig:tx_tachyon2_bitz_s-->1.17<!--/fig--> s at
   step rank <!--fig:tx_tachyon2_bitz_rank-->19<!--/fig-->;
-  Kishu <!--fig:tx_tachyon2_kishu_s-->0.0618<!--/fig--> s in a step of <!--fig:tx_tachyon2_kishu_rank-->$1.75 \times 2^{20}$<!--/fig--> digits
+  Kishu <!--fig:tx_tachyon2_kishu_s-->0.0616<!--/fig--> s in a step of <!--fig:tx_tachyon2_kishu_rank-->$1.75 \times 2^{20}$<!--/fig--> digits
   with <!--fig:tx_tachyon2_kishu_hash-->BLAKE3<!--/fig--> by
   the <!--fig:tx_tachyon2_kishu_route-->limbs<!--/fig--> route; Akita over its
   64‑bit field <!--fig:tx_tachyon2_fp64_s-->1.39<!--/fig--> s
   in <!--fig:tx_tachyon2_fp64_steps-->52<!--/fig--> steps with Poseidon; and the
   $\mathbb{F}_2$ family <!--fig:tx_tachyon2_f2_s-->4.18<!--/fig--> s
   in <!--fig:tx_tachyon2_f2_steps-->13<!--/fig-->. <!--guard:bitz_tachyon2_zk_unchanged:9728d1-->With zero knowledge Akita over Pasta with commitments over $\mathbb{F}_{2^{64} - 59}$ takes <!--fig:tx_tachyon2_pasta_q64_zk_s-->4.28<!--/fig--> s and
-  Kishu <!--fig:tx_tachyon2_kishu_zk_s-->0.0994<!--/fig--> s, and BitZ is unchanged.<!--/guard--></p>
+  Kishu <!--fig:tx_tachyon2_kishu_zk_s-->0.0969<!--/fig--> s, and BitZ is unchanged.<!--/guard--></p>
   <p>Sixteen tachyactions take: Pedersen-IPA <!--fig:tx_tachyon16_pedersen_s-->38.5<!--/fig--> s
   in <!--fig:tx_tachyon16_pedersen_steps-->35<!--/fig--> steps at step rank 13,
   or <!--fig:tx_tachyon16_pedersen15_s-->13.3<!--/fig--> s
@@ -2972,7 +2995,18 @@ function fmt(n) { return n.toLocaleString('en-GB'); }
 // Tachyon tree's last nodes, Ragu's two rerandomization fuses, are steps of their own. The
 // model's tx_steps is the same function.
 // An application's own hashing is counted under the page's policy for a row with no hashing of its own, and at BLAKE3's count for the 165-bit level's rows, whose statement is unchanged.
-const appUnits = (p, kind, policy) => DATA.applications[kind][p.arith][p.hashes === 'any' ? policy : p.hashes.startsWith('level3_') ? 'blake3' : p.hashes];
+const appPolicy = (p, policy) => p.hashes === 'any' ? policy : p.hashes.startsWith('level3_') ? 'blake3' : p.hashes;
+// The sizings of the application that the row chooses among, each [units, Kishu's application
+// PIOP work]. A fixed-base multiplication's windows trade digits against cost, and which
+// trade is best depends on the step around the circuit. So a Kishu row has several sizings
+// of an application with such multiplications (DATA.alternatives), in decreasing order of
+// digits. It takes the one of least transaction work. Every other row has the one. The
+// model's app_sizings is the same function.
+const appSizings = (p, kind, policy) => {
+  const hp = appPolicy(p, policy);
+  const several = (DATA.alternatives[kind] || {})[p.arith];
+  return several ? several[hp] : [[DATA.applications[kind][p.arith][hp], (DATA.piop[kind] || {})[p.arith] || 0]];
+};
 // A proof tree's nodes packed into steps of capacity cap: a node larger than a step takes
 // whole steps and its remainder joins the rest, which fill steps first-fit decreasing; the
 // tree's last `own` nodes, a Tachyon tree's rerandomization fuses, are steps of their own.
@@ -3003,9 +3037,9 @@ const stepCapacity = (p, kind) => (DATA.has_mults[kind] && 'step_units_mults' in
 // The room a step with no merge has beyond a step with one: the merge's digits for a Kishu
 // row, and none otherwise or for an application whose leaf is made elsewhere.
 const leafExtra = (p, kind) => (p.leaf_units == null || DATA.leaf_handoff.includes(kind)) ? 0 : p.leaf_units - p.step_units;
-// [steps, packed steps]: the steps in all, and those of them that hold the application's units.
-function txPacking(p, kind, count, policy) {
-  const units = appUnits(p, kind, policy);
+// [steps, packed steps] of a sizing's units: the steps in all, and those of them that hold the
+// application's units.
+function packingOf(p, kind, units, count) {
   const cap = stepCapacity(p, kind);
   if (cap == null) return null;
   const extra = leafExtra(p, kind);
@@ -3015,10 +3049,6 @@ function txPacking(p, kind, count, policy) {
     return [packed + (DATA.wallet_handoff.includes(kind) ? 1 : 0), packed];
   }
   return packNodes(units, cap, DATA.own_last_steps[kind] || 0, extra);
-}
-function txStepsFor(p, kind, count, policy) {
-  const packing = txPacking(p, kind, count, policy);
-  return packing == null ? null : packing[0];
 }
 // A row with a cost per unit (Kishu, whose steps the merge and the application share) pays
 // the application's units at that cost and its steps' merges at the accumulation prover; the
@@ -3030,17 +3060,30 @@ function txStepsFor(p, kind, count, policy) {
 // elsewhere. A merge's sum-checks run over the accumulator's digits in use: the merge's own,
 // and the application's, all of the transaction's where one step holds it and a full step's
 // room otherwise.
-const txWork = (p, kind, count, policy) => {
-  const packing = txPacking(p, kind, count, policy);
+function workOf(p, kind, units, piop, count) {
+  const packing = packingOf(p, kind, units, count);
   if (packing == null) return null;
   const [steps, packed] = packing;
-  const units = appUnits(p, kind, policy);
   const total = Array.isArray(units) ? units.reduce((a, b) => a + b, 0) : units * count;
   const merges = DATA.leaf_handoff.includes(kind) ? steps : steps - 1;
   const inUse = packed === 1 ? total : stepCapacity(p, kind);
   const base = p.unit_cost != null ? total * p.unit_cost + merges * (p.accumulation_own + p.sumcheck_rate * inUse) : steps * (p.step_prover + p.accumulation_prover);
-  return base + (DATA.has_mults[kind] ? (DATA.wallet_handoff.includes(kind) ? packed : steps) * (p.route_step || 0) : 0) + (DATA.wallet_handoff.includes(kind) ? p.fold + p.fold_leaf : DATA.leaf_handoff.includes(kind) ? p.fold_leaf : p.fold) + ((DATA.piop[kind] || {})[p.arith] || 0) * count;
-};
+  const work = base + (DATA.has_mults[kind] ? (DATA.wallet_handoff.includes(kind) ? packed : steps) * (p.route_step || 0) : 0) + (DATA.wallet_handoff.includes(kind) ? p.fold + p.fold_leaf : DATA.leaf_handoff.includes(kind) ? p.fold_leaf : p.fold) + piop * count;
+  return { work, steps };
+}
+// The row's transaction at the sizing of least work, the first of equals, as {work, steps};
+// null where the row's step has no room for the application at any sizing. The model's
+// tx_choice is the same function.
+function txChoice(p, kind, count, policy) {
+  let best = null;
+  for (const [units, piop] of appSizings(p, kind, policy)) {
+    const found = workOf(p, kind, units, piop, count);
+    if (found != null && (best == null || found.work < best.work)) best = found;
+  }
+  return best;
+}
+const txStepsFor = (p, kind, count, policy) => { const c = txChoice(p, kind, count, policy); return c == null ? null : c.steps; };
+const txWork = (p, kind, count, policy) => { const c = txChoice(p, kind, count, policy); return c == null ? null : c.work; };
 // The text quotes transaction figures that the model computes with its own copy of this
 // measure; the two copies are checked against each other here, on the rows the text quotes.
 {

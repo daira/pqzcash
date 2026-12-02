@@ -23,7 +23,7 @@ data define them. The numbers come from:
 Writes pareto.html next to this script: a self-contained page with the data inlined.
 """
 
-import csv, enum, functools, hashlib, itertools, json, math, pathlib, re, statistics, subprocess, sys
+import contextlib, csv, enum, functools, hashlib, itertools, json, math, pathlib, re, statistics, subprocess, sys
 import frib_optimizer as frib
 
 
@@ -1776,6 +1776,29 @@ FIXED_BASE_SCALAR_BITS = {"fixed_base_full": BITS_PER_VALUE, "fixed_base_short":
 
 
 MAX_WINDOW_BITS = 14  # the widest window tried
+# A fixed-base multiplication's windows trade digits against cost: wider windows mean fewer
+# additions, so fewer digits, and larger tables. Which trade is best depends on what a digit
+# is worth to the transaction around the circuit: nothing while the circuit fits its steps,
+# and a step's merge, or a shorter step's mask, where fewer digits save one. So a Kishu row
+# chooses among alternatives of each application that has such multiplications
+# (ALTERNATIVES), one for each price of a digit in DIGIT_PRICES, in doodads: at a price the
+# windows are those of least cost with the price added for each digit. Price 0 is the
+# circuit's own least cost, the default that the circuits page describes; the last price is
+# high enough to give the fewest digits. The alternatives are the lower convex hull of the
+# trade, which is every choice that is best at some price.
+DIGIT_PRICES = (0, 1, 2, 4, 8, 16, 32, 64, 10**6)
+DIGIT_PRICE = 0  # the price in force while a circuit is sized; set by digit_price()
+
+
+@contextlib.contextmanager
+def digit_price(price):
+    """Size circuits at a digit's price within the block."""
+    global DIGIT_PRICE
+    before, DIGIT_PRICE = DIGIT_PRICE, price
+    try:
+        yield
+    finally:
+        DIGIT_PRICE = before
 
 
 def fixed_base_widths(bits, windows):
@@ -1794,7 +1817,7 @@ def curve_counts(name, route, windows=None):
     if name == "variable_base_full":
         return BITS_PER_VALUE * VARIABLE_BASE_MULTS_PER_BIT, {}, BITS_PER_VALUE
     bits = FIXED_BASE_SCALAR_BITS[name]
-    windows = windows or FIXED_BASE_WINDOWS[route][name]
+    windows = windows or fixed_base_windows_at(route, name, DIGIT_PRICE)
     return windows * COMPLETE_ADDITION_MULTS, fixed_base_widths(bits, windows), bits
 
 
@@ -1818,10 +1841,19 @@ FIXED_BASE_WINDOW_CANDIDATES = {
     }
     for route in MULT_ROUTES
 }
-FIXED_BASE_WINDOWS = {
-    route: {name: min(costs, key=costs.get) for name, costs in candidates.items()}
-    for route, candidates in FIXED_BASE_WINDOW_CANDIDATES.items()
-}
+
+
+@functools.lru_cache(maxsize=None)
+def fixed_base_windows_at(route, name, price):
+    """The number of windows of a fixed-base multiplication of least cost at a digit's price:
+    its own doodads with zero knowledge, plus `price` doodads for each of its digits."""
+    costs = FIXED_BASE_WINDOW_CANDIDATES[route][name]
+    return min(
+        costs,
+        key=lambda windows: costs[windows] + price * curve_operation(name, route, windows)[0],
+    )
+
+
 # The recovery circuit has five fixed-base multiplications. In Kishu's digits each takes the
 # route's windows in place of the estimate's, so it has fewer complete additions than the
 # estimate's RECOVERY_MULTS counts, and its windows' selections are charged.
@@ -2674,11 +2706,17 @@ def tachyon_step_parts(node):
     return perms, scalars, openings, windows, other
 
 
-@functools.lru_cache(maxsize=None)
 def tachyon_windows(field, bits, mult=None):
+    """A step's fixed-base windows at the digit price in force (tachyon_windows_at)."""
+    return tachyon_windows_at(field, bits, mult, DIGIT_PRICE if field in KISHU_ARITHS else 0)
+
+
+@functools.lru_cache(maxsize=None)
+def tachyon_windows_at(field, bits, mult, price):
     """The windows of a step's fixed-base multiplication of `bits` bits as `field`'s
     arithmetization takes them, a count for each width: the number of least cost, evenly
-    divided, in Kishu's arithmetizations (by doodads with zero knowledge) and in the Boolean
+    divided, in Kishu's arithmetizations (by doodads with zero knowledge, plus `price` doodads
+    for each digit) and in the Boolean
     circuits (by `mult`, a Pallas multiplication in the field's unit), and None elsewhere,
     for Tachyon's own."""
     candidates = range(ceil_div(bits, MAX_WINDOW_BITS), bits + 1)
@@ -2688,13 +2726,11 @@ def tachyon_windows(field, bits, mult=None):
         def cost(windows):
             widths = fixed_base_widths(bits, windows)
             additions = windows * WINDOW_ADDITION_GATES
-            return doodads(
-                additions * mult_digits + sum(n * selection(w)[0] for w, n in widths.items()),
-                piop_sum(
-                    (additions, mult_piop), *((n, selection(w)[1]) for w, n in widths.items())
-                ),
-                True,
+            digits = additions * mult_digits + sum(n * selection(w)[0] for w, n in widths.items())
+            piop = piop_sum(
+                (additions, mult_piop), *((n, selection(w)[1]) for w, n in widths.items())
             )
+            return doodads(digits, piop, True) + price * digits
 
     elif field in AND_LOGIC_ARITHS:
 
@@ -3590,6 +3626,58 @@ LEAF_HANDOFF = {"qk"}
 # digits, as the device statement's is, which is more than the wallet's vector: an upper
 # estimate.
 WALLET_HANDOFF = {"recovery_wallet"}
+
+
+def sized_application(app, a, hp):
+    """(units, PIOP work) of an application with Pasta multiplications in a Kishu
+    arithmetization, at the digit price in force. At price 0 these are APPLICATIONS' and
+    PIOP_WORK's entries, which is asserted below."""
+    route = kishu_route(a)
+    work = lambda *piops: round(sum(piop_word_mults(piop) for piop in piops))
+    if app in ("recovery", "recovery_wallet"):
+        return round(recovery_cost(a, hp)), work(recovery_piop(route))
+    if app.startswith("recovery_shared"):
+        notes = int(app.removeprefix("recovery_shared"))
+        key, note = piop_word_mults(recovery_key_part(route)[1]), recovery_note_piop(route)
+        return (
+            round(recovery_shared_cost(a, hp, notes)),
+            round(key + notes * piop_word_mults(note)),
+        )
+    if app in MIGRATIONS:
+        nodes = migration_nodes(*MIGRATIONS[app])
+        return (
+            [round(migration_node_cost(a, hp, node)) for node in nodes],
+            work(*(migration_node_piop(route, node) for node in nodes)),
+        )
+    nodes = tachyon_nodes(*TACHYON_TRANSACTIONS[int(app.removeprefix("tachyon"))])
+    return (
+        [round(tachyon_node_cost(a, hp, node)) for node in nodes],
+        work(*(tachyon_node_piop(route, node) for node in nodes)),
+    )
+
+
+def application_alternatives():
+    """{application: {arithmetization: {policy: [(units, PIOP work), ...]}}}: the distinct
+    sizings of each application with Pasta multiplications in Kishu's arithmetizations, over
+    the digit prices in order, so in decreasing order of digits; the first is the default."""
+    table = {}
+    for app, has_mults in APPLICATION_MULTS.items():
+        if not has_mults:
+            continue
+        for a in KISHU_ARITHS:
+            for hp in HASH_POLICIES:
+                sizings = []
+                for price in DIGIT_PRICES:
+                    with digit_price(price):
+                        sizing = sized_application(app, a, hp)
+                    if sizing not in sizings:
+                        sizings.append(sizing)
+                assert sizings[0] == (APPLICATIONS[app][a][hp], PIOP_WORK[app][a]), (app, a, hp)
+                table.setdefault(app, {}).setdefault(a, {})[hp] = sizings
+    return table
+
+
+ALTERNATIVES = application_alternatives()
 
 # The arithmetization of each family's application circuit, for `step_gates`; Kishu's rows
 # set theirs by multiplication route.
@@ -6411,12 +6499,6 @@ budget = [
 RATE_PER_S = 1000 * WORD_MULTS_PER_MS  # word multiplications per second of one core
 
 
-def app_units(p, app, policy):
-    """The application's units in the row's arithmetization under the row's hash policy, or
-    under the page's for a row priced under either: a number, or a proof tree's nodes."""
-    return APPLICATIONS[app][p["arith"]][application_policy(p["hashes"], policy)]
-
-
 def pack_nodes(nodes, cap, own, leaf_extra=0):
     """The page's packNodes: a proof tree's nodes into steps of capacity `cap`, a node larger
     than a step taking whole steps and its remainder joining the rest, which fill steps
@@ -6452,13 +6534,6 @@ def step_capacity(p, app):
     return p["step_units"]
 
 
-def tx_steps(p, app, policy, count=1):
-    """The page's txStepsFor (pareto-template.html): the application's units in as many steps
-    as the row's step holds, rounded up, a proof tree packed by pack_nodes; infinite where the
-    row's step has no capacity for the application."""
-    return tx_packing(p, app, policy, count)[0]
-
-
 def leaf_extra(p, app):
     """The room a step with no merge has beyond a step with one: the merge's digits, for a row
     whose step shares its room between the two (Kishu), and none otherwise or for an
@@ -6468,13 +6543,25 @@ def leaf_extra(p, app):
     return p["leaf_units"] - p["step_units"]
 
 
-def tx_packing(p, app, policy, count=1):
-    """(steps, packed steps) of the application on the row: the steps in all, and those of
-    them that hold the application's units, the rest being steps of their own."""
-    units = app_units(p, app, policy)
+def app_sizings(p, app, policy):
+    """The page's appSizings: the sizings of the application that the row chooses among, each
+    its units in the row's arithmetization and Kishu's application PIOP work. A Kishu row has
+    several where the application has fixed-base multiplications (ALTERNATIVES), and every
+    other row the one."""
+    hp = application_policy(p["hashes"], policy)
+    several = ALTERNATIVES.get(app, {}).get(p["arith"])
+    if several:
+        return several[hp]
+    return [(APPLICATIONS[app][p["arith"]][hp], PIOP_WORK.get(app, {}).get(p["arith"], 0))]
+
+
+def packing_of(p, app, units, count):
+    """(steps, packed steps) of a sizing's units on the row: the steps in all, and those of
+    them that hold the application's units, the rest being steps of their own; None where the
+    row's step has no capacity for the application."""
     cap = step_capacity(p, app)
     if cap is None:
-        return math.inf, math.inf
+        return None
     extra = leaf_extra(p, app)
     if not isinstance(units, list):
         packed = max(1, math.ceil((units * count - extra) / cap))
@@ -6482,28 +6569,18 @@ def tx_packing(p, app, policy, count=1):
     return pack_nodes(units, cap, OWN_LAST_STEPS.get(app, 0), extra)
 
 
-def app_fold(p, app):
-    """The application's masking fold: over the leaf alone for a bare leaf handed over without
-    a fuse (LEAF_HANDOFF), over the chain's accumulator otherwise, and both for a transaction
-    that takes such a leaf in (WALLET_HANDOFF)."""
-    if app in WALLET_HANDOFF:
-        return p["fold"] + p["fold_leaf"]
-    return p["fold_leaf"] if app in LEAF_HANDOFF else p["fold"]
-
-
-def tx_parts(p, app, policy, count=1):
-    """The parts of the page's txWork, whose sum it is: the application's units at the row's
+def parts_of(p, app, units, piop, count):
+    """The parts of a sizing's transaction on the row, with its steps; None where the row's
+    step has no room for the application. The parts are the application's units at the row's
     cost per unit where it has one (Kishu, whose steps the merge and the application share),
     with the steps' merges; or else the per-step cost of as many steps, which holds both; the
     fingerprint route's per-step cost on an application with multiplications; the masking
-    fold; and Kishu's application PIOP. None where the row's step has no room for the
-    application. A figure that quotes a share of a transaction takes it from here, so that the
-    shares sum to the whole."""
-    steps, packed = tx_packing(p, app, policy, count)
-    if steps == math.inf:
+    fold; and Kishu's application PIOP."""
+    packing = packing_of(p, app, units, count)
+    if packing is None:
         return None
+    steps, packed = packing
     if p.get("unit_cost") is not None:
-        units = app_units(p, app, policy)
         total = sum(units) if isinstance(units, list) else units * count
         # A transaction's first step has no children and holds no merge, unless its leaf is
         # made elsewhere and the row's step is the merge that takes it in (LEAF_HANDOFF). A
@@ -6517,15 +6594,53 @@ def tx_parts(p, app, policy, count=1):
     else:
         application = steps * (p["step_prover"] + p["accumulation_prover"])
         merge = 0
-    return dict(
+    parts = dict(
         application=application,
         merges=merge,
         route=(packed if app in WALLET_HANDOFF else steps) * p.get("route_step", 0)
         if APPLICATION_MULTS[app]
         else 0,
         fold=app_fold(p, app),
-        piop=PIOP_WORK.get(app, {}).get(p["arith"], 0) * count,
+        piop=piop * count,
     )
+    return parts, steps
+
+
+def tx_choice(p, app, policy, count=1):
+    """The page's txChoice: the row's transaction for the application at the sizing of least
+    work, as (parts, steps, the sizing's index), the first of equals; None where the row's
+    step has no room for the application at any sizing. A figure that quotes a share of a
+    transaction takes it from the parts, so that the shares sum to the whole."""
+    best = None
+    for index, (units, piop) in enumerate(app_sizings(p, app, policy)):
+        found = parts_of(p, app, units, piop, count)
+        if found is not None and (best is None or sum(found[0].values()) < sum(best[0].values())):
+            best = (*found, index)
+    return best
+
+
+def tx_steps(p, app, policy, count=1):
+    """The page's txStepsFor (pareto-template.html): the steps of the row's transaction for
+    the application, a proof tree packed by pack_nodes; infinite where the row's step has no
+    capacity for the application."""
+    choice = tx_choice(p, app, policy, count)
+    return math.inf if choice is None else choice[1]
+
+
+def app_fold(p, app):
+    """The application's masking fold: over the leaf alone for a bare leaf handed over without
+    a fuse (LEAF_HANDOFF), over the chain's accumulator otherwise, and both for a transaction
+    that takes such a leaf in (WALLET_HANDOFF)."""
+    if app in WALLET_HANDOFF:
+        return p["fold"] + p["fold_leaf"]
+    return p["fold_leaf"] if app in LEAF_HANDOFF else p["fold"]
+
+
+def tx_parts(p, app, policy, count=1):
+    """The parts of the page's txWork, whose sum it is, at the sizing the row chooses; None
+    where the row's step has no room for the application."""
+    choice = tx_choice(p, app, policy, count)
+    return None if choice is None else choice[0]
 
 
 def tx_work(p, app, policy, count=1):
@@ -8133,6 +8248,79 @@ def define_figures():
         and within(bit_circuit_fit(BLAKE3_BITS, BLAKE3_PIOP), 1)
         and within(bit_circuit_fit(KECCAK_BITS, KECCAK_PIOP), 1)
         and 3.5 < rule_unit < 4,
+    )
+    # The windows that a Kishu row chooses with its step length (app_sizings), against every
+    # row taking the circuit's own least-cost windows: which applications' best rows take
+    # wider windows, and what the transaction gains.
+    window_apps = list(
+        dict.fromkeys(
+            [(app, n) for app, n in PAGE_APPLICATIONS if app in ALTERNATIVES]
+            + [("recovery", 2), ("recovery_wallet", 1)]
+            + [(f"recovery_shared{n}", 1) for n in RECOVERY_SHARED_NOTES]
+        )
+    )
+
+    def window_choice(app, count, zk):
+        """The best row's sizing index and the gain over the best row at the default sizing."""
+        row, work = kishu_best(app, zk=zk, count=count)
+        index = tx_choice(row, app, HashPolicy.BLAKE3, count)[2]
+        default_work = min(
+            sum(found[0].values())
+            for f in KISHU_DEFAULT
+            for q in shown(f, HashPolicy.BLAKE3, zk=zk)
+            if q["step_prover"] is not None
+            for found in [parts_of(q, app, *app_sizings(q, app, HashPolicy.BLAKE3)[0], count)]
+            if found is not None
+        )
+        return row, index, 1 - work / default_work
+
+    choices = {
+        (app, n, zk): window_choice(app, n, zk) for app, n in window_apps for zk in (True, False)
+    }
+    gains = {
+        zk: [gain for (_, _, z), (_, _, gain) in choices.items() if z == zk] for zk in (True, False)
+    }
+    fig("window_choice_apps", len(window_apps))
+    fig(
+        "window_choice_wider_zk",
+        sum(index > 0 for (_, _, zk), (_, index, _) in choices.items() if zk),
+    )
+    fig("window_choice_gain_zk_pct_max", sig(100 * max(gains[True]), 2))
+    fig("window_choice_gain_plain_pct_max", sig(100 * max(gains[False]), 2))
+
+    def chosen_windows(app, count):
+        """The full-width scalar's windows at the sizing that the best zero-knowledge row takes."""
+        row, index, _ = choices[(app, count, True)]
+        hp = application_policy(row["hashes"], HashPolicy.BLAKE3)
+        sizing = app_sizings(row, app, HashPolicy.BLAKE3)[index]
+        for price in DIGIT_PRICES:
+            with digit_price(price):
+                if sized_application(app, row["arith"], hp) == sizing:
+                    windows = fixed_base_windows_at(
+                        kishu_route(row["arith"]), "fixed_base_full", price
+                    )
+                    return row, windows, fixed_base_widths(BITS_PER_VALUE, windows)
+
+    for name, (app, count) in (
+        ("recovery2", ("recovery", 2)),
+        ("recovery4_shared", ("recovery_shared4", 1)),
+    ):
+        row, windows, widths = chosen_windows(app, count)
+        fig(f"window_choice_{name}_windows", windows)
+        fig(
+            f"window_choice_{name}_widths",
+            " and ".join(f"{n} of {w}\u00a0bits" for w, n in widths.items()),
+        )
+        fig(f"window_choice_{name}_gain_pct", sig(100 * choices[(app, count, True)][2], 2))
+        fig(f"window_choice_{name}_rank", tex_step(step_rank_text(row)))
+    guard(
+        "window_choice_gains",
+        "a Kishu row's choice of windows with its step length never costs more than the circuit's own least-cost windows; the best rows of some applications take wider windows with zero knowledge, gaining under a twentieth, and without it the gain is under a hundredth; the single recovery transaction keeps the circuit's own windows either way",
+        all(gain >= 0 for gain in gains[True] + gains[False])
+        and 0 < max(gains[True]) < 0.05
+        and max(gains[False]) < 0.01
+        and any(index > 0 for (_, _, zk), (_, index, _) in choices.items() if zk)
+        and all(choices[("recovery", 1, zk)][1] == 0 for zk in (True, False)),
     )
     # The static cap of the recovery circuit's Merkle path, as Kishu's rows take it: what it
     # saves at the recovery transaction's own masked rate, against a path hashed all the way.
@@ -10673,6 +10861,14 @@ data = dict(
     },
     piop={
         app: {a.value: work for a, work in by_arith.items()} for app, by_arith in PIOP_WORK.items()
+    },
+    alternatives={
+        app: {
+            a.value: {hp.value: sizings for hp, sizings in by_policy.items()}
+            for a, by_policy in by_arith.items()
+            if any(len(sizings) > 1 for sizings in by_policy.values())
+        }
+        for app, by_arith in ALTERNATIVES.items()
     },
     has_mults=APPLICATION_MULTS,
     own_last_steps=OWN_LAST_STEPS,
