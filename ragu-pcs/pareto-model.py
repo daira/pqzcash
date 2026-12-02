@@ -1378,7 +1378,7 @@ def mult_ands(n):
 #     linear forms. In a Boolean circuit with XOR free a 64-bit addition is 64 ANDs and an
 #     XOR nothing, so a BLAKE2b compression is 24,576 ANDs against 51,600 Pasta gates, and a
 #     selection is the same 1,013 products, each output bit then a free XOR of them. In a bit
-#     arithmetization (BitZ's, or Kishu over Akita) each wire bit is one
+#     arithmetization (BitZ's, or Kishu's) each wire bit is one
 #     committed bit: the XOR's output, the addition's 64 sum bits and its carry, the chunk's
 #     1,013 products; a BLAKE2b compression is 50,560 bits.
 #   - The curve arithmetic, about 14,500 multiplications in Pallas's base field, must be

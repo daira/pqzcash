@@ -15,7 +15,8 @@ are:
   Goldilocks; a Plonky3-style FRI over Goldilocks; the Flock/Binius-style binary-field family, whose
   proof sizes come from FRI-Binius; and BitZ, which is Pasta-native through a binary field. Each is
   priced both under ARC accumulation and under its own recursion;
-- and [Kishu](kishu.md), BitZ's bit-level arithmetization with Akita as the backend, a draft.
+- and [Kishu](kishu.md), a draft, which expresses circuits using an arithmetization in the style of
+  BitZ and commits witness values over Akita.
 
 The hash-based rows' rate and grinding, the security floor, zero knowledge, and the hashes
 allowed in circuits are selectable. For each class, pre-quantum and post-quantum, the

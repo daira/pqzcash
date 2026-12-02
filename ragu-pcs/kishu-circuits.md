@@ -84,7 +84,7 @@ Bitwise operations keep bits: tribits have no degree-two XOR.
 ## Costs
 
 The costs of the operations above and of the higher-level ones built from them, by the rule of thumb
-of [the arithmetization's cost model](kishu-made-of.md#a-rough-cost-model), each to a whole doodad.
+of [Kishu's cost model](kishu-made-of.md#a-rough-cost-model), each to a whole doodad.
 A digit is one committed bit or tribit. A term is one product term of a
 constraint. <!--guard:costs_table_order:1403db-->The rows are in increasing order of doodads without
 zero knowledge.<!--/guard--> The last column is a circuit's own cost with zero knowledge, in

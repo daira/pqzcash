@@ -6,17 +6,18 @@ committed and range-checked, and what its units and its merge cost, as the [fron
 page](pareto-template.html#kishu) shows it. Every figure is the model's ([Regenerating the Study's
 Numbers](REGENERATING.md)).
 
-Kishu is an arithmetization in [BitZ](pareto-template.html#bitz)'s style over
+Kishu expresses circuits using an arithmetization in the style of
+[BitZ](pareto-template.html#bitz). It commits witness values over
 [Akita](pareto-template.html#akita)'s commitment scheme.
+
+BitZ [\[BGK+26\]](#ref-bgk26) is a hash-based commitment scheme whose witnesses are bit-decomposed:
+it commits the bits and proves an evaluation claim over any ring by lifting it to the integers.
 
 Akita [\[DBK+26\]](#ref-dbk26) is a lattice-based polynomial commitment scheme, secure under the
 Module-SIS assumption: it commits to a vector of small integers, its digits, by an Ajtai hash over a
 ring with a 64-bit modulus (its own digits are balanced base-8 digits, a few bits each), and it
 accumulates many such commitments into one by folding, so that a proof-carrying-data scheme can
 defer the expensive opening to the end.
-
-BitZ [\[BGK+26\]](#ref-bgk26) is a hash-based commitment scheme whose witnesses are bit-decomposed:
-it commits the bits and proves an evaluation claim over any ring by lifting it to the integers.
 
 Kishu takes BitZ's view of the witness as small integers and the constraint style of Zinc+'s
 universal constraint systems [\[AGK+26\]](#ref-agk26). It commits the witness with Akita: bits where
@@ -271,7 +272,6 @@ on the Booleanity check's: a sum-check's, or the draft's certificate where the p
 Its opening proof and decider are priced on the plan and measurement of Akita's 64‑bit variant, the
 same profile, at Kishu's digit count.
 
-## The merge
 ## Nodes, steps, and the fold
 
 A transaction's proof is a directed acyclic graph of **nodes**, each with a circuit: the recovery
@@ -347,6 +347,7 @@ length and not the circuits in it, and a transaction pays it once.
 [The naming survey](../book/src/proof-systems/naming-survey.md) has these terms beside the slices of
 the other schemes, which Kishu's steps do not have.
 
+## The merge
 
 Kishu's merge is Akita's, costed in digits. A committed bit is one digit, so a BLAKE3 compression of
 the transcript is <!--fig:blake3_chained_bits-->11,216<!--/fig--> digits and the images' reductions
