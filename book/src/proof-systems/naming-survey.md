@@ -278,6 +278,18 @@ No source has a general term. The nearest usages are:
 - **Statement**, **arithmetization**, and **circuit** as in [the model above](#the-roles). The
   pages' "claim field" becomes the checking field, and an evaluation claim inside the proof system
   is called that, in full.
+- **Node**, **step**, and **slice** for the three sizes of a proof-carrying-data scheme, which
+  nest. A node of the proof tree has a circuit. A step is one fuse of the accumulation: it proves
+  some of the application's nodes and merges the proofs below it. A slice is the unit that a step's
+  work is committed in: one committed witness of a fixed length, with one evaluation claim. A
+  circuit can be smaller than a slice, or be divided over several, as a merge circuit often is.
+
+  Ragu's book and code call each slice a **circuit**. In Ragu every slice is a separately defined
+  circuit, the step's own or one of its internal recursion circuits, so the two coincide there. They
+  come apart as soon as a circuit is larger than a slice, or a step is not divided at all, as
+  Kishu's is not. So the pages keep "circuit" for what expresses a statement, and for Ragu's own
+  named circuits. They say that a circuit is "divided" over slices, since "split" would suggest
+  split accumulation.
 
 Akita's own presets are named for the native field (`fp128`, `fp64`, `fp32`), and its tables for the
 commitment ring's modulus (`q128`, `q64`, `q32`). The cost model's keys follow the same two

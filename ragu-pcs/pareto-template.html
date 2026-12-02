@@ -292,8 +292,8 @@ code { font-family: var(--mono); font-size: 0.92em; }
       <label><input type="radio" name="header" class="header" value="9" id="header9"> <span>9 elements (Tachyon's; a Tachyon or recovery transaction forces it)</span></label>
     </div>
     <div class="stack">
-    <div class="group"><a href="#circuit-budget" class="eyebrow">Pedersen‑IPA's fixed circuits</a>
-      <label><input type="checkbox" class="packing" value="today" checked id="packing-today"> as today, one circuit each</label>
+    <div class="group"><a href="#slice-budget" class="eyebrow">Pedersen‑IPA's fixed circuits</a>
+      <label><input type="checkbox" class="packing" value="today" checked id="packing-today"> as today, a slice each</label>
       <label><input type="checkbox" class="packing" value="packed" checked id="packing-packed"> packed into the step rank's budget</label>
     </div>
     </div>
@@ -430,26 +430,50 @@ code { font-family: var(--mono); font-size: 0.92em; }
   arithmetizations, and $2^r$ bits or digits for BitZ and Kishu, which alone go past step rank 17. Kishu's steps are at eight lengths to
   each doubling, so a box in the step-rank control covers the lengths from $2^r$ up to, but not
   including, $2^{r+1}$.</p>
-  <p>For Pedersen-IPA, the circuit budget below limits the endoscalings per step and the binders at
-  each step rank, which makes step rank a real trade-off. A larger circuit holds more endoscalings and fewer
+  <p>Three things have sizes on this page, and they nest. A <b>node</b> of a proof tree has a
+  circuit, such as one of Tachyon's steps or the recovery circuit. A <b>step</b> is one fuse of the
+  accumulation: it proves some of the application's nodes and merges the proofs below it. A
+  <b>slice</b> is the unit that a step's work is committed in. At step rank $r$ a slice is one
+  committed witness of $2^r$ coefficients, which holds $2^{r-2}$ gates of four wires and carries
+  one evaluation claim.</p>
+  <p>For Ragu, Akita, and the WHIR-type families, a step holds one slice of the application, and
+  its merge circuit is spread over as many further slices as it needs, which is often many. The
+  nodes' circuits are packed into the application's slices. A node that fits a slice is kept
+  whole, and small nodes share one. Only a node larger than a slice is divided: it takes whole
+  slices, and its remainder shares one. A divided circuit has to pass its state from step to step
+  through headers, which is not costed here. So a circuit can be smaller than a slice or span
+  several, and a transaction's steps are as many as the slices that its nodes fill. In Ragu itself every slice is a circuit of its own, and Ragu's documentation
+  calls it one. This page keeps "circuit" for what expresses a statement, as
+  <a href="naming-survey.html#the-roles">the naming survey</a> defines it, and for Ragu's own named
+  circuits.</p>
+  <p>Kishu's step is not divided into slices. It is one witness of a chosen length with one
+  evaluation claim, and the merge and the packed nodes share it.</p>
+  <p>For Pedersen-IPA, the slice budget below limits the endoscalings per step and the binders at
+  each step rank, which makes step rank a real trade-off. A larger slice holds more endoscalings and fewer
   binders, which removes committed components and with them bytes and atoms, while the IPA grows by
   128 bytes per step rank and every remaining polynomial
   doubles. <!--guard:rank14_packed_beats_13,ranks_15_16_trade_prover:e85f9c-->Step rank 14 with the fixed
   circuits packed beats step rank 13 on bytes, prover commitment work and atoms; step ranks 15 and 16 buy
   bytes and atoms with prover commitment work.<!--/guard--></p>
-  <p>For Akita the step circuits' witnesses open as one batch, so with Poseidon the step rank moves bytes
-  and atoms only through each circuit's own evaluation claim and the last circuit's unused capacity,
-  a few hundred bytes across the range. With BLAKE3 the evaluation claims' absorption makes the step rank decisive,
-  as the <a href="#hashes-in-circuits">Hashes section</a> says. The more significant trade is the
-  field choice: a smaller field buys fewer bytes and less prover commitment work at the cost of more
-  atoms absorbed per merge.</p>
-  <p><!--guard:rank12_rows:5b42c1-->Step rank 12 has no Pedersen-IPA rows, since a 1,024-gate circuit
+  <p>For Akita, how much the step rank matters depends on the hash. The slices' witnesses
+  open as one batch, so the step rank changes a proof only through the number of slices: each
+  slice has an evaluation claim of its own, and the last slice has unused capacity. With
+  Poseidon a claim is cheap for the next merge to absorb, and the whole range of step ranks moves
+  a proof by a few hundred bytes. With BLAKE3 a claim takes thousands of gates to absorb, so the
+  number of slices sets the size of the merge. At the lowest step ranks a slice cannot hold the
+  absorption of its own claim, and there is no row; above them, a higher step rank means fewer
+  slices and a smaller merge. The <a href="#hashes-in-circuits">Hashes section</a> has the
+  figures.</p>
+  <p>Akita's other choice is its field. A smaller field buys fewer bytes and less prover
+  commitment work at the cost of more atoms absorbed per merge. With Poseidon that is the choice
+  that matters, since the step rank moves so little.</p>
+  <p><!--guard:rank12_rows:5b42c1-->Step rank 12 has no Pedersen-IPA rows, since a slice of 1,024 gates
   holds no binder challenge, and no Akita rows under BLAKE3.<!--/guard--> Step rank 17 helps Akita under
-  BLAKE3, where fewer circuits absorb fewer evaluation claims: <!--fig:akita17_blake3_cut_pct_min-->10<!--/fig-->
+  BLAKE3, where fewer slices absorb fewer evaluation claims: <!--fig:akita17_blake3_cut_pct_min-->10<!--/fig-->
   to <!--fig:akita17_blake3_cut_pct_max-->28<!--/fig--> percent off the merge prover,
   and <!--fig:akita17_blake3_less_kb_small-->0.5 kbytes<!--/fig--> off the proof at the small
   fields, <!--fig:akita17_blake3_less_kb_pasta-->3 kbytes<!--/fig--> for the Pasta variants.</p>
-  <p>The WHIR-type rows depend on the step rank only through their circuit count, so they are shown at
+  <p>The WHIR-type rows depend on the step rank only through their slice count, so they are shown at
   step ranks 13 to 16.</p>
   <p>BitZ, whose steps commit $2^{\text{step rank}}$ bits, goes on to
   step rank <!--fig:bitz_max_rank-->24<!--/fig-->, where one step holds the recovery circuit. Its merge
@@ -526,7 +550,7 @@ code { font-family: var(--mono); font-size: 0.92em; }
   proof carries are <!--fig:pedersen_online_commitment_bytes-->64<!--/fig--> of those bytes.</p>
   <p>For Akita it is the planner's byte estimate for the decider's opening of one final group plus
   the separately committed groups, from the estimation runs, plus an instance of 128-byte
-  commitments, two evaluation claims per group, and one per step circuit.</p>
+  commitments, two evaluation claims per group, and one per slice.</p>
   <p>For WHIR with ARC it is the WHIR proof that decides the final accumulator. It is measured with
   the reference implementation over a 256‑bit field at 128‑bit security in the proven Johnson
   regime, at the batched witness size and the selected rate and grinding. Added to it are the two
@@ -540,8 +564,8 @@ code { font-family: var(--mono); font-size: 0.92em; }
   <p>The prover commitment work below plus the fold's own sum-checks, and for Kishu the merge's own
   constraint PIOP. Akita's two norm and range sum-checks run over the accumulator in digits, at
   about five multiplications in the checking field per digit a pass (Pasta's field for Akita over Pasta, the 64‑bit field for Kishu). The accumulator is the batch group and the five stage
-  groups. For the Akita variants the batch is every step circuit's witness in one committed vector
-  of circuits × $2^{\text{step rank}}$ coefficients, since the merge absorbs one image for it and the
+  groups. For the Akita variants the batch is every slice's witness in one committed vector
+  of slices × $2^{\text{step rank}}$ coefficients, since the merge absorbs one image for it and the
   decider opens it at that length. For Kishu it is the step's one witness. A stage polynomial holds its
   values at the wires of its reserved gates and is zero elsewhere. Those zeros are structural and
   public, so what is committed and folded is the stage's
@@ -621,7 +645,7 @@ code { font-family: var(--mono); font-size: 0.92em; }
   That is the fixed base case that Ragu's circuits recognise by its dummy suffix, as in a chain or
   in Tachyon's action steps.</p>
   <p>For the lattice rows it is the folded digit vector, the accumulator's coefficients in digits
-  (the batch group's circuits × $2^{\text{step rank}}$ and the stage groups' values,
+  (the batch group's slices × $2^{\text{step rank}}$ and the stage groups' values,
   as <a href="#accumulation-prover">the accumulation prover</a> counts them), each digit stored at
   the width of its accumulator's norm bound. The certified $\ell_2$ bound at the handoff is about
   $2^{19}$ (the <span class="noteref" data-section="5.3">ledger</span> of the zero-knowledge note,
@@ -685,7 +709,7 @@ code { font-family: var(--mono); font-size: 0.92em; }
   about <!--fig:ajtai_per_coeff_pasta-->15,000<!--/fig--> per coefficient when the commitment
   modulus is Pasta, <!--fig:ajtai_per_coeff_pasta_q64-->480<!--/fig--> when it is
   64‑bit, <!--fig:ajtai_per_coeff_fp128-->1,900<!--/fig--> at a 128‑bit field,
-  and <!--fig:ajtai_per_coeff_fp64-->120<!--/fig--> at its 64‑bit field, over every step circuit's
+  and <!--fig:ajtai_per_coeff_fp64-->120<!--/fig--> at its 64‑bit field, over every slice's
   witness. The cycle's endoscaling and binder polynomials do not exist in the lattice design.
   Folding and sum-check work is not included.</p>
   <p>At the 64‑bit modulus, $2^{64} - 59$, the commitment's rate is Akita's own, measured. That
@@ -718,7 +742,7 @@ code { font-family: var(--mono); font-size: 0.92em; }
   default, or under the arithmetic-hash option by Poseidon at about 35,000 per permutation over a
   255‑bit field, since natively its matrix multiplications are full multiplications too. At rate 1/8
   that is about <!--fig:whir_per_coeff_poseidon-->180,000<!--/fig--> per coefficient with Poseidon
-  and a few thousand with BLAKE3; but the circuits that a BLAKE3 merge needs multiply the committed
+  and a few thousand with BLAKE3; but the slices that a BLAKE3 merge needs multiply the committed
   witness, which is where the prover's cost then goes.<!--/guard--></p>
   <p>The $\mathbb{F}_2$ family's prover is counted as
   the <a href="#binary-field-systems">$\mathbb{F}_2$ family section</a> describes, a carry-less
@@ -734,16 +758,15 @@ code { font-family: var(--mono); font-size: 0.92em; }
   of both instances. For Akita it is the sum-check messages of the range and norm checks, about 120
   elements for two sum-checks of about 20 rounds with three elements each, counted as one atom each.
   Then each compressed commitment image: 128 bytes at the variant's atom width, which is 8 atoms at
-  a 128‑bit field, 16 at the 64‑bit field, 4 on Pasta, and 6 over Pasta with 64‑bit commitment coordinates, three coordinates to an atom. Then one atom per step circuit's evaluation claim, and 18 more
+  a 128‑bit field, 16 at the 64‑bit field, 4 on Pasta, and 6 over Pasta with 64‑bit commitment coordinates, three coordinates to an atom. Then one atom per slice's evaluation claim, and 18 more
   with zero knowledge. The folding arithmetic is not included, and for Pedersen-IPA neither is the
   endoscaling arithmetic, which is what a higher endoscaling count costs in gates.</p>
   <p>For the hash-based families, with ARC or with their own recursion, the merge absorbs only the
   accumulators' or input proofs' roots and evaluation claims, about 40 atoms, which is why atoms are the wrong
   measure for them.</p>
   <h3 id="merge-gates">Merge gates</h3>
-  <p>The gates synthesized across every circuit of one merge: measured for Pedersen-IPA, and
-  estimated for Akita and for WHIR with ARC as the <a href="#circuit-budget">Circuit budget
-  section</a> describes. For the binary-field families, the binary-groups family and Kishu they are
+  <p>The gates synthesized across every slice of one merge: measured for Pedersen-IPA, and
+  estimated for Akita and for WHIR with ARC as the <a href="#slice-budget">Slice budget section</a> describes. For the binary-field families, the binary-groups family and Kishu they are
   counted in AND gates, witness bits or digits, as their sections describe. It is the default third
   measure.</p>
   <p>In the 2D view the marker's size follows the logarithm of the third measure over the plotted
@@ -765,7 +788,7 @@ code { font-family: var(--mono); font-size: 0.92em; }
   multiplication, since the verifier's work is sum-check arithmetic in the checking field:
   about <!--fig:akita_pasta_decider_ms_max-->11.9<!--/fig--> ms. <!--guard:akita_zk_decider_small:c321c2-->With zero knowledge the final accumulator is at the
   ordinary length and the terminal's bounds are unchanged, so the verification is unchanged but for
-  the few percent that one more step circuit's evaluation claim can cost.<!--/guard--></p>
+  the few percent that one more slice's evaluation claim can cost.<!--/guard--></p>
   <p>The hash-based deciders are the WHIR verifier's hashes at the witness size, measured, at the
   variant's native permutation cost, plus about a million for the arithmetic, and in the ARC rows
   the decider's two extra first-round trees. <!--guard:blake3_whir_deciders_ms:bb95ff-->At rate 1/8
@@ -784,8 +807,8 @@ code { font-family: var(--mono); font-size: 0.92em; }
   <p>The binary-groups family's decider is Akita's measured verifier for a binary source, at the
   paper's slope, <!--fig:flock_akita_decider_ms-->5.40<!--/fig--> ms at the merge's bits.</p>
   <h2 id="pedersen-ipa">Pedersen-IPA</h2>
-  <h3 id="circuit-budget">Circuit budget</h3>
-  <p>A step circuit at step rank $r$ holds $2^{r-2}$ gates and four times as many
+  <h3 id="slice-budget">Slice budget</h3>
+  <p>A slice at step rank $r$ holds $2^{r-2}$ gates and four times as many
   constraints, <!--fig:budget_gates_13-->2,048<!--/fig-->
   and <!--fig:budget_constraints_13-->8,192<!--/fig--> at step rank 13, and the gate limit binds first.
   The Pedersen-IPA figures are the internal circuits' synthesis counts pinned in Ragu's tests at
@@ -796,7 +819,7 @@ code { font-family: var(--mono); font-size: 0.92em; }
   points. A binder costs <!--fig:binder_gates_min-->2,031<!--/fig--> to <!--fig:binder_gates_max-->2,047<!--/fig--> gates for <!--fig:challenges_per_binder_13-->2<!--/fig--> of
   the <!--fig:challenges_bound-->8<!--/fig--> challenges, taken
   as <!--fig:binder_gates_per_challenge-->590<!--/fig--> per challenge
-  plus <!--fig:binder_gates_overhead-->860<!--/fig--> of overhead; that split is derived, not
+  plus <!--fig:binder_gates_overhead-->860<!--/fig--> of overhead; that division is derived, not
   measured.</p>
   <p>The fixed circuits are hashes_1 (<!--fig:fixed_native_hashes_1-->1,785<!--/fig--> gates),
   hashes_2 (<!--fig:fixed_native_hashes_2-->1,873<!--/fig-->), collapse
@@ -810,7 +833,7 @@ code { font-family: var(--mono); font-size: 0.92em; }
   step rank's budget is first-fit decreasing on these counts, and merging circuits is a design change
   rather than a parameter.</p>
   <div class="tablewrap narrow"><table><thead><tr>
-    <th>Step rank</th><th class="num">Gates per circuit</th><th class="num">Endoscalings per step</th><th class="num">Binders</th><th class="num">Fixed circuits packed (native, nested)</th>
+    <th>Step rank</th><th class="num">Gates per slice</th><th class="num">Endoscalings per step</th><th class="num">Binders</th><th class="num">Fixed circuits packed (native, nested)</th>
   </tr></thead><tbody><!--fig:budget_rows-->
     <tr><td>12</td><td class="num">1,024</td><td class="num">1</td><td class="num">none fits</td><td class="num">as today</td></tr>
     <tr><td>13</td><td class="num">2,048</td><td class="num">4</td><td class="num">4</td><td class="num">as today</td></tr>
@@ -827,7 +850,7 @@ code { font-family: var(--mono); font-size: 0.92em; }
   four elements per 288-gate permutation, 72 gates per accumulation atom. Folding each child's
   128-byte commitment image needs a modular reduction, taken as one gate per bit. The sum-check
   verifier's arithmetic is about 400 gates.</p>
-  <p>The step circuits are that total divided by the step rank's budget, rounded up; each circuit's own
+  <p>The slices are that total divided by the step rank's budget, rounded up; each slice's own
   evaluation claim is absorbed by the next merge, so the count is a fixed
   point. <!--guard:blake3_akita_first_ranks:b1e362-->Under BLAKE3 a 16-byte claimed evaluation costs about <!--fig:claim_gates_blake3_16-->3,700<!--/fig--> gates to absorb and a 32-byte
   one <!--fig:claim_gates_blake3_32-->7,500<!--/fig-->, more than a circuit of step rank 13 holds, and the
@@ -938,7 +961,7 @@ code { font-family: var(--mono); font-size: 0.92em; }
   against <!--fig:f2_1_8_prover-->1.0e9<!--/fig--> for the $\mathbb{F}_2$ family's ARC step at rate
   1/8, and against <!--fig:fp64_16_blake3_prover-->4.5e8<!--/fig--> for Akita over its 64‑bit field
   at step rank 16 under BLAKE3. There the transcript's hashing in a Pasta circuit is what
-  makes <!--fig:fp128_16_blake3_circuits-->51<!--/fig--> circuits. So with conventional hashes a
+  makes <!--fig:fp128_16_blake3_circuits-->51<!--/fig--> slices. So with conventional hashes a
   Boolean merge circuit over the lattice commitment is the cheapest merge prover on the page, since
   its hashing is native and its bits are cheap to commit. The row is on the post‑quantum frontier
   under the default.</p>
@@ -1027,8 +1050,8 @@ code { font-family: var(--mono); font-size: 0.92em; }
   that capacity would give. This page does not use the result yet.</p>
   <p>Each opening is a path through the accumulator's tree over the witness divided by the rate, one
   hash per node, a BLAKE3 compression at 14,900 gates by default or a Poseidon permutation at 288
-  under the option. A merge has two inputs. The step circuits follow as for Akita, with the tree's
-  depth growing with the batched witness, which is why the number of circuits is in the hundreds.
+  under the option. A merge has two inputs. The slices follow as for Akita, with the tree's
+  depth growing with the batched witness, which is why the number of slices is in the hundreds.
   WARP has the same opening count for Reed–Solomon codes and a linear-time prover only with
   linear-time codes, which does not help here, since the cost is the hashing rather than the
   encoding.</p>
@@ -1056,7 +1079,7 @@ code { font-family: var(--mono); font-size: 0.92em; }
   <p>The binary-field, sum-check-based systems of 2025 and 2026,
   Flock <a href="#ref-brw26">[BRW26]</a> and Binius64 on the FRI-Binius and Ligerito commitments,
   and Blaze on repeat-accumulate-accumulate codes, are the efficient end of the hash-based line.
-  They are Boolean arithmetizations over $\mathbb{F}_2$ with claimed evaluations in $\mathbb{F}_{2^{128}}$, so they have no $2^{\text{step rank}}$ Pasta circuits and the step-rank filter does not apply to them; the
+  They are Boolean arithmetizations over $\mathbb{F}_2$ with claimed evaluations in $\mathbb{F}_{2^{128}}$, so they have no slices of $2^{\text{step rank}}$ Pasta coefficients and the step-rank filter does not apply to them; the
   Flock/Binius-style family is priced in its own terms. Its merge is ARC's openings as for the other
   hash-based variants, each Merkle node a BLAKE3 compression in a block
   of <!--fig:flock_block_log-->$2^{14}$<!--/fig--> committed bits, Flock's layout for a batch: a
@@ -1227,7 +1250,7 @@ code { font-family: var(--mono); font-size: 0.92em; }
   rate: <!--fig:bitz_commit_25_r1_ms-->8.10<!--/fig--> ms at rate
   1/2, <!--fig:bitz_commit_25_r3_ms-->31.7<!--/fig--> at 1/8,
   and <!--fig:bitz_commit_25_r6_ms-->248<!--/fig--> at 1/64.<!--/guard--> The hybrid SNARK's two
-  PIOPs come on top. The paper's Table 14 measures the whole prover on witnesses split evenly
+  PIOPs come on top. The paper's Table 14 measures the whole prover on witnesses divided evenly
   between SHA-256 and multiplications modulo $2^{32}$, and its Table 10 the PCS alone at the same
   size. The ratio is <!--fig:bitz_hybrid_ratio_min-->1.2<!--/fig-->
   to <!--fig:bitz_hybrid_ratio_max-->1.5<!--/fig-->
@@ -1300,15 +1323,15 @@ code { font-family: var(--mono); font-size: 0.92em; }
   figures in the text unless they say otherwise.</p>
   <ul>
     <li><strong>Pedersen-IPA:</strong> step rank 13 to 16; endoscalings per step on both curves, 4 as
-    checked in, up to what the step rank's circuit holds; challenge binders, 4 as checked in, down to the
+    checked in, up to what the step rank's slice holds; challenge binders, 4 as checked in, down to the
     fewest that bind the eight challenges at the step rank; and the fixed circuits as today or packed
     into the step rank's budget.</li>
     <li><strong>Akita:</strong> step rank, and the field and modulus variant. The committed groups are
-    five stages plus one batch of every step circuit's witness, and the number of step circuits
-    follows from the merge circuit's gate estimate. Each step circuit's polynomial carries its own
+    five stages plus one batch of every slice's witness, and the number of slices
+    follows from the merge circuit's gate estimate. Each slice's polynomial carries its own
     evaluation claim: one checking-field element in the proof, one atom per merge, and a few gates,
-    which is why fewer, larger circuits help a little. The step rank itself is set by the largest
-    application step, not by the merge, which is spread over as many step circuits of that size as
+    which is why fewer, larger slices help a little. The step rank itself is set by the largest
+    application step, not by the merge, which is spread over as many slices of that size as
     it needs. The opening sizes come from the planner's runs with groups of $2^{14}$ coefficients,
     which overstates the cost of the small stage groups.</li>
     <li><strong>WHIR with ARC:</strong> step rank; the code rate, from 1/2 to 1/64, which trades the
@@ -1388,7 +1411,7 @@ code { font-family: var(--mono); font-size: 0.92em; }
   to <!--fig:mask_cost_factor_max-->1.54<!--/fig--> falls on every step's prover commitment work.
   The merge priced here is one at the zero-knowledge layer, so it has three more rounds in each of
   its two sum-checks, <!--fig:mask_sumcheck_atoms-->18<!--/fig--> atoms. The opening and the
-  decider's verification are unchanged but for one more circuit's evaluation claim where those atoms need it.
+  decider's verification are unchanged but for one more slice's evaluation claim where those atoms need it.
   Merges above the zero-knowledge layer pay the masked matrix's rate only, which the page does not
   show separately.</p>
   <p>The accumulator memory measure counts the ordinary accumulator, stored at the handoff's norm
@@ -1772,7 +1795,7 @@ code { font-family: var(--mono); font-size: 0.92em; }
     permutation's count of prime-field gates, which is taken as Kishu's count of digits.</li>
   </ul>
   <p><!--guard:level3_lattice_rows_dearer:e141ed-->With a BLAKE3 transcript and zero knowledge,
-  Akita over its 64‑bit field in circuits of $2^{16}$ gates takes a step
+  Akita over its 64‑bit field in slices of $2^{16}$ gates takes a merge
   of <!--fig:level3_fp64_16_step-->$1.41 \times 2^{22}$<!--/fig--> gates
   against <!--fig:fp64_16_zk_step-->$1.78 \times 2^{21}$<!--/fig--> at 147 bits, <!--fig:level3_fp64_16_accumulation_x-->2.8<!--/fig--> times the accumulation prover,
   and <!--fig:level3_fp64_16_bytes_pct-->20<!--/fig-->% more bytes. Kishu's merge with zero
@@ -1800,7 +1823,7 @@ code { font-family: var(--mono); font-size: 0.92em; }
   inside. <!--guard:level3_hash_based_impractical:c70142-->A tree node under SHA3-384 is a Keccak
   permutation, <!--fig:keccak_over_blake3_gates-->6.2<!--/fig--> times BLAKE3's gates in a prime
   field, and the openings grow with the level. So WHIR over Pasta at rate 1/8 and step rank 16 would
-  need <!--fig:level3_whir_16_circuits-->38,525<!--/fig--> circuits
+  need <!--fig:level3_whir_16_circuits-->38,525<!--/fig--> slices
   against <!--fig:whir_16_blake3_circuits-->5,011<!--/fig--> with BLAKE3 at 147 bits, <!--fig:level3_whir_circuits_x-->7.7<!--/fig--> times as many. The $\mathbb{F}_2$ family's
   merge, with Flock's block of $2^{16}$ bits for a Keccak permutation, would
   be <!--fig:level3_f2_merge_mbits-->323<!--/fig--> million bits
@@ -1833,14 +1856,14 @@ code { font-family: var(--mono); font-size: 0.92em; }
   and <!--fig:whir_meas_1_32_g24_kb-->93 kbytes<!--/fig-->.</p>
   <p>The prover pays $2^g$ evaluations of the grinding hash per merge, taken as the family's own
   Merkle hash so that the merge circuit's check is one node per input. Each bit of grinding removes
-  about one opening in a hundred, so about a percent of the circuits and of the prover, while the
+  about one opening in a hundred, so about a percent of the slices and of the prover, while the
   grinding's cost doubles. The prover is least where the two cross: at 17 to 19 bits for families
   with Poseidon trees ($2^{17}$ permutations are about <!--fig:grind_17_pct-->0.5<!--/fig--> percent
   of a merge's prover at rate 1/8 and step rank 13, $2^{20}$ about <!--fig:grind_20_pct-->4<!--/fig--> percent), and 12 to 18 bits for the $\mathbb{F}_2$ family and BitZ. The minimum is shallow, within
   a percent from 16 to 20 bits.</p>
   <p><!--guard:blake3_whir_grind_24:efb5ee-->With BLAKE3 trees, the default, the WHIR-type rows take
   24 bits, the most measured, since $2^{24}$ compressions are a small part of a merge spread over
-  tens of thousands of circuits.<!--/guard--> The settings and the lower rates follow Ulrich
+  tens of thousands of slices.<!--/guard--> The settings and the lower rates follow Ulrich
   Haböck's questions. The capacity regime, which would halve the openings again, is not offered: its
   conjectures were refuted in their strongest form, and what has been proved beyond the Johnson
   bound since does not reach it (see <a href="#whir">WHIR and FRI</a>).</p>
@@ -1875,13 +1898,13 @@ code { font-family: var(--mono); font-size: 0.92em; }
   about <!--fig:fp128_16_poseidon_gates-->25 thousand<!--/fig--> gates
   to <!--fig:fp128_16_blake3_gates-->0.83 million<!--/fig--> at the 128‑bit and 64‑bit fields
   and <!--fig:pasta_q64_16_blake3_gates-->2.0 million<!--/fig--> for the Pasta variants, at step rank
-  16. <!--guard:blake3_akita_first_ranks,blake3_first_rank_circuits_shared:7f0eaf-->Each step
-  circuit's evaluation claim then costs more to absorb than a circuit of step rank 13 holds, and a 32-byte one more than a circuit of step rank 14. So step rank 13 has no Akita rows and step rank 14 none for the Pasta
+  16. <!--guard:blake3_akita_first_ranks,blake3_first_rank_circuits_shared:7f0eaf-->Each slice's
+  evaluation claim then costs more to absorb than a slice of step rank 13 holds, and a 32-byte one more than a slice of step rank 14. So step rank 13 has no Akita rows and step rank 14 none for the Pasta
   variants, and the first step ranks that hold them
   take <!--fig:akita14_blake3_circuits-->1,740<!--/fig-->
-  and <!--fig:pasta15_blake3_circuits-->1,472<!--/fig--> circuits.<!--/guard--></p>
+  and <!--fig:pasta15_blake3_circuits-->1,472<!--/fig--> slices.<!--/guard--></p>
   <p><!--guard:blake3_rank16_small_fields_same,blake3_rank16_pasta_same,poseidon_rank16_two_circuits,blake3_prover_ratios:b91205-->At
-  step rank 16 the merge takes <!--fig:fp128_16_blake3_circuits-->51<!--/fig--> circuits at the 128‑bit
+  step rank 16 the merge takes <!--fig:fp128_16_blake3_circuits-->51<!--/fig--> slices at the 128‑bit
   and 64‑bit fields and <!--fig:pasta_q64_16_blake3_circuits-->122<!--/fig--> for the Pasta
   variants, against <!--fig:fp128_16_poseidon_circuits-->2<!--/fig--> with Poseidon. So the merge
   prover is <!--fig:fp128_16_prover_ratio-->26<!--/fig--> times the Poseidon one at the 128‑bit
@@ -1895,18 +1918,18 @@ code { font-family: var(--mono); font-size: 0.92em; }
   and <!--fig:pasta_q64_16_prover_ratio-->67<!--/fig--> with commitments over $\mathbb{F}_{2^{64} - 59}$, for the same reason. The proof grows by <!--fig:akita16_more_kb_small_min-->4<!--/fig-->
   to <!--fig:akita16_more_kb_small_max-->4<!--/fig--> kbytes at the small fields and
   by <!--fig:akita16_more_kb_pasta_min-->10<!--/fig-->
-  to <!--fig:akita16_more_kb_pasta_max-->11<!--/fig--> kbytes over Pasta, from the per-circuit evaluation claims, and the atoms by <!--fig:akita16_more_atoms_min-->49<!--/fig-->
+  to <!--fig:akita16_more_kb_pasta_max-->11<!--/fig--> kbytes over Pasta, from the per-slice evaluation claims, and the atoms by <!--fig:akita16_more_atoms_min-->49<!--/fig-->
   to <!--fig:akita16_more_atoms_max-->120<!--/fig-->.<!--/guard--> The per-step commitment cost and
-  the decider are unchanged. The lever that would recover most of this is to aggregate the step circuits' evaluation claims before absorption, a design change.</p>
+  the decider are unchanged. The lever that would recover most of this is to aggregate the slices' evaluation claims before absorption, a design change.</p>
   <p>For the WHIR-type rows every Merkle node becomes a BLAKE3 compression, so the merge
   grows <!--fig:whir13_blake3_gates_ratio_min-->35<!--/fig-->
   to <!--fig:whir13_blake3_gates_ratio_max-->61<!--/fig--> times
   (<!--fig:whir13_poseidon_gates-->1.3<!--/fig--> to <!--fig:whir13_blake3_gates-->76<!--/fig--> million gates for WHIR over Pasta at rate 1/8 and step rank
   13, <!--fig:whir13_poseidon_circuits-->614<!--/fig-->
-  to <!--fig:whir13_blake3_circuits-->37,225<!--/fig--> circuits). The prover
+  to <!--fig:whir13_blake3_circuits-->37,225<!--/fig--> slices). The prover
   grows <!--fig:whir13_blake3_prover_ratio_min-->1.3<!--/fig-->
   to <!--fig:whir13_blake3_prover_ratio_max-->2.0<!--/fig--> times for WHIR over either field and
-  for FRI, since the trees get cheap but the circuits multiply. The <a href="#limb-hybrid">limb
+  for FRI, since the trees get cheap but the slices multiply. The <a href="#limb-hybrid">limb
   hybrid</a>'s prover instead falls <!--fig:hybrid13_blake3_prover_cut-->2.2<!--/fig--> times, since
   its Poseidon over limbs is dear
   natively. <!--guard:blake3_whir_proofs_deciders,blake3_whir_grind_24:ac5da5-->The decider's
@@ -1934,11 +1957,11 @@ code { font-family: var(--mono); font-size: 0.92em; }
   have <a href="#tachyon-transactions">the next section</a>.</p>
   <p>The application is costed component by component in each family's own arithmetization, under
   the selected hash policy. The family's steps are then as many as hold it, rounded up, since a
-  transaction smaller than a step pays a whole step. A step circuit of step rank $r$ commits $2^r$
+  transaction smaller than a step pays a whole step. A slice of step rank $r$ commits $2^r$
   coefficients, which is $2^{r-2}$ gates of four wires for the field arithmetizations, $2^r$ bits or
   digits for BitZ and Kishu, and $2^{22}$ AND gates for the Boolean families, which have no step rank.
   Each step is committed at the family's per-step cost, which is the row's prover divided by its
-  circuits, and there are as many merges at the row's accumulation prover, the merge's commitments
+  slices, and there are as many merges at the row's accumulation prover, the merge's commitments
   and the fold's sum-checks. Kishu's step is one committed witness of a chosen length, which the merge and the
   application share: the merge's digits and the step's own transcript take the first part, and the
   application's nodes fill the rest, as many as fit. <!--guard:kishu_step_room:5b1845-->The step
@@ -2145,7 +2168,7 @@ code { font-family: var(--mono); font-size: 0.92em; }
   rejection-sampling attempts, <!--fig:mask_attempts-->1.3<!--/fig--> at the page's Gaussian width,
   plus the handoff's merge. That merge is the small one that the zk
   note's <span class="noteref" data-section="5.8">§5.8</span> deferral leaves the user. It derives
-  the challenge from the mask's commitments and its evaluations at the evaluation claims' points, checks the commitment identity on those images, and folds the evaluation claims, in whole step circuits of the step rank. The
+  the challenge from the mask's commitments and its evaluations at the evaluation claims' points, checks the commitment identity on those images, and folds the evaluation claims, in whole slices of the step rank. The
   decomposition of the response and the range and norm proofs are the aggregator's first fold's,
   which the zero-knowledge-layer merge that the accumulation prover prices already carries. Each
   attempt is a commitment of a mask the size of the accumulator under the masked accumulation
@@ -2153,7 +2176,7 @@ code { font-family: var(--mono); font-size: 0.92em; }
   a sample as a <a href="#zero-knowledge">rounded Gaussian with exact
   rounding</a>, <!--fig:mask_sample_word_mults-->21<!--/fig--> word multiplications at the page's
   rate. The sampling does not depend on the modulus. The fold is paid once per transaction whatever
-  it proves. The mask covers the user chain's last accumulator, the merge's circuits ×
+  it proves. The mask covers the user chain's last accumulator, the merge's slices ×
   $2^{\text{step rank}}$ digits and the stages'. The device's statement is the exception: the wallet
   hands over a bare leaf without a fuse of its own, so its mask covers the leaf's
   $2^{\text{step rank}}$ digits alone, and the merge that folds the leaf is the host's. The hash-based
@@ -2356,7 +2379,7 @@ code { font-family: var(--mono); font-size: 0.92em; }
   accumulation matrix agrees about where the floor's cost begins. Of
   the <!--fig:matrix_rows_both_floors-->574<!--/fig--> lattice rows shown at both
   floors, <!--fig:matrix_moves_147-->154<!--/fig--> take a larger matrix at 147 bits than at 128:
-  BLAKE3 rows of the Akita variants, whose merges' many circuits make wide accumulators,
+  BLAKE3 rows of the Akita variants, whose merges' many slices make wide accumulators,
   and <!--fig:matrix_moves_147_kishu-->144<!--/fig--> Kishu rows of $2^{23}$ digits or more
   without zero knowledge, the longest accumulators of all. At 150 bits <!--fig:matrix_moves_150-->26<!--/fig--> more would move, each an unmasked matrix from degree
   512 to 1,024: those of the rows of Akita over Pasta with commitments over $\mathbb{F}_{2^{64} - 59}$,

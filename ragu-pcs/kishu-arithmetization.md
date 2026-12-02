@@ -172,7 +172,7 @@ Tachyon's circuits fits. Kishu differs in these ways:
   several of Tachyon's circuits, as the [Zoodles](zoodles.md) page's packing shows.
 - **The merge verifies a lattice fold.** Ragu's merge circuits verify Pedersen-IPA accumulation with
   Poseidon transcripts over Pallas ([the frontier page's circuit
-  budget](pareto-template.html#circuit-budget)); Kishu's verify Akita's fold, its sum-checks and
+  budget](pareto-template.html#slice-budget)); Kishu's verify Akita's fold, its sum-checks and
   images, with a BLAKE3 or Poseidon transcript in digits, as [The merge](kishu-made-of.md#the-merge)
   describes.
 - **Zero knowledge by masking.** Ragu rerandomizes its proofs in two steps of their own; Kishu's
