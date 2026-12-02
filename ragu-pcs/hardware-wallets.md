@@ -303,7 +303,7 @@ in <!--fig:tx_recovery_wallet_kishu_zk_steps-->2<!--/fig--> steps
 of <!--fig:tx_recovery_wallet_kishu_zk_rank-->$1.5 \times 2^{21}$<!--/fig--> digits. <!--guard:wallet_handoff_costs:caaaa9-->That
 is <!--fig:tx_recovery_wallet_over_alone_pct-->50<!--/fig--> percent more than the recovery
 transaction alone.<!--/guard--> Most of the difference is the merge, whose sum-checks run over the
-recovery circuit's digits: it is <!--fig:tx_recovery_wallet_merge_s-->0.0437<!--/fig--> s of that,
+recovery circuit's digits: it is <!--fig:tx_recovery_wallet_merge_s-->0.0439<!--/fig--> s of that,
 and the handoff's fold <!--fig:tx_recovery_wallet_fold_leaf_s-->0.00228<!--/fig--> s. The handoff's
 fold is taken over a whole step's digits, as the device statement's is, which is more than the
 wallet's vector. So the figure is an upper estimate.

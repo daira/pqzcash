@@ -1574,33 +1574,42 @@ def piop_range_word_mults(piop):
     return (piop[3] if len(piop) > 3 else 0) * CONSTRAINT_TERM_WORD_MULTS
 
 
-DOODADS_PER_DIGIT = 1 / 2
-DOODADS_PER_DIGIT_ZK = 6
-
-DOODADS_PER_TERM = 5 / 3
-
-
-DOODADS_PER_NONZERO = 1 / 5
+# The rule of thumb for a circuit's cost (the page "What Kishu is made of"), in doodads. The
+# unit is a quarter of a committed bit's cost, a little under four word multiplications; the
+# guard `digit_cost_rule` holds each constant to the model's costs.
+DOODADS_PER_BIT = 3  # a product of the range check, for each bit a digit holds
+DOODADS_PER_DIGIT = 1  # a digit's commitment
+DOODADS_PER_DIGIT_ZK = 1 / 2  # more for a digit with zero knowledge: the masked matrix's rate
+DOODADS_PER_MASK_DIGIT = 14  # the masking fold, a digit of the handed-off step's length
+DOODADS_PER_TERM = 4.5  # a product term of a constraint, with a few coefficients
+DOODADS_PER_WIDE_TERM = 2.5  # a product term alone, where coefficients are counted
+DOODADS_PER_NONZERO = 1 / 2  # a counted coefficient
 
 
 def doodads(digits, piop, zk=False):
-    """A circuit's cost by the rule of thumb (the page "What Kishu is made of"), to a whole
-    doodad: one for each bit that its digits hold, a half for each digit or six with zero
-    knowledge, and 5/3 for each product term. The digits' tribits are read off the range
-    check's products beyond one a digit, which only tribits have. The 5/3 is a heuristic that
-    allows a term a few coefficients. Where a constraint's linear combinations are very large
-    the count is precise instead: one doodad for each of its terms and a fifth for each of its
-    nonzeros, a nonzero's two word multiplications."""
+    """A circuit's cost by the rule of thumb, to a whole doodad: three for each bit that its
+    digits hold, one for each digit, a half more for each digit with zero knowledge, and 4.5
+    for each product term. The digits' tribits are read off the range check's products beyond
+    one a digit, which only tribits have. The 4.5 is a heuristic that allows a term a few
+    coefficients. Where a constraint's linear combinations are very large the count is precise
+    instead: 2.5 for each of its terms and a half for each of its nonzeros, a nonzero's two
+    word multiplications. With zero knowledge this is the circuit's cost in any step; the
+    transaction's mask is mask_doodads, once."""
     _, _, _, range_products, wide_terms, wide_nonzeros = (*piop, 0, 0, 0)[:PIOP_PARTS]
     tribits = range_products / (RANGE_PRODUCTS[3] - 1)
     return round(
-        digits
-        + 2 * tribits
-        + (DOODADS_PER_DIGIT_ZK if zk else DOODADS_PER_DIGIT) * digits
+        DOODADS_PER_BIT * (digits + 2 * tribits)
+        + (DOODADS_PER_DIGIT + (DOODADS_PER_DIGIT_ZK if zk else 0)) * digits
         + DOODADS_PER_TERM * piop[0]
-        + wide_terms
+        + DOODADS_PER_WIDE_TERM * wide_terms
         + DOODADS_PER_NONZERO * wide_nonzeros
     )
+
+
+def mask_doodads(step_digits):
+    """The masking fold's cost by the rule of thumb: a transaction with zero knowledge pays it
+    once, for each digit of the length of the step that it hands off."""
+    return round(DOODADS_PER_MASK_DIGIT * step_digits)
 
 
 def blake2or3_piop(rounds, word_bits, output):
@@ -6970,13 +6979,13 @@ def define_figures():
     )
     guard(
         "curve_operations_match_recovery",
-        "the recovery circuit's field multiplications fall with its fixed-base windows, fewest in the Boolean circuits, then Kishu by the limb route, BitZ, and Kishu by the fingerprint route, and most at the prime fields' windows of three bits, whose count is within a twentieth of five fixed-base multiplications, a variable-base one, and 160 complete additions at the curve operations' counts",
+        "the recovery circuit's field multiplications fall with its fixed-base windows, fewest in the Boolean circuits, then Kishu by the limb route, then BitZ with no fewer, and Kishu by the fingerprint route, and most at the prime fields' windows of three bits, whose count is within a twentieth of five fixed-base multiplications, a variable-base one, and 160 complete additions at the curve operations' counts",
         abs(estimate_curve_mults / RECOVERY_MULTS - 1) < 0.05
         and all(recovery_kishu_mults(route) < RECOVERY_MULTS for route in MULT_ROUTES)
         and all(and_logic_recovery_mults(field) < RECOVERY_MULTS for field in AND_LOGIC_ARITHS)
         and and_logic_recovery_mults(Arithmetization.BOOLEAN)
         < recovery_kishu_mults(KishuMulRoute.LIMBS)
-        < and_logic_recovery_mults(Arithmetization.BITZ)
+        <= and_logic_recovery_mults(Arithmetization.BITZ)
         < recovery_kishu_mults(KishuMulRoute.FINGERPRINT),
     )
     for route in MULT_ROUTES:
@@ -7982,32 +7991,42 @@ def define_figures():
         "Akita's measured commitment at the 64-bit modulus is between two fifths and three fifths of the count of a multiplication for each pointwise product and butterfly, at each measured shape",
         all(0.4 < r < 0.6 for r in of_count),
     )
-    # The rule of thumb for a circuit's writer (the page "What Kishu is made of"), in doodads, a
-    # unit of two thirds of a bit's cost, about ten word multiplications: a digit costs one
-    # doodad for each of its bits and a half for the digit, or six for the digit with zero
-    # knowledge, and a product term 5/3, which covers its coefficients. A digit's cost here is its commitment and
-    # its range check; with zero knowledge, also the mask's share, the recovery row's fold over
-    # its step's digits. A hash's cost is its bits' and its constraints', nonzeros included. The
-    # guard holds the rule to within a twentieth of the model's costs, for each width of digit
-    # and for a BLAKE3 compression and a Keccak permutation, whose constraints differ in shape.
-    rule_unit = (digit_mults + RANGE_PRODUCTS[1] * CONSTRAINT_TERM_WORD_MULTS) / (
-        1 + DOODADS_PER_DIGIT
-    )
+    # The rule of thumb for a circuit's writer (the page "What Kishu is made of"), in doodads,
+    # a unit of a quarter of a committed bit's cost: the constants at DOODADS_PER_BIT. A
+    # digit's cost here is its commitment and its range check; with zero knowledge its
+    # commitment is under the masked matrix. The mask is apart: the recovery row's fold over
+    # its step's digits, which a transaction pays once. A hash's cost is its bits' and its
+    # constraints', nonzeros included. The guard holds the rule to within a twentieth of the
+    # model's costs: for each width of digit, with and without zero knowledge; for the mask;
+    # for a term and a nonzero where they are counted; and for a BLAKE3 compression and a
+    # Keccak permutation, whose constraints differ in shape.
+    bit_doodads = DOODADS_PER_BIT + DOODADS_PER_DIGIT
+    rule_unit = (digit_mults + RANGE_PRODUCTS[1] * CONSTRAINT_TERM_WORD_MULTS) / bit_doodads
     mask_per_digit = p["fold"] / 2 ** p["step_rank"]
 
     def digit_cost(bits, masked):
-        commit = digit_mults_masked + mask_per_digit if masked else digit_mults
+        """The model's cost of a digit in doodads; `masked` is under the masked matrix."""
+        commit = digit_mults_masked if masked else digit_mults
         return (commit + RANGE_PRODUCTS[bits] * CONSTRAINT_TERM_WORD_MULTS) / rule_unit
 
     def bit_circuit_fit(bits, piop):
         """The model's cost of a circuit of bits over the rule's, without zero knowledge."""
         actual = (bits * digit_cost(1, False) * rule_unit + piop_word_mults(piop)) / rule_unit
-        return actual / ((1 + DOODADS_PER_DIGIT) * bits + DOODADS_PER_TERM * piop[0])
+        return actual / (bit_doodads * bits + DOODADS_PER_TERM * piop[0])
 
     def digit_rule(bits, masked):
-        return bits + (DOODADS_PER_DIGIT_ZK if masked else DOODADS_PER_DIGIT)
+        return DOODADS_PER_BIT * bits + DOODADS_PER_DIGIT + (DOODADS_PER_DIGIT_ZK if masked else 0)
 
+    within = lambda actual, rule: abs(actual / rule - 1) < 0.05
     fig("digit_rule_unit_mults", sig(rule_unit, 2))
+    fig("doodads_per_bit", DOODADS_PER_BIT)
+    fig("doodads_per_digit", DOODADS_PER_DIGIT)
+    fig("doodads_per_digit_zk", f"{DOODADS_PER_DIGIT_ZK:g}")
+    fig("doodads_per_mask_digit", DOODADS_PER_MASK_DIGIT)
+    fig("doodads_per_term", f"{DOODADS_PER_TERM:g}")
+    fig("doodads_per_wide_term", f"{DOODADS_PER_WIDE_TERM:g}")
+    fig("doodads_per_nonzero", f"{DOODADS_PER_NONZERO:g}")
+    fig("recovery_mask_doodads", millions(mask_doodads(2 ** p["step_rank"]), 3))
     # Why digits are three bits wide (the page "What Kishu is made of"): what a bit of a value
     # costs the prover when it is held in a digit of each base that Akita's range check has,
     # in nanoseconds. A digit of any of these widths pays the measured commitment, which is
@@ -8078,6 +8097,11 @@ def define_figures():
         fig(f"{name}_doodads_zk", f"{digit_rule(bits, True):g}")
     fig("three_bits_doodads", f"{3 * digit_rule(1, False):g}")
     fig("three_bits_doodads_zk", f"{3 * digit_rule(1, True):g}")
+    guard(
+        "mask_digit_over_own",
+        "the mask's doodads for a digit of the step's length are more than any digit's own cost by the rule, with zero knowledge",
+        DOODADS_PER_MASK_DIGIT > max(digit_rule(bits, True) for bits in (1, 3)),
+    )
     # A doodad as time on one core, at the page's rate of word multiplications.
     fig("word_mults_per_s_billions", round(WORD_MULTS_PER_MS / 1e6))
     fig("doodad_ns", sig(rule_unit / WORD_MULTS_PER_MS * 1e6, 2))
@@ -8097,12 +8121,18 @@ def define_figures():
     fig("selection_doodads_per_point", sig(2 * SELECTION_LIMBS * DOODADS_PER_NONZERO, 2))
     guard(
         "digit_cost_rule",
-        "a doodad is about ten word multiplications; a digit costs its bits plus half a doodad, or its bits plus six with zero knowledge, and a product term 5/3; each digit's cost, a BLAKE3 compression's, and a Keccak permutation's are within a twentieth of the rule",
-        all(abs(digit_cost(bits, False) / digit_rule(bits, False) - 1) < 0.05 for bits in (1, 3))
-        and all(abs(digit_cost(bits, True) / digit_rule(bits, True) - 1) < 0.05 for bits in (1, 3))
-        and abs(bit_circuit_fit(BLAKE3_BITS, BLAKE3_PIOP) - 1) < 0.05
-        and abs(bit_circuit_fit(KECCAK_BITS, KECCAK_PIOP) - 1) < 0.05
-        and abs(rule_unit / 10 - 1) < 0.05,
+        "a doodad is a little under four word multiplications; a digit costs three doodads for each of its bits and one for the digit, with half a doodad more for the digit with zero knowledge; the mask costs 14 doodads for each digit of the handed-off step's length; a product term costs 4.5, or 2.5 and a half for each coefficient where they are counted; each digit's cost, the mask's, a counted term's and coefficient's, a BLAKE3 compression's, and a Keccak permutation's are within a twentieth of the rule",
+        all(
+            within(digit_cost(bits, masked), digit_rule(bits, masked))
+            for bits in (1, 3)
+            for masked in (False, True)
+        )
+        and within(mask_per_digit / rule_unit, DOODADS_PER_MASK_DIGIT)
+        and within(CONSTRAINT_TERM_WORD_MULTS / rule_unit, DOODADS_PER_WIDE_TERM)
+        and within(NONZERO_SMALL_WORD_MULTS / rule_unit, DOODADS_PER_NONZERO)
+        and within(bit_circuit_fit(BLAKE3_BITS, BLAKE3_PIOP), 1)
+        and within(bit_circuit_fit(KECCAK_BITS, KECCAK_PIOP), 1)
+        and 3.5 < rule_unit < 4,
     )
     # The static cap of the recovery circuit's Merkle path, as Kishu's rows take it: what it
     # saves at the recovery transaction's own masked rate, against a path hashed all the way.

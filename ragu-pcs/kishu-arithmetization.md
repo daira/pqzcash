@@ -158,7 +158,7 @@ Tachyon's circuits fits. Kishu differs in these ways:
   multiplication <!--fig:mult_fingerprint_digits-->170<!--/fig-->
   or <!--fig:mult_limbs_digits-->374<!--/fig--> digits by relation, since the field is not Pasta's.
   That is why the recovery circuit
-  is <!--fig:app_recovery_kishu_fingerprint-->2.2 million<!--/fig--> digits
+  is <!--fig:app_recovery_kishu_fingerprint-->2.3 million<!--/fig--> digits
   against <!--fig:app_recovery_pasta_poseidon-->560,000<!--/fig--> Pasta gates, and why Zoodles,
   with no Pasta arithmetic, suits it. Kishu is not specialized to Pasta at all. Given that, it does
   well on Pasta in prover time, as the frontier page's transaction measure shows, and it would do as

@@ -350,18 +350,19 @@ The unit costs above, gathered. A digit is one committed bit or tribit. A term i
 product term of a constraint, or one product of the range check beyond the first. The word
 multiplications are native 64-bit ones on the prover.
 
-**A rule of thumb.** <!--guard:digit_cost_rule:c35a3c-->Costs are counted in doodads, a unit of
-about <!--fig:digit_rule_unit_mults-->10<!--/fig--> word multiplications. A digit costs its bits
-plus a half: <!--fig:bit_doodads-->1.5<!--/fig--> for a bit
-and <!--fig:tribit_doodads-->3.5<!--/fig--> for a tribit. With zero knowledge it costs its bits plus
-six: <!--fig:bit_doodads_zk-->7<!--/fig--> and <!--fig:tribit_doodads_zk-->9<!--/fig-->. A product
-term of a constraint costs 5/3 of a doodad, which covers its coefficients.<!--/guard--> The 5/3 is a
-heuristic: it allows a term a few coefficients, as a hash's terms have. Where a constraint's linear
-combinations are very large, as in [selecting one of many fixed
-points](kishu-circuits.md#selecting-a-fixed-point), the count is precise instead: one doodad for
-each of the constraint's terms, and a fifth of a doodad for each of its nonzero coefficients, which
-is a nonzero's two word multiplications. The model's own costs, which the rule approximates to
-within a twentieth, are in the table.
+**A rule of thumb.** <!--guard:digit_cost_rule:d2a16a-->Costs are counted in doodads, a unit of
+about <!--fig:digit_rule_unit_mults-->3.8<!--/fig--> word multiplications. A digit costs three
+doodads for each of its bits, plus one: <!--fig:bit_doodads-->4<!--/fig--> for a bit
+and <!--fig:tribit_doodads-->10<!--/fig--> for a tribit. With zero knowledge a digit costs half a
+doodad more. A transaction with zero knowledge also pays for its mask once: 14 doodads for each
+digit of the length of the step that it hands off, whatever that step holds. A product term of a
+constraint costs 4.5 doodads, which covers its coefficients.<!--/guard--> The 4.5 is a heuristic: it
+allows a term a few coefficients, as a hash's terms have. Where a constraint's linear combinations
+are very large, as in [selecting one of many fixed
+points](kishu-circuits.md#selecting-a-fixed-point), the count is precise instead: 2.5 doodads for
+each of the constraint's terms, and half a doodad for each of its nonzero coefficients, which is a
+nonzero's two word multiplications. The model's own costs, which the rule approximates to within a
+twentieth, are in the table.
 
 | What | Digits | Terms | Prover work |
 |---|---|---|---|
