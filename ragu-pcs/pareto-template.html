@@ -1937,11 +1937,14 @@ code { font-family: var(--mono); font-size: 0.92em; }
   digits for BitZ and Kishu, and $2^{22}$ AND gates for the Boolean families, which have no step rank.
   Each step is committed at the family's per-step cost, which is the row's prover divided by its
   circuits, and there are as many merges at the row's accumulation prover, the merge's commitments
-  and the fold's sum-checks. Kishu's step is a slot of whole circuits that the merge and the
-  application share: the merge's digits and the step's transcript take the first part, and the
-  application's nodes fill the rest, at least half a circuit, as many as fit. Its digits are charged
+  and the fold's sum-checks. Kishu's step is one committed witness of a chosen length, which the merge and the
+  application share: the merge's digits and the step's own transcript take the first part, and the
+  application's nodes fill the rest, as many as fit. <!--guard:kishu_step_room:5b1845-->The step
+  lengths offered are eight to each doubling, less those so short that the merge would leave the
+  application under a sixteenth of the step.<!--/guard--> Its digits are charged
   at their own number, at the row's cost per digit, since a zero digit costs the Ajtai hash and the
-  range sum-check nothing, while the fold's sum-checks and the mask run over the whole slot.</p>
+  range sum-check nothing. A merge's sum-checks run over the digits in use, and the mask runs over
+  the whole step.</p>
   <p>A Kishu row also chooses how wide the windows of an application's fixed-base multiplications
   are. Wider windows mean fewer additions, so fewer digits, and larger tables, so more work for
   each digit saved. Which trade is best depends on the step around the circuit: while the circuit
@@ -3038,7 +3041,7 @@ function packNodes(nodes, cap, own, leafExtra) {
   if (packed >= 2 && bins.length && Math.min(...bins) <= leafExtra) packed -= 1;
   return [own + packed, packed];
 }
-// A step's capacity for the application: a Kishu row's is what its merge leaves of the slot,
+// A step's capacity for the application: a Kishu row's is what its merge leaves of the step,
 // less the fingerprint route's digits on an application with multiplications (null where
 // those leave no room, so the row cannot run that application at its step rank).
 const stepCapacity = (p, kind) => (DATA.has_mults[kind] && 'step_units_mults' in p) ? p.step_units_mults : p.step_units;

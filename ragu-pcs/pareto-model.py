@@ -5673,12 +5673,10 @@ def fingerprint_step_extra_digits(log_len, hp):
     )
 
 
-# A Kishu step keeps at least this many circuits of 2^(step rank) digits for the application beside
-# its merge, so that the step rank sets the step's capacity for the application as it does for the
-# other families, and the merge's slack adds to it.
 # The step lengths offered, in digits: eight to each doubling, those at which the application's
 # room, the step less its merge and its own transcript's digits, is a share of the step within
-# KISHU_APPLICATION_SHARE. The transaction measure takes the least work over them.
+# KISHU_APPLICATION_SHARE. The lower end leaves out steps that are nearly all merge. The
+# transaction measure takes the least work over them.
 KISHU_STEP_MULTIPLES = tuple(1 + k / 8 for k in range(8))
 KISHU_STEP_LENGTHS = tuple(round(k * 2**r) for r in range(19, 26) for k in KISHU_STEP_MULTIPLES)
 KISHU_APPLICATION_SHARE = (1 / 16, 1)
@@ -8251,6 +8249,17 @@ def define_figures():
         and within(bit_circuit_fit(BLAKE3_BITS, BLAKE3_PIOP), 1)
         and within(bit_circuit_fit(KECCAK_BITS, KECCAK_PIOP), 1)
         and 3.5 < rule_unit < 4,
+    )
+    guard(
+        "kishu_step_room",
+        "Kishu's step lengths are eight to each doubling, and every Kishu row leaves the application at least a sixteenth of its step",
+        KISHU_STEP_MULTIPLES == tuple(1 + k / 8 for k in range(8))
+        and KISHU_APPLICATION_SHARE[0] == 1 / 16
+        and all(
+            row["step_units"] >= 2 ** row["step_rank"] / 16
+            for row in points
+            if row["family"] in KISHU
+        ),
     )
     # The windows that a Kishu row chooses with its step length (app_sizings), against every
     # row taking the circuit's own least-cost windows: which applications' best rows take
