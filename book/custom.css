@@ -34,15 +34,24 @@
 /* The menu bar's title and controls take `--icons`, which mdBook sets below what text needs
    against the page in every theme but the light one: 3.5 to 1 in rust, 2.0 in coal, 3.8 in
    navy, 4.0 in ayu. Each is moved, at its own hue, to just over 4.5; coal's and navy's are
-   above. Rust's links, the same #2b79a2 on a light page at 3.7, are darker at 5.2.
+   above. Rust's links, the same #2b79a2 on a light page at 3.7, are darker, at 4.8.
    scripts/check-contrast.py holds all of these when the book is built.
 
    Moving `--icons` brought it nearer to the colour of a control under the pointer, so that
    colour moves further: to black on rust's light page and near white on the dark ones,
    about 3.5 to 1 against the control at rest (it was about 2). This is a preference and not
-   something WCAG asks for. */
+   something WCAG asks for.
+
+   A link has no underline, so its colour has to set it apart from the text around it. On the
+   light and rust pages the text is near black, and a link cannot be both dark enough against
+   the page and much lighter than the text. So there the links are more saturated than
+   mdBook's: fully on light, #006bd4 (it was #20609f), and about halfway on rust, #12629d. */
+.light {
+    --links: #006bd4;
+}
+
 .rust {
-    --links: #226081;
+    --links: #12629d;
     --icons: #60616b;
     --icons-hover: #000000;
 }
@@ -65,7 +74,7 @@
 
 .todo-badge::after {
     content: "DRAFT";
-    font-size: 0.6em;
+    font-size: 0.68em;
     font-weight: 700;
     letter-spacing: 0.03em;
     color: var(--todo-badge-color);

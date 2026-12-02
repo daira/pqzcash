@@ -43,7 +43,7 @@ PAIRS = (
         TEXT,
     ),
     (
-        "the TODO badge",
+        "the DRAFT badge",
         "--todo-badge-color",
         ("--todo-badge-bg", "--sidebar-bg"),
         TEXT,
