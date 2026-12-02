@@ -1,5 +1,6 @@
 /* ==================== */
-/* TODO badges for incomplete pages (injected by preprocessor-todo.py) */
+/* The DRAFT badge on an incomplete page's sidebar entry (a page marked `<!-- todo -->` in
+   SUMMARY.md; preprocessor-todo.py and todo.js add the element) */
 /* ==================== */
 
 :root {
@@ -63,7 +64,7 @@
 }
 
 .todo-badge::after {
-    content: "TODO";
+    content: "DRAFT";
     font-size: 0.6em;
     font-weight: 700;
     letter-spacing: 0.03em;
