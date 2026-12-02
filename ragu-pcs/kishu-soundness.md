@@ -69,7 +69,7 @@ held in bits. For a value held in tribits the limb is the same linear reading ov
 $\{-4, \ldots, 3\}$ plus the offset constant, and its range follows from the alphabet. The statement
 should be redone for that reading when the proofs are attempted.
 
-**Theorem B (Kishu's claim reduction, sum-check form).** Fix $s \in \mathbb{F}_q^n$
+**Theorem B (Kishu's claim reduction, sum-check form).** Fix $s \in \Fqpow{n}$
 authenticated by an Akita commitment at the 64-bit profile. Suppose the verifier accepts the
 sum-check over $E$, with uniform $r \in E^m$ and $\mu \in E^8$ drawn after the commitment, of
 $$\sum_a \mathrm{eq}(r, a)\,\widetilde s(a)(\widetilde s(a)-1) + \widetilde s(a)\,\widetilde w(a) = \sum_j \mu_j v_j,
@@ -87,7 +87,7 @@ $1/\lvert E \rvert$ over $\mu$, whatever $r$ is); $3m/\lvert E \rvert$ is the de
 sum-check; and the opening's authentication is Akita's. No integer lift is needed, since
 $x(x-1) = 0$ in a prime field only at $0$ and $1$.
 
-**Theorem B′ (the projection form; not on Kishu's path).** Fix $s \in \mathbb{F}_q^n$
+**Theorem B′ (the projection form; not on Kishu's path).** Fix $s \in \Fqpow{n}$
 authenticated by an Akita commitment at the 64-bit profile, before the projection randomness.
 Suppose the verifier accepts the protocol of the draft's equation 6 extended by the limb terms
 (the spike's steps 6 and 7): the batched quadratic sum-check over $E$ of
