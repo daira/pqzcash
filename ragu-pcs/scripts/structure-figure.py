@@ -22,10 +22,10 @@ BAR = 36  # the height of a bar
 # The transaction's nodes, a directed acyclic graph: each node's left edge, top, and width, and
 # the edges, from a node to one that uses its output.
 NODES = {
-    "node 1": (20, 34, 110),
-    "node 2": (20, 86, 70),
-    "node 3": (250, 34, 150),
-    "node 4": (520, 86, 120),
+    "node 1": (20, 42, 110),
+    "node 2": (20, 94, 70),
+    "node 3": (250, 42, 150),
+    "node 4": (520, 94, 120),
 }
 EDGES = (("node 1", "node 3"), ("node 2", "node 3"), ("node 2", "node 4"), ("node 3", "node 4"))
 # Its steps: the left edge, the title, and the parts as (class, width, label). Every step is
@@ -33,7 +33,7 @@ EDGES = (("node 1", "node 3"), ("node 2", "node 3"), ("node 2", "node 4"), ("nod
 STEPS = (
     (
         20,
-        "step 1, a leaf: no merge",
+        "step 1: no merge",
         (("node", 110, "node 1"), ("node", 70, "node 2"), ("unused", 40, "")),
     ),
     (270, "step 2", (("merge", 50, "merge"), ("node", 150, "node 3"), ("unused", 20, ""))),
@@ -46,7 +46,7 @@ LEGEND = (
 )
 STYLE = (
     "#structure-figure text { fill: currentColor; } "
-    "#structure-figure .small { font-size: 11.5px; } "
+    "#structure-figure .small { font-size: 12.5px; } "
     "#structure-figure rect { stroke: currentColor; stroke-width: 1; } "
     "#structure-figure .node { fill: var(--table-alternate-bg, #eee); } "
     "#structure-figure .merge { fill: var(--quote-bg, #ddd); } "
@@ -65,7 +65,7 @@ TITLE = (
 DESCRIPTION = (
     "Four nodes form a directed acyclic graph: node 3 uses the outputs of nodes 1 and 2, and "
     "node 4 uses those of nodes 2 and 3. The nodes are packed into three steps of equal length. "
-    "Step 1, a leaf, holds nodes 1 and 2 and some unused positions, and no merge. Step 2 holds "
+    "Step 1 holds nodes 1 and 2 and some unused positions, and no merge. Step 2 holds "
     "the merge of step 1, then node 3, then unused positions. Step 3 holds the merge of step 2, "
     "then node 4, then unused positions. Each step passes its proofs and the accumulator to the "
     "merge in the next step. After step 3, the fold adds a mask as long as a step to the last "
@@ -77,9 +77,10 @@ CAPTION = (
 )
 
 
-def bar(x, y, width, style, label):
-    """One part of a bar, with its label centred in it."""
-    out = f'<rect class="{style}" x="{x}" y="{y}" width="{width}" height="{BAR}"/>'
+def bar(x, y, width, style, label, corner=0):
+    """One part of a bar, with its label centred in it; `corner` rounds its corners."""
+    rounding = f' rx="{corner}"' if corner else ""
+    out = f'<rect class="{style}" x="{x}" y="{y}" width="{width}" height="{BAR}"{rounding}/>'
     if label:
         out += f'<text x="{x + width / 2:g}" y="{y + 23}" text-anchor="middle">{label}</text>'
     return out
@@ -105,37 +106,38 @@ def figure():
     rows = [
         text(20, 22, "A transaction's nodes, each with its circuit, in a directed acyclic graph")
     ]
-    rows += [bar(x, y, width, "node", name) for name, (x, y, width) in NODES.items()]
+    # A node of the graph has rounded corners; its circuit, compiled into a step, is square.
+    rows += [bar(x, y, width, "node", name, corner=6) for name, (x, y, width) in NODES.items()]
     rows += [edge(source, target) for source, target in EDGES]
-    rows.append(text(20, 172, "Its steps, each one committed witness of the same chosen length"))
+    rows.append(text(20, 180, "Its steps, each one committed witness of the same chosen length"))
     for left, title, parts in STEPS:
-        rows.append(text(left, 196, title, small=True))
+        rows.append(text(left, 212, title, small=True))
         x = left
         for style, width, label in parts:
-            rows.append(bar(x, 204, width, style, label))
+            rows.append(bar(x, 220, width, style, label))
             x += width
     # A step's proofs and the accumulator go to the merge in the next step.
-    rows += [arrow(f"M{x} 222 H{x + 26}") for x in (240, 490)]
-    rows.append(text(255, 260, "proofs and", small=True, anchor="middle"))
-    rows.append(text(255, 274, "accumulator", small=True, anchor="middle"))
+    rows += [arrow(f"M{x} 238 H{x + 26}") for x in (240, 490)]
+    rows.append(text(255, 276, "proofs and", small=True, anchor="middle"))
+    rows.append(text(255, 290, "accumulator", small=True, anchor="middle"))
     # The fold: the last accumulator, the mask of the same length, and what is handed over.
-    rows.append(arrow("M630 240 V298"))
-    rows.append(text(20, 322, "The fold, once for the transaction"))
-    rows.append(bar(520, 302, 220, "node", "last accumulator"))
-    rows.append(text(506, 361, "+", anchor="end"))
-    rows.append(bar(520, 338, 220, "mask", "mask"))
-    rows.append(arrow("M630 374 V408"))
+    rows.append(arrow("M630 256 V314"))
+    rows.append(text(20, 338, "The fold, once for the transaction"))
+    rows.append(bar(520, 318, 220, "node", "last accumulator"))
+    rows.append(text(506, 377, "+", anchor="end"))
+    rows.append(bar(520, 354, 220, "mask", "mask"))
+    rows.append(arrow("M630 390 V424"))
     rows.append(
-        text(630, 428, "masked accumulator, to the aggregator", small=True, anchor="middle")
+        text(630, 444, "masked accumulator, to the aggregator", small=True, anchor="middle")
     )
     for row, (style, label) in enumerate(LEGEND):
-        y = 386 + 20 * row
+        y = 402 + 20 * row
         rows.append(f'<rect class="{style}" x="20" y="{y}" width="22" height="14"/>')
         rows.append(text(50, y + 12, label, small=True))
     return (
         '<figure id="structure-figure">\n'
-        '<svg viewBox="0 0 760 444" role="img" aria-labelledby="structure-title structure-description" '
-        'style="width: 100%; max-width: 760px; color: var(--fg); font-size: 13px">\n'
+        '<svg viewBox="0 0 760 460" role="img" aria-labelledby="structure-title structure-description" '
+        'style="width: 100%; max-width: 760px; color: var(--fg); font-size: 14.5px">\n'
         f'<title id="structure-title">{TITLE}</title>\n'
         f'<desc id="structure-description">{DESCRIPTION}</desc>\n'
         f"<style>{STYLE}</style>\n"

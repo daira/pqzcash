@@ -455,6 +455,11 @@ em {
     font-weight: 400;
 }
 
+/* A figure's caption, set a little below the figure. */
+figure figcaption {
+    margin-top: 0.8em;
+}
+
 /* A table's column titles: less of mdBook's 20px side padding, and closer lines, so that a
    title of several words takes fewer lines and less room. */
 table thead th {
