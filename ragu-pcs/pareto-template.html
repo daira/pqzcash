@@ -52,7 +52,7 @@ a { color: var(--accent-ink); }
 .group { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 .group.wide { grid-column: 1 / -1; }
 .group .row { display: flex; flex-wrap: wrap; gap: 4px 18px; }  /* options laid out left to right */
-.group.off { opacity: 0.45; }  /* a control that does not apply to the current selection */
+.group.off, #hashesgroup.off { opacity: 0.45; }  /* a control that does not apply to the current selection */
 /* Two cells side by side, whatever precedes them: the two measures; a group beside a stack of short groups. */
 .group.measures, .group.two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 18px; }
 /* The two measure groups with the swap button between them. */
@@ -257,8 +257,10 @@ code { font-family: var(--mono); font-size: 0.92em; }
       <label><input type="radio" name="tolerance" value="0.05" id="tolerance5"> 5% on each measure</label>
     </div>
     <div class="group"><a href="#changes" class="eyebrow">Allowed changes</a>
+      <div id="hashesgroup">
       <label><input type="radio" name="hashes" value="blake3" checked id="hashesblake3"> conventional hashes only (BLAKE3)</label>
       <label><input type="radio" name="hashes" value="poseidon" id="hashesposeidon"> arithmetic hashes allowed (Poseidon 1.1)</label>
+      </div>
       <hr class="sep">
       <label><input type="checkbox" id="paramsonly"> parameter changes only (&#9679;; &#9632; needs code or design changes)</label>
     </div>
@@ -3244,6 +3246,10 @@ function render() {
   const atLevel3 = document.querySelector('input[name=floor]:checked').value === '165';
   for (const r of document.querySelectorAll('input[name=transcript]')) r.disabled = !atLevel3;
   document.getElementById('transcriptgroup').classList.toggle('off', !atLevel3);
+  // The level has no rows under an arithmetic hash, whose instances are at 128 bits, so the
+  // choice of hashes does nothing there.
+  for (const r of document.querySelectorAll('input[name=hashes]')) r.disabled = atLevel3;
+  document.getElementById('hashesgroup').classList.toggle('off', atLevel3);
   // Each class, pre-quantum (Pedersen-IPA) and post‑quantum (Akita), has its
   // own frontier, taken among the selected configurations of that class, so
   // that fixing a step rank or a header size gives the frontier at that circuit
