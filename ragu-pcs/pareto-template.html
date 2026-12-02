@@ -1952,6 +1952,14 @@ code { font-family: var(--mono); font-size: 0.92em; }
   fix the step size and would likely also fix the window size, i.e. it would choose parameters that
   work reasonably well over an assumed transaction mix. The per-transaction optimization stands in
   for this global optimization in the meantime.</p>
+  <p>Only Kishu's rows have this choice to make. In Kishu, windows move two measures of a circuit
+  in opposite directions: its digits, which set how long a step must be, and the coefficients of its
+  selection tables, which cost the prover work and take no digits. The Boolean circuits and BitZ
+  are counted in one unit, AND gates or bits, which is both a circuit's size and its work on this
+  page. Their windows are the ones of fewest units. Fewer units mean fewer steps and less work
+  together, so no other width could be better at any step size. That holds as far as the page
+  prices those units alike, which it does. The families over prime fields keep the three-bit
+  windows of the circuits as written, and their circuits are not optimized again here.</p>
   <p><!--guard:window_choice_gains:15f09c-->Of
   the <!--fig:window_choice_apps-->14<!--/fig--> applications with such multiplications,
   <!--fig:window_choice_wider_zk-->6<!--/fig--> take wider windows at their best row with zero knowledge, and gain

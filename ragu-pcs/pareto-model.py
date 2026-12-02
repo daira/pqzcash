@@ -1786,6 +1786,9 @@ MAX_WINDOW_BITS = 14  # the widest window tried
 # circuit's own least cost, the default that the circuits page describes; the last price is
 # high enough to give the fewest digits. The alternatives are the lower convex hull of the
 # trade, which is every choice that is best at some price.
+# Only Kishu has the trade. The Boolean circuits and BitZ are counted in one unit, which is
+# both size and work, so their windows of fewest units (and_logic_windows) are the best at any
+# step size. The prime-field arithmetizations keep the circuits' own three-bit windows.
 DIGIT_PRICES = (0, 1, 2, 4, 8, 16, 32, 64, 10**6)
 DIGIT_PRICE = 0  # the price in force while a circuit is sized; set by digit_price()
 
