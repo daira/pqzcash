@@ -6995,3 +6995,34 @@ The figure has two first steps feeding one merge.
 transparent one, which is unreviewed), each written once and transcluded, with the send
 within Ironwood; Ragu's stage sizes at the new revision; the six Tachyon statements;
 TransactionMerge and a Zoodles equivalent.
+
+## 2026-12-03, 13:15 UTC: the third level at 170 bits
+
+Branch `level-170`, from main after #22 merged. One change: the frontier page's third level
+is 170 quantum bits, block size 642, just above the 638 of ML-DSA-65's SIS instance, where it
+was 165 bits at block size 623, just under it (the user: to meet NIST's Level 3
+conservatively). The entry above lists what led to it.
+
+**What came from the planner's run** (`scripts/akita-170-pipeline.sh`, four hours and
+twenty-three minutes, nearly all of it the ℓ∞ width tables): the planned openings and
+slopes; the compression cells, which now cover their maps with 1% to 11% of width to spare;
+39 instances moving up a module rank; and the accumulation-width table for the 64-bit and
+128-bit moduli. Against 165 bits the plan's proofs grow by 0% to 1.3%.
+
+**The zero-knowledge layer.** The fold challenge's weight is 26. The masked matrix is
+unchanged up to 1.875 × 2^24 digits and a module rank larger from 2^25 to 1.5 × 2^25.
+
+**The wallet's padding** at the level is 780 bytes (the user: a little margin, and a round
+200 bits for the primal attack, for two bytes over the least, 778).
+
+**Still as at 165 bits.** The Pallas modulus's accumulation-width table is extrapolated from
+147 bits; the estimator's run for it took five and a half hours at 147. The third compression
+map's witness is not counted in the opening. Nothing at the level is measured.
+
+**The three-map chain allows 170 bits and no more**: its weakest map certifies at 170.66. A
+higher level would need a new chain. The fourth map, to 120 bytes, was sized for 165 bits
+and does not reach 170.
+
+A slip to avoid: a baseline of the model's figures was taken after the tables it reads had
+been renamed, with its errors discarded, and came out empty. Take the baseline first, keep
+the errors, and check that the file has lines before relying on it.
