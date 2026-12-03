@@ -147,6 +147,7 @@ class HashPolicy(enum.Enum):
     BLAKE3 = "blake3"
     POSEIDON = "poseidon"
     LEVEL3_BLAKE3 = "level3_blake3"
+    LEVEL3_BLAKE2B = "level3_blake2b"
     LEVEL3_SHA3_384 = "level3_sha3_384"
     ANY = "any"
 
@@ -155,6 +156,7 @@ class TranscriptHash(enum.Enum):
     """The hash of a transcript under a conventional hash policy (TRANSCRIPT_HASH)."""
 
     BLAKE3 = "blake3"
+    BLAKE2B_384 = "blake2b_384"
     SHA3_384 = "sha3_384"
 
 
@@ -224,16 +226,23 @@ DEFAULT_FLOOR = 147
 # Nothing at the level is measured. The openings are planned by Akita's planner
 # (AKITA_170_PLANNED); the rest of a configuration is derived from its 147-bit configuration.
 LEVEL3_FLOOR = 170
-LEVEL3_BLAKE3 = HashPolicy.LEVEL3_BLAKE3  # the level with BLAKE3 transcripts
-LEVEL3_SHA3_384 = HashPolicy.LEVEL3_SHA3_384  # the level with SHA3-384 transcripts
-LEVEL3_POLICIES = (LEVEL3_BLAKE3, LEVEL3_SHA3_384)
+LEVEL3_BLAKE3 = HashPolicy.LEVEL3_BLAKE3  # the level with BLAKE3 throughout
+LEVEL3_BLAKE2B = HashPolicy.LEVEL3_BLAKE2B  # the level with BLAKE2b-384 as its hash
+LEVEL3_SHA3_384 = HashPolicy.LEVEL3_SHA3_384  # the level with SHA3-384 as its hash
+LEVEL3_POLICIES = (LEVEL3_BLAKE3, LEVEL3_BLAKE2B, LEVEL3_SHA3_384)
+# The level's policies whose hash matches the level: a digest of 384 bits, and a state of at
+# least twice the level's bits.
+LEVEL3_MATCHING = (LEVEL3_BLAKE2B, LEVEL3_SHA3_384)
 # The transcript's hash under each conventional hash policy, by name. A policy that is not
 # listed is an error wherever a transcript is hashed.
 TRANSCRIPT_HASH = {
     HashPolicy.BLAKE3: TranscriptHash.BLAKE3,
     LEVEL3_BLAKE3: TranscriptHash.BLAKE3,
+    LEVEL3_BLAKE2B: TranscriptHash.BLAKE2B_384,
     LEVEL3_SHA3_384: TranscriptHash.SHA3_384,
 }
+BLAKE2B_BLOCK = 128  # bytes absorbed a BLAKE2b compression
+BLAKE2B_STATE_BITS = 512  # its chaining value
 SHA3_384_RATE = 104  # bytes absorbed a Keccak permutation
 SHA3_384_DIGEST = 48
 _model = {}
@@ -885,6 +894,10 @@ SUMCHECK_ATOMS = 120  # two range/norm sum-checks of about 20 rounds and 3 eleme
 # HashPolicy.ANY.
 HASH_POLICIES = (HashPolicy.BLAKE3, HashPolicy.POSEIDON)
 BLAKE3_GATES = 14900
+# A BLAKE2b compression in the same R1CS, an estimate scaled from BLAKE3's count and not a
+# circuit's: its 96 G functions on 64-bit words at twice a quarter-round's 262 gates, and
+# twice the output XORs.
+BLAKE2B_GATES = 12 * 8 * 2 * 262 + 2 * (BLAKE3_GATES - 56 * 262)
 BLAKE3_BLOCK = 64
 # BLAKE3 as specified: a message is split into chunks of BLAKE3_CHUNK bytes, each a chain of
 # compressions over its blocks, and the chunks' outputs are joined by a binary tree of parent
@@ -939,8 +952,9 @@ def transcript_compressions(bytes_, whole=True):
 HASH_LABEL = {
     HashPolicy.BLAKE3: ", BLAKE3",
     HashPolicy.POSEIDON: ", Poseidon",
-    LEVEL3_BLAKE3: ", BLAKE3 transcript",
-    LEVEL3_SHA3_384: ", SHA3-384 transcript",
+    LEVEL3_BLAKE3: ", BLAKE3",
+    LEVEL3_BLAKE2B: ", BLAKE2b-384",
+    LEVEL3_SHA3_384: ", SHA3-384",
 }
 
 # The lattice merge circuit, estimated. Its stage polynomials are committed separately, as
@@ -1131,10 +1145,17 @@ def conventional_hash_gates(bytes_, hp):
     c = 256 the lost term is above that beyond 2^91 work."""
     return {
         TranscriptHash.BLAKE3: lambda: transcript_compressions(bytes_) * BLAKE3_GATES,
+        TranscriptHash.BLAKE2B_384: lambda: blake2b_compressions(bytes_) * BLAKE2B_GATES,
         TranscriptHash.SHA3_384: lambda: (
             sha3_384_permutations(bytes_) * HASH_UNITS[ApplicationHash.KECCAK][HashUnit.GATES]
         ),
     }[TRANSCRIPT_HASH[hp]]()
+
+
+def blake2b_compressions(bytes_, whole=True):
+    """BLAKE2b compressions to absorb `bytes_`: whole ones for a whole transcript, whose last
+    block is flagged and not padded out, and the quotient for a share of a larger one."""
+    return max(1, ceil_div(bytes_, BLAKE2B_BLOCK)) if whole else bytes_ / BLAKE2B_BLOCK
 
 
 def sha3_384_permutations(bytes_, whole=True):
@@ -2591,6 +2612,9 @@ def absorb_digits(bytes_, hp, whole=False):
 
     hashing = {
         TranscriptHash.BLAKE3: blake3,
+        TranscriptHash.BLAKE2B_384: lambda: (
+            blake2b_compressions(bytes_, whole) * BLAKE2B_BITS_KISHU
+        ),
         TranscriptHash.SHA3_384: lambda: sha3_384_permutations(bytes_, whole) * KECCAK_BITS,
     }[TRANSCRIPT_HASH[hp]]()
     return hashing
@@ -2606,6 +2630,7 @@ def absorb_piop(bytes_, hp, whole=False):
 
     hashing = {
         TranscriptHash.BLAKE3: blake3,
+        TranscriptHash.BLAKE2B_384: lambda: ((blake2b_compressions(bytes_, whole), BLAKE2B_PIOP),),
         TranscriptHash.SHA3_384: lambda: ((sha3_384_permutations(bytes_, whole), KECCAK_PIOP),),
     }[TRANSCRIPT_HASH[hp]]()
     return piop_sum(*hashing)
