@@ -1039,7 +1039,9 @@ code { font-family: var(--mono); font-size: 0.92em; }
   verified in Lean.</p>
   <p>Every configuration's query counts are for a proximity parameter within the Johnson bound, for now. That
   includes the configurations derived from BEEP <a href="#ref-bg26">[BG26]</a>. BEEP's analysis needs only
-  list decodability, which every code has up to the Johnson bound. It would allow a larger proximity
+  list decodability, which every code has up to the Johnson bound. The ones used in practice also
+  have efficient list decoding algorithms, needed to prove knowledge soundness by an efficient
+  reduction. BEEP's analysis would allow a larger proximity
   parameter, and so fewer queries, wherever the code is list-decodable beyond that bound. The configurations
   do not take one: what BEEP changes in them is the folding error and the field.</p>
   <p>The result for large characteristic would serve the prime-field WHIR configurations, and its gain there

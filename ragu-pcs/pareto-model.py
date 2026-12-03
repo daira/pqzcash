@@ -4164,7 +4164,8 @@ for variant, hp in itertools.product(
 # Thaler, ePrint 2026/2056), and refuted over binary fields (ePrint 2026/2424). Every
 # configuration's query counts are for a proximity parameter within the Johnson bound, the
 # configurations derived from BEEP included: BEEP needs only list decodability, which every code has
-# up to that bound.
+# up to that bound. The ones used in practice also have efficient list decoding algorithms, needed
+# to prove knowledge soundness by an efficient reduction.
 RATES = ("1/2", "1/4", "1/8", "1/16", "1/32", "1/64")
 GRIND_DEFAULT = 16  # the default of the functions below; the page picks per configuration
 WHIR_MEAS = {}
