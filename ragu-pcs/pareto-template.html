@@ -2345,8 +2345,13 @@ code { font-family: var(--mono); font-size: 0.92em; }
     parameters by a lot, not by twenty bits.</li>
     <li><em>The instantiation is unusual.</em> Ring dimension 64 with 128‑bit or 255‑bit moduli,
     compression rings of dimension 8 and 4, and norm bounds up to $2^{48}$ are far from the regime
-    of the standardized schemes. No attack exploits module structure beyond constant factors.
-    Module-SIS has a worst-case reduction <a href="#ref-ls15">[LS15]</a>, and the quantum attacks on
+    of the standardized schemes. No practical attack exploits module structure beyond constant
+    factors. One quantum algorithm does exploit it <a href="#ref-ant26">[Ant26]</a>: for module
+    lattices of polylogarithmic rank over power-of-two cyclotomic rings, which Akita's rings are, it
+    claims a running time that is quasi-polynomial in the dimension, and it covers Module-SIS with
+    few columns and a large modulus. Its authors call it galactic: the bounds are asymptotic, and
+    the algorithm is not practical at the parameters of ML-KEM and ML-DSA. So it is no threat at
+    these block sizes. Module-SIS has a worst-case reduction <a href="#ref-ls15">[LS15]</a>, and the quantum attacks on
     ideal lattices <a href="#ref-cdw17">[CDW17]</a> need principal ideals, which modules of rank 64
     and more do not present. But there is less cryptanalytic attention on this corner, and the
     $\ell_\infty$ bounds take their own estimator route.</li>
@@ -2417,7 +2422,7 @@ code { font-family: var(--mono); font-size: 0.92em; }
   above, with the 32-bit modulus at the low end of each range. The few cells at the largest
   dimensions whose 147-bit width is still finite shrink
   about <!--fig:shrink_outlier-->36<!--/fig-->-fold.<!--/guard--></p>
-  <h3 id="hash-based-floor">The hash-based configurations at the higher floor</h3>
+  <h3 id="hash-based-floor">The hash-based configurations at the 147‑bit floor</h3>
   <p>The floor moves the hash-based configurations too, through $\lambda$ alone and independently of any
   lattice instance. WHIR's proofs, measured with the reference implementation at $2^{17}$ over both
   fields at rates 1/2 to 1/8, are <!--fig:whir_scale_147_pct-->16<!--/fig--> percent larger at 147 bits than at 128, and its verifier's hashes <!--fig:whir_hashes_147_pct-->12<!--/fig--> percent
@@ -2440,6 +2445,9 @@ code { font-family: var(--mono); font-size: 0.92em; }
     2017. <a href="https://eprint.iacr.org/2017/815">eprint.iacr.org/2017/815</a></li>
     <li id="ref-ajt96">[Ajt96] Miklós Ajtai. Generating hard instances of lattice problems. STOC
     1996. <a href="https://doi.org/10.1145/237814.237838">doi:10.1145/237814.237838</a></li>
+    <li id="ref-ant26">[Ant26] Anthropic. Galactic quasi-polynomial quantum algorithms for integral
+    and module lattices. November
+    2026. <a href="https://raw.githubusercontent.com/anthropics/formal-math/main/lattices/papers/01-quasi-polynomial-quantum-algorithms.pdf">github.com/anthropics/formal-math</a></li>
     <li id="ref-aps15">[APS15] Martin R. Albrecht, Rachel Player, Sam Scott. On the concrete
     hardness of Learning with Errors. J. Math. Cryptol. 9(3),
     2015. <a href="https://eprint.iacr.org/2015/046">eprint.iacr.org/2015/046</a>. Marked outdated
