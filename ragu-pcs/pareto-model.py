@@ -54,7 +54,7 @@ class Family(enum.Enum):
     FLOCK_REC = "flock_rec"
     BITZ_ARC = "bitz_arc"
     BITZ_REC = "bitz_rec"
-    KISHU_FP64_BLAKE3 = "kishu_fp64_blake3"
+    KISHU_FP64_CONVENTIONAL = "kishu_fp64_conventional"
     KISHU_FP64_POSEIDON = "kishu_fp64_poseidon"
     FLOCK_AKITA_Q128 = "flock_akita_q128"
 
@@ -1237,7 +1237,7 @@ LABEL = {
     Family.FLOCK_REC: "Flock over 𝔽<sub>2</sub> with recursion",
     Family.BITZ_ARC: "BitZ over ℤ with ARC",
     Family.BITZ_REC: "BitZ over ℤ with recursion",
-    Family.KISHU_FP64_BLAKE3: "Kishu over 𝔽<sub>2<sup>64</sup> − 59</sub>, BLAKE3 hashes (draft)",
+    Family.KISHU_FP64_CONVENTIONAL: "Kishu over 𝔽<sub>2<sup>64</sup> − 59</sub>, conventional hashes (draft)",
     Family.KISHU_FP64_POSEIDON: "Kishu over 𝔽<sub>2<sup>64</sup> − 59</sub>, Poseidon hashes (draft)",
     Family.FLOCK_AKITA_Q128: "Flock-Akita experiment over 𝔽<sub>2</sub> (Akita commitments over 𝔽<sub>2<sup>128</sup> − 2<sup>32</sup> + 22537</sub>)",
 }
@@ -1262,7 +1262,7 @@ LABEL = {
 # What a configuration's merge is counted in (its `gates` field), where that is not gates: the
 # page's table and hover text name the unit.
 MERGE_UNIT = {
-    Family.KISHU_FP64_BLAKE3: "digits",
+    Family.KISHU_FP64_CONVENTIONAL: "digits",
     Family.KISHU_FP64_POSEIDON: "digits",
     Family.FLOCK_ARC: "ANDs",
     Family.FLOCK_AKITA_Q128: "ANDs",
@@ -3934,7 +3934,7 @@ FIELD = {
     Family.FLOCK_REC: Arithmetization.BOOLEAN,
     Family.BITZ_ARC: Arithmetization.BITZ,
     Family.BITZ_REC: Arithmetization.BITZ,
-    Family.KISHU_FP64_BLAKE3: Arithmetization.KISHU_LIMBS,
+    Family.KISHU_FP64_CONVENTIONAL: Arithmetization.KISHU_LIMBS,
     Family.KISHU_FP64_POSEIDON: Arithmetization.KISHU_LIMBS,
 }
 
@@ -6165,7 +6165,7 @@ for (check, (_, bool_bytes, bool_verify_ms, bool_mults, bool_bits)), hp in itert
                         dict(
                             family=Family.KISHU_FP64_POSEIDON
                             if hp == HashPolicy.POSEIDON
-                            else Family.KISHU_FP64_BLAKE3,
+                            else Family.KISHU_FP64_CONVENTIONAL,
                             pq=True,
                             step_rank=step_rank,
                             E=None,
@@ -6435,7 +6435,7 @@ PASTA_ARITH = {
     Family.FLOCK_REC: PastaArithmetic.BITS,
     Family.BITZ_ARC: PastaArithmetic.RELATION,
     Family.BITZ_REC: PastaArithmetic.RELATION,
-    Family.KISHU_FP64_BLAKE3: PastaArithmetic.RELATION,
+    Family.KISHU_FP64_CONVENTIONAL: PastaArithmetic.RELATION,
     Family.KISHU_FP64_POSEIDON: PastaArithmetic.RELATION,
     Family.FLOCK_AKITA_Q128: PastaArithmetic.BITS,
 }
@@ -6458,7 +6458,7 @@ LATTICE_FAMILIES = (
     Family.AKITA_PASTA_Q64,
     Family.AKITA_PASTA_SIS,
     Family.AKITA_PASTA,
-    Family.KISHU_FP64_BLAKE3,
+    Family.KISHU_FP64_CONVENTIONAL,
     Family.KISHU_FP64_POSEIDON,
 )
 ASSUMPTION_LEVEL = {
@@ -6483,7 +6483,7 @@ TIME_BASIS_GROUPS = {
     "pedersen": ("calibrated", (Family.RAGU_PEDERSEN,)),
     "akita": ("modelled", (Family.AKITA_FP128, Family.AKITA_PASTA_SIS, Family.AKITA_PASTA)),
     "akita_q64": ("calibrated", (Family.AKITA_FP64, Family.AKITA_PASTA_Q64)),
-    "kishu": ("calibrated", (Family.KISHU_FP64_BLAKE3, Family.KISHU_FP64_POSEIDON)),
+    "kishu": ("calibrated", (Family.KISHU_FP64_CONVENTIONAL, Family.KISHU_FP64_POSEIDON)),
     "bitz": ("measured", (Family.BITZ_ARC, Family.BITZ_REC)),
     "flock": ("calibrated", (Family.FLOCK_ARC, Family.FLOCK_REC)),
     "whir": (
@@ -6997,11 +6997,11 @@ def best_for(family, app, policy=HashPolicy.BLAKE3, count=1, **kw):
 # configuration setting: its two variants are close enough that it is useful to see which Kishu
 # points are BLAKE3 and which Poseidon in the list and the plot (the user, 2026-11-28).
 KISHU = (
-    Family.KISHU_FP64_BLAKE3,
+    Family.KISHU_FP64_CONVENTIONAL,
     Family.KISHU_FP64_POSEIDON,
 )  # Kishu's two hash variants, a family each on the page
 KISHU_DEFAULT = (
-    Family.KISHU_FP64_BLAKE3,
+    Family.KISHU_FP64_CONVENTIONAL,
 )  # the variant shown with arithmetic hashes excluded, the default
 
 
@@ -8142,7 +8142,7 @@ def define_figures():
     # configuration's capacity for the application at each step rank.
     for step_rank in (21, 22, 23):
         configuration = pick(
-            Family.KISHU_FP64_BLAKE3,
+            Family.KISHU_FP64_CONVENTIONAL,
             step_rank=step_rank,
             zk=True,
             route=KishuMulRoute.LIMBS,
@@ -9221,7 +9221,9 @@ def define_figures():
     # Kishu's accumulation prover against its step's length: the fold's sum-checks run over the
     # accumulator, which is the step.
     zk_configurations = sorted(
-        shown(Family.KISHU_FP64_BLAKE3, HashPolicy.BLAKE3, zk=True, route=KishuMulRoute.LIMBS),
+        shown(
+            Family.KISHU_FP64_CONVENTIONAL, HashPolicy.BLAKE3, zk=True, route=KishuMulRoute.LIMBS
+        ),
         key=lambda p: p["step_rank"],
     )
     fig("kishu_step_shortest", tex_step(step_label(round(2 ** zk_configurations[0]["step_rank"]))))
@@ -9246,7 +9248,7 @@ def define_figures():
         "memory_kishu_rank21",
         mb(
             pick(
-                Family.KISHU_FP64_BLAKE3,
+                Family.KISHU_FP64_CONVENTIONAL,
                 step_rank=21,
                 hashes=HashPolicy.BLAKE3,
                 check="sumcheck",
@@ -9278,9 +9280,9 @@ def define_figures():
     )
     fig(
         "peak_kishu_rank21_zk",
-        mb(pick(Family.KISHU_FP64_BLAKE3, zk=True, **kishu21)["peak_memory"]),
+        mb(pick(Family.KISHU_FP64_CONVENTIONAL, zk=True, **kishu21)["peak_memory"]),
     )
-    fig("peak_kishu_rank21", mb(pick(Family.KISHU_FP64_BLAKE3, **kishu21)["peak_memory"]))
+    fig("peak_kishu_rank21", mb(pick(Family.KISHU_FP64_CONVENTIONAL, **kishu21)["peak_memory"]))
     fig(
         "peak_pasta_q64_rank17",
         mb(
@@ -9633,7 +9635,7 @@ def define_figures():
     signature_apps = {"leansphincs": "zoodles_leansphincs_blake3", "slhdsa": "zoodles_slhdsa192s"}
     tx_configurations = {
         (sig_, setting): best_for(
-            Family.KISHU_FP64_BLAKE3, app, HashPolicy.BLAKE3, zk=True, **where
+            Family.KISHU_FP64_CONVENTIONAL, app, HashPolicy.BLAKE3, zk=True, **where
         )
         for sig_, app in signature_apps.items()
         for setting, where in settings.items()
@@ -9836,7 +9838,11 @@ def define_figures():
     # merge, and its proof.
     def kishu_shortest(**where):
         configurations = shown(
-            Family.KISHU_FP64_BLAKE3, zk=True, route=KishuMulRoute.LIMBS, check="sumcheck", **where
+            Family.KISHU_FP64_CONVENTIONAL,
+            zk=True,
+            route=KishuMulRoute.LIMBS,
+            check="sumcheck",
+            **where,
         )
         return min(configurations, key=lambda p: p["step_rank"])
 
@@ -10652,7 +10658,7 @@ def define_figures():
     )
     fig("pasta_q64_mults_per_pasta_gate", sig(4 * ajtai_per_coefficient(LatticeVariant.PASTA_Q64)))
     k_b = pick(
-        Family.KISHU_FP64_BLAKE3,
+        Family.KISHU_FP64_CONVENTIONAL,
         step_rank=21,
         hashes=HashPolicy.BLAKE3,
         check="sumcheck",

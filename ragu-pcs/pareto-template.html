@@ -478,7 +478,7 @@ code { font-family: var(--mono); font-size: 0.92em; }
   <p>Kishu's configurations are not indexed by a step rank, and the step-rank filter does not apply to them. A Kishu
   step is one committed witness of a chosen length in digits, with one evaluation claim, since its
   constraints are a sum-check over the whole table. The configurations are at lengths
-  from <!--fig:kishu_fp64_blake3_min_step-->$1.5 \times 2^{20}$<!--/fig--> to <!--fig:kishu_max_step-->$1.875 \times 2^{25}$<!--/fig--> digits, eight to each doubling, where the
+  from <!--fig:kishu_fp64_conventional_min_step-->$1.5 \times 2^{20}$<!--/fig--> to <!--fig:kishu_max_step-->$1.875 \times 2^{25}$<!--/fig--> digits, eight to each doubling, where the
   application's room is at least a sixteenth of the step. The step's merge is nearly a fixed cost,
   and the rest of the step is the application's. <!--guard:bitz_rank12_slightly_smaller:09dcf4-->Step rank 12 gives BitZ a slightly smaller proof
   and merge prover.<!--/guard--></p>
@@ -872,7 +872,7 @@ code { font-family: var(--mono); font-size: 0.92em; }
   takes <!--fig:kishu21_blake3_decider_ms-->2.48<!--/fig--> ms in the sum-check form. With Poseidon the merge
   is <!--fig:kishu21_poseidon_digits-->0.72 million<!--/fig--> digits, the proof <!--fig:kishu21_poseidon_kb-->74 kbytes<!--/fig-->, and the
   commitments <!--fig:kishu21_poseidon_prover-->1.3e7<!--/fig-->. The shortest step with a configuration
-  is <!--fig:kishu_fp64_blake3_min_step-->$1.5 \times 2^{20}$<!--/fig--> digits under BLAKE3 and <!--fig:kishu_fp64_poseidon_min_step-->$1.75 \times 2^{19}$<!--/fig--> under
+  is <!--fig:kishu_fp64_conventional_min_step-->$1.5 \times 2^{20}$<!--/fig--> digits under BLAKE3 and <!--fig:kishu_fp64_poseidon_min_step-->$1.75 \times 2^{19}$<!--/fig--> under
   Poseidon: a step has to hold its own merge.</p>
   <p><!--guard:kishu_poseidon_merge_prover_smaller,kishu_blake3_dominates_pasta_q64,kishu_poseidon_proof_smaller:a16af8-->Against
   the 64‑bit Akita variant, which commits every wire of a hash gate as a 255‑bit value, the merge
@@ -2551,7 +2551,7 @@ code { font-family: var(--mono); font-size: 0.92em; }
 <script>
 const DATA = /*DATA*/;
 const COLORS = { ragu_pedersen: 'var(--c-pedersen)', akita_fp128: 'var(--c-fp128)', akita_fp64: 'var(--c-gold)', akita_pasta_q64: 'var(--c-q64)', akita_pasta_sis: 'var(--c-sis)', akita_pasta: 'var(--c-pasta)', whir_pasta_arc: 'var(--c-whir)', whir_gold_arc: 'var(--c-whirgold)', whir_pasta_gold_arc: 'var(--c-whirhybrid)', plonky3_gold_arc: 'var(--c-plonky3)', flock_arc: 'var(--c-flock)',
-  whir_pasta_rec: 'var(--c-whirrec)', whir_gold_rec: 'var(--c-whirgoldrec)', whir_pasta_gold_rec: 'var(--c-whirhybridrec)', plonky3_gold_rec: 'var(--c-plonky3rec)', flock_rec: 'var(--c-flockrec)', bitz_arc: 'var(--c-bitz)', bitz_rec: 'var(--c-bitzrec)', kishu_fp64_blake3: 'var(--c-bitsq64)', kishu_fp64_poseidon: 'var(--c-bitsq64pos)', flock_akita_q128: 'var(--c-bitsakita)' };
+  whir_pasta_rec: 'var(--c-whirrec)', whir_gold_rec: 'var(--c-whirgoldrec)', whir_pasta_gold_rec: 'var(--c-whirhybridrec)', plonky3_gold_rec: 'var(--c-plonky3rec)', flock_rec: 'var(--c-flockrec)', bitz_arc: 'var(--c-bitz)', bitz_rec: 'var(--c-bitzrec)', kishu_fp64_conventional: 'var(--c-bitsq64)', kishu_fp64_poseidon: 'var(--c-bitsq64pos)', flock_akita_q128: 'var(--c-bitsakita)' };
 const css = getComputedStyle(document.querySelector('#pareto .top'));  // the plot's theme, live; in the book the plot and controls keep the dark one
 const color = f => css.getPropertyValue(COLORS[f].slice(4, -1)).trim();
 let plotResizer = null;
@@ -2560,7 +2560,7 @@ const OFF_BY_DEFAULT = ['whir_pasta_arc', 'whir_gold_arc', 'whir_pasta_gold_arc'
 // schemes; the hash-based ones.
 const GROUPS = [  // heading, the section it links to, families
   ['Pre-quantum', '#pedersen-ipa', ['ragu_pedersen']],
-  ['Lattice-based', '#lattice-based-families', ['akita_fp128', 'akita_fp64', 'akita_pasta_q64', 'akita_pasta_sis', 'akita_pasta', 'kishu_fp64_blake3', 'kishu_fp64_poseidon', 'flock_akita_q128']],
+  ['Lattice-based', '#lattice-based-families', ['akita_fp128', 'akita_fp64', 'akita_pasta_q64', 'akita_pasta_sis', 'akita_pasta', 'kishu_fp64_conventional', 'kishu_fp64_poseidon', 'flock_akita_q128']],
   ['Hash-based', '#hash-based-families', ['bitz_arc', 'bitz_rec', 'flock_arc', 'flock_rec', 'whir_pasta_arc', 'whir_pasta_rec', 'whir_gold_arc', 'whir_gold_rec', 'whir_pasta_gold_arc', 'whir_pasta_gold_rec', 'plonky3_gold_arc', 'plonky3_gold_rec']],
 ];
 const order = GROUPS.flatMap(([, , fams]) => fams);
@@ -2634,7 +2634,7 @@ const hashesChoice = () => document.querySelector('input[name=hashes]:checked').
 // The 170-bit floor's policy that the choice of hashes selects. A hash that matches the floor is
 // BLAKE2b-384, or SHA3-384 with its box ticked; conventional hashes only is BLAKE3 there too.
 const level3Policy = hashes => hashes !== 'matching' ? 'level3_blake3' : document.getElementById('sha3_384').checked ? 'level3_sha3_384' : 'level3_blake2b';
-const ASSUMPTION = { ragu_pedersen: 'discrete log on Pallas and Vesta', akita_fp128: 'Module-SIS, random oracle', akita_fp64: 'Module-SIS, random oracle', akita_pasta_q64: 'Module-SIS, random oracle', akita_pasta_sis: 'Module-SIS, random oracle', akita_pasta: 'Module-SIS, random oracle', kishu_fp64_blake3: 'Module-SIS, random oracle', kishu_fp64_poseidon: 'Module-SIS, random oracle', flock_akita_q128: 'Module-SIS, random oracle; security ledger open',
+const ASSUMPTION = { ragu_pedersen: 'discrete log on Pallas and Vesta', akita_fp128: 'Module-SIS, random oracle', akita_fp64: 'Module-SIS, random oracle', akita_pasta_q64: 'Module-SIS, random oracle', akita_pasta_sis: 'Module-SIS, random oracle', akita_pasta: 'Module-SIS, random oracle', kishu_fp64_conventional: 'Module-SIS, random oracle', kishu_fp64_poseidon: 'Module-SIS, random oracle', flock_akita_q128: 'Module-SIS, random oracle; security ledger open',
   whir_pasta_arc: 'random oracle', whir_gold_arc: 'random oracle', whir_pasta_gold_arc: 'random oracle', plonky3_gold_arc: 'random oracle', flock_arc: 'random oracle', bitz_arc: 'random oracle',
   whir_pasta_rec: 'random oracle', whir_gold_rec: 'random oracle', whir_pasta_gold_rec: 'random oracle', plonky3_gold_rec: 'random oracle', flock_rec: 'random oracle', bitz_rec: 'random oracle' };
 const SYMBOL = { none: 'circle', code: 'square', design: 'square' };
@@ -3256,7 +3256,7 @@ const powers = s => s.replace(/\^(-?[\d.]*\d)/g, '<sup>$1</sup>');
 // kind changes, so that neighbouring points, which differ in their numbers, break at the same
 // places. A line of sizes holds three of them at most, so its breaks do not depend on the numbers'
 // lengths; the others, whose text does not vary with a number, are broken at the width.
-const LABEL_SETTING = /checking field|transcript$|^(BLAKE3|Poseidon|SHA3-384|ZK|derived|packed|experimental|batched mask|Zook-style)$|^\d+[‑-]bit$|grinding$/;
+const LABEL_SETTING = /checking field|transcript$|^(BLAKE3|BLAKE2b-384|Poseidon|SHA3-384|ZK|derived|packed|experimental|batched mask|Zook-style)$|^\d+[‑-]bit$|grinding$/;
 const LABEL_DESIGN = /^Booleanity|^multiplication by|extension$|^Johnson bound|^unique decoding|[‑-]bit field$|root$|binders?$/;
 const labelKind = part => LABEL_SETTING.test(part) ? 'setting' : LABEL_DESIGN.test(part) ? 'design' : 'size';
 function wrapLabel(label, width = 60) {
