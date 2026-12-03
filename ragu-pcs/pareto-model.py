@@ -164,6 +164,7 @@ class ApplicationHash(enum.Enum):
     """A hash that an application circuit computes (HASH_UNITS, HASH_PIOPS)."""
 
     BLAKE3 = "blake3"
+    BLAKE2B = "blake2b"
     BLAKE2S = "blake2s"
     KECCAK = "keccak"
 
@@ -2011,21 +2012,23 @@ BOOL_STEP_BITS = 2**22
 CAP_LIMBS = 4
 
 
-def kishu_cap_selection(levels):
+def kishu_cap_selection(levels, limbs=CAP_LIMBS):
     """(committed products, terms across the halves) of Kishu's selection from a cap of
-    2^levels nodes."""
+    2^levels nodes, each a digest of `limbs` limbs: CAP_LIMBS for 32 bytes."""
     high, low = (levels + 1) // 2, levels // 2
-    return (2**high - 1 - high) + (2**low - 1 - low), CAP_LIMBS * (2**high - 1) * (2**low - 1)
+    return (2**high - 1 - high) + (2**low - 1 - low), limbs * (2**high - 1) * (2**low - 1)
 
 
-def kishu_cap_piop(levels):
-    committed, terms = kishu_cap_selection(levels)
+def kishu_cap_piop(levels, limbs=CAP_LIMBS):
+    committed, terms = kishu_cap_selection(levels, limbs)
     return (committed + terms, 3 * committed, terms)
 
 
-def kishu_cap_work(levels, digit):
+def kishu_cap_work(levels, digit, limbs=CAP_LIMBS):
     """Prover work of Kishu's selection at `digit` word multiplications a committed digit."""
-    return kishu_cap_selection(levels)[0] * digit + piop_word_mults(kishu_cap_piop(levels))
+    return kishu_cap_selection(levels, limbs)[0] * digit + piop_word_mults(
+        kishu_cap_piop(levels, limbs)
+    )
 
 
 def gate_cap_selection(levels):
@@ -2055,7 +2058,7 @@ RECOVERY_CAP_LEVELS_KISHU = max(
 def recovery_cap_levels(field, hp):
     """The cap's depth for `field` under policy `hp`: the one that leaves the path cheapest."""
     if field in KISHU_ARITHS:
-        return RECOVERY_CAP_LEVELS_KISHU
+        return kishu_cap_levels(hp)
     per_hash = path_cost(field, hp) / PATH_HASHES
     return max(range(RECOVERY_TREE_HEIGHT + 1), key=lambda k: k * per_hash - gate_cap_selection(k))
 
@@ -2066,7 +2069,7 @@ def recovery_path(field, hp):
     levels = recovery_cap_levels(field, hp)
     hashed = (RECOVERY_PATH_HASHES - levels) * path_cost(field, hp) / PATH_HASHES
     if field in KISHU_ARITHS:
-        return hashed + kishu_cap_selection(levels)[0]
+        return hashed + kishu_cap_selection(levels, cap_limbs(hp))[0]
     return hashed + gate_cap_selection(levels)
 
 
@@ -2148,10 +2151,9 @@ def path_cost(field, hp):
     """One Merkle path check, 32 levels and the leaf, in the unit of `field`'s
     arithmetization: hashed under policy `hp` where the field has a Poseidon, by BLAKE3 in
     the bit arithmetizations under either."""
-    unit = logic_unit(field)
     if hp == HashPolicy.POSEIDON and field in RECOVERY_PATH_POSEIDON:
         return RECOVERY_PATH_POSEIDON[field]
-    return RECOVERY_PATH_BLAKE3[unit]
+    return PATH_HASHES * study_cost(field, hp, "node")
 
 
 # ---- The hardware wallet's part of the Recovery Statement, as applications ----------------
@@ -2265,6 +2267,11 @@ HASH_UNITS = {
         HashUnit.BOOLEAN: BLAKE3_ANDS,
         HashUnit.BITS: BLAKE3_BITS,
     },
+    ApplicationHash.BLAKE2B: {
+        HashUnit.GATES: BLAKE2B_GATES,
+        HashUnit.BOOLEAN: BLAKE2B_ANDS,
+        HashUnit.BITS: BLAKE2B_BITS_KISHU,
+    },
     ApplicationHash.BLAKE2S: {
         HashUnit.GATES: BLAKE2S_BITS,
         HashUnit.BOOLEAN: BLAKE2S_ANDS,
@@ -2278,6 +2285,7 @@ HASH_UNITS = {
 }
 HASH_PIOPS = {
     ApplicationHash.BLAKE3: BLAKE3_PIOP,
+    ApplicationHash.BLAKE2B: BLAKE2B_PIOP,
     ApplicationHash.BLAKE2S: BLAKE2S_PIOP,
     ApplicationHash.KECCAK: KECCAK_PIOP,
 }
@@ -2528,6 +2536,111 @@ def hash_app_piop(hash_, calls, input_bytes=0):
     """The constraint counts of `calls` of `hash_` in Kishu's PIOP, with the input words' range
     checks beyond one product a digit."""
     return piop_sum((calls, HASH_PIOPS[hash_]), (1, word_range_piop(8 * input_bytes)))
+
+
+# The hash that this study chooses, by policy: for the rehashed commitment tree and its static
+# cap, for everything in Zoodles, for the migrations' trees, and in place of Tachyon's Poseidon
+# where an arithmetic hash is not allowed. It is BLAKE3 at the two lower floors, and at the
+# 170-bit floor under a policy whose hash matches the floor, BLAKE2b-384 or SHA3-384 (the user,
+# 2026-12-03). The hashes inherited from Ironwood and ZIP 2005, and a signature scheme's own,
+# are not this study's and do not change.
+STUDY_HASH = {
+    HashPolicy.BLAKE3: ApplicationHash.BLAKE3,
+    HashPolicy.POSEIDON: ApplicationHash.BLAKE3,
+    LEVEL3_BLAKE3: ApplicationHash.BLAKE3,
+    LEVEL3_BLAKE2B: ApplicationHash.BLAKE2B,
+    LEVEL3_SHA3_384: ApplicationHash.KECCAK,
+}
+STATEMENT_POLICIES = (
+    *HASH_POLICIES,
+    *LEVEL3_MATCHING,
+)  # the policies applications are costed under
+BLAKE3_DIGEST = 32
+KEY_BYTES = 32
+# What each of the study's hashes absorbs: its digests, its key-sized fields, its other bytes,
+# and the bytes more that it holds under a 384-bit hash. A key is 32 bytes at every floor,
+# which includes a note's commitment randomness: a search for one is at least as hard as the
+# floor asks. A note's rho is 32 bytes too. A collision in it would let two notes share a
+# nullifier, the Faerie gold attack; quantum attacks of that kind are outside the threat
+# model (the user, 2026-12-03). An epoch nullifier's epoch enters outside the message under
+# BLAKE3, whose block a key and rho fill, and inside it under a 384-bit hash. A note's
+# commitment is its payment key, a digest, its value, rho, and the randomness: 104 bytes and
+# two compressions of BLAKE3, and 120 bytes and one of BLAKE2b.
+MESSAGES = {
+    "node": (2, 0, 0, 0),  # a tree's node: two children
+    "quantum_key": (0, 1, 0, 0),  # the quantum spending key
+    "payment_key": (1, 1, 0, 0),  # the nullifier key and the quantum key, a digest
+    "nullifier": (0, 2, 0, 3),  # the nullifier key and rho; the epoch
+    "note": (1, 2, 8, 0),  # the payment key; rho and the randomness; the value
+}
+
+
+def digest_bytes(hp):
+    return SHA3_384_DIGEST if hp in LEVEL3_MATCHING else BLAKE3_DIGEST
+
+
+def message_bytes(name, hp):
+    digests, keys, other, more = MESSAGES[name]
+    wide = hp in LEVEL3_MATCHING
+    return digests * digest_bytes(hp) + keys * KEY_BYTES + other + (more if wide else 0)
+
+
+# The bytes that one call absorbs of a long message: a block, or SHA3-384's rate.
+HASH_BLOCK = {
+    ApplicationHash.BLAKE3: BLAKE3_BLOCK,
+    ApplicationHash.BLAKE2B: BLAKE2B_BLOCK,
+    ApplicationHash.KECCAK: SHA3_384_RATE,
+}
+
+
+def hash_calls(hash_, bytes_):
+    """Calls of a hash's compression or permutation to hash `bytes_` as the hash specifies."""
+    return {
+        ApplicationHash.BLAKE3: blake3_compressions,
+        ApplicationHash.BLAKE2B: blake2b_compressions,
+        ApplicationHash.KECCAK: sha3_384_permutations,
+    }[hash_](bytes_)
+
+
+def study_calls(hp, *names):
+    return sum(hash_calls(STUDY_HASH[hp], message_bytes(name, hp)) for name in names)
+
+
+def study_cost(field, hp, *names):
+    """The study's hash over the named messages, in the unit of `field`'s arithmetization."""
+    return hash_app_cost(field, STUDY_HASH[hp], study_calls(hp, *names))
+
+
+def study_piop(hp, *names, times=1):
+    """The same in Kishu's PIOP, `times` over, as a part for piop_sum."""
+    return (times * study_calls(hp, *names), HASH_PIOPS[STUDY_HASH[hp]])
+
+
+assert [study_calls(HashPolicy.BLAKE3, name) for name in MESSAGES] == [1, 1, 1, 1, 2]
+
+
+def cap_limbs(hp):
+    """The limbs of an entry of the static cap's table: a digest."""
+    return CAP_LIMBS * digest_bytes(hp) // BLAKE3_DIGEST
+
+
+@functools.lru_cache(maxsize=None)
+def kishu_cap_levels(hp):
+    """The static cap's depth in Kishu under a policy: the one that leaves the path cheapest
+    at the study's hash and the cap's entries' width."""
+    hash_ = STUDY_HASH[hp]
+    compression = HASH_UNITS[hash_][HashUnit.BITS] * KISHU_CAP_DIGIT_WORD_MULTS + piop_word_mults(
+        HASH_PIOPS[hash_]
+    )
+    return max(
+        range(RECOVERY_TREE_HEIGHT + 1),
+        key=lambda k: (
+            k * compression - kishu_cap_work(k, KISHU_CAP_DIGIT_WORD_MULTS, cap_limbs(hp))
+        ),
+    )
+
+
+assert kishu_cap_levels(HashPolicy.BLAKE3) == RECOVERY_CAP_LEVELS_KISHU
 
 
 # Kishu's checking field and transcript: an F_q value as one-bit digits, a multiplication in E,
@@ -2811,7 +2924,7 @@ def tachyon_node_cost(field, hp, node, bits_as_mults=False):
     elif hp == HashPolicy.POSEIDON and field in RECOVERY_PATH_POSEIDON:
         permutation = RECOVERY_PATH_POSEIDON[field] / 33
     else:
-        permutation = RECOVERY_PATH_BLAKE3[unit] / 33
+        permutation = study_cost(field, hp, "node")
     select = (
         (lambda w: selection(w)[0])
         if field in KISHU_ARITHS
@@ -2832,12 +2945,15 @@ def tachyon_node_cost(field, hp, node, bits_as_mults=False):
     return perms * permutation + selections + mults * mult + other * bit
 
 
-def recovery_piop(route):
-    """The recovery circuit's constraint counts in Kishu's PIOP, by multiplication route."""
+def recovery_piop(route, hp=HashPolicy.BLAKE3):
+    """The recovery circuit's constraint counts in Kishu's PIOP, by multiplication route: its
+    inherited hashes, and its path and cap at the study's hash under `hp`."""
+    cap = kishu_cap_levels(hp)
     return piop_sum(
         (7, BLAKE2B_PIOP),
-        (1 + RECOVERY_PATH_HASHES - RECOVERY_CAP_LEVELS_KISHU, BLAKE3_PIOP),
-        (1, kishu_cap_piop(RECOVERY_CAP_LEVELS_KISHU)),
+        (1, BLAKE3_PIOP),
+        (RECOVERY_PATH_HASHES - cap, HASH_PIOPS[STUDY_HASH[hp]]),
+        (1, kishu_cap_piop(cap, cap_limbs(hp))),
         (160, SINSEMILLA_CHUNK_PIOP),
         (1, REDUCTIONS_PIOP),
         (recovery_kishu_mults(route), MULT_ROUTES[route][1]),
@@ -2948,22 +3064,22 @@ def recovery_shared_cost(field, hp, notes):
     return key + notes * (whole - key)
 
 
-def recovery_note_piop(route):
+def recovery_note_piop(route, hp=HashPolicy.BLAKE3):
     """A note's part of the recovery circuit's constraint counts in Kishu."""
-    return piop_sum((1, recovery_piop(route)), (-1, recovery_key_part(route)[1]))
+    return piop_sum((1, recovery_piop(route, hp)), (-1, recovery_key_part(route)[1]))
 
 
-def path_piop():
-    return piop_sum((33, BLAKE3_PIOP))
+def path_piop(hp=HashPolicy.BLAKE3):
+    return piop_sum(study_piop(hp, "node", times=PATH_HASHES))
 
 
-def tachyon_node_piop(route, node):
+def tachyon_node_piop(route, node, hp=HashPolicy.BLAKE3):
     perms, scalars, openings, _, other = tachyon_step_parts(node)
     widths = [tachyon_windows(KISHU_ARITH[route], bits) for bits in scalars]
     windows = sum(sum(w.values()) for w in widths)
     mults = windows * WINDOW_ADDITION_GATES + openings * OPENING_GATES
     return piop_sum(
-        (perms, BLAKE3_PIOP),
+        study_piop(hp, "node", times=perms),
         *((n, selection(w)[1]) for ws in widths for w, n in ws.items()),
         (mults, MULT_ROUTES[route][1]),
         (other, BIT_CHECK_PIOP),
@@ -3128,6 +3244,43 @@ ZOODLES_ROOT_MULTS = {
     Arithmetization.FIELD128: 3,
     Arithmetization.FIELD64: 9,
 }
+# The same for a tachygram of 384 bits, under a policy whose hash matches the 170-bit floor: a
+# quadratic extension of Pasta's field, a cubic one of a 128-bit field, a sextic one of a
+# 64-bit field as a quadratic over a cubic, each by Karatsuba; three elsewhere, where the
+# checking field is 192 bits.
+ZOODLES_ROOT_MULTS_384 = {
+    Arithmetization.PASTA: 3,
+    Arithmetization.FIELD128: 6,
+    Arithmetization.FIELD64: 18,
+}
+# What each node hashes with the study's hash (MESSAGES): a spend's bind step its two epoch
+# nullifiers, its action step the payment key, an output's bind step the commitment and the
+# padding, each a note's hash, and the fee step the change note.
+ZOODLES_NODE_MESSAGES = {
+    "SpendAuth": (),
+    "SpendBind": ("nullifier", "nullifier"),
+    "SpendAction": ("payment_key",),
+    "OutputBind": ("note", "note"),
+    "OutputAction": (),
+    "ActionMerge": (),
+    "FeeFuse": ("note",),
+}
+assert all(
+    study_calls(HashPolicy.BLAKE3, *ZOODLES_NODE_MESSAGES[node]) == ZOODLES_NODES[node][0]
+    for node in ZOODLES_NODES
+)
+
+
+def zoodles_sighash_calls(hp, merkle=False):
+    """Calls of the study's hash over the transaction digest's message: a tachygram for each
+    nullifier and commitment, a digest wide, the fee and the epoch."""
+    tachygrams = (1 if merkle else 2) * ZOODLES_INPUTS + ZOODLES_OUTPUTS + 1
+    bytes_ = tachygrams * digest_bytes(hp) + ZOODLES_SUM_BITS // 8 + ceil_div(ZOODLES_EPOCH_BITS, 8)
+    return hash_calls(STUDY_HASH[hp], bytes_)
+
+
+assert zoodles_sighash_calls(HashPolicy.BLAKE3) == ZOODLES_SIGHASH_COMPRESSIONS
+assert zoodles_sighash_calls(HashPolicy.BLAKE3, True) == ZOODLES_MERKLE_SIGHASH_COMPRESSIONS
 
 
 def zoodles_nodes(spends, outputs):
@@ -3140,21 +3293,22 @@ def zoodles_nodes(spends, outputs):
 BITZ_CLAIM_MULT_BITS = 128  # a product in BitZ's 128-bit field as committed bits
 
 
-def claim_mult_cost(field):
-    """One multiplication in a 128-bit checking field in the unit of `field`'s arithmetization: a
+def claim_mult_cost(field, hp=HashPolicy.BLAKE3):
+    """One multiplication in the checking field in the unit of `field`'s arithmetization: a
     native gate in a prime field, a carry-less Karatsuba product in a Boolean circuit, the
-    product's two F_q values as tribits in Kishu, and its bits in BitZ."""
+    product's F_q values as tribits in Kishu, and its bits in BitZ."""
     if field == Arithmetization.BOOLEAN:
         return CLMUL_ANDS[128]
     if field in KISHU_ARITHS:
-        return E_MULT_DIGITS
+        return e_mult_digits(hp) if hp in LEVEL3_MATCHING else E_MULT_DIGITS
     if bits_unit(field) == CostUnit.BITS:
         return BITZ_CLAIM_MULT_BITS
     return 1
 
 
-def zoodles_root_cost(field):
-    return ZOODLES_ROOT_MULTS.get(field, 3) * claim_mult_cost(field)
+def zoodles_root_cost(field, hp=HashPolicy.BLAKE3):
+    mults = ZOODLES_ROOT_MULTS_384 if hp in LEVEL3_MATCHING else ZOODLES_ROOT_MULTS
+    return mults.get(field, 3) * claim_mult_cost(field, hp)
 
 
 # The Akita variant whose claim's bytes a prime-field arithmetization's opening absorbs.
@@ -3169,7 +3323,13 @@ def zoodles_opening_cost(field, hp):
     """One more evaluation claim: its bytes absorbed by the merge above, under the policy where
     the field has a Poseidon and by BLAKE3 otherwise, and CLAIM_GATES multiplications folding
     it."""
-    fold = CLAIM_GATES * claim_mult_cost(field)
+    fold = CLAIM_GATES * claim_mult_cost(field, hp)
+    if hp in LEVEL3_MATCHING:
+        # The claim is the floor's, and the merge above absorbs it by the floor's hash.
+        if field in KISHU_ARITHS:
+            return absorb_digits(claim_bytes(LatticeVariant.KISHU, hp), hp) + fold
+        bytes_ = claim_bytes(CLAIM_VARIANT[field], hp)
+        return hash_app_cost(field, STUDY_HASH[hp], 1) * bytes_ / HASH_BLOCK[STUDY_HASH[hp]] + fold
     if field == Arithmetization.BITZ:
         return transcript_compressions(BITZ_CLAIM_BYTES, False) * BLAKE3_ANDS + fold
     if field in KISHU_ARITHS:
@@ -3184,44 +3344,60 @@ def zoodles_opening_cost(field, hp):
     return transcript_compressions(CLAIM_BYTES[CLAIM_VARIANT[field]], False) * BLAKE3_GATES + fold
 
 
+def zoodles_join_piop(roots, openings, hp):
+    """A node's roots and openings in Kishu's PIOP: the multiplications in the checking field,
+    and each opening's claim absorbed. Under a policy whose hash matches the 170-bit floor the
+    field, the claim, and the hash are that floor's."""
+    if hp in LEVEL3_MATCHING:
+        return (
+            (3 * roots + CLAIM_GATES * openings, e_mult_piop(hp)),
+            (openings, absorb_piop(claim_bytes(LatticeVariant.KISHU, hp), hp)),
+        )
+    return (
+        (3 * roots + CLAIM_GATES * openings, E_MULT_PIOP),
+        (openings, absorb_piop(CLAIM_BYTES[LatticeVariant.KISHU], HashPolicy.BLAKE3)),
+    )
+
+
 def zoodles_node_cost(field, hp, node, auth):
     """One Zoodles node in the unit of `field`'s arithmetization: its BLAKE3 compressions, its
     roots and openings, its bits, and the authorization in its own node: the preimage's one
     compression, or the signature's verifier, with the transaction digest in the fee step."""
-    blake3, roots, openings, widths = ZOODLES_NODES[node]
+    _, roots, openings, widths = ZOODLES_NODES[node]
+    calls = study_calls(hp, *ZOODLES_NODE_MESSAGES[node])
     verifier = 0
     if auth == "preimage" and node == "SpendAuth":
-        blake3 += 1  # qk = H^qk(qsk); the spend opens its payment key to (nk, qk)
+        # qk = H^qk(qsk); the spend opens its payment key to (nk, qk)
+        calls += study_calls(hp, "quantum_key")
     if auth in SIGNATURE_AUTHS:
         if node == "SpendAuth":
             verifier = hash_app_cost(field, *SIGNATURE_AUTHS[auth])
         if node == "FeeFuse":
-            blake3 += ZOODLES_SIGHASH_COMPRESSIONS
+            calls += zoodles_sighash_calls(hp)
     return (
-        hash_app_cost(field, ApplicationHash.BLAKE3, blake3)
-        + roots * zoodles_root_cost(field)
+        hash_app_cost(field, STUDY_HASH[hp], calls)
+        + roots * zoodles_root_cost(field, hp)
         + openings * zoodles_opening_cost(field, hp)
         + sum(range_digits(field, bits) for bits in widths)
         + verifier
     )
 
 
-def zoodles_node_piop(node, auth):
-    blake3, roots, openings, widths = ZOODLES_NODES[node]
+def zoodles_node_piop(node, auth, hp=HashPolicy.BLAKE3):
+    _, roots, openings, widths = ZOODLES_NODES[node]
+    calls = study_calls(hp, *ZOODLES_NODE_MESSAGES[node])
     parts = []
     if auth == "preimage" and node == "SpendAuth":
-        blake3 += 1
+        calls += study_calls(hp, "quantum_key")
     if auth in SIGNATURE_AUTHS:
         if node == "SpendAuth":
             parts.append((1, hash_app_piop(*SIGNATURE_AUTHS[auth])))
         if node == "FeeFuse":
-            blake3 += ZOODLES_SIGHASH_COMPRESSIONS
-    claim_bytes = CLAIM_BYTES[LatticeVariant.KISHU]
+            calls += zoodles_sighash_calls(hp)
     return piop_sum(
         *parts,
-        (blake3, BLAKE3_PIOP),
-        (3 * roots + CLAIM_GATES * openings, E_MULT_PIOP),
-        (openings, absorb_piop(claim_bytes, HashPolicy.BLAKE3)),
+        (calls, HASH_PIOPS[STUDY_HASH[hp]]),
+        *zoodles_join_piop(roots, openings, hp),
         *((1, range_check_piop(bits)) for bits in widths),
     )
 
@@ -3235,20 +3411,16 @@ def zoodles_merkle_cost(field, hp, auth):
     amount = range_digits(field, ZOODLES_AMOUNT_BITS)
     total = range_digits(field, ZOODLES_SUM_BITS)
     spend = (
-        path_cost(field, hp)
-        + hash_app_cost(field, ApplicationHash.BLAKE3, ZOODLES_NOTE_COMPRESSIONS + 2)
-        + amount
+        path_cost(field, hp) + study_cost(field, hp, "note", "nullifier", "payment_key") + amount
     )
     # The authorization, once for each spending key.
     sighash = 0
-    authorization = hash_app_cost(field, ApplicationHash.BLAKE3, 1) if auth == "preimage" else 0
+    authorization = study_cost(field, hp, "quantum_key") if auth == "preimage" else 0
     if auth in SIGNATURE_AUTHS:
         authorization = hash_app_cost(field, *SIGNATURE_AUTHS[auth])
-        sighash = hash_app_cost(field, ApplicationHash.BLAKE3, ZOODLES_MERKLE_SIGHASH_COMPRESSIONS)
-    output = hash_app_cost(field, ApplicationHash.BLAKE3, ZOODLES_NOTE_COMPRESSIONS) + amount
-    fee = (
-        hash_app_cost(field, ApplicationHash.BLAKE3, ZOODLES_NOTE_COMPRESSIONS) + 3 * amount + total
-    )
+        sighash = hash_app_cost(field, STUDY_HASH[hp], zoodles_sighash_calls(hp, True))
+    output = study_cost(field, hp, "note") + amount
+    fee = study_cost(field, hp, "note") + 3 * amount + total
     sums = (ZOODLES_INPUTS + ZOODLES_OUTPUTS - 1) * total
     return (
         ZOODLES_INPUTS * spend
@@ -3260,21 +3432,21 @@ def zoodles_merkle_cost(field, hp, auth):
     )
 
 
-def zoodles_merkle_piop(auth):
-    blake3 = (
-        ZOODLES_INPUTS * (ZOODLES_NOTE_COMPRESSIONS + 2)
-        + ZOODLES_SIGNING_KEYS * (auth == "preimage")
-        + (ZOODLES_OUTPUTS + 1) * ZOODLES_NOTE_COMPRESSIONS
+def zoodles_merkle_piop(auth, hp=HashPolicy.BLAKE3):
+    calls = (
+        ZOODLES_INPUTS * study_calls(hp, "note", "nullifier", "payment_key")
+        + ZOODLES_SIGNING_KEYS * (auth == "preimage") * study_calls(hp, "quantum_key")
+        + (ZOODLES_OUTPUTS + 1) * study_calls(hp, "note")
     )
     parts = [
-        (ZOODLES_INPUTS, path_piop()),
-        (blake3, BLAKE3_PIOP),
+        (ZOODLES_INPUTS, path_piop(hp)),
+        (calls, HASH_PIOPS[STUDY_HASH[hp]]),
         (ZOODLES_INPUTS + ZOODLES_OUTPUTS + 3, range_check_piop(ZOODLES_AMOUNT_BITS)),
         (ZOODLES_INPUTS + ZOODLES_OUTPUTS, range_check_piop(ZOODLES_SUM_BITS)),
     ]
     if auth in SIGNATURE_AUTHS:
         parts.append((ZOODLES_SIGNING_KEYS, hash_app_piop(*SIGNATURE_AUTHS[auth])))
-        parts.append((ZOODLES_MERKLE_SIGHASH_COMPRESSIONS, BLAKE3_PIOP))
+        parts.append((zoodles_sighash_calls(hp, True), HASH_PIOPS[STUDY_HASH[hp]]))
     return piop_sum(*parts)
 
 
@@ -3358,17 +3530,18 @@ def bucket_tag_bits(log_m, B, lam):
 def zoodles_epoch_cost(field, hp):
     """The lineage step in the unit of `field`'s arithmetization."""
     return (
-        hash_app_cost(field, ApplicationHash.BLAKE3, 1)
+        study_cost(field, hp, "nullifier")
         + tree_path_cost(field, hp, ZOODLES_EPOCH_LOG)
-        + 2 * range_digits(field, ZOODLES_TACHYGRAM_BITS)
+        + 2 * range_digits(field, 8 * digest_bytes(hp))
         + range_digits(field, ZOODLES_EPOCH_BITS)
     )
 
 
-def zoodles_epoch_piop():
+def zoodles_epoch_piop(hp=HashPolicy.BLAKE3):
     return piop_sum(
-        (ZOODLES_EPOCH_LOG + 2, BLAKE3_PIOP),
-        (2, range_check_piop(ZOODLES_TACHYGRAM_BITS)),
+        study_piop(hp, "nullifier"),
+        study_piop(hp, "node", times=ZOODLES_EPOCH_LOG + 1),
+        (2, range_check_piop(8 * digest_bytes(hp))),
         (1, range_check_piop(ZOODLES_EPOCH_BITS)),
     )
 
@@ -3445,7 +3618,7 @@ def poseidon_pallas_cost(field):
 def tachyon_recovery_cost(field, hp):
     """One Tachyon recovery spend in the unit of `field`'s arithmetization."""
     return (
-        hash_app_cost(field, ApplicationHash.BLAKE3, 1)
+        study_cost(field, hp, "node")
         + TACHYON_RECOVERY_PERMUTATIONS * poseidon_pallas_cost(field)
         + 2 * tree_path_cost(field, hp, MIGRATION_TREE_LEVELS)
         + sum(range_digits(field, bits) for bits in TACHYON_RECOVERY_RANGES)
@@ -3454,7 +3627,7 @@ def tachyon_recovery_cost(field, hp):
 
 def migration_node_cost(field, hp, node):
     _, roots, openings, _ = ZOODLES_NODES["SpendAction"]
-    join = roots * zoodles_root_cost(field) + openings * zoodles_opening_cost(field, hp)
+    join = roots * zoodles_root_cost(field, hp) + openings * zoodles_opening_cost(field, hp)
     if node == "TachyonRecovery":
         return tachyon_recovery_cost(field, hp) + join
     if node == "IronwoodRecovery":
@@ -3464,21 +3637,17 @@ def migration_node_cost(field, hp, node):
     return zoodles_node_cost(field, hp, node, "preimage")
 
 
-def migration_node_piop(route, node):
+def migration_node_piop(route, node, hp=HashPolicy.BLAKE3):
     if node not in (*MIGRATION_RECOVERY_NODES.values(), "IronwoodRecoveryNote"):
-        return zoodles_node_piop(node, "preimage")
+        return zoodles_node_piop(node, "preimage", hp)
     _, roots, openings, _ = ZOODLES_NODES["SpendAction"]
-    claim_bytes = CLAIM_BYTES[LatticeVariant.KISHU]
-    join = (
-        (3 * roots + CLAIM_GATES * openings, E_MULT_PIOP),
-        (openings, absorb_piop(claim_bytes, HashPolicy.BLAKE3)),
-    )
+    join = zoodles_join_piop(roots, openings, hp)
     if node == "IronwoodRecovery":
-        return piop_sum((1, recovery_piop(route)), *join)
+        return piop_sum((1, recovery_piop(route, hp)), *join)
     if node == "IronwoodRecoveryNote":
-        return piop_sum((1, recovery_note_piop(route)), *join)
+        return piop_sum((1, recovery_note_piop(route, hp)), *join)
     return piop_sum(
-        (1 + 2 * (MIGRATION_TREE_LEVELS + 1), BLAKE3_PIOP),
+        study_piop(hp, "node", times=1 + 2 * (MIGRATION_TREE_LEVELS + 1)),
         (TACHYON_RECOVERY_PERMUTATIONS * POSEIDON_PALLAS_MULTS, MULT_ROUTES[route][1]),
         *((1, range_check_piop(bits)) for bits in TACHYON_RECOVERY_RANGES),
         *join,
@@ -3496,19 +3665,38 @@ ARITHS = (
     Arithmetization.BITZ,
     *KISHU_ARITHS,
 )
+# The arithmetizations of the families that have configurations at the 170-bit floor, whose
+# applications are costed under that floor's matching policies too.
+LEVEL3_ARITHS = (
+    Arithmetization.PASTA,
+    Arithmetization.FIELD64,
+    Arithmetization.FIELD128,
+    *KISHU_ARITHS,
+)
+
+
+def statement_policies(a):
+    return STATEMENT_POLICIES if a in LEVEL3_ARITHS else HASH_POLICIES
+
+
 APPLICATIONS = {  # the page's transaction applications, in each arithmetization's unit under each policy
-    "recovery": {a: {hp: round(recovery_cost(a, hp)) for hp in HASH_POLICIES} for a in ARITHS},
-    "path": {a: {hp: round(path_cost(a, hp)) for hp in HASH_POLICIES} for a in ARITHS},
+    "recovery": {
+        a: {hp: round(recovery_cost(a, hp)) for hp in statement_policies(a)} for a in ARITHS
+    },
+    "path": {a: {hp: round(path_cost(a, hp)) for hp in statement_policies(a)} for a in ARITHS},
     # The hardware wallet's part of the Recovery Statement: the device's statement, and a
     # leanSPHINCS verifier with each of the three hashes; their hash is the scheme's under
     # either policy.
     "qk": {
-        a: {hp: round(hash_app_cost(a, ApplicationHash.BLAKE3, 1)) for hp in HASH_POLICIES}
+        a: {hp: round(hash_app_cost(a, ApplicationHash.BLAKE3, 1)) for hp in statement_policies(a)}
         for a in ARITHS
     },
     **{
         f"leansphincs_{h.value}": {
-            a: {hp: round(hash_app_cost(a, h, n, LEANSPHINCS_SIG_BYTES)) for hp in HASH_POLICIES}
+            a: {
+                hp: round(hash_app_cost(a, h, n, LEANSPHINCS_SIG_BYTES))
+                for hp in statement_policies(a)
+            }
             for a in ARITHS
         }
         for h, n in LEANSPHINCS_VERIFY.items()
@@ -3522,7 +3710,7 @@ APPLICATIONS = {  # the page's transaction applications, in each arithmetization
                     round(zoodles_node_cost(a, hp, node, auth))
                     for node in zoodles_nodes(ZOODLES_INPUTS, ZOODLES_OUTPUTS)
                 ]
-                for hp in HASH_POLICIES
+                for hp in statement_policies(a)
             }
             for a in ARITHS
         }
@@ -3530,20 +3718,21 @@ APPLICATIONS = {  # the page's transaction applications, in each arithmetization
     },
     **{
         f"zoodles_merkle_{auth}": {
-            a: {hp: round(zoodles_merkle_cost(a, hp, auth)) for hp in HASH_POLICIES} for a in ARITHS
+            a: {hp: round(zoodles_merkle_cost(a, hp, auth)) for hp in statement_policies(a)}
+            for a in ARITHS
         }
         for auth in ZOODLES_AUTHS
     },
     # One Zoodles note's lineage advanced one epoch.
     "zoodles_epoch": {
-        a: {hp: round(zoodles_epoch_cost(a, hp)) for hp in HASH_POLICIES} for a in ARITHS
+        a: {hp: round(zoodles_epoch_cost(a, hp)) for hp in statement_policies(a)} for a in ARITHS
     },
     # A Tachyon transaction is its proof tree's nodes, each in the unit, in order.
     **{
         f"tachyon{n}": {
             a: {
                 hp: [round(tachyon_node_cost(a, hp, node)) for node in tachyon_nodes(s, o)]
-                for hp in HASH_POLICIES
+                for hp in statement_policies(a)
             }
             for a in ARITHS
         }
@@ -3554,70 +3743,69 @@ APPLICATIONS = {  # the page's transaction applications, in each arithmetization
         app: {
             a: {
                 hp: [round(migration_node_cost(a, hp, node)) for node in migration_nodes(pool, n)]
-                for hp in HASH_POLICIES
+                for hp in statement_policies(a)
             }
             for a in ARITHS
         }
         for app, (pool, n) in MIGRATIONS.items()
     },
 }
+
+
 # The work of Kishu's constraint PIOP per application, by multiplication route, which the
 # transaction measure adds to its configurations (DATA.piop); the other families' PIOPs are inside
 # their measured or modelled provers.
+def by_statement(work):
+    """A Kishu application's constraint work for each route and each policy that applications
+    are costed under: `work(route, hp)` is its constraint counts."""
+    return {
+        a: {hp: round(piop_word_mults(work(kishu_route(a), hp))) for hp in STATEMENT_POLICIES}
+        for a in KISHU_ARITHS
+    }
+
+
 PIOP_WORK = {
-    "recovery": {a: round(piop_word_mults(recovery_piop(kishu_route(a)))) for a in KISHU_ARITHS},
-    "path": {a: round(piop_word_mults(path_piop())) for a in KISHU_ARITHS},
-    "qk": {
-        a: round(piop_word_mults(hash_app_piop(ApplicationHash.BLAKE3, 1))) for a in KISHU_ARITHS
-    },
+    "recovery": by_statement(recovery_piop),
+    "path": by_statement(lambda route, hp: path_piop(hp)),
+    "qk": by_statement(lambda route, hp: hash_app_piop(ApplicationHash.BLAKE3, 1)),
     **{
-        f"leansphincs_{h.value}": {
-            a: round(piop_word_mults(hash_app_piop(h, n, LEANSPHINCS_SIG_BYTES)))
-            for a in KISHU_ARITHS
-        }
+        f"leansphincs_{h.value}": by_statement(
+            lambda route, hp, h=h, n=n: hash_app_piop(h, n, LEANSPHINCS_SIG_BYTES)
+        )
         for h, n in LEANSPHINCS_VERIFY.items()
     },
     **{
-        f"zoodles_{auth}": {
-            a: round(
-                sum(
-                    piop_word_mults(zoodles_node_piop(node, auth))
+        f"zoodles_{auth}": by_statement(
+            lambda route, hp, auth=auth: piop_sum(
+                *(
+                    (1, zoodles_node_piop(node, auth, hp))
                     for node in zoodles_nodes(ZOODLES_INPUTS, ZOODLES_OUTPUTS)
                 )
             )
-            for a in KISHU_ARITHS
-        }
+        )
         for auth in ZOODLES_AUTHS
     },
     **{
-        f"zoodles_merkle_{auth}": {
-            a: round(piop_word_mults(zoodles_merkle_piop(auth))) for a in KISHU_ARITHS
-        }
+        f"zoodles_merkle_{auth}": by_statement(
+            lambda route, hp, auth=auth: zoodles_merkle_piop(auth, hp)
+        )
         for auth in ZOODLES_AUTHS
     },
-    "zoodles_epoch": {a: round(piop_word_mults(zoodles_epoch_piop())) for a in KISHU_ARITHS},
+    "zoodles_epoch": by_statement(lambda route, hp: zoodles_epoch_piop(hp)),
     **{
-        f"tachyon{n}": {
-            a: round(
-                sum(
-                    piop_word_mults(tachyon_node_piop(kishu_route(a), node))
-                    for node in tachyon_nodes(s, o)
-                )
+        f"tachyon{n}": by_statement(
+            lambda route, hp, s=s, o=o: piop_sum(
+                *((1, tachyon_node_piop(route, node, hp)) for node in tachyon_nodes(s, o))
             )
-            for a in KISHU_ARITHS
-        }
+        )
         for n, (s, o) in TACHYON_TRANSACTIONS.items()
     },
     **{
-        app: {
-            a: round(
-                sum(
-                    piop_word_mults(migration_node_piop(kishu_route(a), node))
-                    for node in migration_nodes(pool, n)
-                )
+        app: by_statement(
+            lambda route, hp, pool=pool, n=n: piop_sum(
+                *((1, migration_node_piop(route, node, hp)) for node in migration_nodes(pool, n))
             )
-            for a in KISHU_ARITHS
-        }
+        )
         for app, (pool, n) in MIGRATIONS.items()
     },
 }
@@ -3645,15 +3833,14 @@ APPLICATION_MULTS["recovery_wallet"] = True
 RECOVERY_SHARED_NOTES = (2, 4)
 for _notes in RECOVERY_SHARED_NOTES:
     APPLICATIONS[f"recovery_shared{_notes}"] = {
-        a: {hp: round(recovery_shared_cost(a, hp, _notes)) for hp in HASH_POLICIES} for a in ARITHS
+        a: {hp: round(recovery_shared_cost(a, hp, _notes)) for hp in statement_policies(a)}
+        for a in ARITHS
     }
-    PIOP_WORK[f"recovery_shared{_notes}"] = {
-        a: round(
-            piop_word_mults(recovery_key_part(kishu_route(a))[1])
-            + _notes * piop_word_mults(recovery_note_piop(kishu_route(a)))
+    PIOP_WORK[f"recovery_shared{_notes}"] = by_statement(
+        lambda route, hp, notes=_notes: piop_sum(
+            (1, recovery_key_part(route)[1]), (notes, recovery_note_piop(route, hp))
         )
-        for a in KISHU_ARITHS
-    }
+    )
     APPLICATION_MULTS[f"recovery_shared{_notes}"] = True
 # The applications whose user hands over a bare leaf without a fuse of their own, so that the
 # masking fold covers the leaf's 2^(step rank) digits rather than a chain's accumulator, and the merge
@@ -3681,24 +3868,25 @@ def sized_application(app, a, hp):
     route = kishu_route(a)
     work = lambda *piops: round(sum(piop_word_mults(piop) for piop in piops))
     if app in ("recovery", "recovery_wallet"):
-        return round(recovery_cost(a, hp)), work(recovery_piop(route))
+        return round(recovery_cost(a, hp)), work(recovery_piop(route, hp))
     if app.startswith("recovery_shared"):
         notes = int(app.removeprefix("recovery_shared"))
-        key, note = piop_word_mults(recovery_key_part(route)[1]), recovery_note_piop(route)
         return (
             round(recovery_shared_cost(a, hp, notes)),
-            round(key + notes * piop_word_mults(note)),
+            work(
+                piop_sum((1, recovery_key_part(route)[1]), (notes, recovery_note_piop(route, hp)))
+            ),
         )
     if app in MIGRATIONS:
         nodes = migration_nodes(*MIGRATIONS[app])
         return (
             [round(migration_node_cost(a, hp, node)) for node in nodes],
-            work(*(migration_node_piop(route, node) for node in nodes)),
+            work(piop_sum(*((1, migration_node_piop(route, node, hp)) for node in nodes))),
         )
     nodes = tachyon_nodes(*TACHYON_TRANSACTIONS[int(app.removeprefix("tachyon"))])
     return (
         [round(tachyon_node_cost(a, hp, node)) for node in nodes],
-        work(*(tachyon_node_piop(route, node) for node in nodes)),
+        work(piop_sum(*((1, tachyon_node_piop(route, node, hp)) for node in nodes))),
     )
 
 
@@ -3711,14 +3899,14 @@ def application_alternatives():
         if not has_mults:
             continue
         for a in KISHU_ARITHS:
-            for hp in HASH_POLICIES:
+            for hp in STATEMENT_POLICIES:
                 sizings = []
                 for price in DIGIT_PRICES:
                     with digit_price(price):
                         sizing = sized_application(app, a, hp)
                     if sizing not in sizings:
                         sizings.append(sizing)
-                assert sizings[0] == (APPLICATIONS[app][a][hp], PIOP_WORK[app][a]), (app, a, hp)
+                assert sizings[0] == (APPLICATIONS[app][a][hp], PIOP_WORK[app][a][hp]), (app, a, hp)
                 table.setdefault(app, {}).setdefault(a, {})[hp] = sizings
     return table
 
@@ -4031,11 +4219,13 @@ def floor_label(floor):
 
 def application_policy(hashes, policy):
     """The hash policy that an application's own hashing is counted under for a configuration: the
-    page's policy for a configuration that has no hashing of its own, and BLAKE3's count at the
-    170-bit floor, where the application's statement is unchanged and only the proof
-    system's hash differs."""
+    page's policy for a configuration that has no hashing of its own; at the 170-bit floor, the
+    configuration's own policy where its hash matches the floor, so that the study's hashes in
+    the application are that hash too, and BLAKE3's count under the BLAKE3 policy."""
     if hashes == HashPolicy.ANY:
         return policy
+    if hashes in LEVEL3_MATCHING:
+        return hashes
     return HashPolicy.BLAKE3 if hashes in LEVEL3_POLICIES else hashes
 
 
@@ -6653,7 +6843,8 @@ def app_sizings(p, app, policy):
     several = ALTERNATIVES.get(app, {}).get(p["arith"])
     if several:
         return several[hp]
-    return [(APPLICATIONS[app][p["arith"]][hp], PIOP_WORK.get(app, {}).get(p["arith"], 0))]
+    work = PIOP_WORK.get(app, {}).get(p["arith"], {}).get(hp, 0)
+    return [(APPLICATIONS[app][p["arith"]][hp], work)]
 
 
 def packing_of(p, app, units, count):
@@ -8134,7 +8325,9 @@ def define_figures():
     # route's cost. It is the measure's own remainder, so the two parts sum to the whole.
     zk_step_part = w - p["fold"]
     fig("tx_recovery_kishu_zk_step_part_s", secs(zk_step_part))
-    fig("tx_recovery_kishu_zk_piop_ms", millis(PIOP_WORK["recovery"][p["arith"]]))
+    fig(
+        "tx_recovery_kishu_zk_piop_ms", millis(PIOP_WORK["recovery"][p["arith"]][HashPolicy.BLAKE3])
+    )
     plain, plain_w = kishu_best("recovery")
     plain_steps = tx_steps(plain, "recovery", HashPolicy.POSEIDON)
     kishu_bits = DIGIT_MAX[LatticeVariant.KISHU]
@@ -11115,7 +11308,11 @@ data = dict(
         for app, by_arith in APPLICATIONS.items()
     },
     piop={
-        app: {a.value: work for a, work in by_arith.items()} for app, by_arith in PIOP_WORK.items()
+        app: {
+            a.value: {hp.value: work for hp, work in by_policy.items()}
+            for a, by_policy in by_arith.items()
+        }
+        for app, by_arith in PIOP_WORK.items()
     },
     alternatives={
         app: {

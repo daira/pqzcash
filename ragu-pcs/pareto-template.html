@@ -3045,9 +3045,9 @@ function fmt(n) { return n.toLocaleString('en-GB'); }
 // decreasing; a Tachyon tree's last nodes, Ragu's two rerandomization fuses, are steps of their
 // own. The model's tx_steps is the same function.
 // An application's own hashing is counted under the page's policy for a configuration with no
-// hashing of its own, and at BLAKE3's count for the 170-bit floor's configurations, whose statement
-// is unchanged.
-const appPolicy = (p, policy) => p.hashes === 'any' ? policy : p.hashes.startsWith('level3_') ? 'blake3' : p.hashes;
+// hashing of its own. At the 170-bit floor it is counted under the configuration's own policy
+// where that policy's hash matches the floor, and at BLAKE3's count under the BLAKE3 policy.
+const appPolicy = (p, policy) => p.hashes === 'any' ? policy : p.hashes === 'level3_blake3' ? 'blake3' : p.hashes;
 // The sizings of the application that the configuration chooses among, each [units, Kishu's
 // application PIOP work]. A fixed-base multiplication's windows trade digits against cost, and
 // which trade is best depends on the step around the circuit. So a Kishu configuration has several
@@ -3057,7 +3057,7 @@ const appPolicy = (p, policy) => p.hashes === 'any' ? policy : p.hashes.startsWi
 const appSizings = (p, kind, policy) => {
   const hp = appPolicy(p, policy);
   const several = (DATA.alternatives[kind] || {})[p.arith];
-  return several ? several[hp] : [[DATA.applications[kind][p.arith][hp], (DATA.piop[kind] || {})[p.arith] || 0]];
+  return several ? several[hp] : [[DATA.applications[kind][p.arith][hp], ((DATA.piop[kind] || {})[p.arith] || {})[hp] || 0]];
 };
 // A proof tree's nodes packed into steps of capacity cap: a node larger than a step takes
 // whole steps and its remainder joins the rest, which fill steps first-fit decreasing; the
