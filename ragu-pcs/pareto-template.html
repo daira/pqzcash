@@ -52,7 +52,7 @@ a { color: var(--accent-ink); }
 .group { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 .group.wide { grid-column: 1 / -1; }
 .group .row { display: flex; flex-wrap: wrap; gap: 4px 18px; }  /* options laid out left to right */
-.group.off, #hashesgroup.off { opacity: 0.45; }  /* a control that does not apply to the current selection */
+.group.off, label.off { opacity: 0.45; }  /* a control that does not apply to the current selection */
 /* Two cells side by side, whatever precedes them: the two measures; a group beside a stack of short groups. */
 .group.measures, .group.two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 18px; }
 /* The two measure groups with the swap button between them. */
@@ -234,11 +234,8 @@ code { font-family: var(--mono); font-size: 0.92em; }
       <label><input type="radio" name="floor" value="147" checked id="floor147"> 147 quantum bits (ADPS16 core-SVP)</label>
       <label><input type="radio" name="floor" value="170" id="floor170"> 170 quantum bits (ADPS16 core-SVP), unreviewed ⚠️</label>
     </div>
-    <div class="group" id="transcriptgroup"><a href="#level-3" class="eyebrow">Transcript hash at floor 170</a>
-      <div class="row">
-      <label><input type="radio" name="transcript" value="level3_blake3" checked id="transcriptblake3"> BLAKE3</label>
-      <label><input type="radio" name="transcript" value="level3_sha3_384" id="transcriptsha3_384"> SHA3-384</label>
-      </div>
+    <div class="group" id="sha3group"><a href="#level-3" class="eyebrow">Matching hash at floor 170</a>
+      <label><input type="checkbox" id="sha3_384"> SHA3-384 as 192‑bit hash (in place of BLAKE2b-384)</label>
     </div>
     </div>
     <div class="stack spread">
@@ -258,7 +255,8 @@ code { font-family: var(--mono); font-size: 0.92em; }
     </div>
     <div class="group"><a href="#changes" class="eyebrow">Allowed changes</a>
       <div id="hashesgroup">
-      <label><input type="radio" name="hashes" value="blake3" checked id="hashesblake3"> conventional hashes only (BLAKE3)</label>
+      <label><input type="radio" name="hashes" value="matching" checked id="hashesmatching"> conventional hashes matching the selected floor only</label>
+      <label><input type="radio" name="hashes" value="blake3" id="hashesblake3"> conventional hashes only (BLAKE3)</label>
       <label><input type="radio" name="hashes" value="poseidon" id="hashesposeidon"> arithmetic hashes allowed (Poseidon 1.1)</label>
       </div>
       <hr class="sep">
@@ -2629,13 +2627,17 @@ function selected() {
   const zk = document.getElementById('zk').checked;
   const floor = +document.querySelector('input[name=floor]:checked').value;
   const grind = document.getElementById('grind').value;
-  const hashes = document.querySelector('input[name=hashes]:checked').value;
-  const transcript = document.querySelector('input[name=transcript]:checked').value;
+  const hashes = hashesChoice();
+  const level3 = level3Policy(hashes);
   return DATA.points.filter(p => fams.includes(p.family) && (p.step_rank === null || stepRanks.includes(Math.floor(p.step_rank)))    && (p.packing === null || packings.includes(p.packing ? 'packed' : 'today')) && (!paramsOnly || p.change === 'none')
     && (p.zk === null || p.zk === zk) && (p.floor === null || p.floor === floor)
-    && (p.hashes === 'any' || p.hashes === 'blake3' || p.hashes === transcript || (hashes === 'poseidon' && p.hashes === 'poseidon'))  // the option adds the Poseidon-priced configurations to the BLAKE3 ones; the 170-bit floor's configurations are under its transcript hash alone
+    && (p.hashes === 'any' || p.hashes === 'blake3' || p.hashes === level3 || (hashes === 'poseidon' && p.hashes === 'poseidon'))  // the option adds the Poseidon-priced configurations to the BLAKE3 ones; the 170-bit floor's configurations are under one of its policies alone
     && (p.grind === undefined || p.grind === null || String(p.grind) === grind));
 }
+const hashesChoice = () => document.querySelector('input[name=hashes]:checked').value;
+// The 170-bit floor's policy that the choice of hashes selects. A hash that matches the floor is
+// BLAKE2b-384, or SHA3-384 with its box ticked; conventional hashes only is BLAKE3 there too.
+const level3Policy = hashes => hashes !== 'matching' ? 'level3_blake3' : document.getElementById('sha3_384').checked ? 'level3_sha3_384' : 'level3_blake2b';
 const ASSUMPTION = { ragu_pedersen: 'discrete log on Pallas and Vesta', akita_fp128: 'Module-SIS, random oracle', akita_fp64: 'Module-SIS, random oracle', akita_pasta_q64: 'Module-SIS, random oracle', akita_pasta_sis: 'Module-SIS, random oracle', akita_pasta: 'Module-SIS, random oracle', kishu_fp64_blake3: 'Module-SIS, random oracle', kishu_fp64_poseidon: 'Module-SIS, random oracle', flock_akita_q128: 'Module-SIS, random oracle; security ledger open',
   whir_pasta_arc: 'random oracle', whir_gold_arc: 'random oracle', whir_pasta_gold_arc: 'random oracle', plonky3_gold_arc: 'random oracle', flock_arc: 'random oracle', bitz_arc: 'random oracle',
   whir_pasta_rec: 'random oracle', whir_gold_rec: 'random oracle', whir_pasta_gold_rec: 'random oracle', plonky3_gold_rec: 'random oracle', flock_rec: 'random oracle', bitz_rec: 'random oracle' };
@@ -3292,14 +3294,17 @@ function hover(p, pinned = false) {
   return lines.join('<br>');
 }
 function render() {
-  // The transcript's hash is a choice at the 170-bit floor alone.
+  // Which hash matches the floor is a choice at the 170-bit floor alone, and only where a
+  // matching hash is required.
   const atLevel3 = document.querySelector('input[name=floor]:checked').value === '170';
-  for (const r of document.querySelectorAll('input[name=transcript]')) r.disabled = !atLevel3;
-  document.getElementById('transcriptgroup').classList.toggle('off', !atLevel3);
-  // The 170-bit floor has no configurations under an arithmetic hash, whose instances are at 128 bits, so
-  // the choice of hashes does nothing there.
-  for (const r of document.querySelectorAll('input[name=hashes]')) r.disabled = atLevel3;
-  document.getElementById('hashesgroup').classList.toggle('off', atLevel3);
+  // The 170-bit floor has no configurations under an arithmetic hash, whose instances are at
+  // 128 bits. Selecting the floor with that option chosen moves the choice to a matching hash.
+  if (atLevel3 && hashesChoice() === 'poseidon') document.getElementById('hashesmatching').checked = true;
+  const sha3Applies = atLevel3 && hashesChoice() === 'matching';
+  document.getElementById('sha3_384').disabled = !sha3Applies;
+  document.getElementById('sha3group').classList.toggle('off', !sha3Applies);
+  document.getElementById('hashesposeidon').disabled = atLevel3;
+  document.getElementById('hashesposeidon').parentElement.classList.toggle('off', atLevel3);
   // Each class, pre-quantum (Pedersen-IPA) and post‑quantum (Akita), has its
   // own frontier, taken among the selected configurations of that class, so
   // that fixing a step rank or a header size gives the frontier at that circuit
@@ -3328,7 +3333,9 @@ function render() {
   // configuration's accumulation prover; and, for the zero-knowledge configurations, the masking
   // work at the handoff to the public aggregator (Akita's masking fold; the hash-based families'
   // masked prover extra).
-  const txPolicy = document.querySelector('input[name=hashes]:checked').value;
+  // The policy for a configuration with no hashing of its own. Those are at the two lower
+  // floors, where a hash that matches the floor is BLAKE3.
+  const txPolicy = hashesChoice() === 'poseidon' ? 'poseidon' : 'blake3';
   // The PCD header is the application's choice and applies to every configuration alike: the
   // configurations are priced without one, and the selected header adds its elements at 64 bytes
   // each. A Tachyon transaction or the recovery circuit forces Tachyon's nine; the radio is greyed
@@ -3562,7 +3569,7 @@ document.querySelectorAll('table').forEach(table => {
     sortTable(table, i, dir);
   }));
 });
-document.querySelectorAll('.fam, .step-rank, .header, .packing, #paramsonly, #zk, #ortho, input[name=hashes], input[name=transcript], input[name=second], input[name=third], input[name=view], input[name=scale], input[name=floor], input[name=tolerance], #grind, #txapp2, #txapp3, input[name=unit], #collapse-pre, #collapse-post, #perfamily').forEach(e => e.addEventListener('change', render));
+document.querySelectorAll('.fam, .step-rank, .header, .packing, #paramsonly, #zk, #ortho, input[name=hashes], #sha3_384, input[name=second], input[name=third], input[name=view], input[name=scale], input[name=floor], input[name=tolerance], #grind, #txapp2, #txapp3, input[name=unit], #collapse-pre, #collapse-post, #perfamily').forEach(e => e.addEventListener('change', render));
 window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', render);
 // The book switches themes by changing the root element's class.
 new MutationObserver(render).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
