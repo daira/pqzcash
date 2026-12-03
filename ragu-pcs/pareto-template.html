@@ -237,6 +237,11 @@ code { font-family: var(--mono); font-size: 0.92em; }
     <div class="group" id="sha3group"><a href="#level-3" class="eyebrow">Matching hash at floor 170</a>
       <label><input type="checkbox" id="sha3_384"> SHA3-384 as 192‑bit hash (in place of BLAKE2b-384)</label>
     </div>
+    <div class="group"><a href="#knobs" class="eyebrow">PCD header</a>
+      <label><input type="radio" name="header" class="header" value="2" checked id="header2"> <span>2 elements</span></label>
+      <label><input type="radio" name="header" class="header" value="4" id="header4"> <span>4 elements</span></label>
+      <label><input type="radio" name="header" class="header" value="9" id="header9"> <span>9 elements (Tachyon's; a Tachyon or recovery transaction forces it)</span></label>
+    </div>
     </div>
     <div class="stack spread">
     <div class="group"><a href="#prover-work" class="eyebrow">Work unit</a>
@@ -265,6 +270,10 @@ code { font-family: var(--mono); font-size: 0.92em; }
     <div class="group"><a href="#zero-knowledge" class="eyebrow">Zero knowledge</a>
       <label><input type="checkbox" id="zk" checked> zero knowledge</label>
     </div>
+    <div class="group"><a href="#slice-budget" class="eyebrow">Pedersen‑IPA's fixed circuits</a>
+      <label><input type="checkbox" class="packing" value="today" checked id="packing-today"> as today, a slice each</label>
+      <label><input type="checkbox" class="packing" value="packed" checked id="packing-packed"> packed into the step rank's budget</label>
+    </div>
     </div>
     </div>
     <div class="group wide grid"><a href="#step-rank" class="eyebrow">Step rank</a>
@@ -283,18 +292,6 @@ code { font-family: var(--mono); font-size: 0.92em; }
       <label><input type="checkbox" class="step-rank" value="24" checked id="step-rank24"> <span>24</span></label>
       <label><input type="checkbox" class="step-rank" value="25" checked id="step-rank25"> <span>25</span></label>
     </div>
-    <div class="group wide two">
-    <div class="group"><a href="#knobs" class="eyebrow">PCD header</a>
-      <label><input type="radio" name="header" class="header" value="2" checked id="header2"> <span>2 elements</span></label>
-      <label><input type="radio" name="header" class="header" value="4" id="header4"> <span>4 elements</span></label>
-      <label><input type="radio" name="header" class="header" value="9" id="header9"> <span>9 elements (Tachyon's; a Tachyon or recovery transaction forces it)</span></label>
-    </div>
-    <div class="stack">
-    <div class="group"><a href="#slice-budget" class="eyebrow">Pedersen‑IPA's fixed circuits</a>
-      <label><input type="checkbox" class="packing" value="today" checked id="packing-today"> as today, a slice each</label>
-      <label><input type="checkbox" class="packing" value="packed" checked id="packing-packed"> packed into the step rank's budget</label>
-    </div>
-    </div>
     <div class="group wide"><span class="eyebrow"><a href="#grinding">Hash-based families' grinding</a> (query phase proof-of-work)</span>
       <label><select id="grind">
         <option value="auto" selected>best per configuration (smallest prover)</option>
@@ -303,7 +300,6 @@ code { font-family: var(--mono); font-size: 0.92em; }
         <option value="20">20 bits</option>
         <option value="24">24 bits</option>
       </select></label>
-    </div>
     </div>
   </div>
   </div>
