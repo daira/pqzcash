@@ -205,7 +205,7 @@ def ceil_div(a, b):
 
 HERE = pathlib.Path(__file__).resolve().parent
 # The page's default security floor, in quantum bits under the ADPS16 core-SVP model (the
-# user, 2026-11-23); FLOORS below lists both. Pedersen-IPA and the binary-groups configuration exist
+# user, 2026-11-23); LOWER_FLOORS below lists it and the 128-bit one. Pedersen-IPA and the binary-groups configuration exist
 # at the 128-bit floor alone, so their figures name it.
 DEFAULT_FLOOR = 147
 # A third level, at 170 bits (the user, 2026-12-03). It is
@@ -3963,8 +3963,11 @@ WIDTH_SHRINK_147 = {
         2048: (36.1, 44),
     },
 }
-FLOORS = (128, 147)
-assert DEFAULT_FLOOR in FLOORS
+# The two lower floors, at which every family that reaches them has configurations, and all
+# three: the 170-bit level is a floor too, for the lattice-based families alone.
+LOWER_FLOORS = (128, 147)
+FLOORS = (*LOWER_FLOORS, LEVEL3_FLOOR)
+assert DEFAULT_FLOOR in LOWER_FLOORS
 # Core-SVP's exponents per BKZ block size under each cost model, and the block size at each
 # floor: the catalog's own check reports 128.26 bits at block 484 (its instances land at 484 to
 # 486), and its rank-one compression maps certify at 147.3 bits, block 556 (the margin section).
@@ -4054,7 +4057,7 @@ for variant, hp in itertools.product(
     (*HASH_POLICIES, *LEVEL3_POLICIES),
 ):
     K = STAGES + 1
-    for floor in (*FLOORS, LEVEL3_FLOOR):
+    for floor in FLOORS:
         if hp not in floor_policies(floor):
             continue
         for zk in (False, True):
@@ -4336,7 +4339,7 @@ def recursive_family(family):
 
 
 def variant_floors(variant):
-    return HASH_VARIANTS[variant].get("floors", FLOORS)
+    return HASH_VARIANTS[variant].get("floors", LOWER_FLOORS)
 
 
 def variant_label(variant):
@@ -4969,10 +4972,10 @@ def f2_merge(rate, floor, grind=GRIND_DEFAULT, chal=128, block=BLAKE3_ANDS_PADDE
 
 
 for grind in GRINDS:
-    for floor in FLOORS:
+    for floor in LOWER_FLOORS:
         for rate in RATES:
             for chal, design in F2_DESIGNS.items():
-                if floor not in design.get("floors", FLOORS):
+                if floor not in design.get("floors", LOWER_FLOORS):
                     continue
                 hashes, ands = f2_merge(rate, floor, grind, chal)
                 for zk in ZK_LABEL:
@@ -5176,10 +5179,10 @@ def f2_rec_merge(rate, floor, grind, chal, zk=None):
 
 
 for grind in GRINDS:
-    for floor in FLOORS:
+    for floor in LOWER_FLOORS:
         for rate in RATES:
             for chal, design in F2_DESIGNS.items():
-                if floor not in design.get("floors", FLOORS):
+                if floor not in design.get("floors", LOWER_FLOORS):
                     continue
                 for zk in ZK_LABEL:
                     # Under recursion only the user's last proof is masked (see the WHIR recursion
@@ -5552,7 +5555,7 @@ def bitz_point(mode, rate, step_rank, floor, grind=None, zk=False, profile="udr"
 
 for mode in ("arc", "rec"):
     for grind in GRINDS if mode == "arc" else (None,):
-        shapes = [("udr", floor, rate) for floor in FLOORS for rate in ("1/2", "1/8")] + [
+        shapes = [("udr", floor, rate) for floor in LOWER_FLOORS for rate in ("1/2", "1/8")] + [
             ("beep", BITZ_MEASURED_FLOOR, rate) for rate in RATES
         ]
         for profile, floor, rate in shapes:
@@ -5901,7 +5904,7 @@ for (check, (_, bool_bytes, bool_verify_ms, bool_mults, bool_bits)), hp in itert
     BOOL_CHECK.items(), (*HASH_POLICIES, *LEVEL3_POLICIES)
 ):
     K = STAGES + 1
-    for floor in (*FLOORS, LEVEL3_FLOOR):
+    for floor in FLOORS:
         if hp not in floor_policies(floor):
             continue
         # The projection's certificate has error 2^-PROJECTION_ERROR_BITS, short of the 170-bit
@@ -7483,7 +7486,7 @@ def define_figures():
     device_digits, device_log_l2 = device["digits"], device["log_l2"]
     mask_elements, matrix_cost = device["mask_elements"], device["cost"]
     device_rows = {floor: device_vector(floor)["rows"] for floor in HIDING_PADDING_SWEEP_ROWS}
-    element_base_by_floor = {floor: device_vector(floor)["base"] for floor in FLOORS}
+    element_base_by_floor = {floor: device_vector(floor)["base"] for floor in LOWER_FLOORS}
     # The leaf is committed under the masked matrix for the device's own vector.
     masked_digit = matrix_cost * WORD_MULTS[LatticeVariant.PASTA_Q64]
     # The Booleanity check is on the leaf's and the padding's bits; the mask elements' digits
@@ -7555,10 +7558,10 @@ def define_figures():
             < f
             for f, rows in HIDING_PADDING_SWEEP_ROWS.items()
         )
-        and all(HIDING_PADDING_BITS[f] == HIDING_PADDING_LEAST_BITS[f] for f in FLOORS)
+        and all(HIDING_PADDING_BITS[f] == HIDING_PADDING_LEAST_BITS[f] for f in LOWER_FLOORS)
         and HIDING_PADDING_BITS[LEVEL3_FLOOR] == HIDING_PADDING_LEAST_BITS[LEVEL3_FLOOR] + 16
         and HIDING_PADDING_LEVEL3_PRIMAL_BITS >= 200
-        and 128 <= HIDING_PADDING_ATTACK_BITS[1385] < max(FLOORS)
+        and 128 <= HIDING_PADDING_ATTACK_BITS[1385] < max(LOWER_FLOORS)
         and HIDING_PADDING_ATTACK_BITS[2048] < 128,
     )
     fig("hiding_padding_statistical_kbits", round(statistical_padding / 1000))
@@ -9530,7 +9533,7 @@ def define_figures():
     guard(
         "floor_is_lattice_assumption",
         "the transcript's target is 128 bits, the lower floor's and under the default floor's, so the default floor is the lattice assumption's; and Kishu's claim reduction in a 128-bit field falls short of the target by a few bits",
-        TRANSCRIPT_SECURITY_BITS == min(FLOORS) < DEFAULT_FLOOR
+        TRANSCRIPT_SECURITY_BITS == min(LOWER_FLOORS) < DEFAULT_FLOOR
         and 0 < TRANSCRIPT_SECURITY_BITS - (2 * FP64_BITS - math.log2(LEVEL3_CLAIM_NUMERATOR)) < 8,
     )
     # How far Kishu's own claim reduction, in its 128-bit field, is short of that target when
@@ -9565,7 +9568,7 @@ def define_figures():
         )
         and MODULE_RANK_SUMS_170[RankMapping.OWN] == 160
         and TRANSCRIPT_SECURITY_BITS <= PROJECTION_ERROR_BITS < LEVEL3_FLOOR
-        and TRANSCRIPT_SECURITY_BITS == min(FLOORS) < DEFAULT_FLOOR
+        and TRANSCRIPT_SECURITY_BITS == min(LOWER_FLOORS) < DEFAULT_FLOOR
         and not any(p["floor"] == LEVEL3_FLOOR and p.get("check") == "projection" for p in points)
         and any(p["floor"] == 147 and p.get("check") == "projection" for p in points),
     )
@@ -9723,25 +9726,24 @@ def define_figures():
     )
     fig("rank_instances", MODULE_RANK_INSTANCES)
     # The cost models' bits at each floor's block size (the cost-model table).
-    for floor in (*FLOORS, LEVEL3_FLOOR):
+    for floor in FLOORS:
         fig(f"block_{floor}", BLOCK_SIZES[floor])
         for model, exponent in CORE_SVP_EXPONENTS.items():
             fig(f"bits_{model}_{floor}", round(exponent * BLOCK_SIZES[floor]))
     guard(
         "floors_block_sizes",
         "each floor's block size, and the 170-bit level's, gives its bits under quantum sieving",
-        all(
-            round(CORE_SVP_EXPONENTS["quantum"] * BLOCK_SIZES[f]) == f
-            for f in (*FLOORS, LEVEL3_FLOOR)
-        ),
+        all(round(CORE_SVP_EXPONENTS["quantum"] * BLOCK_SIZES[f]) == f for f in FLOORS),
     )
     # ML-DSA's SIS instances by security level, as BKZ block sizes ([Dil21], the round-3
     # specification's table of parameters), for calibration.
     ML_DSA_SIS_BLOCKS = {2: 423, 3: 638, 5: 909}
     guard(
         "floors_between_mldsa_levels",
-        "the block sizes of both floors lie between those of ML-DSA's SIS instances at its levels 2 and 3, and the 170-bit floor's is just above that of level 3",
-        all(ML_DSA_SIS_BLOCKS[2] < BLOCK_SIZES[f] < ML_DSA_SIS_BLOCKS[3] for f in FLOORS)
+        "the block sizes of the 128-bit and 147-bit floors lie between those of ML-DSA's SIS instances at its levels 2 and 3, and the 170-bit floor's is just above that of level 3",
+        LOWER_FLOORS == (128, 147)
+        and FLOORS == (128, 147, 170)
+        and all(ML_DSA_SIS_BLOCKS[2] < BLOCK_SIZES[f] < ML_DSA_SIS_BLOCKS[3] for f in LOWER_FLOORS)
         and ML_DSA_SIS_BLOCKS[3] < BLOCK_SIZES[LEVEL3_FLOOR] < 1.01 * ML_DSA_SIS_BLOCKS[3],
     )
     for m, (low, high, moves) in MODULE_RANK_SUMS_147.items():
@@ -10700,7 +10702,7 @@ def define_figures():
 
     shapes = {}  # (floor, key) -> the configuration's two matrices at its floor's table
     variants = {}  # (floor, key) -> the configuration's lattice variant
-    for floor in FLOORS:
+    for floor in LOWER_FLOORS:
         for key, v, log_n, dm, zk in lattice_configurations(floor):
             shapes[(floor, key)] = (*matrices(v, floor, log_n, dm), log_n, dm)
             variants[(floor, key)] = v
