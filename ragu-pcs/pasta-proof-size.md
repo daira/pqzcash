@@ -768,7 +768,7 @@ dimension of each table, where it is about 60. The q64 and Goldilocks tables eac
 cells with no secure width at all. But a re-plan at 150 bits cannot run. Akita's compression chain
 is built from rank-one maps, and at the catalog's geometry its first map, at ring dimension 16 and
 width 4,096, certifies at 147.3 bits; the 150-bit cell allows width 3,806. A higher floor needs
-another chain, as the frontier page's [165-bit level](pareto-template.html#level-3) has. So the
+another chain, as the frontier page's [170-bit level](pareto-template.html#level-3) has. So the
 floor is 147 bits, the most the rank-one maps allow. At that floor Akita's catalog is re-planned by
 its own planner, in a checkout whose single policy, runtime width tables and compression cells are
 retargeted to 147 bits (2026-11-12). The page's openings there are therefore planned rather than

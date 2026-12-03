@@ -1,8 +1,7 @@
 #!/usr/bin/env bash
 # Plan Akita at a 170-bit level: a 170-bit ADPS16-quantum floor, block size 642, just above the
-# 638 of ML-DSA-65's SIS instance, with the three-map compression chain of the 165-bit level
-# (images of 2,304, 1,152, and 1,024 bits; see scripts/compression-chain.sh), whose maps
-# certify at 170.66 bits or more. It works on the worktree work/akita-src-170 that
+# 638 of ML-DSA-65's SIS instance, with a three-map compression chain (images of 2,304, 1,152,
+# and 1,024 bits; see scripts/compression-chain.sh), whose maps certify at 170.66 bits or more. It works on the worktree work/akita-src-170 that
 # scripts/akita-checkout.sh makes, on the branch level3-170, where scripts/patches/akita/0003-*
 # has put in the chain and 0008-* has moved the policy to 170 bits. The script regenerates the
 # runtime width tables at the floor, re-sizes the nine compression cells from them, rebuilds,

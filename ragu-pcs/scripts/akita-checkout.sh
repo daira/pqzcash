@@ -7,11 +7,10 @@
 # of the opening of a batch of equal groups, which scripts/akita-group-batch.sh runs. The worktree work/akita-src-150, on the branch pasta-widths-147, gets 0001-* and
 # 0002-*, the 147-bit policy; scripts/akita-147-pipeline.sh then regenerates its width tables.
 # It also gets 0004-* and 0005-*, harnesses that time Akita's range check by digit base.
-# The worktree work/akita-src-165, on the branch level3-165, gets all three patches: 0003-* is
-# the 165-bit policy and the three-map compression chain of the frontier page's 165-bit level,
-# for planning only, and scripts/akita-165-pipeline.sh regenerates its width tables. The worktree
-# work/akita-src-170, on the branch level3-170, gets those three and 0008-*, which moves the
-# policy to 170 bits; scripts/akita-170-pipeline.sh regenerates its width tables.
+# The worktree work/akita-src-170, on the branch level3-170, gets 0001-* to 0003-* and 0008-*:
+# 0003-* is a single policy at 165 bits with the three-map compression chain of the frontier
+# page's 170-bit level, for planning only, and 0008-* moves that policy to 170 bits;
+# scripts/akita-170-pipeline.sh regenerates its width tables.
 # The lattice estimator that scripts/knapsack-lwe-check.py runs is Akita's third_party submodule,
 # initialised in the clone. Paths are relative to the ragu-pcs directory; the checkouts live under
 # work/, or under $RAGU_PCS_WORK. A checkout that already exists is left as it is.
@@ -26,7 +25,6 @@ url="${AKITA_URL:-https://github.com/LayerZero-Labs/akita}"
 estimator_url="${LATTICE_ESTIMATOR_URL:-https://github.com/malb/lattice-estimator.git}"
 src="$work/akita-src"
 src147="$work/akita-src-150"
-src165="$work/akita-src-165"
 src170="$work/akita-src-170"
 
 mkdir -p "$work"
@@ -48,12 +46,6 @@ else
     git -C "$src147" am "$patches"/0001-*.patch "$patches"/0002-*.patch \
         "$patches"/0004-*.patch "$patches"/0005-*.patch
 fi
-if [ -e "$src165" ]; then
-    echo "$src165 exists; left as it is"
-else
-    git -C "$src" worktree add -q -b level3-165 "$src165" "$rev"
-    git -C "$src165" am "$patches"/0001-*.patch "$patches"/0002-*.patch "$patches"/0003-*.patch
-fi
 if [ -e "$src170" ]; then
     echo "$src170 exists; left as it is"
 else
@@ -61,4 +53,4 @@ else
     git -C "$src170" am "$patches"/0001-*.patch "$patches"/0002-*.patch "$patches"/0003-*.patch \
         "$patches"/0008-*.patch
 fi
-echo "Akita at $rev: $src on pasta-widths, $src147 on pasta-widths-147, $src165 on level3-165, $src170 on level3-170."
+echo "Akita at $rev: $src on pasta-widths, $src147 on pasta-widths-147, $src170 on level3-170."

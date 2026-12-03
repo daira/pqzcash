@@ -49,7 +49,7 @@ family and floor.
 
 ## With the proof system at NIST Level 3
 
-The frontier page's "165 quantum bits (ADPS16 core-SVP), unreviewed ⚠️" option
+The frontier page's "170 quantum bits (ADPS16 core-SVP), unreviewed ⚠️" option
 raises the security floor for the proof system, also to approximately NIST Level 3. It offers
 SHA3-384 for its transcript as an alternative to BLAKE3. The table gives Kishu's prover time for the
 transaction of two spends and two outputs with zero knowledge, in seconds on one core, under each
@@ -59,10 +59,10 @@ leanSPHINCS over BLAKE3, with Kishu at 147 bits and a BLAKE3 transcript.
 | Kishu | leanSPHINCS over BLAKE3 | SLH-DSA-SHAKE-192s |
 |---|---|---|
 | 147 bits, BLAKE3 transcript | <!--fig:sigtx_leansphincs_147_s-->0.104<!--/fig--> s (×<!--fig:sigtx_leansphincs_147_x-->1.0<!--/fig-->) | <!--fig:sigtx_slhdsa_147_s-->7.37<!--/fig--> s (×<!--fig:sigtx_slhdsa_147_x-->71<!--/fig-->) |
-| Level 3, BLAKE3 transcript | <!--fig:sigtx_leansphincs_level3_blake3_s-->0.128<!--/fig--> s (×<!--fig:sigtx_leansphincs_level3_blake3_x-->1.2<!--/fig-->) | <!--fig:sigtx_slhdsa_level3_blake3_s-->9.94<!--/fig--> s (×<!--fig:sigtx_slhdsa_level3_blake3_x-->96<!--/fig-->) |
+| Level 3, BLAKE3 transcript | <!--fig:sigtx_leansphincs_level3_blake3_s-->0.128<!--/fig--> s (×<!--fig:sigtx_leansphincs_level3_blake3_x-->1.2<!--/fig-->) | <!--fig:sigtx_slhdsa_level3_blake3_s-->9.97<!--/fig--> s (×<!--fig:sigtx_slhdsa_level3_blake3_x-->96<!--/fig-->) |
 | Level 3, SHA3-384 transcript | <!--fig:sigtx_leansphincs_level3_sha3_384_s-->0.293<!--/fig--> s (×<!--fig:sigtx_leansphincs_level3_sha3_384_x-->2.8<!--/fig-->) | <!--fig:sigtx_slhdsa_level3_sha3_384_s-->12.0<!--/fig--> s (×<!--fig:sigtx_slhdsa_level3_sha3_384_x-->120<!--/fig-->) |
 
-In the table, <!--guard:sigtx_each_change_dearer:a49e80-->each change makes the transaction dearer
+In the table, <!--guard:sigtx_each_change_dearer:6d5ec6-->each change makes the transaction dearer
 whatever the other two are: down a column the proof system's level and then its transcript hash, and
 across a row the signature.<!--/guard--> The signature is by far the largest of the three, since the
 transaction's digits are almost all the two verifiers'.
