@@ -320,6 +320,14 @@ or Apache-2.0.
 the projection's scan). [`spike/`](../../../ragu-pcs/spike/) models the protocol and is not a source
 of page numbers.
 
+The figure of a transaction's nodes, steps, merges, and fold, on the page [What Kishu Is Made
+Of](kishu/made-of.md), is an inline SVG that
+[`scripts/structure-figure.py`](../../../ragu-pcs/scripts/structure-figure.py) draws. Its layout,
+its title, and the description that a screen reader gives are in the script.
+`python scripts/structure-figure.py --write` rewrites the figure in the page, and without `--write`
+the script fails when the page's figure is not the one that it draws. The book build runs that
+check.
+
 ## Akita's binary groups
 
 `BINARY_MEASURED` is the Akita development branch's measurement of an opening over a binary field
