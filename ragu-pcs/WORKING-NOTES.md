@@ -6879,3 +6879,119 @@ agreement's.
 **Then, in the user's order:** the migration statements (Sapling, Orchard, Sprout, and the
 transparent one, which is unreviewed), each written once and transcluded; Ragu's stage sizes
 at the new revision; the six Tachyon statements; TransactionMerge and a Zoodles equivalent.
+
+## 2026-12-03, 06:18 UTC: configurations, the merge taken apart, and shapes of steps
+
+Branch `book-improvements`, from main, with no pull request yet (the user's wish). The model
+passes, the book builds, and the frontier page's self-check agrees with the model.
+
+**Vocabulary.**
+
+- "Row" is "configuration" wherever it meant one: a family at one setting of what the family
+  leaves open. The frontier page's lede defines it, and the naming survey has "family" and
+  "configuration". A matrix's, a file's, and a table's rows keep the word.
+- "Merge" is defined in the survey as two things: the succinct part of the verifier of each
+  step taken in, and the accumulation verifier of Bünz, Chiesa, Mishra, and Spooner. It is
+  the study's word. Ragu's book says "accumulation verifier"; Ragu's code says "merging" for
+  an application's step, and Tachyon has `TransactionMerge`. Not to be renamed (the user).
+- A "word" is a group of digits of at most 64 bits taken with the weights that assemble them
+  into one value. It is one entry of a linear combination whatever the digits' order: the
+  prover multiplies once for the word and spreads the result in one pass, which is not
+  charged. A word of 64 bits is used only where wrapping does no harm.
+- STILL TO DO: the model's identifiers that say circuits, slices (of a mask), and leaf, with
+  a new baseline; the other pages' size-unit "circuits".
+
+**The merge taken apart.** Of Kishu's merge under BLAKE3, by digits, the succinct verifier
+of the step taken in is about two thirds with that step's commitment images, and the
+accumulation verifier a third, nearly all of it the fold's sum-check transcript. Three
+things were wrong in the costing and are corrected for Kishu:
+
+1. A chain's first merge takes in a first step. One claim is owed, so there is no fold. It
+   was charged a whole merge. It now costs 40% to 42% of one, and the step that holds it
+   has the fold's digits as room.
+2. The merge was described as verifying two inputs, with one succinct verifier priced.
+3. The circuits page's table of a step's costs had no merge. It has the model's own costs
+   for both kinds of merge, the mask, and the fingerprint route, at each power-of-two step
+   length and one and a half times it (the user: exact figures in a table to interpolate,
+   not rounded constants).
+
+Kishu's multi-step transactions fall by 12% to 29% at the 147-bit floor; the single recovery
+transaction, which is one step, does not move. NOT DONE: the other post-quantum families,
+whose merges are charged in full (the user wants them done, and Ragu left alone, since its
+two-input fuse is deliberate); a merge that takes in two steps, which is charged one
+succinct verifier (only the wallet handoff has one).
+
+**Why a merge is needed with one input, and when it is not** (the user's questions). A
+step's proof leaves a claim about its commitment unopened. One such claim can be carried on
+as the accumulator. A second forces a fold, or else what is handed on grows with the steps.
+So a chain of s steps has s - 1 succinct verifications and s - 2 folds. A branch can run
+two steps before anything must be folded, and an input to a merge can carry two claims.
+
+**Shapes of steps, simulated** (probes, not in the model). Overhead beyond the circuits,
+Kishu with zero knowledge at 147 bits:
+
+- A chain and a tree cost nearly the same, since every step but the last is verified once
+  whatever the shape. The best chain is nearly always two long steps, which has no fold.
+- A comb whose tines are two steps (the user's shape), or a tree of folds over two-step
+  leaves, has one fold for three steps. It beats the chain from eight recovery inputs up, by
+  6% to 24%, and that holds whether a fold of four claims costs 6% or 31% more for each
+  claim beyond two. The model packs chains only.
+- Handing over every step's proof unfolded, with one fold outside any circuit, is cheapest
+  for the user up to eight inputs, at about 3.3 to 3.9 kbytes of proof a step. It moves the
+  succinct verifiers to whoever next needs a compact object, the aggregator, which then
+  spends two to six times what the user saves. The user: whoever does that may be less
+  cost-constrained. Two steps handed over unfolded is the case with no cost to anyone, and
+  is what the corrected chain already does. A larger bound needs an aggregator measure on
+  the frontier page, which it lacks.
+
+**Akita's fold for several inputs.** Akita is a commitment scheme and not a folding scheme
+(its paper says so). Its opening of a batch keeps the groups separate: each has its own
+folded response, and the next witness is their concatenation. So the number of inputs does
+not raise the norm; the number of blocks a response combines does. To bring n inputs back
+to one step's length takes about n times the response's digit depth in blocks. With zero
+knowledge the masked bound, 2^33.5 at 2^21 digits, is far above that at any fan-in tried.
+Without it the matrix moves from degree 512 to 1,024 for steps up to 2^23 digits. TO CHECK:
+the same count gives 2^16.6 for a fold of two, where the model's unmasked bound is 2^14.7,
+which would raise the commitment's cost without zero knowledge by about 9% at those steps.
+
+Measured (`scripts/akita-group-batch.sh`, patch 0007, `estimates/akita-group-batch.tsv`):
+for 1, 2, 4, and 8 equal groups of 2^20 over the 64-bit field, proving takes 233, 335, 468,
+and 787 ms and verifying 3.1, 4.3, 6.0, and 9.5 ms on one core, a fixed part and about a
+third of a single opening for each further group. The proof grows 5% from one group to
+eight. The model does not read the file.
+
+**Also changed.** The 165-bit level has a column in the table of cost models (block size
+623, just under ML-DSA's level 3 at 638; a guard holds the calibration sentence). One
+quantum algorithm is cited as exploiting module structure, at no threat to these block
+sizes. Efficient list decoding is named as what knowledge soundness needs. "Digits and
+constraints" is three paragraphs. The build checks the structure figure against its script.
+The figure has two first steps feeding one merge.
+
+**Decided or asked for, not done.**
+
+1. THE LEVEL TO 170 BITS, block size 642, which conservatively meets ML-DSA's level 3 (the
+   user). It needs the planner's pipeline rerun under a 170-bit policy, which the user
+   starts, and the derived parts after it.
+2. Check which of Kishu's and BitZ's ideas apply to the Flock schemes (the user).
+3. A transaction that sends WITHIN the Ironwood pool under a post-quantum proof, with the
+   migration transactions (the user was asked for it). It is the Ironwood migration's
+   inputs with an Ironwood note commitment as the output. The user thinks Zoodles strictly
+   better.
+4. Price a merge of two steps, and let the model pack a comb.
+5. The first-merge correction for the other post-quantum families.
+6. The Dao–Kominers–Thaler bounds with BEEP: not blocked on knowledge soundness, since that
+   paper has efficient decoders beyond the Johnson bound in characteristic above the degree
+   bound. Rudra and Wootters (2013) is not subsumed by it as mathematics, and is superseded
+   for proof systems. Not read past each paper's introduction.
+7. The model could run the page's own script under Node for the transaction measure, in
+   place of two copies and a self-check (the user's offer).
+8. Sentences that speak of step counts or of the merges' share, where no figure or guard
+   carries them, have not been swept since the costing changed.
+9. From earlier entries, still open: the last step's sum-checks need masking coefficients;
+   the recovery path's static cap is chosen once; the Goldilocks modulus in the estimator
+   patch; ways to cut zero knowledge's cost; a merge of accumulators of two step lengths.
+
+**Then, in the user's order:** the migration statements (Sapling, Orchard, Sprout, and the
+transparent one, which is unreviewed), each written once and transcluded, with the send
+within Ironwood; Ragu's stage sizes at the new revision; the six Tachyon statements;
+TransactionMerge and a Zoodles equivalent.
