@@ -52,10 +52,10 @@ of <!--fig:bool_projection_kb-->2.6 kbytes<!--/fig-->
 and <!--fig:bool_sumcheck_kb-->1.7 kbytes<!--/fig-->. Neither includes the commitment opening or
 hiding.
 
-The projection reveals coordinates of the committed table. So the rows that use it have no zero
-knowledge, and the zero-knowledge rows, which the frontier page shows by default, use the sum-check.
-Whether the projection can be made zero-knowledge at all has not been examined. The draft's
-certificates are conditional and not yet formalized; [Kishu's Soundness
+The projection reveals coordinates of the committed table. So the configurations that use it have no
+zero knowledge, and the zero-knowledge configurations, which the frontier page shows by default, use
+the sum-check. Whether the projection can be made zero-knowledge at all has not been examined. The
+draft's certificates are conditional and not yet formalized; [Kishu's Soundness
 Obligations](kishu-soundness.md) states what has to be proved.
 
 Beneath the step interface, Kishu accumulates as Ragu does: each step's proof is folded into an
@@ -427,10 +427,9 @@ multiplications and Poseidon <!--fig:poseidon_64b_mults-->220,000<!--/fig-->, so
 dearer by <!--fig:hash_64b_within_pct-->62<!--/fig-->%.<!--/guard--> BLAKE3 is the default all the
 same. An arithmetic hash such as Poseidon is more exposed to cryptanalytic attack, and BLAKE3's cost
 is still deployable. The rates behind both figures are rough besides, and the margin moves with
-them. Both hashes are kept as variants of
-Kishu on the frontier page, each a family of its own in the list and the plot. The BLAKE3 rows
-appear under either hash option and the Poseidon rows under the arithmetic-hash option, and the
-frontier decides between them.
+them. Both hashes are kept as variants of Kishu on the frontier page, each a family of its own in
+the list and the plot. The BLAKE3 configurations appear under either hash option and the Poseidon
+configurations under the arithmetic-hash option, and the frontier decides between them.
 
 ## A rough cost model
 

@@ -34,7 +34,7 @@ import frib_optimizer as frib
 
 
 class Family(enum.Enum):
-    """A family of rows on the page (LABEL)."""
+    """A family of configurations on the page (LABEL)."""
 
     RAGU_PEDERSEN = "ragu_pedersen"
     AKITA_FP128 = "akita_fp128"
@@ -140,8 +140,9 @@ class RankMapping(enum.Enum):
 
 
 class HashPolicy(enum.Enum):
-    """A hash policy: the hash a row's proof system is priced under (HASH_POLICIES and
-    LEVEL3_POLICIES), or ANY for a row that is the same under either policy of its floor."""
+    """A hash policy: the hash a configuration's proof system is priced under (HASH_POLICIES and
+    LEVEL3_POLICIES), or ANY for a configuration that is the same under either policy of its
+    floor."""
 
     BLAKE3 = "blake3"
     POSEIDON = "poseidon"
@@ -185,7 +186,7 @@ class HashVariant(enum.Enum):
     PLONKY3_BEEP = "plonky3_beep"
 
 
-# The page's family of each Akita variant's rows.
+# The page's family of each Akita variant's configurations.
 AKITA_FAMILY = {
     LatticeVariant.FP128: Family.AKITA_FP128,
     LatticeVariant.FP64: Family.AKITA_FP64,
@@ -204,22 +205,23 @@ def ceil_div(a, b):
 
 HERE = pathlib.Path(__file__).resolve().parent
 # The page's default security floor, in quantum bits under the ADPS16 core-SVP model (the
-# user, 2026-11-23); FLOORS below lists both. Pedersen-IPA and the binary-groups row exist at
-# the 128-bit floor alone, so their figures name it.
+# user, 2026-11-23); FLOORS below lists both. Pedersen-IPA and the binary-groups configuration exist
+# at the 128-bit floor alone, so their figures name it.
 DEFAULT_FLOOR = 147
 # A third level, at 165 bits (the user, 2026-11-26). It is based on lattice parameters of
 # similar conjectured security to NIST's Level 3, as ML-KEM-768 and ML-DSA-65 meet it: a block
 # size of about 623, which is 182 classical core-SVP bits and 165 in the page's quantum unit,
 # so the level's key is 165. It began as an illustration that a move towards 192 bits is not
-# cheap; for the lattice rows it turned out feasible, and the hash-based families have no row.
+# cheap; for the lattice configurations it turned out feasible, and the hash-based families have no
+# configuration.
 #
 # No hash with 256 bits of state gives a Merkle tree or a provable transcript this level, and
 # BLAKE3's longer outputs have 256-bit bottlenecks inside. So a Merkle tree's hash is
 # SHA3-384. For the transcript the page offers both choices, as two hash policies that the
-# level's rows carry: BLAKE3 and SHA3-384 (conventional_hash_gates says what each gives).
+# level's configurations carry: BLAKE3 and SHA3-384 (conventional_hash_gates says what each gives).
 #
 # Nothing at the level is measured. The openings are planned by Akita's planner
-# (AKITA_165_PLANNED); the rest of a row is derived from its 147-bit row.
+# (AKITA_165_PLANNED); the rest of a configuration is derived from its 147-bit configuration.
 LEVEL3_FLOOR = 165
 LEVEL3_BLAKE3 = HashPolicy.LEVEL3_BLAKE3  # the level with BLAKE3 transcripts
 LEVEL3_SHA3_384 = HashPolicy.LEVEL3_SHA3_384  # the level with SHA3-384 transcripts
@@ -244,7 +246,7 @@ gates_per_merge, gate_budget = _model["gates_per_merge"], _model["gate_budget"]
 # bits: the shipped schedule re-planned under the matching pricing (K = 0) and the per-K
 # group runs (K > 0); Goldilocks is the fp64 geometry's 61,050 at K = 0, scaled by fp128's
 # growth. At 147 bits: the re-plan of 2026-11-12 in a checkout whose single policy, runtime
-# width tables and compression cells are retargeted to that floor, the Goldilocks rows
+# width tables and compression cells are retargeted to that floor, the Goldilocks configurations
 # planned in the fp64 geometry.
 STEP_RANKS = (12, 13, 14, 15, 16, 17)  # step circuits of 2^(step rank-2) gates
 HASH_STEP_RANKS = (
@@ -252,7 +254,7 @@ HASH_STEP_RANKS = (
     14,
     15,
     16,
-)  # the WHIR-type rows depend on the step rank only through their circuit count
+)  # the WHIR-type configurations depend on the step rank only through their circuit count
 # The bit arithmetizations' steps commit 2^(step rank) bits or digits, and their merge is nearly a
 # fixed cost, so the transaction measure falls with the step rank until one step holds the whole
 # application: the recovery circuit's 8.4 million bits at step rank 24 for BitZ, its 4.7 million
@@ -398,7 +400,7 @@ DIGITS = {
 # products and log2(d)/2 butterflies for the digit's share of the transform, each a
 # multiplication at the modulus width: 32 word multiplications at 255 bits, 8 at 128, 2 at 64
 # (Goldilocks's reduction is cheaper still, taken as 1.5). The rank and degree are the
-# cheapest that Akita's ℓ∞ estimator certifies at the floor for the row's bound and width,
+# cheapest that Akita's ℓ∞ estimator certifies at the floor for the configuration's bound and width,
 # accumulation_matrix below, from the estimator's tables at the catalog's bound ladder
 # (estimates/linf-accumulation-widths.tsv, written by scripts/linf-accumulation-widths.py;
 # REGENERATING.md). The variant over Pasta with commitments
@@ -535,19 +537,20 @@ def accumulation_matrix(variant, floor, log_beta, log_n):
 
 
 # The accumulator memory measure: what the prover holds between fuses, in bytes. For the
-# lattice rows it is the folded digit vector, the accumulator's coefficients (the batch group's
-# circuits × 2^(step rank) and the stage groups' values, accumulator_coefficients below) in digits, each
-# digit stored at the width of its accumulator's norm bound. The certified l2 bound at the
-# handoff is about 2^19 (zk-fiat-shamir-with-aborts.md's ledger), which bounds every entry, so
+# lattice configurations it is the folded digit vector, the accumulator's coefficients (the batch
+# group's circuits × 2^(step rank) and the stage groups' values, accumulator_coefficients below) in
+# digits, each digit stored at the width of its accumulator's norm bound. The certified l2 bound at
+# the handoff is about 2^19 (zk-fiat-shamir-with-aborts.md's ledger), which bounds every entry, so
 # 20 bits and a sign. Each fold multiplies the entries by up to 40, so a level below the top
 # needs five bits fewer. The measure is of the top level. The sum-checks expand a digit to an
 # element of the commitment field on the fly (8 bytes at 64 bits, 16 at 128, 32 at Pasta's
 # modulus), which is not storage. Pedersen's
 # is the uncompressed proof, every committed polynomial's 2^(step rank) Pasta coefficients (26.5 MB
-# measured at step rank 13 against the 24.9 MB counted). The hash-based rows under ARC hold the
-# accumulator's codeword, the witness over the rate in the field's elements, and its Merkle
+# measured at step rank 13 against the 24.9 MB counted). The hash-based configurations under ARC
+# hold the accumulator's codeword, the witness over the rate in the field's elements, and its Merkle
 # tree; under their own recursion only the previous proof. BitZ and the 𝔽₂ family hold the
-# packed codeword with a tree of 256-byte leaves, and the binary-groups row the packed bits.
+# packed codeword with a tree of 256-byte leaves, and the binary-groups configuration the packed
+# bits.
 PACKED_DIGIT_BITS = 1 + 20  # a sign and the handoff accumulator's bound of about 2^19 per entry
 
 
@@ -560,8 +563,8 @@ def accumulator_bytes(variant, coefficients, digits=None):
 # fold (zk-fiat-shamir-with-aborts.md §5): the one accumulator that fold produces is several
 # times longer, nine slices a coordinate at the note's parameters, and the accumulation matrix
 # must be binding at the masked bound, since the note's extraction argument needs it there and
-# every accumulator is committed under it; where that bound and the row's width ask for it, the
-# ℓ∞ estimator gives the masked matrix a rank or a degree above the unmasked one's
+# every accumulator is committed under it; where that bound and the configuration's width ask for
+# it, the ℓ∞ estimator gives the masked matrix a rank or a degree above the unmasked one's
 # (accumulation_matrix). Akita's internal fold levels and its terminal commit the final
 # accumulator's ordinary witness under their own matrices, whose bounds the mask does not
 # change, so the opening proof is nearly unaffected: the accumulation matrix's larger images
@@ -573,8 +576,8 @@ def accumulator_bytes(variant, coefficients, digits=None):
 # kind: each of its two sum-checks gains three rounds (log2 of the length factor) of three
 # elements. Merges above that layer pay the masked matrix's rate only.
 #
-# The mask and the bounds follow the note's §5.1 to §5.3 at each row's own accumulator, its
-# coefficients (accumulator_coefficients) in digits; MASK_LOG_N = 22 is the note's N, for the
+# The mask and the bounds follow the note's §5.1 to §5.3 at each configuration's own accumulator,
+# its coefficients (accumulator_coefficients) in digits; MASK_LOG_N = 22 is the note's N, for the
 # note's own figures. The digits are at most DIGIT_MAX in size, balanced base 8 for the Akita
 # variants and for Kishu's integer-word digits (its bit positions are smaller, so its bound is
 # conservative), so ‖s‖₂ ≤ DIGIT_MAX √N; a challenge of ℓ1 norm MASK_CHALLENGE_L1
@@ -695,13 +698,14 @@ MASK_SUMCHECK_ATOMS = mask_sumcheck_atoms(MASK_LENGTH)
 MASK_COORDINATE_BITS = mask_coordinate_bits()
 
 
-# The peak fuse memory measure: what a fuse holds at its peak, in bytes. For the lattice rows
-# it is the two children's accumulators, with the output overwriting one of them as the linear
-# combination is computed; the fold's second-round sum-check table, half the accumulator's
-# digits as checking-field elements, since the first round can stream over the packed digits; and
-# under zero knowledge the mask, the accumulator's digits at the row's coordinate width
-# (mask_coordinate_bits) each. The new step's witness and the commitment's working set are
-# small beside these. The other rows hold two accumulators (the default below the points).
+# The peak fuse memory measure: what a fuse holds at its peak, in bytes. For the lattice
+# configurations it is the two children's accumulators, with the output overwriting one of them as
+# the linear combination is computed; the fold's second-round sum-check table, half the
+# accumulator's digits as checking-field elements, since the first round can stream over the packed
+# digits; and under zero knowledge the mask, the accumulator's digits at the configuration's
+# coordinate width (mask_coordinate_bits) each. The new step's witness and the commitment's working
+# set are small beside these. The other configurations hold two accumulators (the default below the
+# points).
 def peak_fuse_bytes(accumulator_bytes_, digits, table_element_bytes, zk, mask_bits):
     table = digits / 2 * table_element_bytes
     mask = digits * mask_bits / 8 if zk else 0
@@ -770,8 +774,8 @@ def pedersen_per_coefficient(step_rank):
 # deferral the user's merge checks the challenge derivation, the commitment identity and the
 # claim fold, and the aggregator's first fold does the decomposition and the range and norm
 # proofs. A bare leaf handed over without a fuse (LEAF_HANDOFF) masks its own 2^(step rank) digits
-# instead, the row's fold_leaf. §5.8 also moves the attempts off the device's critical path, so
-# this is total work, not latency.
+# instead, the configuration's fold_leaf. §5.8 also moves the attempts off the device's critical
+# path, so this is total work, not latency.
 #
 # The page's sampler is a rounded continuous Gaussian at MASK_SAMPLE_NS a coordinate, measured
 # with scripts/sampler-bench.c on one core of an Apple M4 Max on mains (2026-11-20, the median
@@ -821,11 +825,11 @@ def mask_fold(variant, coefficients, floor):
 # multiplications per digit, from Kishu's measured Booleanity sum-check: 437.7 ms
 # for 2^27 bits on one core, 9.8 word multiplications per 64-bit digit (BOOL_CHECK below). The
 # page's accumulation prover measure adds that work to the merge's commitments for the lattice
-# rows, with the fold's own linear combination of the digit vectors, one multiplication per
-# digit. The other rows add nothing: Pedersen-IPA's fuse is measured whole and its native
-# folding, the batching of about 95 polynomials and a 100-point linear combination, is about
-# one percent of it; the hash-based rows' ARC step hashes the new accumulator already; and the
-# binary-groups row's measured opening includes its sum-checks.
+# configurations, with the fold's own linear combination of the digit vectors, one multiplication
+# per digit. The other configurations add nothing: Pedersen-IPA's fuse is measured whole and its
+# native folding, the batching of about 95 polynomials and a 100-point linear combination, is about
+# one percent of it; the hash-based configurations' ARC step hashes the new accumulator already; and
+# the binary-groups configuration's measured opening includes its sum-checks.
 ACCUMULATION_SUMCHECKS = 2
 SUMCHECK_FIELD_MULTS_PER_DIGIT = 5
 FOLD_FIELD_MULTS_PER_DIGIT = 1
@@ -875,7 +879,7 @@ SUMCHECK_ATOMS = 120  # two range/norm sum-checks of about 20 rounds and 3 eleme
 # Pasta permutation) and the per-variant figures in HASH_VARIANTS for the Merkle trees. The
 # page's default is the conventional hash, for future-proofing; the option allows the
 # arithmetic one, which is what Ragu's checked-in circuits and Tachyon use, so the
-# Pedersen-IPA rows exist only under that option. The 𝔽₂ family and BitZ hash with BLAKE3
+# Pedersen-IPA configurations exist only under that option. The 𝔽₂ family and BitZ hash with BLAKE3
 # natively and appear under both. A point's `hashes` is the policy it was priced under, or
 # HashPolicy.ANY.
 HASH_POLICIES = (HashPolicy.BLAKE3, HashPolicy.POSEIDON)
@@ -1025,7 +1029,7 @@ def akita_atoms(variant, K, circuits, zk):
     )
 
 
-# What the 165-bit level changes in a lattice row's merge, beside its hash:
+# What the 165-bit level changes in a lattice configuration's merge, beside its hash:
 #   - The checking field has to be large enough for the sum-checks' error. A
 #     challenge's error is a loss factor over the field's size, and the largest factor is the
 #     ring-switch challenge's (LEVEL3_RING_SWITCH_LOSS), so the field needs some bits more
@@ -1088,8 +1092,8 @@ def level3(hp):
 
 
 def claim_bytes(variant, hp):
-    """A claim's bytes for `variant` under hash policy `hp`, which says whether the row is at
-    the 165-bit level."""
+    """A claim's bytes for `variant` under hash policy `hp`, which says whether the configuration is
+    at the 165-bit level."""
     return (
         LEVEL3_CLAIM_BYTES.get(variant, CLAIM_BYTES[variant])
         if level3(hp)
@@ -1098,7 +1102,7 @@ def claim_bytes(variant, hp):
 
 
 def claim_field_label(variant, hp):
-    """The part of a lattice row's label that names its checking field."""
+    """The part of a lattice configuration's label that names its checking field."""
     if CLAIM_BYTES[variant] == 32:
         return ", Pasta's field as the checking field"
     return f", a {8 * claim_bytes(variant, hp)}‑bit checking field"
@@ -1117,10 +1121,10 @@ def fold_gates_per_image(hp):
 
 
 def conventional_hash_gates(bytes_, hp):
-    """Prime-field gates to hash a transcript of `bytes_` with the row's conventional hash:
-    the keyed BLAKE3 chain, or where TRANSCRIPT_HASH says so SHA3-384's sponge, a Keccak permutation for
-    each SHA3_384_RATE bytes with its padding byte. The 165-bit level offers both (the
-    user, 2026-11-26). No attack on a 256-bit transcript hash is known at the level, but the
+    """Prime-field gates to hash a transcript of `bytes_` with the configuration's conventional
+    hash: the keyed BLAKE3 chain, or where TRANSCRIPT_HASH says so SHA3-384's sponge, a Keccak
+    permutation for each SHA3_384_RATE bytes with its padding byte. The 165-bit level offers both
+    (the user, 2026-11-26). No attack on a 256-bit transcript hash is known at the level, but the
     security proofs for Fiat–Shamir over a chained or sponge hash lose a term of about
     T^2/2^c for work T and a state of c bits, so with BLAKE3 the level is not provable, and
     with SHA3-384 it is. The level allows work T a success probability of T/2^165, and at
@@ -1233,8 +1237,8 @@ LABEL = {
 }
 
 
-# What a row's merge is counted in (its `gates` field), where that is not gates: the page's
-# table and hover text name the unit.
+# What a configuration's merge is counted in (its `gates` field), where that is not gates: the
+# page's table and hover text name the unit.
 MERGE_UNIT = {
     Family.KISHU_FP64_BLAKE3: "digits",
     Family.KISHU_FP64_POSEIDON: "digits",
@@ -1784,8 +1788,8 @@ MAX_WINDOW_BITS = 14  # the widest window tried
 # A fixed-base multiplication's windows trade digits against cost: wider windows mean fewer
 # additions, so fewer digits, and larger tables. Which trade is best depends on what a digit
 # is worth to the transaction around the circuit: nothing while the circuit fits its steps,
-# and a step's merge, or a shorter step's mask, where fewer digits save one. So a Kishu row
-# chooses among alternatives of each application that has such multiplications
+# and a step's merge, or a shorter step's mask, where fewer digits save one. So a Kishu
+# configuration chooses among alternatives of each application that has such multiplications
 # (ALTERNATIVES), one for each price of a digit in DIGIT_PRICES, in doodads: at a price the
 # windows are those of least cost with the price added for each digit. Price 0 is the
 # circuit's own least cost, the default that the circuits page describes; the last price is
@@ -1793,7 +1797,8 @@ MAX_WINDOW_BITS = 14  # the widest window tried
 # trade, which is every choice that is best at some price.
 # Only Kishu has the trade. The Boolean circuits and BitZ are counted in one unit, which is
 # both size and work, so their windows of fewest units (and_logic_windows) are the best at any
-# step size. The prime-field arithmetizations keep the circuits' own three-bit windows.
+# step size. The arithmetizations whose witness values are field elements keep the circuits' own
+# three-bit windows.
 DIGIT_PRICES = (0, 1, 2, 4, 8, 16, 32, 64, 10**6)
 DIGIT_PRICE = 0  # the price in force while a circuit is sized; set by digit_price()
 
@@ -2048,7 +2053,7 @@ def recovery_path(field, hp):
 # is AND gates, the Boolean circuits' and BitZ's. Selecting one of 2^w fixed points costs
 # only the subset products of the window's bits, 2^w - 1 - w AND gates shared by every bit of
 # both coordinates, each of which is then an XOR of products. That is cheap beside a complete
-# addition, so these rows take wide windows as Kishu's do: the scalar's bits divided among
+# addition, so these configurations take wide windows as Kishu's do: the scalar's bits divided among
 # the windows as evenly as they go, and the number of windows of least cost, with no window
 # wider than MAX_WINDOW_BITS. The cap stands in for a cost that the count of AND gates does
 # not see: at w bits each coordinate bit is an XOR of up to 2^w terms, which a prover has to
@@ -2536,8 +2541,8 @@ E_MULT_PIOP = piop_sum((1, (3, 12, 0)), (2, word_range_piop(FP64_BITS)))
 # first round its table is of extension elements, and folding it is their multiplications.
 E3_MULT_DIGITS = 3 * FP64_DIGITS
 E3_MULT_PIOP = piop_sum((1, (6, 24, 0)), (3, word_range_piop(FP64_BITS)))
-# The same scaling for the sum-checks of each row whose checking field grows at the level: the
-# 128-bit field's claims move to its quadratic extension, three products where there was
+# The same scaling for the sum-checks of each configuration whose checking field grows at the level:
+# the 128-bit field's claims move to its quadratic extension, three products where there was
 # one, and the 64-bit profiles' from the quadratic extension to the cubic.
 LEVEL3_SUMCHECK_FACTOR = {
     LatticeVariant.FP128: 3,
@@ -2547,7 +2552,8 @@ LEVEL3_SUMCHECK_FACTOR = {
 
 
 def sumcheck_factor(variant, hp):
-    """The multiplier on a row's sum-check prover for its checking field under policy `hp`."""
+    """The multiplier on a configuration's sum-check prover for its checking field under policy
+    `hp`."""
     return LEVEL3_SUMCHECK_FACTOR.get(variant, 1) if level3(hp) else 1
 
 
@@ -2636,13 +2642,13 @@ def absorb_piop(bytes_, hp, whole=False):
 #
 # A circuit adapted to another proof system may be optimized again for it, so long as it
 # proves the same statement. So in Kishu's arithmetizations, and in the Boolean circuits of
-# the Flock rows and BitZ, a step's fixed-base multiplications take wide windows, evenly
+# the Flock configurations and BitZ, a step's fixed-base multiplications take wide windows, evenly
 # divided, in the number of least cost for the scalar's length, as the recovery circuit's
 # do (`tachyon_windows`). Each window's addition stays an incomplete one, three
 # multiplications, as in Tachyon, whose argument that the points added are never equal or
 # opposite carries over to any window width: a window's entries are offset so that the
-# running sum stays below the point being added. The arithmetizations over prime fields
-# keep Tachyon's three-bit windows.
+# running sum stays below the point being added. The arithmetizations whose witness
+# values are field elements keep Tachyon's three-bit windows.
 TACHYON_STEPS = {  # Pasta gates at header 9 and stage 5; Poseidon permutations; the bits of each fixed-base scalar; openings
     # the nullifier pair; the value and the blind
     "SpendBind": (1614, 2, (51, 254), 0),
@@ -3524,8 +3530,8 @@ APPLICATIONS = {  # the page's transaction applications, in each arithmetization
     },
 }
 # The work of Kishu's constraint PIOP per application, by multiplication route, which the
-# transaction measure adds to its rows (DATA.piop); the other families' PIOPs are inside their
-# measured or modelled provers.
+# transaction measure adds to its configurations (DATA.piop); the other families' PIOPs are inside
+# their measured or modelled provers.
 PIOP_WORK = {
     "recovery": {a: round(piop_word_mults(recovery_piop(kishu_route(a)))) for a in KISHU_ARITHS},
     "path": {a: round(piop_word_mults(path_piop())) for a in KISHU_ARITHS},
@@ -3687,7 +3693,7 @@ def application_alternatives():
 
 ALTERNATIVES = application_alternatives()
 
-# The arithmetization of each family's application circuit, for `step_gates`; Kishu's rows
+# The arithmetization of each family's application circuit, for `step_gates`; Kishu's configurations
 # set theirs by multiplication route.
 FIELD = {
     Family.RAGU_PEDERSEN: Arithmetization.PASTA,
@@ -3714,9 +3720,9 @@ FIELD = {
 
 points = []
 
-# Header sizes for the Pedersen-IPA rows: 2 and 4 as the study priced them, and 9, Tachyon's
-# HEADER_SIZE (tachyon-zcash/tachyon, crates/tachyon/src/stamp/proof.rs). The post-quantum rows
-# are priced at 2 and 4 and the page shows them at 2.
+# Header sizes for the Pedersen-IPA configurations: 2 and 4 as the study priced them, and 9,
+# Tachyon's HEADER_SIZE (tachyon-zcash/tachyon, crates/tachyon/src/stamp/proof.rs). The post-quantum
+# configurations are priced at 2 and 4 and the page shows them at 2.
 TACHYON_HEADER = 9
 # One header element in the proof: a packed Pasta element in each of the left and right
 # child's copies, for every scheme alike.
@@ -3780,7 +3786,7 @@ for step_rank in STEP_RANKS:
                     )
                 )
 
-# The calibration's check: the checked-in row's step and merge are the measured fuse.
+# The calibration's check: the checked-in configuration's step and merge are the measured fuse.
 _checked_in = next(
     p
     for p in points
@@ -3989,8 +3995,8 @@ def floor_label(floor):
 
 
 def application_policy(hashes, policy):
-    """The hash policy that an application's own hashing is counted under for a row: the
-    page's policy for a row that has no hashing of its own, and BLAKE3's count at the
+    """The hash policy that an application's own hashing is counted under for a configuration: the
+    page's policy for a configuration that has no hashing of its own, and BLAKE3's count at the
     165-bit level, where the application's statement is unchanged and only the proof
     system's hash differs."""
     if hashes == HashPolicy.ANY:
@@ -3999,7 +4005,7 @@ def application_policy(hashes, policy):
 
 
 def floor_policies(floor):
-    """The hash policies that rows exist under at a floor: at the 165-bit level its two
+    """The hash policies that configurations exist under at a floor: at the 165-bit level its two
     readings of the transcript's hash, and no Poseidon, whose instances are at 128 bits."""
     return LEVEL3_POLICIES if floor == LEVEL3_FLOOR else HASH_POLICIES
 
@@ -4065,7 +4071,7 @@ for variant, hp in itertools.product(
                     K * image_bytes(hp) + 2 * K * 32 + 4 + circuits * claim_bytes(variant, hp)
                 )
                 accumulator = accumulator_coefficients(variant, step_rank, circuits)
-                # The bounds' N is this row's accumulator in digits, and the mask's
+                # The bounds' N is this configuration's accumulator in digits, and the mask's
                 # coordinates are stored at their own width.
                 log_n = math.log2(accumulator * DIGITS[variant])
                 mask_bits = mask_coordinate_bits(log_n=log_n)
@@ -4156,10 +4162,11 @@ for variant, hp in itertools.product(
 # capacity the question is open: proximity gaps beyond Johnson have been proved for
 # Reed-Solomon codes in large characteristic and for adequate parameters (Dao, Kominers and
 # Thaler, ePrint 2026/2056), and refuted over binary fields (ePrint 2026/2424). Every
-# row's query counts are for a proximity parameter within the Johnson bound, the rows derived
-# from BEEP included: BEEP needs only list decodability, which every code has up to that bound.
+# configuration's query counts are for a proximity parameter within the Johnson bound, the
+# configurations derived from BEEP included: BEEP needs only list decodability, which every code has
+# up to that bound.
 RATES = ("1/2", "1/4", "1/8", "1/16", "1/32", "1/64")
-GRIND_DEFAULT = 16  # the default of the functions below; the page picks per row
+GRIND_DEFAULT = 16  # the default of the functions below; the page picks per configuration
 WHIR_MEAS = {}
 # estimates/whir-sweep-beep.tsv is the same grid over Goldilocks's quadratic extension, by
 # scripts/whir-sweep-beep.sh, under the diagnostic switch of scripts/patches/whir/, which takes
@@ -4200,7 +4207,8 @@ GRINDS = tuple(
 def whir_meas(sizes, grind, rate):
     """(bytes at 2^17, bytes per doubling, verifier hashes at 2^17, queries over all rounds).
     The slope is taken over the three doublings to 2^20, since the page extrapolates up to
-    seven doublings and a one-doubling slope carries its measurement noise into every row."""
+    seven doublings and a one-doubling slope carries its measurement noise into every
+    configuration."""
     m = WHIR_MEAS[(sizes, grind, rate)]
     m17 = m[17]
     far, span = (m[20], 3) if 20 in m else (m[18], 1)
@@ -4225,7 +4233,7 @@ def whir_meas(sizes, grind, rate):
 # 2^24, rate 1/2), which follows from FRI's queries scaling as lambda log d against WHIR's
 # lambda log log d. Its deployed parameters target about 100 bits under conjectures.
 BEEP_SAMPLES = 5  # DEEP samples a fold without an MCA bound (BEEP's Table 1: 4 to 5)
-BEEP_FLOOR = 128  # the floor of the rows derived from BEEP
+BEEP_FLOOR = 128  # the floor of the configurations derived from BEEP
 HASH_VARIANTS = {
     HashVariant.WHIR: dict(
         sizes=WhirField.FIELD256,
@@ -4272,8 +4280,8 @@ HASH_VARIANTS = {
 
 # The Goldilocks variants under BEEP: the same variants with the claims in the quadratic
 # extension, which BEEP's folding error allows at the 128-bit floor, where the
-# correlated-agreement bound needs the cubic one. They are rows of the same families, derived
-# (no implementation of BEEP exists), at that floor alone, and ranked with the strongest
+# correlated-agreement bound needs the cubic one. They are configurations of the same families,
+# derived (no implementation of BEEP exists), at that floor alone, and ranked with the strongest
 # assumption, as BitZ's are.
 BEEP_VARIANT = {  # a Goldilocks variant's counterpart under BEEP
     HashVariant.WHIR_GOLD: HashVariant.WHIR_GOLD_BEEP,
@@ -4290,7 +4298,7 @@ for name, beep in BEEP_VARIANT.items():
     )
 
 
-# The page's family of each hash-based variant's ARC rows; a variant under BEEP has the
+# The page's family of each hash-based variant's ARC configurations; a variant under BEEP has the
 # family of the variant it derives from.
 ARC_FAMILY = {
     HashVariant.WHIR: Family.WHIR_PASTA_ARC,
@@ -4304,7 +4312,7 @@ def variant_family(variant):
     return ARC_FAMILY[HASH_VARIANTS[variant].get("family", variant)]
 
 
-# The family of a hash-based family's rows under its own recursion.
+# The family of a hash-based family's configurations under its own recursion.
 RECURSIVE_FAMILY = {
     Family.WHIR_PASTA_ARC: Family.WHIR_PASTA_REC,
     Family.WHIR_GOLD_ARC: Family.WHIR_GOLD_REC,
@@ -4600,8 +4608,8 @@ for variant, hp in itertools.product(HASH_VARIANTS, HASH_POLICIES):
 # is no step rank. Proof bytes come from
 # Ulrich Haböck's FRI-Binius proof-size optimizer (frib_optimizer.sage, ported beside it as
 # frib_optimizer.py): the floor's security in the list-decoding regime with the largest list
-# that the correlated-agreement bound allows, up to 2^15, the row's grinding, and the folding
-# schedule that minimises the compressed proof with Merkle-cap multiproofs, interpolated
+# that the correlated-agreement bound allows, up to 2^15, the configuration's grinding, and the
+# folding schedule that minimises the compressed proof with Merkle-cap multiproofs, interpolated
 # between the whole witness sizes around the merge's. Three designs: the witness packed into
 # 𝔽₂^256, which is also the field of the folding and sum-check challenges; the witness
 # packed into 𝔽₂^64 with the challenges drawn from its cubic extension 𝔽₂^192, which is the
@@ -4623,9 +4631,9 @@ for variant, hp in itertools.product(HASH_VARIANTS, HASH_POLICIES):
 # and for the commitment the additive NTT, the first tree, the ring-switching products, the
 # folds, the folded trees, and the sum-checks, counted in carry-less multiplications, hashes,
 # and word XORs, and scaled to the FRI-Binius paper's single-threaded 144 ms commitment and
-# 160 ms opening at 2^28 bits, rate 1/2, over 𝔽₂^128 (its Table 2). The ARC rows pay the NTT,
-# two trees, and the ring switching; the recursive rows a full proof. The decider's verifier
-# is the proof's authentication and leaf hashes at BLAKE3's native cost plus its field
+# 160 ms opening at 2^28 bits, rate 1/2, over 𝔽₂^128 (its Table 2). The ARC configurations pay the
+# NTT, two trees, and the ring switching; the recursive configurations a full proof. The decider's
+# verifier is the proof's authentication and leaf hashes at BLAKE3's native cost plus its field
 # multiplications. Zero knowledge comes in two variants. The full mask is Diamond's
 # binary-field construction (ePrint 2025/1015), which is the optimizer's own zk option: a
 # random polynomial of witness size under the same Merkle root as the witness, opened with it
@@ -4646,8 +4654,8 @@ for variant, hp in itertools.product(HASH_VARIANTS, HASH_POLICIES):
 # switching handles, in one step or two), the NTT twiddle's cost in carry-less
 # multiplications (a 32-bit subfield twiddle in the tower fields, one per 64-bit limb; a
 # full-field twiddle in GF(2^191), which has no subfield to hold the evaluation domain), and
-# the row's label. A GF(2^191) multiplication is six limb products and one cheap reduction by
-# the trinomial x^191 + x^9 + 1, against the tower's six limb products, six limb reductions
+# the configuration's label. A GF(2^191) multiplication is six limb products and one cheap reduction
+# by the trinomial x^191 + x^9 + 1, against the tower's six limb products, six limb reductions
 # and a cubic reduction; the limb counts are the same.
 F2_DESIGNS = {
     256: dict(pack=256, twiddle=4, label="256-bit field"),
@@ -4656,8 +4664,8 @@ F2_DESIGNS = {
     # FRI-Binius under BEEP with affine folding challenges (frib_optimizer's `beep_samples`):
     # the folding error is 2/|F| at any list size, so the paper's own 128-bit field serves at
     # the 128-bit floor, 127 bits, and the list can sit near the Johnson bound. No
-    # implementation exists, so the rows are derived, at that floor alone, and ranked with the
-    # strongest assumption, as BitZ's are. The list's batching error L/|F| is left to
+    # implementation exists, so the configurations are derived, at that floor alone, and ranked with
+    # the strongest assumption, as BitZ's are. The list's batching error L/|F| is left to
     # F2_BEEP_LIST_BITS bits of grinding. The samples' evaluations, a multiplication an
     # element a sample, are under a percent of the prover and are not added.
     128: dict(
@@ -5009,7 +5017,7 @@ for grind in GRINDS:
 
 # ---- Native recursion in place of ARC (Quang Dao, 2026-10-15) ---------------------------
 # Each hash-based scheme is also priced with full recursive verification, beside its ARC
-# rows: the merge circuit verifies its two input proofs, each step emits a full proof, and
+# configurations: the merge circuit verifies its two input proofs, each step emits a full proof, and
 # the decider verifies one proof. The merge's hashing is twice the verifier's Merkle hashes
 # at the proof's witness size (the WHIR sweep measured the hashes at 2^17 and the queries
 # per doubling), and the witness is the step's circuits, which hold the application at the
@@ -5067,8 +5075,8 @@ for variant, hp in itertools.product(HASH_VARIANTS, HASH_POLICIES):
                     for step_rank in HASH_STEP_RANKS:
                         # Under recursion only the user's last proof, handed to the public aggregator,
                         # is masked; the public merges and the decider's proof are of public data, so
-                        # the zero-knowledge rows equal the plain rows but for the fold, which carries
-                        # the one masked proof's extra prover work.
+                        # the zero-knowledge configurations equal the plain configurations but for
+                        # the fold, which carries the one masked proof's extra prover work.
                         circuits = rec_circuits(variant, rate, step_rank, floor, False, grind, hp)
                         log_len = step_rank + math.log2(circuits)
                         log_elems = log_len + math.log2(HASH_VARIANTS[variant]["elems"])
@@ -5130,15 +5138,16 @@ for variant, hp in itertools.product(HASH_VARIANTS, HASH_POLICIES):
 # are the proof of concept's resolved configurations (bitz_levels, BITZ_QUERIES), by profile. A
 # query opens a column of the level's interleaved elements through a path of the level's depth.
 # The nodes are priced as BLAKE3 compressions in blocks of 2^13 committed bits, as the 𝔽₂ family's
-# rows price them.
+# configurations price them.
 # Flock's implementation hashes with SHA-256 (§2), 31,400 witness bits per compression in its
 # arithmetization (BitZ, Table 2) at 42,100 per second: 3.8 times the merge bits and half
-# the throughput, for every row of these families alike. BitZ reports that proving many
+# the throughput, for every configuration of these families alike. BitZ reports that proving many
 # hashes with a binary-field SNARK beats its 7,144-bit CM arithmetization, so the hybrid
-# merge takes the former. Ligerito's levels have their own rates, so a row's rate applies to
-# its proof bytes and, in the ARC rows, to the accumulator's openings, not to the verifier.
-# The 𝔽₂ family's recursive merge verifies the step's own FRI-Binius proof twice: its hashes
-# as BLAKE3 compressions and its field multiplications by Karatsuba or Toom-3, at the fixed point.
+# merge takes the former. Ligerito's levels have their own rates, so a configuration's rate applies
+# to its proof bytes and, in the ARC configurations, to the accumulator's openings, not to the
+# verifier. The 𝔽₂ family's recursive merge verifies the step's own FRI-Binius proof twice: its
+# hashes as BLAKE3 compressions and its field multiplications by Karatsuba or Toom-3, at the fixed
+# point.
 def f2_rec_merge(rate, floor, grind, chal, zk=None):
     """(hashes, witness bits) of the recursive merge, plus the grinding check per input."""
     bits = 2**25
@@ -5166,7 +5175,8 @@ for grind in GRINDS:
                     continue
                 for zk in ZK_LABEL:
                     # Under recursion only the user's last proof is masked (see the WHIR recursion
-                    # rows): the rows equal the plain rows but for the fold.
+                    # configurations): the configurations equal the plain configurations but for the
+                    # fold.
                     hashes, bits = f2_rec_merge(rate, floor, grind, chal, None)
                     p = frib_proof(bits, rate, floor, grind, chal, 1, False)
                     points.append(
@@ -5248,7 +5258,7 @@ BITZ_PIOP = dict(
     verify_ms=2.0,
     bytes=36000,
 )
-# The measurements behind BitZ's rows, by profile, rate exponent, and the logarithm of the
+# The measurements behind BitZ's configurations, by profile, rate exponent, and the logarithm of the
 # committed bits. Each entry is (commit ms, prove ms, the grand-product GKR's part of the prove
 # ms, verify ms, non-Ligerito bytes, Ligerito bytes). They are the proof of concept's
 # (albert-garreta/BitZ-PoC at 8ced3b98) on one thread of this machine, by
@@ -5273,12 +5283,12 @@ BITZ_PIOP = dict(
 # BEEP (ePrint 2026/2930) is what would meet them. It takes several DEEP samples before each
 # fold, in place of mutual correlated agreement. With affine folding challenges its folding
 # error is 2/|F| (its Theorem 5.3), which is 127 bits. Its batching error is L/|F|, about 120
-# bits, which a few bits of grinding cover. No implementation of BEEP exists. So these rows
-# are the profile's measured sizes and times plus BEEP's samples (bitz_beep_overhead). They
-# are at the 128-bit floor alone, since the 147-bit floor would require excessive grinding,
-# and is mainly a hedge against attacks on lattices.
+# bits, which a few bits of grinding cover. No implementation of BEEP exists. So these
+# configurations are the profile's measured sizes and times plus BEEP's samples
+# (bitz_beep_overhead). They are at the 128-bit floor alone, since the 147-bit floor would require
+# excessive grinding, and is mainly a hedge against attacks on lattices.
 #
-# A row whose committed bits fall outside the measured sizes is not priced.
+# A configuration whose committed bits fall outside the measured sizes is not priced.
 BITZ_MEASURED = {
     "udr": {
         1: {
@@ -5439,7 +5449,7 @@ def bitz_measured(profile, r, log_bits):
 # first-round trees and nothing under recursion; the masks' claimed sums and evaluations are a
 # few hundred bytes. Zook-style spot-checked mask oracles would cost about 100 KB here, one
 # oracle per sum-check round over the GKR's 325 rounds, so they are not used. Whether ARC's
-# accumulation preserves zero knowledge is not examined, as for the other hash-based rows.
+# accumulation preserves zero knowledge is not examined, as for the other hash-based configurations.
 BITZ_ZK_ELEM = (
     16  # a field element of 𝔽₂^128: a random row's symbol in an opened column, a mask's coefficient
 )
@@ -5488,8 +5498,8 @@ def bitz_point(mode, rate, step_rank, floor, grind=None, zk=False, profile="udr"
     proof = nonlig + (lig * scale + deep_bytes) * (1 + extra) + BITZ_PIOP["bytes"]
     verify_ms = verify_ms * scale * (1 + extra)
     prover = prover_ms * WORD_MULTS_PER_MS + grind_prover(BLAKE3_NATIVE, grind or 0)
-    # The zero-knowledge rows: the random rows' symbols and the masks' values in the decider's
-    # proof under ARC; the masks' share of the witness in the fold, once per transaction.
+    # The zero-knowledge configurations: the random rows' symbols and the masks' values in the
+    # decider's proof under ARC; the masks' share of the witness in the fold, once per transaction.
     zk_bytes_ = (
         (
             bitz_queries(profile, log_bits, r, floor) * BITZ_ZK_ELEM * (1 + extra)
@@ -5574,27 +5584,27 @@ for mode in ("arc", "rec"):
 # 8, eight 8-byte words a permutation, with the x^3 S-box, a permutation of F_q since 3 does
 # not divide q - 1. Its round numbers are R_F = 8 and R_P = 42 at 128 bits with the security
 # margin, from the official round-number script (calc_round_numbers.py, as for the study's
-# Goldilocks and 65-bit rows): 138 S-boxes of two multiplications, 276 a permutation, each a
-# 64-digit wire. On
+# Goldilocks and 65-bit configurations): 138 S-boxes of two multiplications, 276 a permutation, each
+# a 64-digit wire. On
 # committed digits that is about a sixth more than BLAKE3 per absorbed byte. But a permutation
 # is 276 constraints where a BLAKE3 compression is 7,904 (BLAKE3_PIOP), and the digit
 # measure charges no constraints. Too close to call: both policies stay as variants of Kishu,
-# the BLAKE3 rows under either option and the Poseidon rows under the arithmetic-hash option,
-# and the frontier decides. The projection verifier scans 3.1 million sampled coefficients, a
-# digit each, so
+# the BLAKE3 configurations under either option and the Poseidon configurations under the
+# arithmetic-hash option, and the frontier decides. The projection verifier scans 3.1 million
+# sampled coefficients, a digit each, so
 # under recursion the sum-check form is the usable one and the projection form is shown for its
 # prover. Each coefficient the merge scans is a committed digit, about 26 word
 # multiplications for the accumulation prover. The projection saves the prover 7.3 word
 # multiplications per bit. It is therefore ahead only where a step commits about 3.6 bits per
 # coefficient: 2^(step rank) ≳ 3.6 V − 4.6 V_s − H, with V_s the sum-check verifier's digits and H
 # the rest of the merge. That is step rank 23 at the draft's geometry. Separately, step ranks of 21 and
-# up are too slow for a Zcash transaction, which puts the frontier's Kishu rows at 19 and 20,
-# where the sum-check form wins. The geometry cannot move this much. The widths are set by
+# up are too slow for a Zcash transaction, which puts the frontier's Kishu configurations at 19 and
+# 20, where the sum-check form wins. The geometry cannot move this much. The widths are set by
 # the error target, and the first layer's coefficients times its retained prefix entries is
 # the invariant (g c_1)^2 n, which makes a smaller description cost prover memory. One digit
 # per coefficient is generous besides: the circuit must also regenerate each coefficient and
 # apply it to an extension-field accumulator, of the order of a hundred digits. The
-# frontier's Kishu rows thus take the sum-check form, whose soundness is the ordinary
+# frontier's Kishu configurations thus take the sum-check form, whose soundness is the ordinary
 # sum-check's; the projection's certificate is not on Kishu's path. Revealing the
 # projection gives no zero knowledge, and the draft's certificates are conditional and not
 # yet formalized.
@@ -5628,7 +5638,7 @@ def frontend_merge(K, circuits, step_rank, hp, bool_mults, bool_bits, bool_bytes
     and claim arithmetic, the Booleanity check's verifier and transcript, the verifier of the
     child's constraint PIOP, and its own PIOP transcript, which the merge above absorbs) and
     the word multiplications of its own constraint PIOP; with zero knowledge the zk-layer
-    merge's 18 more sum-check elements, as for the lattice rows."""
+    merge's 18 more sum-check elements, as for the lattice configurations."""
     rounds = piop_rounds(circuits * 2**step_rank)
     absorbed = (
         akita_absorbed_bytes(LatticeVariant.KISHU, K, circuits, zk, hp)
@@ -5696,7 +5706,7 @@ KISHU_LEAF_DIGITS = 2**15
 
 
 def step_label(length):
-    """A step's length as a multiple of a power of two, as the rows' labels write it."""
+    """A step's length as a multiple of a power of two, as the configurations' labels write it."""
     r = math.floor(math.log2(length))
     k = length / 2**r
     return f"2^{r}" if k == 1 else f"{k:g} × 2^{r}"
@@ -5704,7 +5714,8 @@ def step_label(length):
 
 def step_text(length):
     """A step's length in binary scientific notation, a mantissa in [1, 2) to three significant
-    figures times a power of two, for a length that is not one of the rows' labelled ones."""
+    figures times a power of two, for a length that is not one of the configurations' labelled
+    ones."""
     r = math.floor(math.log2(length))
     k = round(length / 2**r, 2)
     if k == 2:
@@ -5714,8 +5725,8 @@ def step_text(length):
 
 def handoff_merge_digits(K, circuits, hp):
     """Kishu's handoff merge under the note's §5.8 deferral (handoff_merge_gates for the lattice
-    rows): its digits and its PIOP's word multiplications, for the mask's K images and claim
-    evaluations absorbed, the images' reductions, and the claims' fold."""
+    configurations): its digits and its PIOP's word multiplications, for the mask's K images and
+    claim evaluations absorbed, the images' reductions, and the claims' fold."""
     absorbed = K * image_bytes(hp) + circuits * claim_bytes(LatticeVariant.KISHU, hp)
     mults = CLAIM_GATES * circuits
     digits = (
@@ -5742,10 +5753,10 @@ def handoff_merge_digits(K, circuits, hp):
 # sum-check nothing, while the fold's sum-checks and the mask run over the whole slot, the
 # accumulator's length (accumulator_coefficients: circuits × 2^(step rank) and the stages' values).
 #
-# Zero knowledge for Kishu is Akita's, as the lattice rows have it: the masked rank on
+# Zero knowledge for Kishu is Akita's, as the lattice configurations have it: the masked rank on
 # every step's digits, the zk-layer merge's 18 more atoms, and the user's masking fold at the
 # handoff, whose rejection sampling runs over the accumulator's digits. The projection form
-# reveals coordinates and has no zero-knowledge rows.
+# reveals coordinates and has no zero-knowledge configurations.
 def kishu_costs(
     K,
     circuits,
@@ -5758,8 +5769,8 @@ def kishu_costs(
     alpha=MASK_ALPHA,
     sample=MASK_SAMPLE_WORD_MULTS,
 ):
-    """A Kishu row's work, and the parts of its masking fold. The merge's commitments, its own
-    digits and the step's transcript digits, are the prover measure; with its constraint PIOP
+    """A Kishu configuration's work, and the parts of its masking fold. The merge's commitments, its
+    own digits and the step's transcript digits, are the prover measure; with its constraint PIOP
     and the fold's sum-checks over the slot they are the accumulation prover. The application's
     digits are charged per digit (unit_cost), and the step's capacity for them is step_units,
     less the fingerprint route's digits on a step with multiplications (step_units_mults, None
@@ -5773,14 +5784,14 @@ def kishu_costs(
     bool_per_bit, bool_bytes, _, bool_mults, bool_bits = BOOL_CHECK[check]
     in_field = sumcheck_factor(
         LatticeVariant.KISHU, hp
-    )  # the sum-checks at the row's checking field
+    )  # the sum-checks at the configuration's checking field
     bool_per_bit *= in_field
     digits, merge_piop = frontend_merge(
         K, circuits, step_rank, hp, bool_mults, bool_bits, bool_bytes, zk
     )
     merge_piop *= in_field
     accumulator = accumulator_coefficients(LatticeVariant.KISHU, step_rank, circuits)
-    log_n = math.log2(accumulator)  # the bounds' N: this row's accumulator in digits
+    log_n = math.log2(accumulator)  # the bounds' N: this configuration's accumulator in digits
     bits = DIGIT_MAX[LatticeVariant.KISHU]
     per_digit = (
         ajtai_per_coefficient(LatticeVariant.PASTA_Q64, zk, floor, alpha, log_n, bits)
@@ -5961,7 +5972,7 @@ for (check, (_, bool_bytes, bool_verify_ms, bool_mults, bool_bits)), hp in itert
 # 128-bit carriers, the claim is a multilinear evaluation over a binary field, and the
 # opening switches to the proof field inside. So the 𝔽₂ family's arithmetization, Boolean
 # circuits with Flock's PIOP over 𝔽₂^128, can commit with Akita instead of FRI-Binius and
-# accumulate with Akita's fold instead of ARC. The row prices that from the branch's
+# accumulate with Akita's fold instead of ARC. The configuration prices that from the branch's
 # measurements (specs/binary-p64-root.md there, scripts/binary-full-size.sh at 8046b4cd2,
 # 2026-11): a binary-claim opening of 2^22 carriers, 2^29 bits, at the P128 root is 82,764 B,
 # committed in 174 ms, opened in 648 ms and verified in 8.5 ms on an M4 Max under load with
@@ -5982,15 +5993,15 @@ for (check, (_, bool_bytes, bool_verify_ms, bool_mults, bool_bits)), hp in itert
 #   - Prover: the measured commit time per committed bit, at BINARY_THREADS times the measured
 #     time for one thread, since BitZ's benchmark gave four to five times on ten threads of
 #     this machine; plus Flock's PIOP. The accumulation prover adds the fold's sum-checks over
-#     the accumulator (the merge's bits and the stages' values as bits), as the lattice rows
-#     count them, at the binary field's multiplication cost (CLMULS[128] carry-less 64-bit
-#     multiplications, one word multiplication each). The measured open time is the opening's,
-#     which the accumulation prover does not count for the lattice rows either.
+#     the accumulator (the merge's bits and the stages' values as bits), as the lattice
+#     configurations count them, at the binary field's multiplication cost (CLMULS[128] carry-less
+#     64-bit multiplications, one word multiplication each). The measured open time is the
+#     opening's, which the accumulation prover does not count for the lattice configurations either.
 #   - Verify: the measured decider scaled to the merge's bits at Akita's single-thread slope.
 #   - Atoms: Akita's at the 128-bit claim width; the transaction measure as the 𝔽₂ family's.
 # Not modelled: zero knowledge (the groups are not hiding) and the higher floor (the q24
 # Module-SIS certificate and the security ledger are open; the branch makes no security
-# claim), so the row is at the 128-bit floor only; and the binary carrier field switch.
+# claim), so the configuration is at the 128-bit floor only; and the binary carrier field switch.
 BINARY_MEASURED = dict(
     bytes=82764, commit_ms=174, prove_ms=648, verify_ms=8.5, log_bits=29, field=128
 )
@@ -6177,7 +6188,7 @@ PASTA_ARITH = {
     Family.KISHU_FP64_POSEIDON: PastaArithmetic.RELATION,
     Family.FLOCK_AKITA_Q128: PastaArithmetic.BITS,
 }
-# BitZ checks its relations by fingerprint always; a Kishu row carries its own route.
+# BitZ checks its relations by fingerprint always; a Kishu configuration carries its own route.
 FIXED_MUL_ROUTE = {
     Family.BITZ_ARC: KishuMulRoute.FINGERPRINT,
     Family.BITZ_REC: KishuMulRoute.FINGERPRINT,
@@ -6185,10 +6196,10 @@ FIXED_MUL_ROUTE = {
 PASTA_COUNTS = (PastaArithmetic.NATIVE, PastaArithmetic.RELATION)
 # The security assumption is the dominance test's second requirement: a configuration is
 # dominated only by one that assumes no more. The hash-based families rest on a random oracle
-# alone; Akita's and Kishu's on Module-SIS as well; the Boolean-over-Akita row's security
+# alone; Akita's and Kishu's on Module-SIS as well; the Boolean-over-Akita configuration's security
 # ledger is open, so it step ranks above both and removes nothing (the user, 2026-11-21: a lattice
-# scheme must not dominate a hash-based one, and a row that is not baked must not dominate the
-# others). Pedersen-IPA is its own class, so its level never meets another.
+# scheme must not dominate a hash-based one, and a configuration that is not baked must not dominate
+# the others). Pedersen-IPA is its own class, so its level never meets another.
 LATTICE_FAMILIES = (
     Family.RAGU_PEDERSEN,
     Family.AKITA_FP128,
@@ -6210,11 +6221,11 @@ CHANGE_LEVEL = {"none": 0, "code": 1, "design": 2}
 # Where a family's prover times come from (the frontier table's "Time basis" column, and the
 # page's section of that name). The page shows every family's work in one unit, so the unit
 # does not say which figures are a stopwatch's and which are a count at an assumed rate:
-#   - measured: times from runs of the scheme's implementation at or near a row's size;
+#   - measured: times from runs of the scheme's implementation at or near a configuration's size;
 #   - calibrated: a count of operations, with its rate fitted to a measured or published run
 #     of the scheme's implementation at one size;
 #   - modelled: a count of operations at the page's rates, with no prover of the scheme run.
-# The lattice rows at the 64-bit commitment modulus are calibrated for their commitments
+# The lattice configurations at the 64-bit commitment modulus are calibrated for their commitments
 # (AKITA_MATVEC_US); their sum-checks are counted.
 TIME_BASES = ("measured", "calibrated", "modelled")
 TIME_BASIS_GROUPS = {
@@ -6250,15 +6261,16 @@ for p in points:
         f", {mul_route.value}" if mul_route else ""
     )
     p["pasta"] = PASTA_ARITH[p["family"]] in PASTA_COUNTS
-    # A row derived from an analysis that no implementation certifies (BitZ under BEEP) is ranked
-    # with the strongest assumption, so that it removes no certified row from the frontier.
-    # Rows that no implementation or plan backs are ranked with the strongest assumption: the
-    # rows derived from BEEP, and every row of the 165-bit level.
+    # A configuration derived from an analysis that no implementation certifies (BitZ under BEEP) is
+    # ranked with the strongest assumption, so that it removes no certified configuration from the
+    # frontier. Configurations that no implementation or plan backs are ranked with the strongest
+    # assumption: the configurations derived from BEEP, and every configuration of the 165-bit
+    # level.
     derived = p.get("profile") == "beep" or p["floor"] == LEVEL3_FLOOR
     p["assumption"] = 2 if derived else ASSUMPTION_LEVEL[p["family"]]
 
 # Each point's arithmetization and its step's capacity in that arithmetization's unit, for
-# the transaction measure (see APPLICATIONS); Kishu's rows set theirs in kishu_costs.
+# the transaction measure (see APPLICATIONS); Kishu's configurations set theirs in kishu_costs.
 for p in points:
     p["arith"] = p.get("arith") or FIELD[p["family"]]
     if p.get("step_units") is not None:
@@ -6328,12 +6340,12 @@ def pareto(pts, eps=FRONTIER_TOLERANCE):
     return keep
 
 
-# ---- Grinding chosen per row ---------------------------------------------------------
+# ---- Grinding chosen per configuration ---------------------------------------------------------
 # Each bit of grinding removes about one opening in a hundred, so about a percent of the
 # circuits and of the prover, while the grinding's own cost doubles; the prover is least where
 # the two cross, at 17 to 19 bits for the Poseidon families and 12 to 14 for the BLAKE3 ones,
-# and the minimum is shallow. "best per row" takes, for every hash-based configuration, the
-# measured setting with the smallest prover; the fixed settings stay selectable.
+# and the minimum is shallow. "best per configuration" takes, for every hash-based configuration,
+# the measured setting with the smallest prover; the fixed settings stay selectable.
 def grind_key(p):
     return (
         p["family"],
@@ -6364,7 +6376,7 @@ for p in list(best.values()):
     points.append(q)
 
 # The page offers the settings the text discusses; the other measured settings serve only
-# the best-per-row choice above.
+# the best-per-configuration choice above.
 GRIND_OPTIONS = (0, 16, 20, 24)
 points = [p for p in points if p.get("grind") in (None, "auto") or p["grind"] in GRIND_OPTIONS]
 
@@ -6403,14 +6415,16 @@ for zk, hp in itertools.product((False, True), LEVEL3_POLICIES):
     for p, on in zip(sub, pareto(sub)):
         p["frontier"] = p.get("frontier", False) or on
 
-# The rows that add no sum-check work have the merge's commitments as their accumulation
+# The configurations that add no sum-check work have the merge's commitments as their accumulation
 # prover (see accumulation_sumchecks), and the sum-check rate is the measured one.
 for p in points:
     p.setdefault("accumulation_prover", p["prover"])
     p.setdefault(
         "memory", p["bytes"]
-    )  # the rows under their own recursion hold only the previous proof
-    p.setdefault("fold_leaf", p["fold"])  # only the lattice rows' masks scale with the accumulator
+    )  # the configurations under their own recursion hold only the previous proof
+    p.setdefault(
+        "fold_leaf", p["fold"]
+    )  # only the lattice configurations' masks scale with the accumulator
     p.setdefault("peak_memory", 2 * p["memory"])  # two accumulators, the output over one of them
 assert (
     abs(
@@ -6427,9 +6441,9 @@ assert (
 # accumulation prover and in the fold) is never on any frontier, provided the two are
 # selectable only together: the
 # same floor, zero-knowledge variant, hash policy, grinding, step rank, packing, field design,
-# endoscalings and binders. Within such a group the rows differ by rate. The header is not a
-# row attribute: the page adds the application's header to every row's bytes alike, at
-# HEADER_ELEMENT_BYTES an element. This keeps the page's size down without removing
+# endoscalings and binders. Within such a group the configurations differ by rate. The header is not
+# a configuration attribute: the page adds the application's header to every configuration's bytes
+# alike, at HEADER_ELEMENT_BYTES an element. This keeps the page's size down without removing
 # anything that a knob could isolate.
 PRUNE_MEASURES = (
     "bytes",
@@ -6457,7 +6471,7 @@ def prune_key(p):
         p.get("route"),
         p.get("E"),
         p.get("binders"),
-        p.get("profile"),  # a derived row does not prune a certified one
+        p.get("profile"),  # a derived configuration does not prune a certified one
     )
 
 
@@ -6502,9 +6516,9 @@ budget = [
 # between markers in the tracked file, <!--fig:NAME-->value<!--/fig-->, invisible when the
 # file is rendered. Writing pareto.html fills the markers from FIGURES; `--fill` writes the
 # values back into the tracked files; the default run fails when a tracked value is stale, so
-# the prose cannot drift from the model. Wording that a figure cannot carry, such as which row
-# dominates which, is covered by the guards below, which fail the run when the model no longer
-# supports them.
+# the prose cannot drift from the model. Wording that a figure cannot carry, such as which
+# configuration dominates which, is covered by the guards below, which fail the run when the model
+# no longer supports them.
 
 RATE_PER_S = 1000 * WORD_MULTS_PER_MS  # word multiplications per second of one core
 
@@ -6537,16 +6551,16 @@ def pack_nodes(nodes, cap, own, leaf_extra=0):
 
 def step_capacity(p, app):
     """A step's capacity for the application's units: step_units_mults where the application
-    has Pasta multiplications and the row has one (Kishu's fingerprint route; None where the
-    route's per-step digits leave the step no room), else step_units."""
+    has Pasta multiplications and the configuration has one (Kishu's fingerprint route; None where
+    the route's per-step digits leave the step no room), else step_units."""
     if APPLICATION_MULTS[app] and "step_units_mults" in p:
         return p["step_units_mults"]
     return p["step_units"]
 
 
 def leaf_extra(p, app):
-    """The room a step with no merge has beyond a step with one: the merge's digits, for a row
-    whose step shares its room between the two (Kishu), and none otherwise or for an
+    """The room a step with no merge has beyond a step with one: the merge's digits, for a
+    configuration whose step shares its room between the two (Kishu), and none otherwise or for an
     application whose leaf is made elsewhere (LEAF_HANDOFF)."""
     if "leaf_units" not in p or app in LEAF_HANDOFF:
         return 0
@@ -6554,10 +6568,10 @@ def leaf_extra(p, app):
 
 
 def app_sizings(p, app, policy):
-    """The page's appSizings: the sizings of the application that the row chooses among, each
-    its units in the row's arithmetization and Kishu's application PIOP work. A Kishu row has
-    several where the application has fixed-base multiplications (ALTERNATIVES), and every
-    other row the one."""
+    """The page's appSizings: the sizings of the application that the configuration chooses among,
+    each its units in the configuration's arithmetization and Kishu's application PIOP work. A Kishu
+    configuration has several where the application has fixed-base multiplications (ALTERNATIVES),
+    and every other configuration the one."""
     hp = application_policy(p["hashes"], policy)
     several = ALTERNATIVES.get(app, {}).get(p["arith"])
     if several:
@@ -6566,9 +6580,9 @@ def app_sizings(p, app, policy):
 
 
 def packing_of(p, app, units, count):
-    """(steps, packed steps) of a sizing's units on the row: the steps in all, and those of
-    them that hold the application's units, the rest being steps of their own; None where the
-    row's step has no capacity for the application."""
+    """(steps, packed steps) of a sizing's units on the configuration: the steps in all, and those
+    of them that hold the application's units, the rest being steps of their own; None where the
+    configuration's step has no room left for the application's units."""
     cap = step_capacity(p, app)
     if cap is None:
         return None
@@ -6580,12 +6594,12 @@ def packing_of(p, app, units, count):
 
 
 def parts_of(p, app, units, piop, count):
-    """The parts of a sizing's transaction on the row, with its steps; None where the row's
-    step has no room for the application. The parts are the application's units at the row's
-    cost per unit where it has one (Kishu, whose steps the merge and the application share),
-    with the steps' merges; or else the per-step cost of as many steps, which holds both; the
-    fingerprint route's per-step cost on an application with multiplications; the masking
-    fold; and Kishu's application PIOP."""
+    """The parts of a sizing's transaction on the configuration, with its steps; None where the
+    configuration's step has no room left for the application's units. The parts are the
+    application's units at the configuration's cost per unit where it has one (Kishu, whose steps
+    the merge and the application share), with the steps' merges; or else the per-step cost of as
+    many steps, which holds both; the fingerprint route's per-step cost on an application with
+    multiplications; the masking fold; and Kishu's application PIOP."""
     packing = packing_of(p, app, units, count)
     if packing is None:
         return None
@@ -6593,8 +6607,8 @@ def parts_of(p, app, units, piop, count):
     if p.get("unit_cost") is not None:
         total = sum(units) if isinstance(units, list) else units * count
         # A transaction's first step has no children and holds no merge, unless its leaf is
-        # made elsewhere and the row's step is the merge that takes it in (LEAF_HANDOFF). A
-        # merge's sum-checks run over the accumulator's digits in use, the prover skipping
+        # made elsewhere and the configuration's step is the merge that takes it in (LEAF_HANDOFF).
+        # A merge's sum-checks run over the accumulator's digits in use, the prover skipping
         # the zeros it knows of: the merge's own, and the application's, which are all of
         # the transaction's where one step holds it and a full step's room otherwise.
         merges = steps if app in LEAF_HANDOFF else steps - 1
@@ -6617,10 +6631,10 @@ def parts_of(p, app, units, piop, count):
 
 
 def tx_choice(p, app, policy, count=1):
-    """The page's txChoice: the row's transaction for the application at the sizing of least
-    work, as (parts, steps, the sizing's index), the first of equals; None where the row's
-    step has no room for the application at any sizing. A figure that quotes a share of a
-    transaction takes it from the parts, so that the shares sum to the whole."""
+    """The page's txChoice: the configuration's transaction for the application at the sizing of
+    least work, as (parts, steps, the sizing's index), the first of equals; None where the
+    configuration's step has no room left for the application's units at any sizing. A figure that
+    quotes a share of a transaction takes it from the parts, so that the shares sum to the whole."""
     best = None
     for index, (units, piop) in enumerate(app_sizings(p, app, policy)):
         found = parts_of(p, app, units, piop, count)
@@ -6630,9 +6644,9 @@ def tx_choice(p, app, policy, count=1):
 
 
 def tx_steps(p, app, policy, count=1):
-    """The page's txStepsFor (pareto-template.html): the steps of the row's transaction for
-    the application, a proof tree packed by pack_nodes; infinite where the row's step has no
-    capacity for the application."""
+    """The page's txStepsFor (pareto-template.html): the steps of the configuration's transaction
+    for the application, a proof tree packed by pack_nodes; infinite where the configuration's step
+    has no room left for the application's units."""
     choice = tx_choice(p, app, policy, count)
     return math.inf if choice is None else choice[1]
 
@@ -6647,23 +6661,23 @@ def app_fold(p, app):
 
 
 def tx_parts(p, app, policy, count=1):
-    """The parts of the page's txWork, whose sum it is, at the sizing the row chooses; None
-    where the row's step has no room for the application."""
+    """The parts of the page's txWork, whose sum it is, at the sizing the configuration chooses;
+    None where the configuration's step has no room left for the application's units."""
     choice = tx_choice(p, app, policy, count)
     return None if choice is None else choice[0]
 
 
 def tx_work(p, app, policy, count=1):
-    """The page's txWork, the sum of tx_parts; infinite where the row's step has no room for
-    the application."""
+    """The page's txWork, the sum of tx_parts; infinite where the configuration's step has no room
+    left for the application's units."""
     parts = tx_parts(p, app, policy, count)
     return math.inf if parts is None else sum(parts.values())
 
 
 def shown(family, policy=HashPolicy.BLAKE3, zk=False, floor=DEFAULT_FLOOR, **where):
-    """A family's rows as the page shows them under a hash policy (the arithmetic-hash option
-    adds the Poseidon-priced rows to the BLAKE3 ones), a zero-knowledge setting and a floor,
-    with the grinding chosen per row; `where` pins further fields."""
+    """A family's configurations as the page shows them under a hash policy (the arithmetic-hash
+    option adds the Poseidon-priced configurations to the BLAKE3 ones), a zero-knowledge setting and
+    a floor, with the grinding chosen per configuration; `where` pins further fields."""
     allowed = (HashPolicy.ANY, HashPolicy.BLAKE3, *LEVEL3_POLICIES) + (
         (HashPolicy.POSEIDON,) if policy == HashPolicy.POSEIDON else ()
     )
@@ -6680,18 +6694,18 @@ def shown(family, policy=HashPolicy.BLAKE3, zk=False, floor=DEFAULT_FLOOR, **whe
 
 
 def pick(family, **where):
-    """The one row that `where` picks out."""
+    """The one configuration that `where` picks out."""
     found = shown(family, policy=HashPolicy.POSEIDON, **where)
     assert len(found) == 1, (family, where, [p["label"] for p in found])
     return found[0]
 
 
-tx_checks = []  # the rows whose transaction figures the text quotes, for the page's self-check
+tx_checks = []  # the configurations whose transaction figures the text quotes, for the page's self-check
 
 
 def best_for(family, app, policy=HashPolicy.BLAKE3, count=1, **kw):
-    """The row of a family with the least transaction work for an application, which is where
-    the page's frontier puts the family, and its work."""
+    """The configuration of a family with the least transaction work for an application, which is
+    where the page's frontier puts the family, and its work."""
     p = min(
         (p for p in shown(family, policy, **kw) if p["step_prover"] is not None),
         key=lambda p: tx_work(p, app, policy, count),
@@ -6704,8 +6718,8 @@ def best_for(family, app, policy=HashPolicy.BLAKE3, count=1, **kw):
 
 
 # Kishu alone has its transcript hash in the family, where every other family has it as a
-# row setting: its two variants are close enough that it is useful to see which Kishu points
-# are BLAKE3 and which Poseidon in the list and the plot (the user, 2026-11-28).
+# configuration setting: its two variants are close enough that it is useful to see which Kishu
+# points are BLAKE3 and which Poseidon in the list and the plot (the user, 2026-11-28).
 KISHU = (
     Family.KISHU_FP64_BLAKE3,
     Family.KISHU_FP64_POSEIDON,
@@ -6716,32 +6730,32 @@ KISHU_DEFAULT = (
 
 
 def step_rank_text(p):
-    """A row's step rank as the figures write it: a Kishu step's length in digits, which need not be
-    a power of two, and the whole step rank otherwise."""
+    """A configuration's step rank as the figures write it: a Kishu step's length in digits, which
+    need not be a power of two, and the whole step rank otherwise."""
     return step_label(round(2 ** p["step_rank"])) if p["family"] in KISHU else p["step_rank"]
 
 
 def kishu_best(app, **kw):
-    """Kishu's least-transaction row under the page's default, which excludes arithmetic
+    """Kishu's least-transaction configuration under the page's default, which excludes arithmetic
     hashes: the BLAKE3 variant's. The text quotes these, so that a reader with the page at its
     defaults finds them."""
-    rows = {k: v for k, v in kw.items() if k != "count"}
+    configurations = {k: v for k, v in kw.items() if k != "count"}
     return min(
         (
             best_for(f, app, HashPolicy.BLAKE3, **kw)
             for f in KISHU_DEFAULT
-            if shown(f, HashPolicy.BLAKE3, **rows)
+            if shown(f, HashPolicy.BLAKE3, **configurations)
         ),
         key=lambda pw: pw[1],
     )
 
 
 def kishu_zk_costs(p, alpha=MASK_ALPHA, sample=MASK_SAMPLE_WORD_MULTS):
-    """A Kishu zero-knowledge row's costs and fold parts at another Gaussian width or sampler
-    cost: the row's merge stays, since the zk-layer merge's extra atoms depend only on the
-    rounded log of the mask's length, which is 3 for 6 to 11 slices a coordinate. None where
-    the width and the step's length together take the mask past that, at the widest masks on
-    the longest steps: the merge would grow there, and the sweep leaves the row out."""
+    """A Kishu zero-knowledge configuration's costs and fold parts at another Gaussian width or
+    sampler cost: the configuration's merge stays, since the zk-layer merge's extra atoms depend
+    only on the rounded log of the mask's length, which is 3 for 6 to 11 slices a coordinate. None
+    where the width and the step's length together take the mask past that, at the widest masks on
+    the longest steps: the merge would grow there, and the sweep leaves the configuration out."""
     log_n = math.log2(accumulator_coefficients(LatticeVariant.KISHU, p["step_rank"], p["circuits"]))
     slices = mask_length(alpha, log_n=log_n, digit_max=DIGIT_MAX[LatticeVariant.KISHU])
     if round(math.log2(slices)) != MASK_SUMCHECK_ATOMS // 6:
@@ -6762,7 +6776,7 @@ def kishu_zk_costs(p, alpha=MASK_ALPHA, sample=MASK_SAMPLE_WORD_MULTS):
 
 def kishu_zk_best(app, alpha=MASK_ALPHA, sample=MASK_SAMPLE_WORD_MULTS, count=1):
     """Kishu's least zero-knowledge transaction over both routes of its BLAKE3 variant, the
-    page's rows with their mask-dependent costs recomputed at `alpha` and `sample`; at the
+    page's configurations with their mask-dependent costs recomputed at `alpha` and `sample`; at the
     page's values it is kishu_best(app, zk=True, count=count) without the self-check's record."""
     best = None
     for f in KISHU_DEFAULT:
@@ -6800,9 +6814,9 @@ SAMPLER_RATES = {  # word multiplications a coordinate, for the sweeps of the ma
     "free": 0,
 }
 KARNEY_MSAMPLES_PER_S = (2.109, 3.502)  # Karney's RandomLib sampler, million a second (Table 1)
-# The least Pasta rows at the masked bound 2^42.2 from Akita's Euclidean estimator, 128 quantum
-# bits at 2^22 columns: `pasta_rank 128 4194304 42.2` in the estimator checkout (the zero-knowledge
-# note's §5.5); 356 at 2^42.6 and 366 at 2^43.2.
+# The least Pasta configurations at the masked bound 2^42.2 from Akita's Euclidean estimator, 128
+# quantum bits at 2^22 columns: `pasta_rank 128 4194304 42.2` in the estimator checkout (the
+# zero-knowledge note's §5.5); 356 at 2^42.6 and 366 at 2^43.2.
 NOTE_MASKED_ROWS = 349
 HLS18_CYCLES_PER_SAMPLE = (27672 / 1024, 47576 / 1024)  # without and with randomness, at 3.5 GHz
 HLS18_GHZ = 3.5
@@ -6826,8 +6840,8 @@ KISHU_ZK_ALPHA = {}  # per application, the width that minimises Kishu's zk tran
 
 
 def kishu_zk_optimum(app, count=1, sample=MASK_SAMPLE_WORD_MULTS):
-    """The α on the grid at which Kishu's zero-knowledge transaction is least, with the row
-    and its work there."""
+    """The α on the grid at which Kishu's zero-knowledge transaction is least, with the
+    configuration and its work there."""
     return min(
         ((a, *kishu_zk_best(app, a, sample, count)) for a in MASK_ALPHA_GRID),
         key=lambda t: t[2],
@@ -7032,7 +7046,7 @@ def define_figures():
             ("add32", 33, (1, 0, 0)),
             ("add32_three", 34, (1, 0, 0)),
             # The fingerprint route's column sums, for a step of each power-of-two length that
-            # Kishu's rows span: a cost of the step and not of a circuit in it.
+            # Kishu's configurations span: a cost of the step and not of a circuit in it.
             *(
                 (
                     f"fingerprint_step_{rank}",
@@ -7327,19 +7341,19 @@ def define_figures():
         if app == "qk":
             # The transaction that a wallet's user makes: the recovery circuit with the
             # wallet's leaf taken in.
-            wallet_row, wallet_work = kishu_best("recovery_wallet", zk=True)
+            wallet_configuration, wallet_work = kishu_best("recovery_wallet", zk=True)
             _, alone = kishu_best("recovery", zk=True)
-            wallet_parts = tx_parts(wallet_row, "recovery_wallet", HashPolicy.BLAKE3)
+            wallet_parts = tx_parts(wallet_configuration, "recovery_wallet", HashPolicy.BLAKE3)
             assert sum(wallet_parts.values()) == wallet_work
             fig("tx_recovery_wallet_kishu_zk_s", secs(wallet_work))
-            fig("tx_recovery_wallet_kishu_zk_rank", tex_step(step_rank_text(wallet_row)))
+            fig("tx_recovery_wallet_kishu_zk_rank", tex_step(step_rank_text(wallet_configuration)))
             fig(
                 "tx_recovery_wallet_kishu_zk_steps",
-                tx_steps(wallet_row, "recovery_wallet", HashPolicy.BLAKE3),
+                tx_steps(wallet_configuration, "recovery_wallet", HashPolicy.BLAKE3),
             )
             fig("tx_recovery_wallet_over_alone_pct", round(100 * (wallet_work / alone - 1)))
             fig("tx_recovery_wallet_merge_s", secs(wallet_parts["merges"]))
-            fig("tx_recovery_wallet_fold_leaf_s", secs(wallet_row["fold_leaf"]))
+            fig("tx_recovery_wallet_fold_leaf_s", secs(wallet_configuration["fold_leaf"]))
             guard(
                 "wallet_handoff_costs",
                 "a zero-knowledge Kishu recovery transaction that takes in a wallet's leaf costs between a quarter and three quarters more than the recovery transaction alone",
@@ -7860,10 +7874,10 @@ def define_figures():
         millions(sphincs_nodes["SpendAuth"], 3),
     )
     action = (spend_digits + output_digits) / 2 + node_digits["ActionMerge"]
-    # Actions in a step beside its merge and the fee node, at the zero-knowledge limb row's
-    # capacity for the application at each step rank.
+    # Actions in a step beside its merge and the fee node, at the zero-knowledge limb
+    # configuration's capacity for the application at each step rank.
     for step_rank in (21, 22, 23):
-        row = pick(
+        configuration = pick(
             Family.KISHU_FP64_BLAKE3,
             step_rank=step_rank,
             zk=True,
@@ -7872,7 +7886,7 @@ def define_figures():
         )
         fig(
             f"zoodles_actions_per_step_{step_rank}",
-            int((row["step_units"] - node_digits["FeeFuse"]) // action),
+            int((configuration["step_units"] - node_digits["FeeFuse"]) // action),
         )
     # The epoch-set page's comparison of the bucketed table with the sorted tree, whose
     # exclusion proof is the path and the leaf, log2 m + 1 hashes.
@@ -7916,7 +7930,7 @@ def define_figures():
     fig("tx_zoodles_epoch_pedersen_s", secs(w))
     # The lineage step's length is set apart from the spend's. What sharing one would cost:
     # the spend at the lineage step's best length, or at the shortest zero-knowledge step
-    # where that length has no zero-knowledge row, against the spend's own least.
+    # where that length has no zero-knowledge configuration, against the spend's own least.
     spend, spend_w = kishu_best("zoodles_preimage", zk=True)
     zk_lengths = sorted(
         {p["step_rank"] for f in KISHU for p in shown(f, HashPolicy.POSEIDON, zk=True)}
@@ -7943,8 +7957,8 @@ def define_figures():
         2 / second_preimage < 4,
     )
 
-    # The recovery circuit per note on one core, at the default floor: each family's best row, as
-    # the page's frontier shows it (the Transaction prover paragraph).
+    # The recovery circuit per note on one core, at the default floor: each family's best
+    # configuration, as the page's frontier shows it (the Transaction prover paragraph).
     checked_in = pick(
         Family.RAGU_PEDERSEN,
         floor=128,
@@ -7964,7 +7978,7 @@ def define_figures():
     bitz_recovery_work = w
     guard(
         "bitz_recovery_one_step",
-        "BitZ's best recovery row holds the circuit in one step",
+        "BitZ's best recovery configuration holds the circuit in one step",
         tx_steps(p, "recovery", HashPolicy.BLAKE3) == 1,
     )
     bitz_recovery_bytes = p["bytes"]
@@ -8007,8 +8021,9 @@ def define_figures():
     fig("tx_recovery_kishu_zk_route", p["route"].value)
     fig("tx_recovery_kishu_zk_s", secs(w))
     fig("tx_recovery_kishu_zk_rank", tex_step(step_rank_text(p)))
-    # The fingerprint route's column sums for a step of that row's length, which the circuits
-    # page quotes beside the curve operations; the row is the fingerprint route's.
+    # The fingerprint route's column sums for a step of that configuration's length, which the
+    # circuits page quotes beside the curve operations; the configuration is the fingerprint
+    # route's.
     assert p["route"] == KishuMulRoute.FINGERPRINT
     recovery_sums = (
         fingerprint_step_digits(p["step_rank"]),
@@ -8018,7 +8033,7 @@ def define_figures():
     fig("fingerprint_step_recovery_doodads", fmt(doodads(*recovery_sums)))
     fig("fingerprint_step_recovery_doodads_zk", fmt(doodads(*recovery_sums, True)))
     _, parts = kishu_zk_costs(p)
-    # The masked bound's N at this row, for the per-digit rates the text quotes.
+    # The masked bound's N at this configuration, for the per-digit rates the text quotes.
     recovery_log_n = math.log2(
         accumulator_coefficients(LatticeVariant.KISHU, p["step_rank"], p["circuits"])
     )
@@ -8029,7 +8044,7 @@ def define_figures():
     fig("mask_sample_chacha_rng_ns", sig(MASK_SAMPLE_CHACHA_RNG_NS, 2))
 
     # Where Kishu's zero-knowledge cost goes, and what moves it (the zero-knowledge section's
-    # Kishu paragraphs): the fold's parts, the steps' part against the plain row's, the
+    # Kishu paragraphs): the fold's parts, the steps' part against the plain configuration's, the
     # per-digit commitment rate masked and plain; the sampler, the page's rounded Gaussian
     # against Karney's exact method and a 100 ns one; the sweep of the mask's width at the
     # page's sampler; the fold's amortisation over four recovery inputs; and the width that
@@ -8099,7 +8114,7 @@ def define_figures():
     fig("akita_matvec_columns", AKITA_MATVEC_COLUMNS)
     fig("matvec_limb_bits", MATVEC_LIMB_BITS)
     # The mask's own commitment: a coordinate in place of a digit, in passes of the 16-bit
-    # kernel, under the recovery row's masked matrix.
+    # kernel, under the recovery configuration's masked matrix.
     recovery_mask_bits = mask_coordinate_bits(log_n=recovery_log_n, digit_max=kishu_bits)
     fig("kishu_mask_passes", ceil_div(recovery_mask_bits, MATVEC_LIMB_BITS))
     mask_coordinate_mults = (
@@ -8123,8 +8138,8 @@ def define_figures():
     # The rule of thumb for a circuit's writer (the page "What Kishu is made of"), in doodads,
     # a unit of a quarter of a committed bit's cost: the constants at DOODADS_PER_BIT. A
     # digit's cost here is its commitment and its range check; with zero knowledge its
-    # commitment is under the masked matrix. The mask is apart: the recovery row's fold over
-    # its step's digits, which a transaction pays once. A hash's cost is its bits' and its
+    # commitment is under the masked matrix. The mask is apart: the recovery configuration's fold
+    # over its step's digits, which a transaction pays once. A hash's cost is its bits' and its
     # constraints', nonzeros included. The guard holds the rule to within a twentieth of the
     # model's costs: for each width of digit, with and without zero knowledge; for the mask;
     # for a term and a nonzero where they are counted; and for a BLAKE3 compression and a
@@ -8162,7 +8177,7 @@ def define_figures():
     # in nanoseconds. A digit of any of these widths pays the measured commitment, which is
     # flat in the width, one product for its bit image, and Akita's measured range check at
     # its base. With zero knowledge the commitment is under the masked matrix and the digit
-    # pays the recovery row's share of the masking fold, which is per digit; a wider digit
+    # pays the recovery configuration's share of the masking fold, which is per digit; a wider digit
     # would also widen the mask, which is left out, in the wider digit's favour. A bit pays
     # no range check beyond its bit image.
     term_ns = CONSTRAINT_TERM_WORD_MULTS / WORD_MULTS_PER_MS * 1e6
@@ -8267,18 +8282,18 @@ def define_figures():
     )
     guard(
         "kishu_step_room",
-        "Kishu's step lengths are eight to each doubling, and every Kishu row leaves the application at least a sixteenth of its step",
+        "Kishu's step lengths are eight to each doubling, and every Kishu configuration leaves the application at least a sixteenth of its step",
         KISHU_STEP_MULTIPLES == tuple(1 + k / 8 for k in range(8))
         and KISHU_APPLICATION_SHARE[0] == 1 / 16
         and all(
-            row["step_units"] >= 2 ** row["step_rank"] / 16
-            for row in points
-            if row["family"] in KISHU
+            configuration["step_units"] >= 2 ** configuration["step_rank"] / 16
+            for configuration in points
+            if configuration["family"] in KISHU
         ),
     )
-    # The windows that a Kishu row chooses with its step length (app_sizings), against every
-    # row taking the circuit's own least-cost windows: which applications' best rows take
-    # wider windows, and what the transaction gains.
+    # The windows that a Kishu configuration chooses with its step length (app_sizings), against
+    # every configuration taking the circuit's own least-cost windows: which applications' best
+    # configurations take wider windows, and what the transaction gains.
     window_apps = list(
         dict.fromkeys(
             [(app, n) for app, n in PAGE_APPLICATIONS if app in ALTERNATIVES]
@@ -8288,9 +8303,10 @@ def define_figures():
     )
 
     def window_choice(app, count, zk):
-        """The best row's sizing index and the gain over the best row at the default sizing."""
-        row, work = kishu_best(app, zk=zk, count=count)
-        index = tx_choice(row, app, HashPolicy.BLAKE3, count)[2]
+        """The best configuration's sizing index and the gain over the best configuration at the
+        default sizing."""
+        configuration, work = kishu_best(app, zk=zk, count=count)
+        index = tx_choice(configuration, app, HashPolicy.BLAKE3, count)[2]
         default_work = min(
             sum(found[0].values())
             for f in KISHU_DEFAULT
@@ -8299,7 +8315,7 @@ def define_figures():
             for found in [parts_of(q, app, *app_sizings(q, app, HashPolicy.BLAKE3)[0], count)]
             if found is not None
         )
-        return row, index, 1 - work / default_work
+        return configuration, index, 1 - work / default_work
 
     choices = {
         (app, n, zk): window_choice(app, n, zk) for app, n in window_apps for zk in (True, False)
@@ -8316,41 +8332,42 @@ def define_figures():
     fig("window_choice_gain_plain_pct_max", sig(100 * max(gains[False]), 2))
 
     def chosen_windows(app, count):
-        """The full-width scalar's windows at the sizing that the best zero-knowledge row takes."""
-        row, index, _ = choices[(app, count, True)]
-        hp = application_policy(row["hashes"], HashPolicy.BLAKE3)
-        sizing = app_sizings(row, app, HashPolicy.BLAKE3)[index]
+        """The full-width scalar's windows at the sizing that the best zero-knowledge configuration
+        takes."""
+        configuration, index, _ = choices[(app, count, True)]
+        hp = application_policy(configuration["hashes"], HashPolicy.BLAKE3)
+        sizing = app_sizings(configuration, app, HashPolicy.BLAKE3)[index]
         for price in DIGIT_PRICES:
             with digit_price(price):
-                if sized_application(app, row["arith"], hp) == sizing:
+                if sized_application(app, configuration["arith"], hp) == sizing:
                     windows = fixed_base_windows_at(
-                        kishu_route(row["arith"]), "fixed_base_full", price
+                        kishu_route(configuration["arith"]), "fixed_base_full", price
                     )
-                    return row, windows, fixed_base_widths(BITS_PER_VALUE, windows)
+                    return configuration, windows, fixed_base_widths(BITS_PER_VALUE, windows)
 
     for name, (app, count) in (
         ("recovery2", ("recovery", 2)),
         ("recovery4_shared", ("recovery_shared4", 1)),
     ):
-        row, windows, widths = chosen_windows(app, count)
+        configuration, windows, widths = chosen_windows(app, count)
         fig(f"window_choice_{name}_windows", windows)
         fig(
             f"window_choice_{name}_widths",
             " and ".join(f"{n} of {w}\u00a0bits" for w, n in widths.items()),
         )
         fig(f"window_choice_{name}_gain_pct", sig(100 * choices[(app, count, True)][2], 2))
-        fig(f"window_choice_{name}_rank", tex_step(step_rank_text(row)))
+        fig(f"window_choice_{name}_rank", tex_step(step_rank_text(configuration)))
     guard(
         "window_choice_gains",
-        "a Kishu row's choice of windows with its step length never costs more than the circuit's own least-cost windows; the best rows of some applications take wider windows with zero knowledge, gaining under a twentieth, and without it the gain is under a hundredth; the single recovery transaction keeps the circuit's own windows either way",
+        "a Kishu configuration's choice of windows with its step length never costs more than the circuit's own least-cost windows; the best configurations of some applications take wider windows with zero knowledge, gaining under a twentieth, and without it the gain is under a hundredth; the single recovery transaction keeps the circuit's own windows either way",
         all(gain >= 0 for gain in gains[True] + gains[False])
         and 0 < max(gains[True]) < 0.05
         and max(gains[False]) < 0.01
         and any(index > 0 for (_, _, zk), (_, index, _) in choices.items() if zk)
         and all(choices[("recovery", 1, zk)][1] == 0 for zk in (True, False)),
     )
-    # The static cap of the recovery circuit's Merkle path, as Kishu's rows take it: what it
-    # saves at the recovery transaction's own masked rate, against a path hashed all the way.
+    # The static cap of the recovery circuit's Merkle path, as Kishu's configurations take it: what
+    # it saves at the recovery transaction's own masked rate, against a path hashed all the way.
     masked_digit = (
         ajtai_per_coefficient(
             LatticeVariant.PASTA_Q64,
@@ -8391,18 +8408,18 @@ def define_figures():
     fig("recovery_cap_limb_margin", 59)  # 2^64 - q for q = 2^64 - 59
     guard(
         "recovery_cap_saves",
-        "the cap depth that Kishu's rows take saves within 1% of the most that any depth saves at the recovery transaction's own rates, and its selection costs less than the compressions it replaces",
+        "the cap depth that Kishu's configurations take saves within 1% of the most that any depth saves at the recovery transaction's own rates, and its selection costs less than the compressions it replaces",
         cap_net[cap_levels] >= 0.99 * max(cap_net.values())
         and kishu_cap_work(cap_levels, cap_digit) < cap_levels * cap_compression,
     )
     guard(
         "kishu_zk_fold_over_step",
-        "Kishu's zero-knowledge recovery spends more in the fold than in the step itself, which alone is dearer than the whole transaction without zero knowledge; the plain row uses the projection, and the zero-knowledge transaction is one step",
+        "Kishu's zero-knowledge recovery spends more in the fold than in the step itself, which alone is dearer than the whole transaction without zero knowledge; the plain configuration uses the projection, and the zero-knowledge transaction is one step",
         p["fold"] > zk_step_part > plain_w and plain["check"] == "projection" and zk_steps == 1,
     )
     guard(
         "kishu_zk_rank_below_plain",
-        "Kishu's zero-knowledge optimum for the recovery circuit is at a lower step rank than the plain row's, which is a single step",
+        "Kishu's zero-knowledge optimum for the recovery circuit is at a lower step rank than the plain configuration's, which is a single step",
         p["step_rank"] < plain["step_rank"] and plain_steps == 1,
     )
     fig("mask_alpha", MASK_ALPHA)
@@ -8461,8 +8478,8 @@ def define_figures():
         "Kishu's zero-knowledge recovery falls at each doubling of α from 6 to 96",
         all(sweep[a] > sweep[2 * a] for a in (6, 12, 24, 48)),
     )
-    # The widest and the narrowest masks the table's rows take, and the slices' thresholds on
-    # the sweep's grid at the recovery row (the width paragraph).
+    # The widest and the narrowest masks the table's configurations take, and the slices' thresholds
+    # on the sweep's grid at the recovery configuration (the width paragraph).
     recovery_log_n = math.log2(
         accumulator_coefficients(LatticeVariant.KISHU, p["step_rank"], p["circuits"])
     )
@@ -8520,12 +8537,12 @@ def define_figures():
     fig("recovery_key_doodads_zk_pct", round(100 * key_doodads / whole_doodads))
     _, w2 = kishu_best("recovery", zk=True, count=2)
     for notes, separate in ((2, w2), (4, w4)):
-        row, work = shared[notes]
+        configuration, work = shared[notes]
         fig(f"tx_recovery{notes}_shared_kishu_zk_s", secs(work))
         fig(f"tx_recovery{notes}_shared_kishu_zk_note_s", secs(work / notes))
         fig(f"tx_recovery{notes}_separate_kishu_zk_s", secs(separate))
         fig(f"tx_recovery{notes}_shared_saving_pct", round(100 * (1 - work / separate)))
-        fig(f"tx_recovery{notes}_shared_kishu_zk_rank", tex_step(step_rank_text(row)))
+        fig(f"tx_recovery{notes}_shared_kishu_zk_rank", tex_step(step_rank_text(configuration)))
     guard(
         "recovery_shared_key_saves",
         "proving the key's part once saves between a tenth and a third of a zero-knowledge Kishu recovery transaction of four notes under one key, and less for two notes",
@@ -8748,8 +8765,8 @@ def define_figures():
     fig("tachyon_over_halo2_min", sig(ratios[0]))
     fig("tachyon_over_halo2_max", sig(ratios[-1]))
 
-    # The decider's ranges by family group (the axes list), in milliseconds over the rows shown
-    # under either hash policy at the default floor.
+    # The decider's ranges by family group (the axes list), in milliseconds over the configurations
+    # shown under either hash policy at the default floor.
     def decider_ms(families, hashes=None):
         """Pedersen-IPA and the binary groups are shown at the 128-bit floor alone."""
         return sorted(
@@ -8788,7 +8805,7 @@ def define_figures():
     )
     guard(
         "fast_deciders_under_10ms",
-        "the 64-bit and 128-bit lattice rows, the binary-field families and the BLAKE3 hash-based deciders take under ten milliseconds",
+        "the 64-bit and 128-bit lattice configurations, the binary-field families and the BLAKE3 hash-based deciders take under ten milliseconds",
         max(fast) < 10,
     )
 
@@ -8822,20 +8839,20 @@ def define_figures():
     )
     # Kishu's accumulation prover against its step's length: the fold's sum-checks run over the
     # accumulator, which is the step.
-    zk_rows = sorted(
+    zk_configurations = sorted(
         shown(Family.KISHU_FP64_BLAKE3, HashPolicy.BLAKE3, zk=True, route=KishuMulRoute.LIMBS),
         key=lambda p: p["step_rank"],
     )
-    fig("kishu_step_shortest", tex_step(step_label(round(2 ** zk_rows[0]["step_rank"]))))
-    fig("kishu_step_longest", tex_step(step_label(round(2 ** zk_rows[-1]["step_rank"]))))
-    fig("kishu_accumulation_shortest_m", mil(zk_rows[0]["accumulation_prover"]))
-    fig("kishu_accumulation_longest_m", mil(zk_rows[-1]["accumulation_prover"]))
+    fig("kishu_step_shortest", tex_step(step_label(round(2 ** zk_configurations[0]["step_rank"]))))
+    fig("kishu_step_longest", tex_step(step_label(round(2 ** zk_configurations[-1]["step_rank"]))))
+    fig("kishu_accumulation_shortest_m", mil(zk_configurations[0]["accumulation_prover"]))
+    fig("kishu_accumulation_longest_m", mil(zk_configurations[-1]["accumulation_prover"]))
     guard(
         "kishu_accumulation_grows_with_step",
         "Kishu's accumulation prover grows with its step's length",
         all(
             a["accumulation_prover"] < b["accumulation_prover"]
-            for a, b in zip(zk_rows, zk_rows[1:])
+            for a, b in zip(zk_configurations, zk_configurations[1:])
         ),
     )
 
@@ -9058,8 +9075,8 @@ def define_figures():
         fig(f"ajtai_per_coeff_{v.value}", sig(ajtai_per_coefficient(v)))
     fig("min_binders_14", min_binders(14))
     guard(
-        "rank12_rows",
-        "step rank 12 has no Pedersen-IPA rows and no Akita rows under BLAKE3",
+        "rank12_configurations",
+        "step rank 12 has no Pedersen-IPA configurations and no Akita configurations under BLAKE3",
         not shown(Family.RAGU_PEDERSEN, HashPolicy.POSEIDON, step_rank=12, floor=128)
         and not any(shown(AKITA_FAMILY[v], step_rank=12, hashes=HashPolicy.BLAKE3) for v in DIGITS),
     )
@@ -9206,8 +9223,8 @@ def define_figures():
     for v in VARIANTS:
         fig(f"image_share_pct_{v.value}", round(100 * IMAGE_SHARE[v]))
     fig("whir_scale_147_pct", round(100 * (WHIR_SCALE[147] - 1)))
-    # The 165-bit level: its lattice rows beside the 147-bit ones, the SHA3-384 transcript's
-    # consequence for them, and why the hash-based families have no row.
+    # The 165-bit level: its lattice configurations beside the 147-bit ones, the SHA3-384
+    # transcript's consequence for them, and why the hash-based families have no configuration.
     fig("level3_block", BLOCK_SIZES[LEVEL3_FLOOR])
     fig("opening_challenge_atoms", OPENING_CHALLENGE_ATOMS)
     # The illustrative SLH-DSA authorization, and why its small-signature parameter set.
@@ -9233,18 +9250,21 @@ def define_figures():
         "level3_sha3_384": dict(floor=LEVEL3_FLOOR, hashes=LEVEL3_SHA3_384),
     }
     signature_apps = {"leansphincs": "zoodles_leansphincs_blake3", "slhdsa": "zoodles_slhdsa192s"}
-    tx_rows = {
+    tx_configurations = {
         (sig_, setting): best_for(
             Family.KISHU_FP64_BLAKE3, app, HashPolicy.BLAKE3, zk=True, **where
         )
         for sig_, app in signature_apps.items()
         for setting, where in settings.items()
     }
-    tx_table = {key: work for key, (_, work) in tx_rows.items()}
+    tx_table = {key: work for key, (_, work) in tx_configurations.items()}
     base = tx_table[("leansphincs", "147")]
-    slhdsa_row = tx_rows[("slhdsa", "147")][0]
-    fig("sigtx_slhdsa_147_rank", tex_step(step_rank_text(slhdsa_row)))
-    fig("sigtx_slhdsa_147_steps", tx_steps(slhdsa_row, "zoodles_slhdsa192s", HashPolicy.BLAKE3))
+    slhdsa_configuration = tx_configurations[("slhdsa", "147")][0]
+    fig("sigtx_slhdsa_147_rank", tex_step(step_rank_text(slhdsa_configuration)))
+    fig(
+        "sigtx_slhdsa_147_steps",
+        tx_steps(slhdsa_configuration, "zoodles_slhdsa192s", HashPolicy.BLAKE3),
+    )
     for (sig_, setting), work in tx_table.items():
         fig(f"sigtx_{sig_}_{setting}_s", sig(work / WORD_MULTS_PER_SECOND, 3))
         fig(f"sigtx_{sig_}_{setting}_x", sig(work / base, 2))
@@ -9368,7 +9388,7 @@ def define_figures():
     derived, certified = "linf-accumulation-widths-derived.tsv", "linf-accumulation-widths-165.tsv"
     guard(
         "level3_sources",
-        "at the 165-bit level the opening and its slope are the plan's for every variant, with the level's own count of checking-field atoms; the accumulation widths are the estimator's for the 64-bit and 128-bit moduli and derived for Pallas alone; the module-rank growth is computed for the catalog's own moduli and extrapolated for the others; and no row uses the Booleanity check by projection, whose error is short of the level and within the transcript's 128-bit target at the lower floors",
+        "at the 165-bit level the opening and its slope are the plan's for every variant, with the level's own count of checking-field atoms; the accumulation widths are the estimator's for the 64-bit and 128-bit moduli and derived for Pallas alone; the module-rank growth is computed for the catalog's own moduli and extrapolated for the others; and no configuration uses the Booleanity check by projection, whose error is short of the level and within the transcript's 128-bit target at the lower floors",
         all(
             AKITA[LEVEL3_FLOOR][v]
             == [x + LEVEL3_OPENING_EXTRA.get(v, 0) for x in AKITA_165_PLANNED[v]]
@@ -9421,7 +9441,7 @@ def define_figures():
     g165 = pick(Family.AKITA_FP64, step_rank=16, zk=True, floor=LEVEL3_FLOOR, hashes=LEVEL3_BLAKE3)
     fig("level3_fp64_16_circuits", g165["circuits"])
     fig("fp64_16_zk_circuits", g147["circuits"])
-    # An Akita row's step is its circuits of 2^(step rank) gates each, given as a length.
+    # An Akita configuration's step is its circuits of 2^(step rank) gates each, given as a length.
     fig("level3_fp64_16_step", tex_step(step_text(g165["circuits"] * 2**16)))
     fig("fp64_16_zk_step", tex_step(step_text(g147["circuits"] * 2**16)))
     fig(
@@ -9433,21 +9453,21 @@ def define_figures():
     # Kishu at each setting's shortest step: its merge's digits, the commitments of that
     # merge, and its proof.
     def kishu_shortest(**where):
-        rows = shown(
+        configurations = shown(
             Family.KISHU_FP64_BLAKE3, zk=True, route=KishuMulRoute.LIMBS, check="sumcheck", **where
         )
-        return min(rows, key=lambda p: p["step_rank"])
+        return min(configurations, key=lambda p: p["step_rank"])
 
     k147 = kishu_shortest(hashes=HashPolicy.BLAKE3)
     k165 = kishu_shortest(floor=LEVEL3_FLOOR, hashes=LEVEL3_BLAKE3)
     k165_sha3_384 = kishu_shortest(floor=LEVEL3_FLOOR, hashes=LEVEL3_SHA3_384)
-    for name, row in (
+    for name, configuration in (
         ("kishu", k147),
         ("level3_kishu", k165),
         ("level3_sha3_384_kishu", k165_sha3_384),
     ):
-        fig(f"{name}_shortest_step", tex_step(step_rank_text(row)))
-        fig(f"{name}_merge_digits_m", sig(row["gates"] / 1e6, 2))
+        fig(f"{name}_shortest_step", tex_step(step_rank_text(configuration)))
+        fig(f"{name}_merge_digits_m", sig(configuration["gates"] / 1e6, 2))
     fig("level3_kishu_prover_pct", round(100 * (k165["prover"] / k147["prover"] - 1)))
     fig("level3_kishu_bytes_pct", round(100 * (k165["bytes"] / k147["bytes"] - 1)))
     fig("level3_sha3_384_kishu_prover_x", sig(k165_sha3_384["prover"] / k147["prover"]))
@@ -9459,7 +9479,7 @@ def define_figures():
         and k165_sha3_384["step_rank"] > k165["step_rank"],
     )
     guard(
-        "level3_lattice_rows_dearer",
+        "level3_lattice_configurations_dearer",
         "at the 165-bit level Akita over its 64-bit field takes a longer step, more accumulation prover, and more bytes than at 147 bits, and Kishu's merge is more digits, with more commitment work and more bytes",
         all(g165[k] > g147[k] for k in ("circuits", "accumulation_prover", "bytes"))
         and all(k165[k] > k147[k] for k in ("gates", "prover", "bytes")),
@@ -9557,8 +9577,8 @@ def define_figures():
         fig(f"rank_moves_{m.value}", moves)
         fig(f"rank_scale_{m.value}", f"{high / low:.2f}")
 
-    # The WHIR-type rows at rate 1/8 and step rank 13 (the hash-based families, ARC against
-    # recursion, Hashes and Decider work paragraphs).
+    # The WHIR-type configurations at rate 1/8 and step rank 13 (the hash-based families, ARC
+    # against recursion, Hashes and Decider work paragraphs).
     WHIR_TYPES = (
         Family.WHIR_PASTA_ARC,
         Family.WHIR_GOLD_ARC,
@@ -9614,7 +9634,7 @@ def define_figures():
     fig("whir_rec13_kb", kb(rec8["bytes"]))
     guard(
         "rec_proofs_half_arc",
-        "the recursive rows' proofs are a little over half the ARC rows'",
+        "the recursive configurations' proofs are a little over half the ARC configurations'",
         0.5 < rec8["bytes"] / whir8["bytes"] < 0.62,
     )
     fig("arc_openings_1_8", round(arc_openings("1/8", 128, 0)))
@@ -9656,7 +9676,7 @@ def define_figures():
 
     guard(
         "poseidon_rate2_rec_dominates",
-        "with Poseidon trees every rate-1/2 ARC row of WHIR over Pasta, WHIR over Goldilocks and the limb hybrid is dominated on every measure by a recursive row of its family",
+        "with Poseidon trees every rate-1/2 ARC configuration of WHIR over Pasta, WHIR over Goldilocks and the limb hybrid is dominated on every measure by a recursive configuration of its family",
         all(
             dominated(
                 a, shown(recursive_family(f), HashPolicy.POSEIDON, hashes=HashPolicy.POSEIDON)
@@ -9667,7 +9687,7 @@ def define_figures():
     )
     guard(
         "blake3_no_rec_dominance",
-        "under BLAKE3 trees no ARC row is dominated by its family's recursive row, nor the 𝔽₂ family's or BitZ's under either hash",
+        "under BLAKE3 trees no ARC configuration is dominated by its family's recursive configuration, nor the 𝔽₂ family's or BitZ's under either hash",
         not any(
             dominated(a, shown(recursive_family(f), HashPolicy.POSEIDON, hashes=HashPolicy.BLAKE3))
             for f in WHIR_TYPES
@@ -9728,7 +9748,7 @@ def define_figures():
     )
     guard(
         "blake3_whir_grind_24",
-        "with BLAKE3 trees the WHIR-type rows take 24 bits of grinding at rate 1/8 and step rank 13",
+        "with BLAKE3 trees the WHIR-type configurations take 24 bits of grinding at rate 1/8 and step rank 13",
         all(w13[(f, HashPolicy.BLAKE3)]["grind_bits"] == 24 for f in WHIR_TYPES),
     )
     for f in (
@@ -9850,15 +9870,21 @@ def define_figures():
         fig(
             f"f2_1_8_{fld}_kb", kb(pick(Family.FLOCK_ARC, rate="1/8", field=fld, zkv=None)["bytes"])
         )
-    # The three designs at the rate-1/8 merge: the list and the queries of each row's proof at
-    # the row's own grinding, and the smaller fields' bytes against the 256-bit design's.
+    # The three designs at the rate-1/8 merge: the list and the queries of each configuration's
+    # proof at the configuration's own grinding, and the smaller fields' bytes against the 256-bit
+    # design's.
     designs = {}
     for fld in (256, 192, 191):
-        row = pick(Family.FLOCK_ARC, rate="1/8", field=fld, zkv=None)
+        configuration = pick(Family.FLOCK_ARC, rate="1/8", field=fld, zkv=None)
         proof = frib_proof(
-            row["gates"], "1/8", DEFAULT_FLOOR, row["grind_bits"], fld, ARC_DECIDER_TREES
+            configuration["gates"],
+            "1/8",
+            DEFAULT_FLOOR,
+            configuration["grind_bits"],
+            fld,
+            ARC_DECIDER_TREES,
         )
-        designs[fld] = (row["bytes"], proof["lb"], proof["queries"])
+        designs[fld] = (configuration["bytes"], proof["lb"], proof["queries"])
         fig(f"f2_1_8_{fld}_list_bits", proof["lb"])
         fig(f"f2_1_8_{fld}_queries", proof["queries"])
     for fld in (192, 191):
@@ -9996,7 +10022,7 @@ def define_figures():
     )
     guard(
         "gold_poseidon_dominates_f2_rate8",
-        "Akita over its 64-bit field with Poseidon dominates the 𝔽₂ family's rate-1/8 row on bytes and prover",
+        "Akita over its 64-bit field with Poseidon dominates the 𝔽₂ family's rate-1/8 configuration on bytes and prover",
         a16[(LatticeVariant.FP64, HashPolicy.POSEIDON)]["bytes"] < f8["bytes"]
         and a16[(LatticeVariant.FP64, HashPolicy.POSEIDON)]["prover"] < f8["prover"],
     )
@@ -10028,7 +10054,7 @@ def define_figures():
     fig("f2_zook_more_kb", kb(fz["bytes"] - f8["bytes"]))
     guard(
         "f2_mask_fold_shares",
-        "the batched mask costs two thirds of the row's prover in the fold, and the Zook-style masks about a hundredth",
+        "the batched mask costs two thirds of the configuration's prover in the fold, and the Zook-style masks about a hundredth",
         0.55 <= fm["fold"] / f8["prover"] <= 0.8 and fz["fold"] / f8["prover"] < 0.03,
     )
 
@@ -10055,7 +10081,7 @@ def define_figures():
     )
     guard(
         "bitz_unbeaten_among_hash_pasta",
-        "no other hash-based family's row that serves a Pasta application has both a smaller proof and a cheaper prover than BitZ at step rank 13, rate 1/8",
+        "no other hash-based family's configuration that serves a Pasta application has both a smaller proof and a cheaper prover than BitZ at step rank 13, rate 1/8",
         not any(
             q["pasta"] and q["bytes"] <= b13["bytes"] and q["prover"] <= b13["prover"]
             for f in HASH_FAMILIES
@@ -10146,12 +10172,12 @@ def define_figures():
     ]
     guard(
         "akita_pasta_smaller_than_bitz13",
-        "every Akita row over Pasta has a smaller proof than BitZ's step rank-13 ARC row",
+        "every Akita configuration over Pasta has a smaller proof than BitZ's step rank-13 ARC configuration",
         bool(pasta_akita) and all(q["bytes"] < b13["bytes"] for q in pasta_akita),
     )
     fig("bitz_beep_queries_25", bitz_queries("beep", 25, 3, BITZ_MEASURED_FLOOR))
     fig("bitz_beep_queries_25_r6", bitz_queries("beep", 25, 6, BITZ_MEASURED_FLOOR))
-    # The rows at the 128-bit floor: the smallest proof under each regime.
+    # The configurations at the 128-bit floor: the smallest proof under each regime.
     rows128 = shown(Family.BITZ_ARC, floor=BITZ_MEASURED_FLOOR)
     least = {
         profile: min((q for q in rows128 if q["profile"] == profile), key=lambda q: q["bytes"])
@@ -10163,7 +10189,7 @@ def define_figures():
     fig("bitz_beep128_min_prover_over_udr", sig(least["beep"]["prover"] / least["udr"]["prover"]))
     guard(
         "bitz_beep_halves_proof",
-        "at the 128-bit floor BitZ's smallest row under the Johnson bound with BEEP is under half of its smallest unique-decoding row's bytes, at the lowest rate and a greater merge prover",
+        "at the 128-bit floor BitZ's smallest configuration under the Johnson bound with BEEP is under half of its smallest unique-decoding configuration's bytes, at the lowest rate and a greater merge prover",
         least["beep"]["bytes"] < 0.5 * least["udr"]["bytes"]
         and least["beep"]["rate"] == RATES[-1]
         and least["beep"]["prover"] > least["udr"]["prover"],
@@ -10174,9 +10200,9 @@ def define_figures():
         "step rank 12 gives BitZ a slightly smaller proof and merge prover",
         b12["bytes"] < b13["bytes"] and b12["prover"] < b13["prover"],
     )
-    # The recursion row beside the ARC row, both under unique decoding at the 128-bit floor: at
-    # the default floor the recursion's merge is larger than any measured size, so it has no
-    # row there.
+    # The recursion configuration beside the ARC configuration, both under unique decoding at the
+    # 128-bit floor: at the default floor the recursion's merge is larger than any measured size, so
+    # it has no configuration there.
     arc128 = pick(Family.BITZ_ARC, step_rank=13, rate="1/8", floor=128, profile="udr")
     bz_rec13 = pick(Family.BITZ_REC, step_rank=13, rate="1/8", floor=128, profile="udr")
     fig("bitz13_128_merge_bits_m", mil(arc128["gates"]))
@@ -10186,7 +10212,7 @@ def define_figures():
     fig("bitz_rec_less_pct", round(100 * (1 - bz_rec13["bytes"] / arc128["bytes"])))
     guard(
         "bitz_rec_smaller_proof_dearer",
-        "at the 128-bit floor BitZ's recursion row has a smaller proof than its ARC row at a greater prover and merge",
+        "at the 128-bit floor BitZ's recursion configuration has a smaller proof than its ARC configuration at a greater prover and merge",
         bz_rec13["bytes"] < arc128["bytes"]
         and bz_rec13["prover"] > arc128["prover"]
         and bz_rec13["gates"] > arc128["gates"],
@@ -10323,10 +10349,11 @@ def define_figures():
         k_b["bytes"] < b13["bytes"] and k_b["prover"] < b13["prover"],
     )
 
-    # The page's negative statements: rows that do not exist, and measures that do not move.
+    # The page's negative statements: configurations that do not exist, and measures that do not
+    # move.
     guard(
         "blake3_akita_first_ranks",
-        "under BLAKE3 there are no Akita rows at step rank 13, and none at step rank 14 for the Pasta variants",
+        "under BLAKE3 there are no Akita configurations at step rank 13, and none at step rank 14 for the Pasta variants",
         not any(shown(AKITA_FAMILY[v], step_rank=13, hashes=HashPolicy.BLAKE3) for v in VARIANTS)
         and not any(
             shown(AKITA_FAMILY[v], step_rank=14, hashes=HashPolicy.BLAKE3) for v in PASTA_VARIANTS
@@ -10367,7 +10394,7 @@ def define_figures():
         )
     guard(
         "pedersen_only_under_poseidon",
-        "the Pedersen-IPA rows exist only under the arithmetic-hash option",
+        "the Pedersen-IPA configurations exist only under the arithmetic-hash option",
         all(
             p["hashes"] == HashPolicy.POSEIDON
             for p in points
@@ -10375,8 +10402,8 @@ def define_figures():
         ),
     )
     guard(
-        "blake3_native_rows_unchanged",
-        "the 𝔽₂ family, BitZ and the binary-groups family are the same rows under either hash policy",
+        "blake3_native_configurations_unchanged",
+        "the 𝔽₂ family, BitZ and the binary-groups family are the same configurations under either hash policy",
         all(
             p["hashes"] == HashPolicy.ANY
             for p in points
@@ -10392,12 +10419,12 @@ def define_figures():
     )
     guard(
         "kishu_projection_no_zk",
-        "Kishu's projection form has no zero-knowledge rows",
+        "Kishu's projection form has no zero-knowledge configurations",
         not any(shown(f, HashPolicy.POSEIDON, zk=True, check="projection") for f in KISHU),
     )
     guard(
         "drop_out_at_147",
-        "Pedersen-IPA and the binary-groups row drop out at the 147-bit floor",
+        "Pedersen-IPA and the binary-groups configuration drop out at the 147-bit floor",
         not shown(Family.RAGU_PEDERSEN, HashPolicy.POSEIDON, floor=147)
         and not shown(Family.FLOCK_AKITA_Q128, floor=147),
     )
@@ -10420,7 +10447,7 @@ def define_figures():
     )
     guard(
         "pasta_native_list",
-        "the 𝔽₂ family and the binary-groups row realise Pasta arithmetic in bits, Akita's 128-bit and 64-bit rows, WHIR over Goldilocks, and Plonky3 in limbs, BitZ and Kishu as relations, and the dominance rule counts native and relation",
+        "the 𝔽₂ family and the binary-groups configuration realise Pasta arithmetic in bits, Akita's 128-bit and 64-bit configurations, WHIR over Goldilocks, and Plonky3 in limbs, BitZ and Kishu as relations, and the dominance rule counts native and relation",
         all(
             PASTA_ARITH[f] == PastaArithmetic.BITS
             for f in (Family.FLOCK_ARC, Family.FLOCK_REC, Family.FLOCK_AKITA_Q128)
@@ -10444,23 +10471,23 @@ def define_figures():
     )
 
     # The zero-knowledge mask's parameters (the zero-knowledge paragraph): the note's slices
-    # and its Euclidean factor; and over every lattice row shown at either floor, under both
-    # policies with zero knowledge on and off, the ℓ∞ route's accumulation matrices: the
+    # and its Euclidean factor; and over every lattice configuration shown at either floor, under
+    # both policies with zero knowledge on and off, the ℓ∞ route's accumulation matrices: the
     # masked over the unmasked rate, the bits above the unmasked bound, the bits a coordinate
     # and the slices, and how the matrices move with the floor (the margin section).
     fig("mask_rank", sig(MASK_RANK))
     fig("mask_sumcheck_atoms", MASK_SUMCHECK_ATOMS)
 
-    def lattice_rows(floor):
-        """(key, variant, log_n, digit size, zk) of every lattice row shown at `floor`: the
-        Akita variants under both policies, Kishu under the arithmetic-hash option."""
-        rows = []
+    def lattice_configurations(floor):
+        """(key, variant, log_n, digit size, zk) of every lattice configuration shown at `floor`:
+        the Akita variants under both policies, Kishu under the arithmetic-hash option."""
+        configurations = []
         for v in DIGITS:
             for hp in HASH_POLICIES:
                 for zk in (False, True):
                     for p in shown(AKITA_FAMILY[v], hp, zk=zk, floor=floor, hashes=hp):
                         n = accumulator_coefficients(v, p["step_rank"], p["circuits"]) * DIGITS[v]
-                        rows.append(
+                        configurations.append(
                             (
                                 (AKITA_FAMILY[v], hp, zk, p["step_rank"]),
                                 v,
@@ -10476,7 +10503,7 @@ def define_figures():
                         LatticeVariant.KISHU, p["step_rank"], p["circuits"]
                     )
                     key = (f, p["check"], p["route"], zk, p["step_rank"])
-                    rows.append(
+                    configurations.append(
                         (
                             key,
                             LatticeVariant.PASTA_Q64,
@@ -10485,11 +10512,11 @@ def define_figures():
                             zk,
                         )
                     )
-        return rows
+        return configurations
 
     def matrices(variant, table_floor, log_n, digit_max):
-        """The unmasked and the masked matrix a row gets from a floor's table, as (rank, degree),
-        with their rates."""
+        """The unmasked and the masked matrix a configuration gets from a floor's table, as (rank,
+        degree), with their rates."""
         unmasked = accumulation_matrix(
             variant, table_floor, unmasked_log_beta_inf(digit_max=digit_max), log_n
         )
@@ -10498,10 +10525,10 @@ def define_figures():
         )
         return unmasked, masked
 
-    shapes = {}  # (floor, key) -> the row's two matrices at its floor's table
-    variants = {}  # (floor, key) -> the row's lattice variant
+    shapes = {}  # (floor, key) -> the configuration's two matrices at its floor's table
+    variants = {}  # (floor, key) -> the configuration's lattice variant
     for floor in FLOORS:
-        for key, v, log_n, dm, zk in lattice_rows(floor):
+        for key, v, log_n, dm, zk in lattice_configurations(floor):
             shapes[(floor, key)] = (*matrices(v, floor, log_n, dm), log_n, dm)
             variants[(floor, key)] = v
     zk_keys = [k for k in shapes if k[1][-2]]
@@ -10545,26 +10572,27 @@ def define_figures():
     fig("ajtai_plain_mults_1024", sig(plain_rates[-1]))
     guard(
         "accumulation_unmasked_rank1",
-        "every lattice row's unmasked accumulation matrix is rank 1, at degree 512 or 1,024",
+        "every lattice configuration's unmasked accumulation matrix is rank 1, at degree 512 or 1,024",
         all(u[1] == 1 and u[2] in ACCUMULATION_DEGREES for u, _, _, _ in shapes.values())
         and plain_rates == [1 + math.log2(d) / 2 for d in ACCUMULATION_DEGREES],
     )
     guard(
         "mask_cost_factor",
-        "the masked accumulation matrix's rate is 1.0 to 1.6 times the unmasked one's across the lattice rows, with a rank and a degree more at most; Kishu's rows go from module rank 1, at degree 512 or 1,024, to module rank 2 at 1,024",
+        "the masked accumulation matrix's rate is 1.0 to 1.6 times the unmasked one's across the lattice configurations, with a rank and a degree more at most; Kishu's configurations go from module rank 1, at degree 512 or 1,024, to module rank 2 at 1,024",
         min(factors) >= 1.0
         and max(factors) < 1.6
         and all(m[1] <= u[1] + 2 and m[2] >= u[2] for u, m, _, _ in zk_shapes)
         and all(shapes[k][0][1] == 1 and shapes[k][1][1:3] == (2, 1024) for k in kishu_keys),
     )
-    # How the matrices move with the floor: the rows shown at both floors, those whose rank
-    # or degree differs between the 128-bit and 147-bit tables, and those that would move at
+    # How the matrices move with the floor: the configurations shown at both floors, those whose
+    # rank or degree differs between the 128-bit and 147-bit tables, and those that would move at
     # a 150-bit table.
     shape = lambda m: m[1:3]
 
     def in_force(key, pair):
-        """The (rank, degree) of the matrix a row commits under: the masked one for a
-        zero-knowledge row (the flag is the key's second-last field), the unmasked otherwise."""
+        """The (rank, degree) of the matrix a configuration commits under: the masked one for a
+        zero-knowledge configuration (the flag is the key's second-last field), the unmasked
+        otherwise."""
         return shape(pair[1] if key[-2] else pair[0])
 
     common = [key for (fl, key) in shapes if fl == 128 and (147, key) in shapes]
@@ -10573,20 +10601,20 @@ def define_figures():
         for key in common
         if in_force(key, shapes[(128, key)]) != in_force(key, shapes[(147, key)])
     ]
-    at150 = {key: matrices(v, 150, lg, dm) for key, v, lg, dm, _ in lattice_rows(147)}
+    at150 = {key: matrices(v, 150, lg, dm) for key, v, lg, dm, _ in lattice_configurations(147)}
     moves150 = [
         key for key in at150 if in_force(key, at150[key]) != in_force(key, shapes[(147, key)])
     ]
-    fig("matrix_rows_both_floors", len(common))
+    fig("matrix_configurations_both_floors", len(common))
     fig("matrix_moves_147", len(moves147))
     fig("matrix_moves_150", len(moves150))
-    # A Kishu row's key is (family, check, route, zk, step rank); an Akita row's (family, hash,
-    # zk, step rank).
+    # A Kishu configuration's key is (family, check, route, zk, step rank); an Akita configuration's
+    # (family, hash, zk, step rank).
     kishu_moves147 = [key for key in moves147 if key[0] in KISHU]
     fig("matrix_moves_147_kishu", len(kishu_moves147))
     guard(
         "matrix_moves_147_blake3_wide",
-        "the rows whose accumulation matrix grows from the 128-bit floor to the 147-bit one are BLAKE3 rows of the Akita variants and Kishu's rows of 2^23 digits or more without zero knowledge, the longest accumulators",
+        "the configurations whose accumulation matrix grows from the 128-bit floor to the 147-bit one are BLAKE3 configurations of the Akita variants and Kishu's configurations of 2^23 digits or more without zero knowledge, the longest accumulators",
         bool(kishu_moves147)
         and all(
             (len(key) == 4 and key[1] == HashPolicy.BLAKE3)
@@ -10611,7 +10639,7 @@ def define_figures():
     )
     guard(
         "matrix_moves_150_unmasked",
-        "at a 150-bit floor the only accumulation matrices to move are unmasked ones, from degree 512 to 1,024: those of the rows of Akita over Pasta with commitments over 𝔽_{2⁶⁴ − 59} and of Kishu's longest steps without zero knowledge",
+        "at a 150-bit floor the only accumulation matrices to move are unmasked ones, from degree 512 to 1,024: those of the configurations of Akita over Pasta with commitments over 𝔽_{2⁶⁴ − 59} and of Kishu's longest steps without zero knowledge",
         len(kishu_moves150) < len(moves150)
         and all(
             key[0] in (Family.AKITA_PASTA_Q64, *KISHU)
@@ -10708,7 +10736,7 @@ def define_figures():
     )
     # The note's example is at Pasta's modulus. The transactions a post-quantum Zcash would prove
     # are the migrations, and the page prices them with Kishu, without zero knowledge and with
-    # it, on each one's best row.
+    # it, on each one's best configuration.
     plain = [kishu_best(app)[1] for app in MIGRATIONS]
     masked = [kishu_best(app, zk=True)[1] for app in MIGRATIONS]
     fig("zk_note_migration_min_s", secs(min(plain)))
@@ -10734,8 +10762,8 @@ def define_figures():
             )
 
 
-# The page's step-rank control has a box for each whole step rank and shows a row when the
-# box of its step rank, rounded down, is ticked. Every row needs such a box.
+# The page's step-rank control has a box for each whole step rank and shows a configuration when the
+# box of its step rank, rounded down, is ticked. Every configuration needs such a box.
 STEP_RANK_BOXES = {
     int(v)
     for v in re.findall(
@@ -10745,7 +10773,7 @@ STEP_RANK_BOXES = {
 }
 assert {
     math.floor(p["step_rank"]) for p in points if p["step_rank"] is not None
-} <= STEP_RANK_BOXES, "a row's step rank has no box in the page's step-rank control"
+} <= STEP_RANK_BOXES, "a configuration's step rank has no box in the page's step-rank control"
 
 define_figures()
 
@@ -10918,7 +10946,7 @@ data = dict(
         accumulation="base-field atoms the merge circuit absorbs per fold: 2 per Pedersen commitment; for Akita 120 sum-check elements plus the compressed images at the variant's atom width",
         gates="gates synthesized across every circuit of one merge: measured for Pedersen-IPA, estimated for Akita",
         verify="the decider's verification in word-multiplication equivalents at 3e9 per second: modelled for Pedersen-IPA, measured for Akita and the hash-based verifiers, see the page",
-        peak_memory="bytes a fuse holds at its peak: two accumulators, the fold's second-round sum-check table, and the mask under zero knowledge for the lattice rows; two accumulators otherwise",
+        peak_memory="bytes a fuse holds at its peak: two accumulators, the fold's second-round sum-check table, and the mask under zero knowledge for the lattice configurations; two accumulators otherwise",
     ),
 )
 data["tx_checks"] = [dict(c, family=c["family"].value, policy=c["policy"].value) for c in tx_checks]
@@ -11128,8 +11156,8 @@ if "--figures" in sys.argv:
         print(f"{name} = {value}")
     for name, (text, _) in GUARDS.items():
         print(f"guard {name}: {text}")
-    for app, row in KISHU_ZK_ALPHA.items():
-        print(f"kishu zk optimum {app}: {row}")
+    for app, configuration in KISHU_ZK_ALPHA.items():
+        print(f"kishu zk optimum {app}: {configuration}")
     for floor, bases in DEVICE_VECTOR_CANDIDATES.items():
         for base, vector in bases.items():
             print(f"wallet vector at floor {floor}, base {base}: {vector}")

@@ -540,14 +540,14 @@ $\sqrt{N}$: <!--fig:note_linf_masked_beta-->$2^{34.0}$<!--/fig--> at this exampl
 Euclidean $2^{42.2}$ of [§5.3](#53-a-worked-example). Without the mask it is the slack times a
 fold's output, the two children at the challenge's weight and the step's own
 digits: <!--fig:note_linf_unmasked_beta-->$2^{14.7}$<!--/fig--> against $2^{27}$. [The frontier
-page](pareto-template.html) sizes the accumulation matrix this way, at each row's own accumulator,
-from Akita's width tables at the catalog's bound ladder and at the catalog's ring degrees of 512 and
-1,024 ([its security-floor
+page](pareto-template.html) sizes the accumulation matrix this way, at each configuration's own
+accumulator, from Akita's width tables at the catalog's bound ladder and at the catalog's ring
+degrees of 512 and 1,024 ([its security-floor
 section](pareto-template.html#security-floor)). <!--guard:note_linf_pasta_unchanged:4d31e0-->At this
 example's $N = 2^{22}$ digits and its 128-bit floor, over the Pasta modulus the masked matrix
 is <!--fig:note_linf_pasta_masked-->module rank 1 at degree 512<!--/fig-->, the unmasked matrix's
-own, so on that route the mask costs the Pasta rows nothing on the matrix.<!--/guard--> At the
-64-bit modulus it is <!--fig:note_linf_q64_masked-->module rank 2 at degree 1,024<!--/fig-->
+own, so on that route the mask costs the Pasta configurations nothing on the matrix.<!--/guard--> At
+the 64-bit modulus it is <!--fig:note_linf_q64_masked-->module rank 2 at degree 1,024<!--/fig-->
 against <!--fig:note_linf_q64_plain-->module rank 1 at degree 512<!--/fig-->, a factor
 of <!--fig:note_linf_q64_factor-->1.27<!--/fig--> on the commitment rate against this section's 2.45
 on the rows. The ranks in the table above stand as the Euclidean route's, which this note keeps as

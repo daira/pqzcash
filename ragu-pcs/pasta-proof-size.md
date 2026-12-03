@@ -145,14 +145,14 @@ Akita cannot in fact take Goldilocks as its commitment modulus. Its fold needs t
 short challenges to be invertible, which holds in a ring that barely splits, for a modulus with
 $q \equiv 5 \pmod 8$ such as Akita's own $2^{64} - 59$. Modulo Goldilocks the ring splits
 completely. So the Goldilocks tables here are outputs of the estimator only, and the frontier page's
-64‑bit Akita rows are at Akita's own modulus.
+64‑bit Akita configurations are at Akita's own modulus.
 
-Goldilocks does not need any new work for proof sizes. Re-pricing the fp64 rows at Goldilocks widths
-reproduces the fp64 figures to the byte, because the widths and the extension degree are the same.
-The SIS estimator gives the same ranks as the 64-bit representative at every bound tried,
-since the two moduli differ by one part in $2^{32}$ in $\log_2 q$. What Goldilocks changes is
-runtime only: its 2-adicity makes $X^d + 1$ split completely, the same challenge-set question that
-Pasta raises in [§5.4 of the zk note](zk-fiat-shamir-with-aborts.md#54-other-costs).
+Goldilocks does not need any new work for proof sizes. Re-pricing the fp64 configurations at
+Goldilocks widths reproduces the fp64 figures to the byte, because the widths and the extension
+degree are the same. The SIS estimator gives the same ranks as the 64-bit representative at every
+bound tried, since the two moduli differ by one part in $2^{32}$ in $\log_2 q$. What Goldilocks
+changes is runtime only: its 2-adicity makes $X^d + 1$ split completely, the same challenge-set
+question that Pasta raises in [§5.4 of the zk note](zk-fiat-shamir-with-aborts.md#54-other-costs).
 
 ## 4. SIS tables for the new moduli
 
@@ -576,7 +576,7 @@ prices the binary-field route in its own terms, with FRI-Binius's measured commi
 merge's witness size and Flock's measured throughput as prover time. At rate 1/8 it comes
 to <!--fig:f2_1_8_kb-->240 kbytes<!--/fig--> and the time
 of <!--fig:f2_1_8_prover-->1.0e9<!--/fig--> word multiplications per
-merge. <!--guard:gold_poseidon_dominates_f2_rate8:90a77a-->Akita over its 64‑bit field with Poseidon
+merge. <!--guard:gold_poseidon_dominates_f2_rate8:ddedd7-->Akita over its 64‑bit field with Poseidon
 still dominates it on both, at <!--fig:fp64_16_poseidon_kb-->73 kbytes<!--/fig-->
 and <!--fig:fp64_16_poseidon_prover-->1.6e7<!--/fig-->.<!--/guard--> The merge's Boolean size,
 about <!--fig:f2_1_8_gates-->67<!--/fig--> million AND gates, is not comparable with Pasta gates.
@@ -586,15 +586,15 @@ LaBinius (ePrint 2026/2103) is a lattice scheme over a binary native field. It r
 
 **Each scheme's own recursion, and BitZ.** At Quang Dao's suggestion the page also prices every
 hash-based scheme with full recursion in place of ARC: the merge circuit verifies its two input
-proofs, each step emits a full proof, and the decider verifies one. The two rows of a scheme differ
-only in the accumulation. For WHIR the recursion is about a wash at rate 1/8: the verifier's 2,600
-hashes per input match ARC's 86 openings through 26 levels. At rate 1/2 it saves a fifth of the
-merge and half of the prover, since the verifier's queries fall with the rate while ARC's openings
-grow with it. <!--guard:fri_rec_twice_arc:e53a1e-->FRI's verifier has twice WHIR's hashes, so its
-recursion costs about twice ARC.<!--/guard--> Ligerito's verifier, which Flock and BitZ use, opens
-491 columns over its five levels at 100 bits, against ARC's 86 openings at rate 1/8. So its
-recursion is two to seven times ARC's hashing, and ARC is the better accumulation for those two.
-BitZ (ePrint 2026/2141) is a hash-based commitment for multilinears over any finitely generated
+proofs, each step emits a full proof, and the decider verifies one. The two configurations of a
+scheme differ only in the accumulation. For WHIR the recursion is about a wash at rate 1/8: the
+verifier's 2,600 hashes per input match ARC's 86 openings through 26 levels. At rate 1/2 it saves a
+fifth of the merge and half of the prover, since the verifier's queries fall with the rate while
+ARC's openings grow with it. <!--guard:fri_rec_twice_arc:e53a1e-->FRI's verifier has twice WHIR's
+hashes, so its recursion costs about twice ARC.<!--/guard--> Ligerito's verifier, which Flock and
+BitZ use, opens 491 columns over its five levels at 100 bits, against ARC's 86 openings at rate 1/8.
+So its recursion is two to seven times ARC's hashing, and ARC is the better accumulation for those
+two. BitZ (ePrint 2026/2141) is a hash-based commitment for multilinears over any finitely generated
 ring. The witness is bit-decomposed and committed packed over $\mathbb{F}_{2^{128}}$ with Flock's
 Ligerito. A claim over a ring $R$ is lifted to the integers, through a random prime where $R$ is
 large, and proved in the exponent of $\mathbb{F}_{2^{128}}$ by batched GKR grand products, at a cost
@@ -611,7 +611,7 @@ and <!--fig:bitz_udr_25_r3_kb-->257 kbytes<!--/fig--> at 1/8, and lower rates o
 paths. At the Johnson bound the implementation certifies only 118 bits, its level-0 binding in a
 128-bit field. BEEP (ePrint 2026/2930) is the analysis that reaches 128 bits there, with several
 out-of-domain samples before each fold. No implementation of it exists; the frontier page derives
-rows from it, at the 128-bit floor, where the stand-alone proof
+configurations from it, at the 128-bit floor, where the stand-alone proof
 is <!--fig:bitz_beep_25_r3_kb-->150 kbytes<!--/fig--> at rate 1/8
 and <!--fig:bitz_beep_25_r6_kb-->126 kbytes<!--/fig--> at 1/64. The figures below are the certified
 ones. With its hybrid SNARK's PIOPs added, BitZ with ARC at step rank 13 and rate 1/8 comes
@@ -622,12 +622,12 @@ decider. <!--guard:bitz_gkr_four_fifths:84887d-->Its prover is mostly the grand-
 GKR, <!--fig:bitz_gkr_25_ms-->97<!--/fig--> of <!--fig:bitz_prover_25_ms-->122<!--/fig--> ms at
 $2^{25}$ bits and rate 1/2 on one thread; as Quang Dao puts it, the prover with grand-product GKR is
 just really
-expensive.<!--/guard--> <!--guard:bitz_unbeaten_among_hash_pasta,kishu_beats_bitz13:93ce34-->It is
+expensive.<!--/guard--> <!--guard:bitz_unbeaten_among_hash_pasta,kishu_beats_bitz13:cf8d6e-->It is
 on the frontier, because its Pasta arithmetic is one relation per multiplication and no other
-hash-based family's row with native or relation Pasta arithmetic has both a smaller proof and a
-cheaper prover; Kishu, described below, beats it on both.<!--/guard--> Akita's Pasta variants beat
-it on proof size, and its merge is a Boolean witness of the $\mathbb{F}_2$ family's size. BitZ does
-not support zero knowledge yet. Quang Dao notes that BitZ's arithmetization might in future be
+hash-based family's configuration with native or relation Pasta arithmetic has both a smaller proof
+and a cheaper prover; Kishu, described below, beats it on both.<!--/guard--> Akita's Pasta variants
+beat it on proof size, and its merge is a Boolean witness of the $\mathbb{F}_2$ family's size. BitZ
+does not support zero knowledge yet. Quang Dao notes that BitZ's arithmetization might in future be
 combined with a lattice backend such as Akita, which would keep its free range checks and evaluation
 claims over any ring while replacing the hash-based commitment. An internal research draft of
 September 2026 (provisional) supplies the piece that needs: Booleanity of a committed bit table
@@ -744,11 +744,11 @@ sit between its levels 2 and 3 on the same model.
 random oracle and collision resistance only. Its soundness risk is concentrated in the proximity-gap
 conjectures, which is exactly where the 2025 refutations landed
 ([§8.1](#81-measured-pedersen-ipa-size-the-group-dependence-and-prover-commitment-work-in-word-multiplications)).
-So every hash-based row takes its query counts from the proven Johnson regime. Pedersen-IPA rests on
-the discrete logarithm on Pasta, about 126 classical bits and nothing against a quantum adversary.
-So the fair statement is that Akita dominates on efficiency while adding one assumption whose
-concrete hardness is estimated rather than proven. That assumption has SIS studied since [Ajt96],
-Module-SIS since [LS15], and standardization behind it.
+So every hash-based configuration takes its query counts from the proven Johnson regime.
+Pedersen-IPA rests on the discrete logarithm on Pasta, about 126 classical bits and nothing against
+a quantum adversary. So the fair statement is that Akita dominates on efficiency while adding one
+assumption whose concrete hardness is estimated rather than proven. That assumption has SIS studied
+since [Ajt96], Module-SIS since [LS15], and standardization behind it.
 
 **A margin.** [The frontier page's](pareto-template.html#security-floor) higher floor is 147 quantum
 bits, which moves the block size from 484 to about 556. It was to be 150. The width tables were

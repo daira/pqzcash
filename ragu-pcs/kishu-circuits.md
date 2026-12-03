@@ -117,7 +117,7 @@ So the circuits that suit Kishu are the hash-heavy ones.
 ## Filling a step
 
 A step is one committed witness of a chosen length in digits, with one evaluation claim, since the
-constraints are a sum-check over the whole table. The frontier page's rows are at lengths
+constraints are a sum-check over the whole table. The frontier page's configurations are at lengths
 from <!--fig:kishu_fp64_blake3_min_step-->$1.5 \times 2^{20}$<!--/fig-->
 to <!--fig:kishu_max_step-->$1.875 \times 2^{25}$<!--/fig--> digits. A transaction's first step
 holds the application alone. In each later step the merge's digits take the first part, and the
@@ -126,7 +126,8 @@ shows. Zero knowledge asks nothing of the circuit's writer: the scheme hides the
 randomizer or blinding wire is needed.
 
 Two costs follow a step's length and not the circuits in it: the zk mask and the column sums. The
-table gives them by the rule of thumb, for the power-of-two step lengths that Kishu's rows span.
+table gives them by the rule of thumb, for the power-of-two step lengths that Kishu's configurations
+span.
 
 <table>
 <thead>
@@ -231,7 +232,7 @@ differently.
 
 Akita's claimed evaluations are in one fixed field, so a Pasta multiplication
 $a \cdot b = k \cdot p + r$ over committed digits cannot be checked modulo that field alone: the
-prover could choose $r$. Kishu's rows therefore come in two routes, each a row.
+prover could choose $r$. Kishu therefore has separate configurations for each of two routes.
 
 #### The limb route
 
@@ -374,9 +375,9 @@ The modelling assumptions:
   knowledge, by the rule of thumb for a circuit's own digits; the mask does not enter, since the
   step's length fixes it. That is the best for a circuit alone. A transaction can do better with
   wider windows where fewer digits let it fit a shorter step or one step fewer, so on the frontier
-  page [a row chooses its windows with its step length](pareto-template.html#transaction-prover).
-  For a full-width scalar that is <!--fig:curve_fixed_base_full_windows_fingerprint-->29<!--/fig-->
-  windows by the fingerprint
+  page [a configuration's windows are chosen with its step
+  length](pareto-template.html#transaction-prover). For a full-width scalar that
+  is <!--fig:curve_fixed_base_full_windows_fingerprint-->29<!--/fig--> windows by the fingerprint
   route, <!--fig:curve_fixed_base_full_widths_fingerprint-->23 of 9 bits and 6 of 8 bits<!--/fig-->,
   and <!--fig:curve_fixed_base_full_windows_limbs-->26<!--/fig--> windows by the limb
   route, <!--fig:curve_fixed_base_full_widths_limbs-->21 of 10 bits and 5 of 9 bits<!--/fig-->. A
@@ -397,7 +398,7 @@ falls with the number of windows, which differs by arithmetization.<!--/guard-->
 
 | Arithmetization | Windows for a full-width scalar | Field muls in the recovery circuit |
 |---|---|---:|
-| Boolean circuits, the Flock rows | <!--fig:recovery_boolean_windows-->19<!--/fig-->: <!--fig:recovery_boolean_widths-->8 of 14 bits and 11 of 13 bits<!--/fig--> | <!--fig:recovery_boolean_mults-->9,550<!--/fig--> |
+| Boolean circuits, the Flock configurations | <!--fig:recovery_boolean_windows-->19<!--/fig-->: <!--fig:recovery_boolean_widths-->8 of 14 bits and 11 of 13 bits<!--/fig--> | <!--fig:recovery_boolean_mults-->9,550<!--/fig--> |
 | BitZ | <!--fig:recovery_bitz_windows-->25<!--/fig-->: <!--fig:recovery_bitz_widths-->5 of 11 bits and 20 of 10 bits<!--/fig--> | <!--fig:recovery_bitz_mults-->10,000<!--/fig--> |
 | Kishu, limb route | <!--fig:curve_fixed_base_full_windows_limbs-->26<!--/fig-->: <!--fig:curve_fixed_base_full_widths_limbs-->21 of 10 bits and 5 of 9 bits<!--/fig--> | <!--fig:recovery_kishu_mults_limbs-->10,075<!--/fig--> |
 | Kishu, fingerprint route | <!--fig:curve_fixed_base_full_windows_fingerprint-->29<!--/fig-->: <!--fig:curve_fixed_base_full_widths_fingerprint-->23 of 9 bits and 6 of 8 bits<!--/fig--> | <!--fig:recovery_kishu_mults_fingerprint-->10,300<!--/fig--> |
@@ -409,9 +410,9 @@ Kishu tries, because a count of AND gates does not see the cost of the XORs that
 coordinate from a large table. BitZ's windows are narrower than a Boolean circuit's because its
 multiplication is cheaper, so a selection's cost matters sooner.
 
-The rows of the arithmetizations over prime fields have not had their scalar multiplications
-optimized to the same extent as Kishu; they keep the Orchard circuit's windows of three bits, and
-their costs for selection have not been fully modelled.
+The families whose witness values are field elements have not had their scalar
+multiplications optimized to the same extent as Kishu; they keep the Orchard circuit's windows of
+three bits, and their costs for selection have not been fully modelled.
 
 ## Sinsemilla
 

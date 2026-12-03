@@ -68,8 +68,9 @@ The frozen tree is rehashed, so it need be no deeper than its commitments fill. 
 node's hash by the node's position in the tree, which costs nothing with BLAKE3 and leaves an
 attacker no choice among many targets; the tree's hash still has to be collision-resistant. It is
 taken to have <!--fig:recovery_tree_height-->27<!--/fig--> levels at the freeze. Each
-arithmetization's rows on the frontier page take the cap at the depth that costs them least. For
-Kishu <!--guard:recovery_cap_saves:1dc118-->that is <!--fig:recovery_cap_levels-->13<!--/fig-->
+arithmetization's configurations on the frontier page take the cap at the depth that costs them
+least. For Kishu <!--guard:recovery_cap_saves:386139-->that
+is <!--fig:recovery_cap_levels-->13<!--/fig-->
 levels<!--/guard-->: <!--fig:recovery_cap_entries-->8,192<!--/fig--> nodes,
 or <!--fig:recovery_cap_kb-->262 kbytes<!--/fig-->, for each node and wallet to hold, and a
 selection of <!--fig:recovery_cap_terms-->32,004<!--/fig--> terms. The path is then the leaf's hash

@@ -295,6 +295,14 @@ No source has a general term. The nearest usages are:
   circuits. For schemes other than Kishu and Ragu, they say that a circuit is "divided" over
   slices, as a merge circuit is for some of the schemes. **Split** is not used, to avoid confusion
   with split accumulation.
+- **Family** for one entry of the [frontier page](pcs-frontier.md)'s list of schemes. A family is a
+  proof system with everything that names it fixed: its commitment scheme, its native field, its
+  commitment ring where that is not the native one, and whether it accumulates by ARC, by a fold, or
+  by its own recursion. Kishu under each hash that its merge may use is a family of its own.
+- **Configuration** for a family at one setting of what the family leaves open, such as its step
+  rank or step length, its rate, its grinding, and whether it is zero-knowledge. A configuration is
+  one point of the frontier's plot, and one row of its table. The pages keep "row" for a row of a
+  table or of a matrix.
 
 Akita's own presets are named for the native field (`fp128`, `fp64`, `fp32`), and its tables for the
 commitment ring's modulus (`q128`, `q64`, `q32`). The cost model's keys follow the same two
