@@ -255,24 +255,27 @@ none.
 
 ## Digits and constraints
 
-Kishu commits its digits over Akita's 64-bit modulus, plus [the range check](#the-range-check).
-Every digit pays one product of it, in the constraint sum-check. For a bit that product is the
+A digit pays for its range check as well as its commitment: one product for a bit, and the
+equivalent of 2.25 for a tribit ([The range check](#the-range-check)). A bit's product is its
 Booleanity check, at <!--fig:bool_projection_per_bit-->2.5<!--/fig-->
 or <!--fig:bool_sumcheck_per_bit-->9.8<!--/fig--> word multiplications by the projection or the
-sum-check form. A tribit pays the equivalent of 2.25 in all, in the range sum-check over the tribit
-block. The model charges those at the rate of a constraint's product term, with the application's
-constraints. A step commits its length in digits. Its constraints are charged as well as its digits:
-the constraint PIOP, a sum-check over the committed table, costs
-about <!--fig:constraint_term_mults-->9.8<!--/fig--> word multiplications per product term of a
-constraint, the measured rate of the Booleanity sum-check. A nonzero coefficient of a linear
-combination costs <!--fig:nonzero_small_mults-->2<!--/fig--> for a small constant
-or <!--fig:nonzero_field_mults-->4<!--/fig--> for a field constant, the combinations being over word
-entries. The term's rate is measured. The nonzero's is derived, as one multiplication of an element
-of the extension by the constant, and has not been measured. That a word counts as one entry, and
-not one for each of its bits, assumes that the witness is laid out with a word's bits in a row, so
-that a linear form over words has a nonzero for each word. This is charged for the application's
-constraints and the merge's alike, and the PIOP's transcript is absorbed and its verifier run in the
-merge above.
+sum-check form. Every step with zero knowledge uses the sum-check form.
+
+A step's constraints are charged as well as its digits. The constraint PIOP is a sum-check over the
+committed table, and costs about <!--fig:constraint_term_mults-->9.8<!--/fig--> word
+multiplications for each product term of a constraint. The range check's products are charged at
+the same rate. A nonzero coefficient of a linear combination
+costs <!--fig:nonzero_small_mults-->2<!--/fig--> for a small constant,
+or <!--fig:nonzero_field_mults-->4<!--/fig--> for a field constant. All of this is charged for the
+application's constraints and the merge's alike, and the PIOP's transcript is absorbed and its
+verifier run in the merge above.
+
+The term's rate is measured: it is the Booleanity sum-check's. The nonzero's is derived, as one
+multiplication of an element of the extension by the constant, and has not been measured. A word
+counts as one entry of a combination, and not one for each of its bits. That assumes that the
+witness is laid out with a word's bits in a row, so that a linear form over words has a nonzero for
+each word. A step circuit orders its positions by width, tribits before bits, and the count of
+nonzeros has not been reconciled with that order.
 
 Its claimed evaluations live in the 64-bit field itself, Akita's commitment modulus. A Pasta value
 is held as digits like any other value, and its arithmetic is a relation over them ([Pasta
