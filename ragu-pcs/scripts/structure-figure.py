@@ -1,7 +1,7 @@
 #!/usr/bin/env python
 """Draw the figure of a Kishu transaction's structure on the page "What Kishu is made of":
-the directed acyclic graph of its nodes, the nodes packed into steps, each later step merging
-the one below, and the one masking fold.
+the directed acyclic graph of its nodes, the nodes packed into steps, a later step merging the
+two that it takes in, and the one masking fold.
 
 The figure is an inline SVG inside <figure id="structure-figure"> ... </figure> in
 kishu-made-of.md. This script holds its layout; edit the layout here and run
@@ -28,20 +28,26 @@ NODES = {
     "node 4": (520, 94, 120),
 }
 EDGES = (("node 1", "node 3"), ("node 2", "node 3"), ("node 2", "node 4"), ("node 3", "node 4"))
-# Its steps: the left edge, the title, and the parts as (class, width, label). Every step is
-# 220 wide. A part's class is one of the styles below.
+# Its steps: the left edge, the top, the title, and the parts as (class, width, label). Every
+# step is 220 wide. A part's class is one of the styles below.
 STEPS = (
+    (20, 220, "step 1: no merge", (("node", 110, "node 1"), ("unused", 110, ""))),
+    (20, 300, "step 2: no merge", (("node", 70, "node 2"), ("unused", 150, ""))),
     (
-        20,
-        "step 1: no merge",
-        (("node", 110, "node 1"), ("node", 70, "node 2"), ("unused", 40, "")),
+        420,
+        260,
+        "step 3",
+        (
+            ("merge", 50, "merge"),
+            ("node", 85, "node 3"),
+            ("node", 65, "node 4"),
+            ("unused", 20, ""),
+        ),
     ),
-    (270, "step 2", (("merge", 50, "merge"), ("node", 150, "node 3"), ("unused", 20, ""))),
-    (520, "step 3", (("merge", 50, "merge"), ("node", 120, "node 4"), ("unused", 50, ""))),
 )
 LEGEND = (
     ("node", "a node's circuit: digits in use"),
-    ("merge", "the merge of the step below"),
+    ("merge", "the merge of the steps taken in"),
     ("unused", "unused positions"),
 )
 STYLE = (
@@ -58,18 +64,18 @@ STYLE = (
     "#structure-figure .edge { stroke-width: 0.8; }"
 )
 TITLE = (
-    "A Kishu transaction: a directed acyclic graph of nodes, packed into steps, each step "
-    "merging the one below, and one masking fold"
+    "A Kishu transaction: a directed acyclic graph of nodes, packed into steps, a step merging "
+    "the two that it takes in, and one masking fold"
 )
 # The description that a screen reader gives in place of the drawing.
 DESCRIPTION = (
     "Four nodes form a directed acyclic graph: node 3 uses the outputs of nodes 1 and 2, and "
     "node 4 uses those of nodes 2 and 3. The nodes are packed into three steps of equal length. "
-    "Step 1 holds nodes 1 and 2 and some unused positions, and no merge. Step 2 holds "
-    "the merge of step 1, then node 3, then unused positions. Step 3 holds the merge of step 2, "
-    "then node 4, then unused positions. Each step passes its proofs and the accumulator to the "
-    "merge in the next step. After step 3, the fold adds a mask as long as a step to the last "
-    "accumulator, and the masked accumulator goes to the aggregator."
+    "Step 1 holds node 1 and some unused positions, and no merge. Step 2 holds node 2 and some "
+    "unused positions, and no merge. Step 3 holds one merge, then nodes 3 and 4, then unused "
+    "positions. Steps 1 and 2 each pass a proof and an accumulator to the merge in step 3, "
+    "which folds the two accumulators into one. After step 3, the fold adds a mask as long as "
+    "a step to the last accumulator, and the masked accumulator goes to the aggregator."
 )
 CAPTION = (
     "A transaction of four nodes in three steps. The last accumulator is one step long, and the "
@@ -110,33 +116,32 @@ def figure():
     rows += [bar(x, y, width, "node", name, corner=6) for name, (x, y, width) in NODES.items()]
     rows += [edge(source, target) for source, target in EDGES]
     rows.append(text(20, 180, "Its steps, each one committed witness of the same chosen length"))
-    for left, title, parts in STEPS:
-        rows.append(text(left, 212, title, small=True))
+    for left, top, title, parts in STEPS:
+        rows.append(text(left, top - 8, title, small=True))
         x = left
         for style, width, label in parts:
-            rows.append(bar(x, 220, width, style, label))
+            rows.append(bar(x, top, width, style, label))
             x += width
-    # A step's proofs and the accumulator go to the merge in the next step.
-    rows += [arrow(f"M{x} 238 H{x + 26}") for x in (240, 490)]
-    rows.append(text(255, 276, "proofs and", small=True, anchor="middle"))
-    rows.append(text(255, 290, "accumulator", small=True, anchor="middle"))
+    # Two steps' proofs and accumulators go to the merge in the step that takes them in.
+    rows += [arrow(f"M240 {y} L416 {to}") for y, to in ((238, 270), (318, 286))]
+    rows.append(text(330, 222, "proofs and accumulators", small=True, anchor="middle"))
     # The fold: the last accumulator, the mask of the same length, and what is handed over.
-    rows.append(arrow("M630 256 V314"))
-    rows.append(text(20, 338, "The fold, once for the transaction"))
-    rows.append(bar(520, 318, 220, "node", "last accumulator"))
-    rows.append(text(506, 377, "+", anchor="end"))
-    rows.append(bar(520, 354, 220, "mask", "mask"))
-    rows.append(arrow("M630 390 V424"))
+    rows.append(arrow("M530 296 V336"))
+    rows.append(text(20, 380, "The fold, once for the transaction"))
+    rows.append(bar(420, 340, 220, "node", "last accumulator"))
+    rows.append(text(406, 399, "+", anchor="end"))
+    rows.append(bar(420, 376, 220, "mask", "mask"))
+    rows.append(arrow("M530 412 V440"))
     rows.append(
-        text(630, 444, "masked accumulator, to the aggregator", small=True, anchor="middle")
+        text(530, 460, "masked accumulator, to the aggregator", small=True, anchor="middle")
     )
     for row, (style, label) in enumerate(LEGEND):
-        y = 402 + 20 * row
+        y = 416 + 20 * row
         rows.append(f'<rect class="{style}" x="20" y="{y}" width="22" height="14"/>')
         rows.append(text(50, y + 12, label, small=True))
     return (
         '<figure id="structure-figure">\n'
-        '<svg viewBox="0 0 760 460" role="img" aria-labelledby="structure-title structure-description" '
+        '<svg viewBox="0 0 760 480" role="img" aria-labelledby="structure-title structure-description" '
         'style="width: 100%; max-width: 760px; color: var(--fg); font-size: 14.5px">\n'
         f'<title id="structure-title">{TITLE}</title>\n'
         f'<desc id="structure-description">{DESCRIPTION}</desc>\n'

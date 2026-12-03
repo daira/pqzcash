@@ -232,6 +232,7 @@ No source has a general term. The nearest usages are:
 | **coefficient field** | the field of a committed polynomial's coefficients (Akita, Diamond and Posen), which is the native ring only when the commitment is to native values |
 | **circuit** | what expresses a statement in an arithmetization (the circuit frameworks, this study); each committed witness of a step, since each is a separately defined circuit there (Ragu) |
 | **step** | one step of an accumulation scheme (this study); a node's circuit (Ragu's `Step`, Tachyon's steps) |
+| **merge** | the succinct verifier and the accumulation verifier in a step circuit (this study); the accumulation verifier alone, under that name (Ragu's book, after Bünz et al.); the joining of two pieces of proof-carrying data by an application's step, "merging" (Ragu's code); an application step that joins transactions, `TransactionMerge` (Tachyon) |
 | **slice** | one of the witnesses of a step's size that a larger circuit is compiled into (this study); one of the parts in which the outer commitment's matrix is applied, a "B slice" (Akita's book); a machine's part of one opening's witness (Akita's distributed prover) |
 | **split** | split accumulation (Ragu, after Bünz et al.); the cut of a committed table into blocks, a "block split" (Akita's book); dividing a circuit or a witness in general |
 | **claim field** | Akita's book uses "claim field" twice for the checking field, after the evaluation claims that a proof system makes internally. Previous revisions of this book also used it that way. In the model above, a claim is what a statement makes, over whatever structure suits it. The term misled the model's own author for some time. |
@@ -288,6 +289,12 @@ No source has a general term. The nearest usages are:
 - **Step** for one step of an accumulation scheme. In a step the prover commits a witness, and the
   proofs that the step takes in are folded into one accumulator; a merge circuit, proved in the
   step, verifies that fold. The nodes' circuits are compiled into steps.
+- **Merge** for the part of a step circuit that is not the application's. It consists of two things:
+  the succinct part of the verifier of each step that this one takes in, which checks that step's
+  PIOP transcript and derives its challenges; and the accumulation verifier of Bünz, Chiesa, Mishra,
+  and Spooner, which checks that the accumulators and the steps' claims were folded correctly into
+  one accumulator. A merge takes in one step or two. One that takes in a single first step has
+  nothing to fold, and is the first part alone.
 - **Slice** for a way of compiling a circuit that is larger than a step, in an accumulation scheme
   whose steps have a fixed size. The circuit becomes several committed witnesses of that size, the
   slices, each with its own evaluation claim. Kishu's steps have a chosen length, and it has no
@@ -377,6 +384,8 @@ Papers:
 - Zinc — <https://eprint.iacr.org/2025/316>; Zinc+ — <https://eprint.iacr.org/2026/855>
 - BitZ — <https://eprint.iacr.org/2026/2141>
 - Dao, Kominers, and Thaler, Reed–Solomon Codes Beyond Johnson — <https://eprint.iacr.org/2026/2056>
+- Bünz, Chiesa, Mishra, and Spooner, Proof-Carrying Data from Accumulation Schemes
+  — <https://eprint.iacr.org/2020/499>
 
 A definition of a commitment scheme whose key "defines a message space, randomness space, and
 commitment space":
