@@ -271,11 +271,14 @@ application's constraints and the merge's alike, and the PIOP's transcript is ab
 verifier run in the merge above.
 
 The term's rate is measured: it is the Booleanity sum-check's. The nonzero's is derived, as one
-multiplication of an element of the extension by the constant, and has not been measured. A word
-counts as one entry of a combination, and not one for each of its bits. That assumes that the
-witness is laid out with a word's bits in a row, so that a linear form over words has a nonzero for
-each word. A step circuit orders its positions by width, tribits before bits, and the count of
-nonzeros has not been reconciled with that order.
+multiplication of an element of the extension by the constant, and has not been measured. A
+combination often takes a group of digits with the weights that assemble them into one value; we
+call any such group of at most 64 bits a "word". A word of 64 bits can exceed the field's size, so
+one is used only where a value that wraps around does no harm, as for a transcript word in [The
+merge](#the-merge). A word counts as one entry, not one for each of its digits: the prover
+multiplies by the constant once for the word, and spreads the result over its digits in one pass
+over the witness. That holds for any fixed assignment of digits to words, whatever their order. The
+pass is not charged.
 
 Its claimed evaluations live in the 64-bit field itself, Akita's commitment modulus. A Pasta value
 is held as digits like any other value, and its arithmetic is a relation over them ([Pasta
