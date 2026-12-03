@@ -753,9 +753,9 @@ since [Ajt96], Module-SIS since [LS15], and standardization behind it.
 **A margin.** [The frontier page's](pareto-template.html#security-floor) higher floor is 147 quantum
 bits, which moves the block size from 484 to about 556. It was to be 150. The width tables were
 generated at 150 bits first ([`scripts/akita-150-tables.sh`](scripts/akita-150-tables.sh); those
-tables are not kept under [`estimates/`](estimates/)). There the Euclidean rank ladder alone
-needs 12 percent more rows (the `pasta_rank` example under the 150-bit policy), and the
-coefficient-L∞ tables, which size the catalog's matrices, move
+tables are not kept under [`estimates/`](estimates/)). There the Euclidean rank ladder alone needs
+12 percent more rows (the `pasta_rank` example under the 150-bit policy), and the coefficient-L∞
+tables, which size the catalog's matrices, move
 more. <!--guard:shrink_q32_least,shrink_36fold_large_dims:117006-->Where the 147-bit floor binds,
 the median shrink of the maximum secure width, over the cells where neither width is at the
 estimator's search cap and the width falls, is a factor of <!--fig:shrink_small_min-->2<!--/fig-->
@@ -768,21 +768,21 @@ dimension of each table, where it is about 60. The q64 and Goldilocks tables eac
 cells with no secure width at all. But a re-plan at 150 bits cannot run. Akita's compression chain
 is built from rank-one maps, and at the catalog's geometry its first map, at ring dimension 16 and
 width 4,096, certifies at 147.3 bits; the 150-bit cell allows width 3,806. A higher floor needs
-another chain, as the frontier page's [170-bit level](pareto-template.html#level-3) has. So the
-floor is 147 bits, the most the rank-one maps allow. At that floor Akita's catalog is re-planned by
-its own planner, in a checkout whose single policy, runtime width tables and compression cells are
-retargeted to 147 bits (2026-11-12). The page's openings there are therefore planned rather than
+another chain, as the frontier page's [170-bit security floor](pareto-template.html#level-3) has. So
+the floor is 147 bits, the most the rank-one maps allow. At that floor Akita's catalog is re-planned
+by its own planner, in a checkout whose single policy, runtime width tables and compression cells
+are retargeted to 147 bits (2026-11-12). The page's openings there are therefore planned rather than
 scaled. The planner does not give the prover's rows term or the verifier's inner-image share. For
 those the page's model takes the 115 weakest Module-SIS instances in the shipped catalog's security
 report ([`estimates/catalog-security.tsv`](estimates/catalog-security.tsv)) and, for each, the
-smallest module rank that covers the instance's width at both floors. With the catalog's own mix of
-moduli the module ranks sum to <!--fig:rank_sum_own_128-->121<!--/fig--> at 128 bits and
+smallest module rank that covers the instance's width at the two lower floors. With the catalog's
+own mix of moduli the module ranks sum to <!--fig:rank_sum_own_128-->121<!--/fig--> at 128 bits and
 to <!--fig:rank_sum_own_147-->150<!--/fig--> at 147 bits, a factor
 of <!--fig:rank_scale_own-->1.24<!--/fig-->, with <!--fig:rank_moves_own-->29<!--/fig--> instances
 moving up a module rank; at 150 bits the sum was 154, a factor of 1.27. Over a 64-bit modulus, where
 the module ranks are higher to begin with, the sums are 185 and 211, a factor of 1.14, with 26
 moving; at 150 bits 215, a factor of 1.16. The q64 and Goldilocks tables are identical for these
-cells. Over Pallas the instances sit at the width cap at both floors but one: the sums
+cells. Over Pallas the instances sit at the width cap at the two lower floors but one: the sums
 are <!--fig:rank_sum_pallas_128-->117<!--/fig--> and <!--fig:rank_sum_pallas_147-->118<!--/fig-->, a
 factor of <!--fig:rank_scale_pallas-->1.01<!--/fig-->. WHIR's proofs, measured with the reference
 implementation over both fields, are <!--fig:whir_scale_147_pct-->16<!--/fig--> percent larger at

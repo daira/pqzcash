@@ -120,7 +120,7 @@ long-running jobs to run under `caffeinate -i` to stop the machine from sleeping
   built with the `catalog-security` feature, as the re-plan scripts run it. The per-K group runs
   behind the opening tables are not kept under [`estimates/`](../../../ragu-pcs/estimates/); the
   re-plan scripts reproduce them.
-- **The 170-bit level's plan** (`AKITA_170_PLANNED`, `SLOPE[170]`,
+- **The 170-bit floor's plan** (`AKITA_170_PLANNED`, `SLOPE[170]`,
   `LEVEL3_COMPRESSION_CELLS`, `MODULE_RANK_SUMS_170`):
   [`scripts/akita-170-pipeline.sh`](../../../ragu-pcs/scripts/akita-170-pipeline.sh), on the
   `level3-170` worktree, regenerates the width tables at 170 bits (about four hours;
@@ -141,14 +141,14 @@ long-running jobs to run under `caffeinate -i` to stop the machine from sleeping
   ```
 
   The first prints the opening's bytes; its slopes are from 2^14 to 2^16, and the model's are from
-  the 2^14 and 2^24 rows of the same files (2^26 for Goldilocks). The second writes the level's
+  the 2^14 and 2^24 rows of the same files (2^26 for Goldilocks). The second writes that floor's
   accumulation widths for the 64-bit and 128-bit moduli, and the third derives Pallas's, which the
-  estimator has not been run for at the level. Deriving all three moduli and running
+  estimator has not been run for at that floor. Deriving all three moduli and running
   `scripts/derive-linf-widths.py --check DERIVED.tsv estimates/linf-accumulation-widths-165.tsv`
   gives the rule's error against the estimator: a median of +0.015 in log2 of the width for the
   64-bit modulus and +0.021 for the 128-bit one, with 5th to 95th percentiles of about -0.14 to
-  +0.59. The last command's `own` line is the level's module-rank growth for the catalog's own
-  moduli; its `q64` line is not meaningful there, since the 64-bit modulus's CSV table at the level
+  +0.59. The last command's `own` line is that floor's module-rank growth for the catalog's own
+  moduli; its `q64` line is not meaningful there, since the 64-bit modulus's CSV table at that floor
   has not been generated and the 128-bit one stands in for it.
 - **The 147-bit floor** (`AKITA_147`, `SLOPE[147]`):
   [`scripts/akita-147-pipeline.sh`](../../../ragu-pcs/scripts/akita-147-pipeline.sh), on the
@@ -161,7 +161,7 @@ long-running jobs to run under `caffeinate -i` to stop the machine from sleeping
   `infinity_width_table --policy Quantum147BitADPS16 --profiles pallas --format csv --profile
   local-minimum --output ...` in the worktree: 5.5 hours with the estimator built without its
   `parallel` feature.
-- **The 170-bit level's derived parts** (floor key 170): the Pallas modulus's accumulation-width
+- **The 170-bit floor's derived parts** (floor key 170): the Pallas modulus's accumulation-width
   table is extrapolated from the 147-bit rows by
   [`scripts/derive-linf-widths.py`](../../../ragu-pcs/scripts/derive-linf-widths.py), whose
   `--check` tests the rule on the estimator's own tables; the compression chain's security
@@ -218,10 +218,10 @@ long-running jobs to run under `caffeinate -i` to stop the machine from sleeping
   wallet's padding at 5,000 bits and 1,024, 1,385, and 2,048 rows, then sweeps the padding from
   3,500 to 6,000 bits at the device's 1,024 rows, by 250 and by 50 where the floors are crossed,
   under the ADPS16 quantum model: `sage scripts/knapsack-lwe-check.py` from `ragu-pcs`, about an
-  hour. With arguments it runs one sweep at other rows, as for the 170-bit level, whose wallet
+  hour. With arguments it runs one sweep at other rows, as for the 170-bit floor, whose wallet
   matrix has 2,048 rows: `sage scripts/knapsack-lwe-check.py 2048 5500 8000 250`, then
   `2048 6050 6200 50` and `2048 6208 6240 8` around the crossing, a few minutes in all
-  (`HIDING_PADDING_SWEEP_2048`). The last also prints the primal attack at the level's padding
+  (`HIDING_PADDING_SWEEP_2048`). The last also prints the primal attack at that floor's padding
   (`HIDING_PADDING_LEVEL3_PRIMAL_BITS`).
 
 - **The pruned leanSPHINCS key** (`LEANSPHINCS_PRUNED_LIFETIME`, `LEANSPHINCS_KEYGEN_COMPRESSIONS`):

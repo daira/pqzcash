@@ -306,6 +306,11 @@ No source has a general term. The nearest usages are:
   proof system with everything that names it fixed: its commitment scheme, its native field, its
   commitment ring where that is not the native one, and whether it accumulates by ARC, by a fold, or
   by its own recursion. Kishu under each hash that its merge may use is a family of its own.
+- **Security floor** for the least security, in bits under a stated cost model, that every
+  lattice parameter of a configuration is sized to reach. The [frontier page](pcs-frontier.md) has
+  three, named by their bits under the quantum core-SVP model: 128, 147, and 170. A floor is the
+  lattice assumption's. The soundness of a transcript or the binding of a hash is a separate
+  target, stated beside it. After a first mention the pages say "floor".
 - **Configuration** for a family at one setting of what the family leaves open, such as its step
   rank or step length, its rate, its grinding, and whether it is zero-knowledge. A configuration is
   one point of the frontier's plot, and one row of its table. The pages keep "row" for a row of a

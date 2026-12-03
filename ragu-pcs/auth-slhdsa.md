@@ -62,7 +62,7 @@ leanSPHINCS over BLAKE3, with Kishu at 147 bits and a BLAKE3 transcript.
 | Level 3, BLAKE3 transcript | <!--fig:sigtx_leansphincs_level3_blake3_s-->0.128<!--/fig--> s (×<!--fig:sigtx_leansphincs_level3_blake3_x-->1.2<!--/fig-->) | <!--fig:sigtx_slhdsa_level3_blake3_s-->9.97<!--/fig--> s (×<!--fig:sigtx_slhdsa_level3_blake3_x-->96<!--/fig-->) |
 | Level 3, SHA3-384 transcript | <!--fig:sigtx_leansphincs_level3_sha3_384_s-->0.293<!--/fig--> s (×<!--fig:sigtx_leansphincs_level3_sha3_384_x-->2.8<!--/fig-->) | <!--fig:sigtx_slhdsa_level3_sha3_384_s-->12.0<!--/fig--> s (×<!--fig:sigtx_slhdsa_level3_sha3_384_x-->120<!--/fig-->) |
 
-In the table, <!--guard:sigtx_each_change_dearer:6d5ec6-->each change makes the transaction dearer
+In the table, <!--guard:sigtx_each_change_dearer:af728c-->each change makes the transaction dearer
 whatever the other two are: down a column the proof system's level and then its transcript hash, and
 across a row the signature.<!--/guard--> The signature is by far the largest of the three, since the
 transaction's digits are almost all the two verifiers'.

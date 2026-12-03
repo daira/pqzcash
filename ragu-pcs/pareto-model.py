@@ -313,7 +313,7 @@ def opening_challenge_atoms(name, total):
 OPENING_CHALLENGE_ATOMS, FP64_EOR_BYTES = opening_challenge_atoms(
     "reprice-replan-base.tsv", AKITA_128[LatticeVariant.FP128][0]
 )
-# The opening at the 170-bit level, planned by Akita's planner at a 170-bit floor with the
+# The opening at the 170-bit floor, planned by Akita's planner at a 170-bit floor with the
 # level's three-map compression chain (scripts/akita-170-pipeline.sh, on the worktree that
 # scripts/patches/akita/0003-* and 0008-* make; scripts/akita-150-page-inputs.py prints the table from
 # the run's output). The planner keeps each profile's own checking field, so the level's wider
@@ -351,7 +351,7 @@ AKITA_170_EXTRAPOLATED = {
 # growth is concave (fp128: 1,126 per doubling from 2^14 to 2^16, 459 from 2^16 to 2^24, 229
 # beyond), and the page extrapolates from 2^14 to about 2^23, so the slope over those ten
 # doublings is the one to use; at 128 bits Goldilocks takes fp128's, scaled as its table is,
-# and at 147 bits and at the 170-bit level its own 2^14 and 2^26 rows. The level's slopes
+# and at 147 bits and at the 170-bit floor its own 2^14 and 2^26 rows. The level's slopes
 # are from the level's plan.
 SLOPE = {
     128: {
@@ -483,7 +483,7 @@ def load_linf_widths():
     elements that the ℓ∞ estimator certifies at each bound of the ladder, in bound order."""
     table = {}
     LINF_SOURCES.clear()
-    # The 170-bit level's table is in two files. The 64-bit and 128-bit moduli's rows
+    # The 170-bit floor's table is in two files. The 64-bit and 128-bit moduli's rows
     # are the estimator's own, from the tables regenerated at 170 bits. The estimator has not
     # been run for the Pallas modulus at that floor, so its rows are derived from the 147-bit
     # ones by scripts/derive-linf-widths.py, whose rule gave the other two moduli's widths at
@@ -611,7 +611,7 @@ def challenge_space_bits(weight, degree=CHALLENGE_DEGREE):
 
 def challenge_l1(floor):
     """The fold challenge's ℓ1 norm at a floor: the catalog's weight, MASK_CHALLENGE_L1, whose
-    2^138 challenges the 128- and 147-bit plans keep, and at the 170-bit level the least
+    2^138 challenges the 128- and 147-bit plans keep, and at the 170-bit floor the least
     weight whose challenge set has 2^170 members, since a fold's knowledge error is the
     reciprocal of the set's size."""
     if floor != LEVEL3_FLOOR:
@@ -1030,7 +1030,7 @@ def akita_atoms(variant, K, circuits, zk):
     )
 
 
-# What the 170-bit level changes in a lattice configuration's merge, beside its hash:
+# What the 170-bit floor changes in a lattice configuration's merge, beside its hash:
 #   - The checking field has to be large enough for the sum-checks' error. A
 #     challenge's error is a loss factor over the field's size, and the largest factor is the
 #     ring-switch challenge's (LEVEL3_RING_SWITCH_LOSS), so the field needs some bits more
@@ -1093,7 +1093,7 @@ def level3(hp):
 
 def claim_bytes(variant, hp):
     """A claim's bytes for `variant` under hash policy `hp`, which says whether the configuration is
-    at the 170-bit level."""
+    at the 170-bit floor."""
     return (
         LEVEL3_CLAIM_BYTES.get(variant, CLAIM_BYTES[variant])
         if level3(hp)
@@ -1123,7 +1123,7 @@ def fold_gates_per_image(hp):
 def conventional_hash_gates(bytes_, hp):
     """Prime-field gates to hash a transcript of `bytes_` with the configuration's conventional
     hash: the keyed BLAKE3 chain, or where TRANSCRIPT_HASH says so SHA3-384's sponge, a Keccak
-    permutation for each SHA3_384_RATE bytes with its padding byte. The 170-bit level offers both
+    permutation for each SHA3_384_RATE bytes with its padding byte. The 170-bit floor offers both
     (the user, 2026-11-26). No attack on a 256-bit transcript hash is known at the level, but the
     security proofs for Fiat–Shamir over a chained or sponge hash lose a term of about
     T^2/2^c for work T and a state of c bits, so with BLAKE3 the level is not provable, and
@@ -2275,7 +2275,7 @@ HASH_PIOPS = {
 # 64-bit modulus. HIDING_PADDING_ATTACK_BITS is the pinned lattice estimator's cheapest attack
 # on that instance at 5,000 bits under the ADPS16 quantum model, by rows, and
 # HIDING_PADDING_SWEEPS the same by the padding's bits, at each of the device's row counts:
-# 1,024 rows at the 128- and 147-bit floors, and 2,048 at the 170-bit level, where no digit
+# 1,024 rows at the 128- and 147-bit floors, and 2,048 at the 170-bit floor, where no digit
 # width of the mask elements keeps the matrix at 1,024 (HIDING_PADDING_SWEEP_ROWS)
 # (scripts/knapsack-lwe-check.py, REGENERATING.md): the dual hybrid attack on the binary
 # secret, about a hundred bits below the primal attacks, so a primal estimate alone overstates
@@ -2347,7 +2347,7 @@ HIDING_PADDING_SWEEP_2048 = {
 }
 HIDING_PADDING_SWEEPS = {1024: HIDING_PADDING_SWEEP, 2048: HIDING_PADDING_SWEEP_2048}
 # A floor's padding is a whole number of bytes whose cheapest attack reaches the floor: the
-# least on its sweep, except at the 170-bit level, where 778 bytes is the least and the padding
+# least on its sweep, except at the 170-bit floor, where 778 bytes is the least and the padding
 # is taken as 780, for a little margin: there the primal uSVP attack, which the sweep also
 # prints, reaches 200 bits (the user, 2026-12-03).
 HIDING_PADDING_LEAST_BITS = {
@@ -2541,7 +2541,7 @@ POSEIDON_FP64_PIOP = piop_sum(
 )
 # Three field products by Karatsuba; the output's two values' range checks.
 E_MULT_PIOP = piop_sum((1, (3, 12, 0)), (2, word_range_piop(FP64_BITS)))
-# At the 170-bit level Kishu's claims are in the cubic extension of F_q, 192 bits: an
+# At the 170-bit floor Kishu's claims are in the cubic extension of F_q, 192 bits: an
 # element is three F_q values, and a multiplication is six field products by Karatsuba with
 # three values of output. The sum-checks' prover, measured in the quadratic extension, is
 # scaled by the field products of a multiplication, six against three: after a sum-check's
@@ -3819,7 +3819,7 @@ assert (
 # The higher floor is 147 bits. That is the most that Akita's shipped compression chain
 # allows at the catalog's geometry: its first map, at ring dimension 16 and width 4,096,
 # certifies at 147.3 bits. A 150-bit floor was tried first (2026-10-15 to 2026-11-12) and
-# stopped there. A higher floor needs another chain, as the 170-bit level has.
+# stopped there. A higher floor needs another chain, as the 170-bit floor has.
 #
 # At 147 bits the openings in AKITA[147] are planned. Akita's own planner re-planned the
 # catalog in a checkout whose single policy, runtime width tables, and compression cells are
@@ -3873,7 +3873,7 @@ assert MODULE_RANK_SCALE_147 == {
     LatticeVariant.PASTA: 1.01,
 }
 MODULE_RANK_SCALE = {128: {v: 1.0 for v in MODULE_RANK_SCALE_147}, 147: MODULE_RANK_SCALE_147}
-# At the 170-bit level the catalog's own mapping is computed as at 147 bits, from the
+# At the 170-bit floor the catalog's own mapping is computed as at 147 bits, from the
 # width tables regenerated at 170 bits: 39 instances move up a rank. The estimator has not been
 # run at that floor for the 64-bit modulus at every cell or for Pallas, so those two mappings'
 # sums are on the line through their 128- and 147-bit values.
@@ -3964,7 +3964,7 @@ WIDTH_SHRINK_147 = {
     },
 }
 # The two lower floors, at which every family that reaches them has configurations, and all
-# three: the 170-bit level is a floor too, for the lattice-based families alone.
+# three: the 170-bit floor is a floor too, for the lattice-based families alone.
 LOWER_FLOORS = (128, 147)
 FLOORS = (*LOWER_FLOORS, LEVEL3_FLOOR)
 assert DEFAULT_FLOOR in LOWER_FLOORS
@@ -4007,7 +4007,7 @@ def floor_label(floor):
 def application_policy(hashes, policy):
     """The hash policy that an application's own hashing is counted under for a configuration: the
     page's policy for a configuration that has no hashing of its own, and BLAKE3's count at the
-    170-bit level, where the application's statement is unchanged and only the proof
+    170-bit floor, where the application's statement is unchanged and only the proof
     system's hash differs."""
     if hashes == HashPolicy.ANY:
         return policy
@@ -4015,7 +4015,7 @@ def application_policy(hashes, policy):
 
 
 def floor_policies(floor):
-    """The hash policies that configurations exist under at a floor: at the 170-bit level its two
+    """The hash policies that configurations exist under at a floor: at the 170-bit floor its two
     readings of the transcript's hash, and no Poseidon, whose instances are at 128 bits."""
     return LEVEL3_POLICIES if floor == LEVEL3_FLOOR else HASH_POLICIES
 
@@ -5627,7 +5627,7 @@ PROJECTION_ERROR_BITS = 136
 # bits that bring it within (TRANSCRIPT_SECURITY_BITS and grind_bits_for_loss in its
 # akita-params crate, at the pinned revision). The 147-bit and 170-bit patches leave the target
 # at 128. So at the 128- and 147-bit floors the transcript's soundness is 128 bits, and the
-# 147-bit floor is the lattice assumption's alone. At the 170-bit level the model enlarges the
+# 147-bit floor is the lattice assumption's alone. At the 170-bit floor the model enlarges the
 # checking field instead (LEVEL3_CLAIM_BYTES), which needs no grinding.
 TRANSCRIPT_SECURITY_BITS = 128
 BOOL_CHECK = {  # (word multiplications per bit, payload bytes, verifier ms, merge multiplications, merge bit gates)
@@ -6439,7 +6439,7 @@ for (cls, zk, floor), hp in itertools.product(
         for p, on in zip(sub, pareto(sub)):
             p["frontier"] = p.get("frontier", False) or on
 
-# The 170-bit level's frontiers, one for each reading of the transcript's hash.
+# The 170-bit floor's frontiers, one for each reading of the transcript's hash.
 for zk, hp in itertools.product((False, True), LEVEL3_POLICIES):
     sub = [
         p
@@ -7504,7 +7504,7 @@ def define_figures():
     fig("qk_device_element_base", device["base"])
     guard(
         "device_element_digit_sets",
-        "the device's sum-check mask elements are written in base 5 at both floors, the base of least response among those that keep its matrix at the padding sweep's rows",
+        "the device's sum-check mask elements are written in base 5 at the two lower floors, the base of least response among those that keep its matrix at the padding sweep's rows",
         element_base_by_floor == {128: 5, 147: 5},
     )
     guard(
@@ -7545,7 +7545,7 @@ def define_figures():
         fig(f"hiding_padding_table_handoff_{f}", kb(device_vector(f)["z_bytes"], 3))
     guard(
         "hiding_padding_secure",
-        "the device's matrix has its floor's sweep's rows, 1,024 at the two floors and 2,048 at the 170-bit level; each floor's padding is a whole number of bytes whose cheapest attack reaches the floor, the least such on the grid at the two floors, the grid's previous point falling short, and two bytes above the least at the level, where the primal attack reaches 200 bits; at the note's 1,385 rows 5,000 bits reach the 128-bit floor alone, and at 2,048 rows not even that",
+        "the device's matrix has its floor's sweep's rows, 1,024 at the two lower floors and 2,048 at the 170-bit floor; each floor's padding is a whole number of bytes whose cheapest attack reaches the floor, the least such on the grid at the two lower floors, the grid's previous point falling short, and two bytes above the least at the 170-bit floor, where the primal attack reaches 200 bits; at the note's 1,385 rows 5,000 bits reach the 128-bit floor alone, and at 2,048 rows not even that",
         all(rows == HIDING_PADDING_SWEEP_ROWS[f] for f, rows in device_rows.items())
         and all(
             HIDING_PADDING_BITS[f] % 8 == 0
@@ -9386,7 +9386,7 @@ def define_figures():
     for v in VARIANTS:
         fig(f"image_share_pct_{v.value}", round(100 * IMAGE_SHARE[v]))
     fig("whir_scale_147_pct", round(100 * (WHIR_SCALE[147] - 1)))
-    # The 170-bit level: its lattice configurations beside the 147-bit ones, the SHA3-384
+    # The 170-bit floor: its lattice configurations beside the 147-bit ones, the SHA3-384
     # transcript's consequence for them, and why the hash-based families have no configuration.
     fig("level3_block", BLOCK_SIZES[LEVEL3_FLOOR])
     fig("opening_challenge_atoms", OPENING_CHALLENGE_ATOMS)
@@ -9405,7 +9405,7 @@ def define_figures():
         sig(SLHDSA_192S_VERIFY / LEANSPHINCS_VERIFY[ApplicationHash.KECCAK]),
     )
     # The two signatures' transactions under Kishu's BLAKE3 variant with zero knowledge, at the
-    # default floor and at the 170-bit level with each transcript hash: the least
+    # default floor and at the 170-bit floor with each transcript hash: the least
     # transaction work over the step ranks, in seconds on one core, and against the first.
     settings = {
         "147": dict(floor=DEFAULT_FLOOR, hashes=HashPolicy.BLAKE3),
@@ -9433,7 +9433,7 @@ def define_figures():
         fig(f"sigtx_{sig_}_{setting}_x", sig(work / base, 2))
     guard(
         "sigtx_each_change_dearer",
-        "each of the three changes, the signature to SLH-DSA, the level to the 170-bit one, and the transcript to SHA3-384, makes the Zoodles transaction dearer for Kishu whatever the other two are",
+        "each of the three changes, the signature to SLH-DSA, the floor to the 170-bit one, and the transcript to SHA3-384, makes the Zoodles transaction dearer for Kishu whatever the other two are",
         all(tx_table[("slhdsa", s_)] > tx_table[("leansphincs", s_)] for s_ in settings)
         and all(
             tx_table[(g, "147")] < tx_table[(g, "level3_blake3")] < tx_table[(g, "level3_sha3_384")]
@@ -9460,7 +9460,7 @@ def define_figures():
     fig("compression_level3_fourth_bits", sig(LEVEL3_COMPRESSION_FOURTH[2], 4))
     guard(
         "level3_compression_chain_reaches_floor",
-        "the three-map compression chain reaches the 170-bit level at every map and chains its maps' sizes from the 8 KiB source to the shipped 1,024-bit payload; a fourth map, which was sized for a level of 165 bits, falls short of this one, as the shipped chain's maps do",
+        "the three-map compression chain reaches the 170-bit floor at every map and chains its maps' sizes from the 8 KiB source to the shipped 1,024-bit payload; a fourth map, which was sized for a level of 165 bits, falls short of this one, as the shipped chain's maps do",
         all(c[2] >= LEVEL3_FLOOR for c in chain3)
         and 165 <= LEVEL3_COMPRESSION_FOURTH[2] < LEVEL3_FLOOR
         and chain3[0][0] == 8 * 8192
@@ -9476,7 +9476,7 @@ def define_figures():
     )
     guard(
         "level3_challenge_weight_small_effect",
-        "the 170-bit level's heavier fold challenge raises the masked bound by under a bit",
+        "the 170-bit floor's heavier fold challenge raises the masked bound by under a bit",
         2 * math.log2(challenge_l1(LEVEL3_FLOOR) / MASK_CHALLENGE_L1) < 1,
     )
     fig("level3_classical_bits", round(CORE_SVP_EXPONENTS["classical"] * BLOCK_SIZES[LEVEL3_FLOOR]))
@@ -9491,7 +9491,7 @@ def define_figures():
         fig(f"level3_line_{v.value}_pct", sig(over_147(AKITA_170_EXTRAPOLATED, v)))
     guard(
         "level3_plan_below_line",
-        "the level's planned opening is below the line through the 128- and 147-bit plans for every variant but the 64-bit field, where the two are within a point",
+        "that floor's planned opening is below the line through the 128- and 147-bit plans for every variant but the 64-bit field, where the two are within a point",
         all(
             over_147(AKITA_170_PLANNED, v) < over_147(AKITA_170_EXTRAPOLATED, v)
             for v in AKITA_147
@@ -9507,7 +9507,7 @@ def define_figures():
     fig("compression_level3_floor", chain_floor)
     guard(
         "level3_chain_allows_170",
-        "the three-map chain allows the 170-bit level and no floor above it, as the shipped chain allows the 147-bit floor and no more",
+        "the three-map chain allows the 170-bit floor and no floor above it, as the shipped chain allows the 147-bit floor and no more",
         chain_floor == LEVEL3_FLOOR
         and math.floor(min(bits for _, _, bits in SHIPPED_COMPRESSION_CHAIN)) == DEFAULT_FLOOR,
     )
@@ -9517,7 +9517,7 @@ def define_figures():
     fig("compression_level3_rank", LEVEL3_COMPRESSION_CELLS[0][0])
     guard(
         "level3_compression_cells_certified",
-        "the estimator's tables at the level certify each map of the chain at its rank with width to spare, the first two maps at rank 9 over rings of dimension 2 and 1, and the outputs are the chain's",
+        "the estimator's tables at the 170-bit floor certify each map of the chain at its rank with width to spare, the first two maps at rank 9 over rings of dimension 2 and 1, and the outputs are the chain's",
         all(width >= needed for _, _, width, needed in LEVEL3_COMPRESSION_CELLS)
         and [module_rank * d * 128 for module_rank, d, _, _ in LEVEL3_COMPRESSION_CELLS]
         == [out for _, out, _ in LEVEL3_COMPRESSION_CHAIN]
@@ -9552,7 +9552,7 @@ def define_figures():
     derived, certified = "linf-accumulation-widths-derived.tsv", "linf-accumulation-widths-170.tsv"
     guard(
         "level3_sources",
-        "at the 170-bit level the opening and its slope are the plan's for every variant, with the level's own count of checking-field atoms; the accumulation widths are the estimator's for the 64-bit and 128-bit moduli and derived for Pallas alone; the module-rank growth is computed for the catalog's own moduli and extrapolated for the others; and no configuration uses the Booleanity check by projection, whose error is short of the level and within the transcript's 128-bit target at the lower floors",
+        "at the 170-bit floor the opening and its slope are the plan's for every variant, with that floor's own count of checking-field atoms; the accumulation widths are the estimator's for the 64-bit and 128-bit moduli and derived for Pallas alone; the module-rank growth is computed for the catalog's own moduli and extrapolated for the others; and no configuration uses the Booleanity check by projection, whose error is short of the 170-bit floor and within the transcript's 128-bit target at the lower floors",
         all(
             AKITA[LEVEL3_FLOOR][v]
             == [x + LEVEL3_OPENING_EXTRA.get(v, 0) for x in AKITA_170_PLANNED[v]]
@@ -9586,7 +9586,7 @@ def define_figures():
     fig("level3_claim_error_cubic", tex_pow2(-math.floor(3 * FP64_BITS - lost)))
     guard(
         "level3_claim_field_reaches_level",
-        "the largest loss factor of a challenge at the level is the ring-switch challenge's, above the numerator of Kishu's claim reduction; its error is below 2^-170 in the cubic extension of the 64-bit field and in the quadratic extension of the 128-bit field, and above 2^-170 in a 128-bit field; and the level's claims are in those extensions",
+        "the largest loss factor of a challenge at the 170-bit floor is the ring-switch challenge's, above the numerator of Kishu's claim reduction; its error is below 2^-170 in the cubic extension of the 64-bit field and in the quadratic extension of the 128-bit field, and above 2^-170 in a 128-bit field; and that floor's claims are in those extensions",
         LEVEL3_RING_SWITCH_LOSS[Modulus.Q64] > LEVEL3_CLAIM_NUMERATOR
         and 3 * FP64_BITS - lost >= LEVEL3_FLOOR > 128 - lost
         and 2 * 128 - lost_fp128 >= LEVEL3_FLOOR
@@ -9597,7 +9597,7 @@ def define_figures():
     fig("level3_blake3_provable_work", tex_pow2(BLAKE3_STATE_BITS - LEVEL3_FLOOR))
     guard(
         "level3_transcript_hash_requirement",
-        "a transcript hash is provable at the level with a state of twice the level's bits, which SHA3-384's capacity and digest exceed and BLAKE3's chaining value does not",
+        "a transcript hash is provable at the 170-bit floor with a state of twice that floor's bits, which SHA3-384's capacity and digest exceed and BLAKE3's chaining value does not",
         BLAKE3_STATE_BITS < 2 * LEVEL3_FLOOR <= min(SHA3_384_CAPACITY_BITS, 8 * SHA3_384_DIGEST),
     )
     fig("level3_rank_sum_own", MODULE_RANK_SUMS_170[RankMapping.OWN])
@@ -9637,14 +9637,14 @@ def define_figures():
     fig("level3_sha3_384_kishu_prover_x", sig(k170_sha3_384["prover"] / k147["prover"]))
     guard(
         "level3_sha3_384_kishu_dearer",
-        "at the 170-bit level Kishu's merge and its commitments are greater with SHA3-384 transcripts than with BLAKE3 ones, and its shortest step longer",
+        "at the 170-bit floor Kishu's merge and its commitments are greater with SHA3-384 transcripts than with BLAKE3 ones, and its shortest step longer",
         k170_sha3_384["gates"] > k170["gates"]
         and k170_sha3_384["prover"] > k170["prover"]
         and k170_sha3_384["step_rank"] > k170["step_rank"],
     )
     guard(
         "level3_lattice_configurations_dearer",
-        "at the 170-bit level Akita over its 64-bit field takes a longer step, more accumulation prover, and more bytes than at 147 bits, and Kishu's merge is more digits, with more commitment work and more bytes",
+        "at the 170-bit floor Akita over its 64-bit field takes a longer step, more accumulation prover, and more bytes than at 147 bits, and Kishu's merge is more digits, with more commitment work and more bytes",
         all(g170[k] > g147[k] for k in ("circuits", "accumulation_prover", "bytes"))
         and all(k170[k] > k147[k] for k in ("gates", "prover", "bytes")),
     )
@@ -9692,7 +9692,7 @@ def define_figures():
     fig("level3_f2_merge_x", sig(f2_170 / f2_147))
     guard(
         "level3_hash_based_impractical",
-        "at the 170-bit level WHIR over Pasta would need over five times the circuits at step rank 16 and the binary-field family's merge would be over four times the bits",
+        "at the 170-bit floor WHIR over Pasta would need over five times the circuits at step rank 16 and the binary-field family's merge would be over four times the bits",
         w170 > 5 * w147 and f2_170 > 4 * f2_147,
     )
     fig("whir_hashes_147_pct", round(100 * (WHIR_HASHES_SCALE[147] - 1)))
@@ -9732,7 +9732,7 @@ def define_figures():
             fig(f"bits_{model}_{floor}", round(exponent * BLOCK_SIZES[floor]))
     guard(
         "floors_block_sizes",
-        "each floor's block size, and the 170-bit level's, gives its bits under quantum sieving",
+        "each floor's block size, and the 170-bit floor's, gives its bits under quantum sieving",
         all(round(CORE_SVP_EXPONENTS["quantum"] * BLOCK_SIZES[f]) == f for f in FLOORS),
     )
     # ML-DSA's SIS instances by security level, as BKZ block sizes ([Dil21], the round-3

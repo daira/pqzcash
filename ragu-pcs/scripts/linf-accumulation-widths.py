@@ -21,7 +21,7 @@ the 64-bit and 128-bit CSV tables joined by a comma:
         150 Q64_150.csv,Q128_150.csv PALLAS_150.csv GOLDILOCKS_150.csv > estimates/linf-accumulation-widths.tsv
 
 A `-` in place of a Pallas or Goldilocks table leaves that modulus's rows, or that check, out.
-The 170-bit level's rows for the 64-bit and 128-bit moduli are written that way, from the
+The 170-bit floor's rows for the 64-bit and 128-bit moduli are written that way, from the
 production tables of the worktree that scripts/akita-170-pipeline.sh regenerates:
     python scripts/linf-accumulation-widths.py 170 TABLES_170_DIR - - \
         > estimates/linf-accumulation-widths-170.tsv

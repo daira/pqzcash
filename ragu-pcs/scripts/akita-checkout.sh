@@ -9,7 +9,7 @@
 # It also gets 0004-* and 0005-*, harnesses that time Akita's range check by digit base.
 # The worktree work/akita-src-170, on the branch level3-170, gets 0001-* to 0003-* and 0008-*:
 # 0003-* is a single policy at 165 bits with the three-map compression chain of the frontier
-# page's 170-bit level, for planning only, and 0008-* moves that policy to 170 bits;
+# page's 170-bit floor, for planning only, and 0008-* moves that policy to 170 bits;
 # scripts/akita-170-pipeline.sh regenerates its width tables.
 # The lattice estimator that scripts/knapsack-lwe-check.py runs is Akita's third_party submodule,
 # initialised in the clone. Paths are relative to the ragu-pcs directory; the checkouts live under
