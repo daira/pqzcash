@@ -5696,9 +5696,8 @@ def fingerprint_step_extra_digits(log_len, hp):
 KISHU_STEP_MULTIPLES = tuple(1 + k / 8 for k in range(8))
 KISHU_STEP_RANKS = range(19, 26)
 KISHU_STEP_LENGTHS = tuple(round(k * 2**r) for r in KISHU_STEP_RANKS for k in KISHU_STEP_MULTIPLES)
-# The power-of-two step lengths at which the circuits page tabulates the fingerprint route's
-# column sums.
-FINGERPRINT_STEP_RANKS = tuple(KISHU_STEP_RANKS)
+# The step lengths of the circuits page's table of a step's costs.
+STEP_TABLE_LENGTHS = tuple(round(k * 2**r) for r in KISHU_STEP_RANKS for k in (1, 1.5))
 KISHU_APPLICATION_SHARE = (1 / 16, 1)
 # A bare leaf, handed over without a fuse, is a step with no merge in it: the application's
 # digits alone. Its length is taken as the least power of two that holds the hardware wallet's
@@ -7046,16 +7045,6 @@ def define_figures():
             ("xor32_uncommitted", 0, (32, 0, 0)),
             ("add32", 33, (1, 0, 0)),
             ("add32_three", 34, (1, 0, 0)),
-            # The fingerprint route's column sums, for a step of each power-of-two length that
-            # Kishu's configurations span: a cost of the step and not of a circuit in it.
-            *(
-                (
-                    f"fingerprint_step_{rank}",
-                    fingerprint_step_digits(rank),
-                    (0, 0, 0, fingerprint_step_sums(rank) * word_range_products(COLUMN_SUM_BITS)),
-                )
-                for rank in FINGERPRINT_STEP_RANKS
-            ),
         ):
             fig(f"{name}_doodads{suffix}", fmt(doodads(digits, piop, zk)))
         for a in KISHU_ARITHS:
@@ -7185,10 +7174,6 @@ def define_figures():
     fig("mult_carry_bits", MULT_CARRY_BITS)
     fig("fingerprint_instances", FINGERPRINT_INSTANCES)
     fig("column_sum_bits", COLUMN_SUM_BITS)
-    for rank in FINGERPRINT_STEP_RANKS:
-        fig(f"fingerprint_step_digits_{rank}", fmt(round(fingerprint_step_digits(rank))))
-        # The mask of a step of that length, were it the step that is handed off.
-        fig(f"step_mask_doodads_{rank}", fmt(mask_doodads(2**rank)))
     fig("blake2b_bits_kishu", fmt(BLAKE2B_BITS_KISHU))
     fig("blake2b_piop_terms", fmt(BLAKE2B_PIOP[0]))
     fig("constraint_term_mults", sig(CONSTRAINT_TERM_WORD_MULTS))
@@ -8173,6 +8158,105 @@ def define_figures():
     fig("doodads_per_wide_term", f"{DOODADS_PER_WIDE_TERM:g}")
     fig("doodads_per_nonzero", f"{DOODADS_PER_NONZERO:g}")
     fig("recovery_mask_doodads", millions(mask_doodads(2 ** p["step_rank"]), 3))
+
+    # The costs that follow a step's length and not the circuits in it (the circuits page's
+    # table under "Filling a step"), in doodads at the rule's unit. They are the model's own
+    # costs, at the default hash and under the sum-check form of the Booleanity check, for each
+    # power-of-two step length and one and a half times it. The mask is a zero-knowledge
+    # configuration's fold. The merge is the merge's own cost (accumulation_own); a merge
+    # adds its sum-checks over the digits in use in the step that it merges (sumcheck_rate).
+    # The fingerprint route's are the digits that the route takes of a step with
+    # multiplications, and what they cost (route_step).
+    def step_configuration(length, zk):
+        found = [
+            q
+            for f in KISHU_DEFAULT
+            for q in shown(
+                f, HashPolicy.BLAKE3, zk=zk, check="sumcheck", route=KishuMulRoute.FINGERPRINT
+            )
+            if round(2 ** q["step_rank"]) == length
+        ]
+        assert len(found) <= 1, (length, zk)
+        return found[0] if found else None
+
+    def step_cell(q, field, align="right"):
+        value = "–" if q is None else fmt(round(q[field] / rule_unit))
+        return f'<td style="text-align: {align}">{value}</td>'
+
+    step_rows, merge_rates = [], set()
+    for length in STEP_TABLE_LENGTHS:
+        plain_q, zk_q = step_configuration(length, False), step_configuration(length, True)
+        if plain_q is None and zk_q is None:
+            continue
+        merge_rates |= {q["sumcheck_rate"] for q in (plain_q, zk_q) if q is not None}
+        route_digits = fingerprint_step_extra_digits(math.log2(length), HashPolicy.BLAKE3)
+        step_rows.append(
+            "<tr>"
+            + f'<td style="text-align: center">{tex_step(step_label(length))}</td>'
+            + step_cell(zk_q, "fold")
+            + step_cell(plain_q, "accumulation_own")
+            + step_cell(zk_q, "accumulation_own")
+            + f'<td style="text-align: right">{fmt(round(route_digits))}</td>'
+            + step_cell(plain_q, "route_step")
+            + step_cell(zk_q, "route_step")
+            + "</tr>"
+        )
+    fig("step_costs_rows", "\n" + "\n".join(step_rows))
+    (merge_rate,) = merge_rates
+    fig("merge_in_use_doodads", sig(merge_rate / rule_unit, 2))
+    guard(
+        "merge_rate_one",
+        "a merge's sum-checks cost the same for each digit in use at every step length of the table, with zero knowledge and without",
+        len(merge_rates) == 1 and len(step_rows) >= 10,
+    )
+
+    # A transaction's cost in four parts: its circuits by the rule of thumb, and the table's
+    # merges, fingerprint route, and mask at its step length. Held to the model's transaction
+    # for one, two, and four recovery inputs proved separately, with zero knowledge.
+    def rule_over_model(count):
+        q, work = kishu_best("recovery", zk=True, count=count)
+        parts, _, index = tx_choice(q, "recovery", HashPolicy.BLAKE3, count)
+        hp = application_policy(q["hashes"], HashPolicy.BLAKE3)
+        sizing = app_sizings(q, "recovery", HashPolicy.BLAKE3)[index]
+        for price in DIGIT_PRICES:
+            with digit_price(price):
+                if sized_application("recovery", q["arith"], hp) == sizing:
+                    circuit = doodads(
+                        recovery_cost(q["arith"], hp), recovery_piop(kishu_route(q["arith"])), True
+                    )
+                    break
+        table = (parts["merges"] + parts["route"] + parts["fold"]) / rule_unit
+        return (count * circuit + table) / (work / rule_unit)
+
+    rule_fits = [rule_over_model(count) for count in (1, 2, 4)]
+    guard(
+        "transaction_in_four_parts",
+        "a zero-knowledge recovery transaction's cost as its circuits by the rule of thumb, plus the merges, the fingerprint route, and the mask at its step length, is within a twentieth of the model's transaction, for one, two, and four inputs proved separately",
+        all(within(fit, 1) for fit in rule_fits),
+    )
+    # The rule is for the sum-check form. A configuration without zero knowledge may prove
+    # Booleanity by the projection: its digits cost less and its merge more.
+    projection_q, _ = kishu_best("recovery")
+    sumcheck_same = step_configuration(round(2 ** projection_q["step_rank"]), False)
+    projection_bit = projection_q["unit_cost"] / rule_unit
+    projection_tribit = (
+        projection_bit + (RANGE_PRODUCTS[3] - 1) * CONSTRAINT_TERM_WORD_MULTS / rule_unit
+    )
+    fig("projection_bit_doodads", sig(projection_bit, 2))
+    fig("projection_tribit_doodads", sig(projection_tribit, 2))
+    fig("projection_merge_doodads", millions(projection_q["accumulation_own"] / rule_unit, 2))
+    fig(
+        "projection_merge_over_sumcheck",
+        sig(projection_q["accumulation_own"] / sumcheck_same["accumulation_own"], 2),
+    )
+    guard(
+        "projection_digits_cheaper_merge_dearer",
+        "without zero knowledge the best recovery configuration proves Booleanity by the projection; there a bit and a tribit cost less than by the rule of thumb, and a merge more than twice the sum-check form's at the same step length",
+        projection_q["check"] == "projection"
+        and projection_bit < digit_rule(1, False)
+        and projection_tribit < digit_rule(3, False)
+        and projection_q["accumulation_own"] > 2 * sumcheck_same["accumulation_own"],
+    )
     # Why digits are three bits wide (the page "What Kishu is made of"): what a bit of a value
     # costs the prover when it is held in a digit of each base that Akita's range check has,
     # in nanoseconds. A digit of any of these widths pays the measured commitment, which is

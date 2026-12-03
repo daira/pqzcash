@@ -23,6 +23,14 @@ very large, its terms are counted at 2.5 doodads and its nonzero coefficients at
 [A rough cost model](kishu-made-of.md#a-rough-cost-model) has the costs that the rule approximates,
 with those of a step and of the merge.
 
+The rule is for a step that proves its digits' range by the sum-check, as every step with zero
+knowledge does. <!--guard:projection_digits_cheaper_merge_dearer:12b032-->Without zero knowledge the
+frontier page's best configurations use the projection instead. There a bit
+costs <!--fig:projection_bit_doodads-->2.1<!--/fig--> doodads and a
+tribit <!--fig:projection_tribit_doodads-->5.3<!--/fig-->, and a merge costs
+about <!--fig:projection_merge_doodads-->54 million<!--/fig-->, <!--fig:projection_merge_over_sumcheck-->2.8<!--/fig-->
+times the sum-check form's at the same step length.<!--/guard-->
+
 At the frontier page's rate of <!--fig:word_mults_per_s_billions-->3<!--/fig--> billion word
 multiplications a second on one core, a doodad is about <!--fig:doodad_ns-->1.3<!--/fig--> ns, so a
 million doodads are about <!--fig:million_doodads_ms-->1.3<!--/fig--> ms of single-core work for the
@@ -125,37 +133,54 @@ application's nodes fill the rest, as many as fit, as the [Zoodles](zoodles.md) 
 shows. Zero knowledge asks nothing of the circuit's writer: the scheme hides the witness, and no
 randomizer or blinding wire is needed.
 
-Two costs follow a step's length and not the circuits in it: the zk mask and the column sums. The
-table gives them by the rule of thumb, for the power-of-two step lengths that Kishu's configurations
-span.
+Three costs follow a step's length and not the circuits in it: the zk mask, the merge, and the
+fingerprint route's column sums. The table gives the model's costs for them in doodads, with BLAKE3
+as the merge's hash, for the step lengths that are a power of two or one and a half times one. A
+length between two of the table's can be interpolated. A dash marks a length that has no
+configuration.
 
 <table>
 <thead>
-<tr><th rowspan="2">Step length,<br>digits</th><th rowspan="2">Mask,<br>doodads</th><th colspan="3">Column sums</th></tr>
-<tr><th>digits</th><th>doodads</th><th>with zk, less mask</th></tr>
+<tr><th rowspan="2">Step length,<br>digits</th><th rowspan="2">Mask,<br>doodads</th><th colspan="2">Merge, doodads</th><th colspan="3">Fingerprint route</th></tr>
+<tr><th>without zk</th><th>with zk</th><th>digits</th><th>doodads</th><th>with zk, less mask</th></tr>
 </thead>
-<tbody>
-<tr><td style="text-align: center">$2^{19}$</td><td style="text-align: right"><!--fig:step_mask_doodads_19-->7,340,032<!--/fig--></td><td style="text-align: right"><!--fig:fingerprint_step_digits_19-->45,675<!--/fig--></td><td style="text-align: right"><!--fig:fingerprint_step_19_doodads-->313,200<!--/fig--></td><td style="text-align: right"><!--fig:fingerprint_step_19_doodads_zk-->336,038<!--/fig--></td></tr>
-<tr><td style="text-align: center">$2^{20}$</td><td style="text-align: right"><!--fig:step_mask_doodads_20-->14,680,064<!--/fig--></td><td style="text-align: right"><!--fig:fingerprint_step_digits_20-->64,512<!--/fig--></td><td style="text-align: right"><!--fig:fingerprint_step_20_doodads-->442,368<!--/fig--></td><td style="text-align: right"><!--fig:fingerprint_step_20_doodads_zk-->474,624<!--/fig--></td></tr>
-<tr><td style="text-align: center">$2^{21}$</td><td style="text-align: right"><!--fig:step_mask_doodads_21-->29,360,128<!--/fig--></td><td style="text-align: right"><!--fig:fingerprint_step_digits_21-->91,287<!--/fig--></td><td style="text-align: right"><!--fig:fingerprint_step_21_doodads-->625,968<!--/fig--></td><td style="text-align: right"><!--fig:fingerprint_step_21_doodads_zk-->671,612<!--/fig--></td></tr>
-<tr><td style="text-align: center">$2^{22}$</td><td style="text-align: right"><!--fig:step_mask_doodads_22-->58,720,256<!--/fig--></td><td style="text-align: right"><!--fig:fingerprint_step_digits_22-->129,024<!--/fig--></td><td style="text-align: right"><!--fig:fingerprint_step_22_doodads-->884,736<!--/fig--></td><td style="text-align: right"><!--fig:fingerprint_step_22_doodads_zk-->949,248<!--/fig--></td></tr>
-<tr><td style="text-align: center">$2^{23}$</td><td style="text-align: right"><!--fig:step_mask_doodads_23-->117,440,512<!--/fig--></td><td style="text-align: right"><!--fig:fingerprint_step_digits_23-->182,511<!--/fig--></td><td style="text-align: right"><!--fig:fingerprint_step_23_doodads-->1,251,504<!--/fig--></td><td style="text-align: right"><!--fig:fingerprint_step_23_doodads_zk-->1,342,760<!--/fig--></td></tr>
-<tr><td style="text-align: center">$2^{24}$</td><td style="text-align: right"><!--fig:step_mask_doodads_24-->234,881,024<!--/fig--></td><td style="text-align: right"><!--fig:fingerprint_step_digits_24-->258,048<!--/fig--></td><td style="text-align: right"><!--fig:fingerprint_step_24_doodads-->1,769,472<!--/fig--></td><td style="text-align: right"><!--fig:fingerprint_step_24_doodads_zk-->1,898,496<!--/fig--></td></tr>
-<tr><td style="text-align: center">$2^{25}$</td><td style="text-align: right"><!--fig:step_mask_doodads_25-->469,762,048<!--/fig--></td><td style="text-align: right"><!--fig:fingerprint_step_digits_25-->364,959<!--/fig--></td><td style="text-align: right"><!--fig:fingerprint_step_25_doodads-->2,502,576<!--/fig--></td><td style="text-align: right"><!--fig:fingerprint_step_25_doodads_zk-->2,685,056<!--/fig--></td></tr>
-</tbody>
+<tbody><!--fig:step_costs_rows-->
+<tr><td style="text-align: center">$1.5 \times 2^{20}$</td><td style="text-align: right">–</td><td style="text-align: right">19,175,697</td><td style="text-align: right">–</td><td style="text-align: right">460,809</td><td style="text-align: right">2,082,425</td><td style="text-align: right">–</td></tr>
+<tr><td style="text-align: center">$2^{21}$</td><td style="text-align: right">29,553,202</td><td style="text-align: right">19,175,697</td><td style="text-align: right">20,662,734</td><td style="text-align: right">473,031</td><td style="text-align: right">2,168,288</td><td style="text-align: right">2,440,764</td></tr>
+<tr><td style="text-align: center">$1.5 \times 2^{21}$</td><td style="text-align: right">43,487,433</td><td style="text-align: right">19,445,361</td><td style="text-align: right">20,945,522</td><td style="text-align: right">510,858</td><td style="text-align: right">2,381,537</td><td style="text-align: right">2,675,802</td></tr>
+<tr><td style="text-align: center">$2^{22}$</td><td style="text-align: right">57,421,666</td><td style="text-align: right">19,445,361</td><td style="text-align: right">20,945,522</td><td style="text-align: right">528,120</td><td style="text-align: right">2,502,806</td><td style="text-align: right">2,807,015</td></tr>
+<tr><td style="text-align: center">$1.5 \times 2^{22}$</td><td style="text-align: right">85,290,129</td><td style="text-align: right">19,715,024</td><td style="text-align: right">21,228,309</td><td style="text-align: right">574,515</td><td style="text-align: right">2,776,248</td><td style="text-align: right">3,107,181</td></tr>
+<tr><td style="text-align: center">$2^{23}$</td><td style="text-align: right">113,158,593</td><td style="text-align: right">19,715,024</td><td style="text-align: right">21,228,309</td><td style="text-align: right">598,959</td><td style="text-align: right">2,947,973</td><td style="text-align: right">3,292,986</td></tr>
+<tr><td style="text-align: center">$1.5 \times 2^{23}$</td><td style="text-align: right">168,895,521</td><td style="text-align: right">19,984,687</td><td style="text-align: right">21,511,096</td><td style="text-align: right">657,324</td><td style="text-align: right">3,305,506</td><td style="text-align: right">3,684,139</td></tr>
+<tr><td style="text-align: center">$2^{24}$</td><td style="text-align: right">224,632,449</td><td style="text-align: right">20,197,698</td><td style="text-align: right">21,511,096</td><td style="text-align: right">691,848</td><td style="text-align: right">3,645,197</td><td style="text-align: right">3,946,565</td></tr>
+<tr><td style="text-align: center">$1.5 \times 2^{24}$</td><td style="text-align: right">336,106,305</td><td style="text-align: right">20,470,560</td><td style="text-align: right">21,793,884</td><td style="text-align: right">767,223</td><td style="text-align: right">4,132,814</td><td style="text-align: right">4,467,015</td></tr>
+<tr><td style="text-align: center">$2^{25}$</td><td style="text-align: right">447,580,161</td><td style="text-align: right">20,470,560</td><td style="text-align: right">21,793,884</td><td style="text-align: right">816,111</td><td style="text-align: right">4,483,128</td><td style="text-align: right">4,838,625</td></tr>
+<tr><td style="text-align: center">$1.5 \times 2^{25}$</td><td style="text-align: right">670,527,872</td><td style="text-align: right">20,743,423</td><td style="text-align: right">22,076,671</td><td style="text-align: right">915,489</td><td style="text-align: right">5,142,742</td><td style="text-align: right">5,541,528</td></tr><!--/fig--></tbody>
 </table>
 
 The mask is paid once by a transaction with zero knowledge, at the length of the step that it hands
-off, whatever that step holds and whichever route its multiplications take. The column sums are
-specific to [The fingerprint route](#the-fingerprint-route): each step that has multiplications by
-that route pays for them, and their digits take room in the step.
+off, whatever that step holds and whichever route its multiplications take.
 
-So a transaction's cost by the rule of thumb has four parts:
+The merge is paid in each step after the first. Its cost in the table is its own: its digits, its
+constraints, and the fold's sum-checks over them. <!--guard:merge_rate_one:d3ae89-->A merge also
+pays <!--fig:merge_in_use_doodads-->5.7<!--/fig--> doodads for each digit in use in the step that it
+merges, since the fold's sum-checks run over those digits too, and that rate is the same at every
+length.<!--/guard--> [The merge](kishu-made-of.md#the-merge) says what the merge consists of.
 
-- its circuits, from the table under [Costs](#costs);
-- the merge in each step after the first, which [The merge](kishu-made-of.md#the-merge) prices;
-- the column sums of each step that has multiplications by the fingerprint route; and
+The last three columns are specific to [The fingerprint route](#the-fingerprint-route). Each step
+that has multiplications by that route pays for its column sums and for their transcripts, which the
+next merge absorbs, and their digits take room in the step.
+
+So a transaction's cost has four parts:
+
+- its circuits, by the rule of thumb, from the table under [Costs](#costs);
+- the merge in each step after the first, with the digits in use in the step that it merges;
+- the fingerprint route's cost in each step that has multiplications by that route; and
 - with zero knowledge, one mask.
+
+For a recovery transaction with zero knowledge, <!--guard:transaction_in_four_parts:da70cb-->of one,
+two, or four inputs proved separately, the four parts sum to within a twentieth of the model's
+transaction.<!--/guard-->
 
 ## Conventional hashes
 
