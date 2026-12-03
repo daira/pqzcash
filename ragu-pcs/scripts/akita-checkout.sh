@@ -9,7 +9,9 @@
 # It also gets 0004-* and 0005-*, harnesses that time Akita's range check by digit base.
 # The worktree work/akita-src-165, on the branch level3-165, gets all three patches: 0003-* is
 # the 165-bit policy and the three-map compression chain of the frontier page's 165-bit level,
-# for planning only, and scripts/akita-165-pipeline.sh regenerates its width tables.
+# for planning only, and scripts/akita-165-pipeline.sh regenerates its width tables. The worktree
+# work/akita-src-170, on the branch level3-170, gets those three and 0008-*, which moves the
+# policy to 170 bits; scripts/akita-170-pipeline.sh regenerates its width tables.
 # The lattice estimator that scripts/knapsack-lwe-check.py runs is Akita's third_party submodule,
 # initialised in the clone. Paths are relative to the ragu-pcs directory; the checkouts live under
 # work/, or under $RAGU_PCS_WORK. A checkout that already exists is left as it is.
@@ -25,6 +27,7 @@ estimator_url="${LATTICE_ESTIMATOR_URL:-https://github.com/malb/lattice-estimato
 src="$work/akita-src"
 src147="$work/akita-src-150"
 src165="$work/akita-src-165"
+src170="$work/akita-src-170"
 
 mkdir -p "$work"
 if [ -e "$src" ]; then
@@ -51,4 +54,11 @@ else
     git -C "$src" worktree add -q -b level3-165 "$src165" "$rev"
     git -C "$src165" am "$patches"/0001-*.patch "$patches"/0002-*.patch "$patches"/0003-*.patch
 fi
-echo "Akita at $rev: $src on pasta-widths, $src147 on pasta-widths-147, $src165 on level3-165."
+if [ -e "$src170" ]; then
+    echo "$src170 exists; left as it is"
+else
+    git -C "$src" worktree add -q -b level3-170 "$src170" "$rev"
+    git -C "$src170" am "$patches"/0001-*.patch "$patches"/0002-*.patch "$patches"/0003-*.patch \
+        "$patches"/0008-*.patch
+fi
+echo "Akita at $rev: $src on pasta-widths, $src147 on pasta-widths-147, $src165 on level3-165, $src170 on level3-170."
