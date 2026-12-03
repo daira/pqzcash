@@ -61,12 +61,12 @@ folds the leaf, and a small merge of the handoff's own: the challenge derivation
 identity, and the fold of the evaluation claims. The decomposition and the range and norm proofs are
 deferred to the host (the zk note's [§5.8](zk-fiat-shamir-with-aborts.md#58-the-users-online-cost)).
 For a one-compression leaf the host's merge is most of the
-cost. <!--guard:qk_merge_and_fold:732196-->The
-measure's <!--fig:tx_qk_kishu_zk_s-->0.0290<!--/fig--> s in a step
-of <!--fig:tx_qk_kishu_zk_rank-->$1.75 \times 2^{20}$<!--/fig--> digits
-is <!--fig:tx_qk_kishu_zk_merges_pct-->91.7<!--/fig--> percent merge
-and <!--fig:tx_qk_kishu_zk_fold_pct-->7.87<!--/fig--> percent fold, and the circuit itself
-is <!--fig:tx_qk_kishu_zk_circuit_pct-->0.441<!--/fig--> percent.<!--/guard-->
+cost. <!--guard:qk_merge_and_fold:86f493-->The
+measure's <!--fig:tx_qk_kishu_zk_s-->0.0131<!--/fig--> s in a step
+of <!--fig:tx_qk_kishu_zk_rank-->$1.625 \times 2^{20}$<!--/fig--> digits
+is <!--fig:tx_qk_kishu_zk_merges_pct-->81.7<!--/fig--> percent merge
+and <!--fig:tx_qk_kishu_zk_fold_pct-->17.4<!--/fig--> percent fold, and the circuit itself
+is <!--fig:tx_qk_kishu_zk_circuit_pct-->0.974<!--/fig--> percent.<!--/guard-->
 
 The wallet need not prove that fold. The zk note's
 [§4.2](zk-fiat-shamir-with-aborts.md#42-what-the-proof-needs) lists the handoff merge's witness as
@@ -300,7 +300,7 @@ circuit's first step instead would lengthen the step that the mask covers, and c
 The frontier page has this as an application. With zero knowledge it
 takes <!--fig:tx_recovery_wallet_kishu_zk_s-->0.132<!--/fig--> s in Kishu,
 in <!--fig:tx_recovery_wallet_kishu_zk_steps-->2<!--/fig--> steps
-of <!--fig:tx_recovery_wallet_kishu_zk_rank-->$1.5 \times 2^{21}$<!--/fig--> digits. <!--guard:wallet_handoff_costs:caaaa9-->That
+of <!--fig:tx_recovery_wallet_kishu_zk_rank-->$1.5 \times 2^{21}$<!--/fig--> digits. <!--guard:wallet_handoff_costs:6376cb-->That
 is <!--fig:tx_recovery_wallet_over_alone_pct-->53<!--/fig--> percent more than the recovery
 transaction alone.<!--/guard--> Most of the difference is the merge, whose sum-checks run over the
 recovery circuit's digits: it is <!--fig:tx_recovery_wallet_merge_s-->0.0434<!--/fig--> s of that,

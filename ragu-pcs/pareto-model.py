@@ -5634,28 +5634,46 @@ def piop_rounds(entries):
     return math.ceil(math.log2(entries)) + 1
 
 
-def frontend_merge(K, circuits, step_rank, hp, bool_mults, bool_bits, bool_bytes, zk=False):
-    """Kishu's merge: its digits (the transcript hashing, the images' reductions, the sum-check
-    and claim arithmetic, the Booleanity check's verifier and transcript, the verifier of the
-    child's constraint PIOP, and its own PIOP transcript, which the merge above absorbs) and
-    the word multiplications of its own constraint PIOP; with zero knowledge the zk-layer
-    merge's 18 more sum-check elements, as for the lattice configurations."""
+def frontend_merge(
+    K, circuits, step_rank, hp, bool_mults, bool_bits, bool_bytes, zk=False, fold=True
+):
+    """Kishu's merge of one step: its digits and the word multiplications of its own constraint
+    PIOP. A merge is two things. The first is the succinct part of the verifier of the step
+    that it takes in: that step's commitment images, its claim, its constraint PIOP's
+    transcript, and its Booleanity check's transcript are absorbed, and the two verifiers'
+    arithmetic is run. The second is the accumulation verifier, which checks the fold of that
+    step's claim into the accumulator: the fold's sum-check elements are absorbed, with the
+    zk-layer merge's 18 more under zero knowledge, its arithmetic is run, and the images of
+    the two things folded are reduced. A merge that takes in a first step has no accumulator
+    to fold with, since the first step's claim is carried on as it is; `fold` false leaves
+    the second part out."""
     rounds = piop_rounds(circuits * 2**step_rank)
+    claim = claim_bytes(LatticeVariant.KISHU, hp)
     absorbed = (
-        akita_absorbed_bytes(LatticeVariant.KISHU, K, circuits, zk, hp)
+        (
+            akita_absorbed_bytes(LatticeVariant.KISHU, K, circuits, zk, hp)
+            if fold
+            else circuits * claim + K * image_bytes(hp)
+        )
         + bool_bytes
-        + rounds * PIOP_ROUND_ELEMENTS * claim_bytes(LatticeVariant.KISHU, hp)
+        + rounds * PIOP_ROUND_ELEMENTS * claim
     )
-    mults = SUMCHECK_GATES + CLAIM_GATES * circuits + bool_mults + rounds * PIOP_ROUND_MULTS
+    folded_images = 2 * K if fold else 0
+    mults = (
+        (SUMCHECK_GATES if fold else 0)
+        + CLAIM_GATES * circuits
+        + bool_mults
+        + rounds * PIOP_ROUND_MULTS
+    )
     digits = (
         absorb_digits(absorbed, hp, whole=True)
-        + 2 * K * fold_gates_per_image(hp)
+        + folded_images * fold_gates_per_image(hp)
         + mults * e_mult_digits(hp)
         + bool_bits
     )
     piop = piop_sum(
         (1, absorb_piop(absorbed, hp, whole=True)),
-        (2 * K * fold_gates_per_image(hp), BIT_GATE_PIOP),
+        (folded_images * fold_gates_per_image(hp), BIT_GATE_PIOP),
         (mults, e_mult_piop(hp)),
         (bool_bits, BIT_GATE_PIOP),
     )
@@ -5790,6 +5808,10 @@ def kishu_costs(
         K, circuits, step_rank, hp, bool_mults, bool_bits, bool_bytes, zk
     )
     merge_piop *= in_field
+    first_digits, first_piop = frontend_merge(
+        K, circuits, step_rank, hp, bool_mults, bool_bits, bool_bytes, zk, fold=False
+    )
+    first_piop *= in_field
     accumulator = accumulator_coefficients(LatticeVariant.KISHU, step_rank, circuits)
     log_n = math.log2(accumulator)  # the bounds' N: this configuration's accumulator in digits
     bits = DIGIT_MAX[LatticeVariant.KISHU]
@@ -5841,6 +5863,10 @@ def kishu_costs(
         # whose application pays for the digits it uses (tx_work), and the rate a digit.
         accumulation_own=round(commitments + merge_piop + acc_rate * (accumulator - capacity)),
         sumcheck_rate=acc_rate,
+        # The merge of a first step: no fold, so no sum-checks of the fold either, and the
+        # step that holds it has the fold's digits as room.
+        accumulation_first=round((first_digits + overhead) * per_step_digit + first_piop),
+        second_extra=math.floor(digits - first_digits),
         # A step with no merge in it, a leaf, has the merge's digits as room too.
         leaf_units=math.floor(capacity + digits),
         leaf_units_mults=(
@@ -6523,13 +6549,15 @@ budget = [
 RATE_PER_S = 1000 * WORD_MULTS_PER_MS  # word multiplications per second of one core
 
 
-def pack_nodes(nodes, cap, own, leaf_extra=0):
+def pack_nodes(nodes, cap, own, leaf_extra=0, second_extra=0):
     """The page's packNodes: a proof tree's nodes into steps of capacity `cap`, a node larger
     than a step taking whole steps and its remainder joining the rest, which fill steps
     first-fit decreasing; the tree's last `own` nodes, a Tachyon tree's rerandomization
     fuses, are steps of their own. One of the packed steps is the tree's first, a leaf, which
     holds no merge and so has `leaf_extra` more room: where that takes the emptiest step's
-    content as well, there is a step fewer. Returns (steps, packed steps)."""
+    content as well, there is a step fewer. The step after it holds a merge with no fold and so
+    has `second_extra` more room, and takes the next emptiest step's content likewise. Returns
+    (steps, packed steps)."""
     whole, items = 0, []
     for node in nodes[:-own] if own else nodes:
         whole += node // cap
@@ -6544,7 +6572,11 @@ def pack_nodes(nodes, cap, own, leaf_extra=0):
         else:
             bins.append(item)
     packed = whole + len(bins)
-    if packed >= 2 and bins and min(bins) <= leaf_extra:
+    spare = sorted(bins)
+    if packed >= 2 and spare and spare[0] <= leaf_extra:
+        packed -= 1
+        spare = spare[1:]
+    if packed >= 3 and spare and spare[0] <= second_extra:
         packed -= 1
     return own + packed, packed
 
@@ -6567,6 +6599,16 @@ def leaf_extra(p, app):
     return p["leaf_units"] - p["step_units"]
 
 
+def second_extra(p, app):
+    """The room that the step after a transaction's first has beyond a later step: the digits of
+    the fold that its merge lacks, for a configuration whose step shares its room between the
+    merge and the application (Kishu). None for an application whose first merge has a fold
+    or takes in a leaf made elsewhere."""
+    if app in LEAF_HANDOFF or app in WALLET_HANDOFF:
+        return 0
+    return p.get("second_extra", 0)
+
+
 def app_sizings(p, app, policy):
     """The page's appSizings: the sizings of the application that the configuration chooses among,
     each its units in the configuration's arithmetization and Kishu's application PIOP work. A Kishu
@@ -6586,11 +6628,12 @@ def packing_of(p, app, units, count):
     cap = step_capacity(p, app)
     if cap is None:
         return None
-    extra = leaf_extra(p, app)
+    extra, extra2 = leaf_extra(p, app), second_extra(p, app)
     if not isinstance(units, list):
-        packed = max(1, math.ceil((units * count - extra) / cap))
+        total = units * count
+        packed = 1 if total <= cap + extra else max(2, math.ceil((total - extra - extra2) / cap))
         return packed + (1 if app in WALLET_HANDOFF else 0), packed
-    return pack_nodes(units, cap, OWN_LAST_STEPS.get(app, 0), extra)
+    return pack_nodes(units, cap, OWN_LAST_STEPS.get(app, 0), extra, extra2)
 
 
 def parts_of(p, app, units, piop, count):
@@ -6611,10 +6654,17 @@ def parts_of(p, app, units, piop, count):
         # A merge's sum-checks run over the accumulator's digits in use, the prover skipping
         # the zeros it knows of: the merge's own, and the application's, which are all of
         # the transaction's where one step holds it and a full step's room otherwise.
+        # The steps are a chain, so the first merge takes in a first step and has no fold.
+        # A wallet handoff's merge is not such a one: it takes in the wallet's leaf beside
+        # the circuit's own step, and folds the two. It is charged one succinct verifier, as
+        # every merge is, though it takes in two steps.
         merges = steps if app in LEAF_HANDOFF else steps - 1
         in_use = total if packed == 1 else step_capacity(p, app)
         application = total * p["unit_cost"]
-        merge = merges * (p["accumulation_own"] + p["sumcheck_rate"] * in_use)
+        unfolded = 1 if merges and app not in WALLET_HANDOFF else 0
+        merge = unfolded * p["accumulation_first"] + (merges - unfolded) * (
+            p["accumulation_own"] + p["sumcheck_rate"] * in_use
+        )
     else:
         application = steps * (p["step_prover"] + p["accumulation_prover"])
         merge = 0
@@ -7342,8 +7392,8 @@ def define_figures():
             fig("tx_recovery_wallet_fold_leaf_s", secs(wallet_configuration["fold_leaf"]))
             guard(
                 "wallet_handoff_costs",
-                "a zero-knowledge Kishu recovery transaction that takes in a wallet's leaf costs between a quarter and three quarters more than the recovery transaction alone",
-                1.25 < wallet_work / alone < 1.75,
+                "a zero-knowledge Kishu recovery transaction that takes in a wallet's leaf costs between 40% and 65% more than the recovery transaction alone",
+                1.4 < wallet_work / alone < 1.65,
             )
             parts = tx_parts(p, app, HashPolicy.BLAKE3)
             assert sum(parts.values()) == w
@@ -7353,8 +7403,8 @@ def define_figures():
             fig("tx_qk_kishu_zk_circuit_pct", sig(100 * circuit / w, 3))
             guard(
                 "qk_merge_and_fold",
-                "the merge is over nine tenths of Kishu's zero-knowledge transaction for the device's statement alone, and the merge, the masking fold, and the circuit are all of it",
-                merges / w > 0.9 and merges + parts["fold"] + circuit == w,
+                "the merge is over three quarters of Kishu's zero-knowledge transaction for the device's statement alone, and the merge, the masking fold, and the circuit are all of it",
+                merges / w > 0.75 and merges + parts["fold"] + circuit == w,
             )
             qk_fold = app_fold(p, app)
 
@@ -8163,8 +8213,9 @@ def define_figures():
     # table under "Filling a step"), in doodads at the rule's unit. They are the model's own
     # costs, at the default hash and under the sum-check form of the Booleanity check, for each
     # power-of-two step length and one and a half times it. The mask is a zero-knowledge
-    # configuration's fold. The merge is the merge's own cost (accumulation_own); a merge
-    # adds its sum-checks over the digits in use in the step that it merges (sumcheck_rate).
+    # configuration's fold. A merge of a first step has no fold (accumulation_first). Any
+    # other merge is the merge's own cost (accumulation_own), and adds its fold's sum-checks
+    # over the digits in use in the step that it merges (sumcheck_rate).
     # The fingerprint route's are the digits that the route takes of a step with
     # multiplications, and what they cost (route_step).
     def step_configuration(length, zk):
@@ -8194,6 +8245,8 @@ def define_figures():
             "<tr>"
             + f'<td style="text-align: center">{tex_step(step_label(length))}</td>'
             + step_cell(zk_q, "fold")
+            + step_cell(plain_q, "accumulation_first")
+            + step_cell(zk_q, "accumulation_first")
             + step_cell(plain_q, "accumulation_own")
             + step_cell(zk_q, "accumulation_own")
             + f'<td style="text-align: right">{fmt(round(route_digits))}</td>'
@@ -8204,6 +8257,19 @@ def define_figures():
     fig("step_costs_rows", "\n" + "\n".join(step_rows))
     (merge_rate,) = merge_rates
     fig("merge_in_use_doodads", sig(merge_rate / rule_unit, 2))
+    first_shares = [
+        q["accumulation_first"] / q["accumulation_own"]
+        for length in STEP_TABLE_LENGTHS
+        for q in (step_configuration(length, False), step_configuration(length, True))
+        if q is not None
+    ]
+    fig("merge_first_pct_min", round(100 * min(first_shares)))
+    fig("merge_first_pct_max", round(100 * max(first_shares)))
+    guard(
+        "merge_first_under_half",
+        "a merge of a first step, which has no fold, costs between a third and a half of a merge with one, at every step length of the table",
+        all(1 / 3 < share < 0.5 for share in first_shares),
+    )
     guard(
         "merge_rate_one",
         "a merge's sum-checks cost the same for each digit in use at every step length of the table, with zero knowledge and without",

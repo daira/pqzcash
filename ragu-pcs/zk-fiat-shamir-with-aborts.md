@@ -426,9 +426,9 @@ attempts per fold.
   notes into a Zoodles note takes <!--fig:zk_note_migration_min_s-->0.0110<!--/fig-->
   to <!--fig:zk_note_migration_max_s-->0.0683<!--/fig--> s of prover there without zero knowledge,
   and <!--fig:zk_note_migration_zk_min_s-->0.0585<!--/fig-->
-  to <!--fig:zk_note_migration_zk_max_s-->0.266<!--/fig--> s with
+  to <!--fig:zk_note_migration_zk_max_s-->0.219<!--/fig--> s with
   it. <!--guard:kishu_migration_zk_overhead:ba9fd7-->So zero knowledge
-  adds <!--fig:zk_note_zk_over_plain_pct_min-->290<!--/fig-->
+  adds <!--fig:zk_note_zk_over_plain_pct_min-->220<!--/fig-->
   to <!--fig:zk_note_zk_over_plain_pct_max-->430<!--/fig--> percent to such a transaction, more than
   the whole prover without it: unmasked, a migration that fits one step has no merge at
   all.<!--/guard--> [§5.8](#58-the-users-online-cost) moves the attempts and the obligations off the

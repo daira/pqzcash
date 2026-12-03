@@ -65,7 +65,7 @@ is <!--fig:app_tachyon_recovery_kishu-->1.3 million<!--/fig--> digits, by limb
 transaction's <!--fig:app_tachyon_zoodles1_kishu-->1.4 million<!--/fig-->. Recovering one note
 takes <!--fig:tx_tachyon_zoodles1_kishu_zk_s-->0.0585<!--/fig--> s of prover on one core with zero
 knowledge, and four notes in one
-transaction <!--fig:tx_tachyon_zoodles4_kishu_zk_s-->0.142<!--/fig--> s. The spend derives and
+transaction <!--fig:tx_tachyon_zoodles4_kishu_zk_s-->0.138<!--/fig--> s. The spend derives and
 excludes one epoch's nullifier. A note's nullifiers for the other epochs it has lived through need a
 lineage of their own, as Zoodles' notes have, which is not priced.
 
