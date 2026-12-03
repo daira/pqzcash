@@ -2324,15 +2324,16 @@ code { font-family: var(--mono); font-size: 0.92em; }
   the primal attack, as <a href="#ref-agvw17">[AGVW17]</a> established, and leaves out the
   dimensions for free of <a href="#ref-duc18">[Duc18]</a> and <a href="#ref-adh19">[ADH+19]</a>. The
   same block size under other models:</p>
-  <div class="tablewrap narrow"><table><thead><tr><th>Cost model</th><th class="num">Bits at $\beta$ = <!--fig:block_128-->484<!--/fig-->, the 128‑bit floor</th><th class="num">At $\beta$ = <!--fig:block_147-->556<!--/fig-->, the 147‑bit floor</th><th>Source</th></tr></thead><tbody>
-    <tr><td>classical sieving, $2^{0.292\beta}$</td><td class="num"><!--fig:bits_classical_128-->141<!--/fig--></td><td class="num"><!--fig:bits_classical_147-->162<!--/fig--></td><td><a href="#ref-bdgl16">[BDGL16]</a></td></tr>
-    <tr><td>quantum sieving, $2^{0.265\beta}$, the floors used</td><td class="num"><!--fig:bits_quantum_128-->128<!--/fig--></td><td class="num"><!--fig:bits_quantum_147-->147<!--/fig--></td><td><a href="#ref-laa16">[Laa16]</a>, as adopted in <a href="#ref-adps16">[ADPS16]</a></td></tr>
-    <tr><td>"paranoid" lower bound, $2^{0.2075\beta}$</td><td class="num"><!--fig:bits_paranoid_128-->100<!--/fig--></td><td class="num"><!--fig:bits_paranoid_147-->115<!--/fig--></td><td><a href="#ref-adps16">[ADPS16]</a></td></tr>
+  <div class="tablewrap narrow"><table><thead><tr><th>Cost model</th><th class="num">Bits at $\beta$ = <!--fig:block_128-->484<!--/fig-->, the 128‑bit floor</th><th class="num">At $\beta$ = <!--fig:block_147-->556<!--/fig-->, the 147‑bit floor</th><th class="num">At $\beta$ = <!--fig:block_165-->623<!--/fig-->, the 165‑bit level</th><th>Source</th></tr></thead><tbody>
+    <tr><td>classical sieving, $2^{0.292\beta}$</td><td class="num"><!--fig:bits_classical_128-->141<!--/fig--></td><td class="num"><!--fig:bits_classical_147-->162<!--/fig--></td><td class="num"><!--fig:bits_classical_165-->182<!--/fig--></td><td><a href="#ref-bdgl16">[BDGL16]</a></td></tr>
+    <tr><td>quantum sieving, $2^{0.265\beta}$, the floors used</td><td class="num"><!--fig:bits_quantum_128-->128<!--/fig--></td><td class="num"><!--fig:bits_quantum_147-->147<!--/fig--></td><td class="num"><!--fig:bits_quantum_165-->165<!--/fig--></td><td><a href="#ref-laa16">[Laa16]</a>, as adopted in <a href="#ref-adps16">[ADPS16]</a></td></tr>
+    <tr><td>"paranoid" lower bound, $2^{0.2075\beta}$</td><td class="num"><!--fig:bits_paranoid_128-->100<!--/fig--></td><td class="num"><!--fig:bits_paranoid_147-->115<!--/fig--></td><td class="num"><!--fig:bits_paranoid_165-->129<!--/fig--></td><td><a href="#ref-adps16">[ADPS16]</a></td></tr>
   </tbody></table></div>
   <p>For calibration, ML-DSA <a href="#ref-fips204">[FIPS204]</a>, the standardized Dilithium, sizes
   its SIS instances at block sizes of about 423, 638 and 909 for its three security
-  levels <a href="#ref-dil21">[Dil21]</a>. These parameters therefore sit between its levels 2 and 3
-  on the same model.</p>
+  levels <a href="#ref-dil21">[Dil21]</a>. <!--guard:floors_between_mldsa_levels:916604-->These parameters
+  therefore sit between its levels 2 and 3 on the same model, at both floors. The 165‑bit level's
+  block size is just under its level 3's.<!--/guard--></p>
   <h3 id="uncertainty">Where the uncertainty sits</h3>
   <p>Three places, in decreasing order of concern.</p>
   <ul>
@@ -2354,7 +2355,7 @@ code { font-family: var(--mono); font-size: 0.92em; }
     estimates by ten to twenty bits either way. The disputed dual-attack improvements
     of <a href="#ref-matzov22">[MATZOV22]</a>, reassessed in <a href="#ref-dp23">[DP23]</a>, concern
     LWE rather than SIS, which is attacked through the primal
-    route. <!--guard:floors_block_sizes:4c1b9d-->A 147‑bit quantum floor
+    route. <!--guard:floors_block_sizes:5958da-->A 147‑bit quantum floor
     is <!--fig:bits_classical_147-->162<!--/fig--> classical bits, and the paranoid model still
     gives <!--fig:bits_paranoid_147-->115<!--/fig-->; at 128 bits, <!--fig:bits_classical_128-->141<!--/fig-->
     and <!--fig:bits_paranoid_128-->100<!--/fig-->.<!--/guard--></li>

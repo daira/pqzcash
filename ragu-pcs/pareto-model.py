@@ -9647,14 +9647,29 @@ def define_figures():
     )
     fig("rank_instances", MODULE_RANK_INSTANCES)
     # The cost models' bits at each floor's block size (the cost-model table).
-    for floor in FLOORS:
+    for floor in (*FLOORS, LEVEL3_FLOOR):
         fig(f"block_{floor}", BLOCK_SIZES[floor])
         for model, exponent in CORE_SVP_EXPONENTS.items():
             fig(f"bits_{model}_{floor}", round(exponent * BLOCK_SIZES[floor]))
     guard(
         "floors_block_sizes",
-        "each floor's block size gives the floor's bits under quantum sieving",
-        all(round(CORE_SVP_EXPONENTS["quantum"] * BLOCK_SIZES[f]) == f for f in FLOORS),
+        "each floor's block size, and the 165-bit level's, gives its bits under quantum sieving",
+        all(
+            round(CORE_SVP_EXPONENTS["quantum"] * BLOCK_SIZES[f]) == f
+            for f in (*FLOORS, LEVEL3_FLOOR)
+        ),
+    )
+    # ML-DSA's SIS instances by security level, as BKZ block sizes ([Dil21], the round-3
+    # specification's table of parameters), for calibration.
+    ML_DSA_SIS_BLOCKS = {2: 423, 3: 638, 5: 909}
+    guard(
+        "floors_between_mldsa_levels",
+        "the block sizes of both floors and of the 165-bit level lie between those of ML-DSA's SIS instances at its levels 2 and 3, and the 165-bit level's is within a twentieth of level 3's",
+        all(
+            ML_DSA_SIS_BLOCKS[2] < BLOCK_SIZES[f] < ML_DSA_SIS_BLOCKS[3]
+            for f in (*FLOORS, LEVEL3_FLOOR)
+        )
+        and BLOCK_SIZES[LEVEL3_FLOOR] > 0.95 * ML_DSA_SIS_BLOCKS[3],
     )
     for m, (low, high, moves) in MODULE_RANK_SUMS_147.items():
         fig(f"rank_sum_{m.value}_128", low)
