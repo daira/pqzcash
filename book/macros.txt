@@ -10,6 +10,7 @@
 \Field:{\mathbb{F}}
 \Fp:{\mathbb{F}_p}
 \Fq:{\mathbb{F}_q}
+\Fqpow:{\mathbb{F}_q^{\mkern1.5mu #1}}
 \Ftwo:{\mathbb{F}_2}
 \Z:{\mathbb{Z}}
 \Zq:{\mathbb{Z}_q}

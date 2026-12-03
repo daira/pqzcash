@@ -230,6 +230,11 @@ No source has a general term. The nearest usages are:
 | **host** | the field of whoever integrates the scheme, as "host field" (Akita's book); the commitment curve, as "host curve" (Ragu) |
 | **target** | the checking field (WHIR's implementation); the non-native modulus (barretenberg) |
 | **coefficient field** | the field of a committed polynomial's coefficients (Akita, Diamond and Posen), which is the native ring only when the commitment is to native values |
+| **circuit** | what expresses a statement in an arithmetization (the circuit frameworks, this study); each committed witness of a step, since each is a separately defined circuit there (Ragu) |
+| **step** | one step of an accumulation scheme (this study); a node's circuit (Ragu's `Step`, Tachyon's steps) |
+| **merge** | the succinct verifier and the accumulation verifier in a step circuit (this study); the accumulation verifier alone, under that name (Ragu's book, after Bünz et al.); the joining of two pieces of proof-carrying data by an application's step, "merging" (Ragu's code); an application step that joins transactions, `TransactionMerge` (Tachyon) |
+| **slice** | one of the witnesses of a step's size that a larger circuit is compiled into (this study); one of the parts in which the outer commitment's matrix is applied, a "B slice" (Akita's book); a machine's part of one opening's witness (Akita's distributed prover) |
+| **split** | split accumulation (Ragu, after Bünz et al.); the cut of a committed table into blocks, a "block split" (Akita's book); dividing a circuit or a witness in general |
 | **claim field** | Akita's book uses "claim field" twice for the checking field, after the evaluation claims that a proof system makes internally. Previous revisions of this book also used it that way. In the model above, a claim is what a statement makes, over whatever structure suits it. The term misled the model's own author for some time. |
 
 ## Implications for this study's names
@@ -278,10 +283,52 @@ No source has a general term. The nearest usages are:
 - **Statement**, **arithmetization**, and **circuit** as in [the model above](#the-roles). The
   pages' "claim field" becomes the checking field, and an evaluation claim inside the proof system
   is called that, in full.
+- **Node** for a vertex of a proof-carrying-data graph. A node has a circuit, which takes the
+  headers of the nodes that it depends on, checks whatever the application needs, and publishes a
+  header of its own. The scheme attests that every node of the graph was satisfied.
+- **Step** for one step of an accumulation scheme. In a step the prover commits a witness, and the
+  proofs that the step takes in are folded into one accumulator; a merge circuit, proved in the
+  step, verifies that fold. The nodes' circuits are compiled into steps.
+- **Merge** for the part of a step circuit that is not the application's. It consists of two things:
+  the succinct part of the verifier of each step that this one takes in, which checks that step's
+  PIOP transcript and derives its challenges; and the accumulation verifier of Bünz, Chiesa, Mishra,
+  and Spooner, which checks that the accumulators and the steps' claims were folded correctly into
+  one accumulator. A merge takes in one step or two. One that takes in a single first step has
+  nothing to fold, and is the first part alone.
+- **Slice** for a way of compiling a circuit that is larger than a step, in an accumulation scheme
+  whose steps have a fixed size. The circuit becomes several committed witnesses of that size, the
+  slices, each with its own evaluation claim. Kishu's steps have a chosen length, and it has no
+  slices. The pages keep "circuit" for what expresses a statement, and for Ragu's own named
+  circuits. For schemes other than Kishu and Ragu, they say that a circuit is "divided" over
+  slices, as a merge circuit is for some of the schemes. **Split** is not used, to avoid confusion
+  with split accumulation.
+- **Family** for one entry of the [frontier page](pcs-frontier.md)'s list of schemes. A family is a
+  proof system with everything that names it fixed: its commitment scheme, its native field, its
+  commitment ring where that is not the native one, and whether it accumulates by ARC, by a fold, or
+  by its own recursion. Kishu under each hash that its merge may use is a family of its own.
+- **Configuration** for a family at one setting of what the family leaves open, such as its step
+  rank or step length, its rate, its grinding, and whether it is zero-knowledge. A configuration is
+  one point of the frontier's plot, and one row of its table. The pages keep "row" for a row of a
+  table or of a matrix.
 
 Akita's own presets are named for the native field (`fp128`, `fp64`, `fp32`), and its tables for the
 commitment ring's modulus (`q128`, `q64`, `q32`). The cost model's keys follow the same two
 conventions.
+
+## Terms specific to Akita
+
+These are terms of Akita's commitment scheme that the pages take from [Akita's
+book](https://github.com/LayerZero-Labs/akita). They are below the level of the roles above, and a
+reader of the other schemes does not need them.
+
+- **Digit plane** for one digit position of a vector's coordinates, taken across the whole vector:
+  a coordinate of several digits is that many digit planes, each a vector of digits as long as the
+  original. A masked accumulator's coordinates are nine to eleven base-8 digit planes.
+- **Block** for one of the equal parts that a committed table is cut into for the fold, whose
+  response is one block long. The book calls the cut a "block split".
+- **B slice** for one of the one, two, four, or eight parts in which the outer commitment's matrix
+  is applied, which the book also calls "commitment slicing". The pages do not use it, and it is
+  not the slice of a step.
 
 ## Sources
 
@@ -337,6 +384,8 @@ Papers:
 - Zinc — <https://eprint.iacr.org/2025/316>; Zinc+ — <https://eprint.iacr.org/2026/855>
 - BitZ — <https://eprint.iacr.org/2026/2141>
 - Dao, Kominers, and Thaler, Reed–Solomon Codes Beyond Johnson — <https://eprint.iacr.org/2026/2056>
+- Bünz, Chiesa, Mishra, and Spooner, Proof-Carrying Data from Accumulation Schemes
+  — <https://eprint.iacr.org/2020/499>
 
 A definition of a commitment scheme whose key "defines a message space, randomness space, and
 commitment space":

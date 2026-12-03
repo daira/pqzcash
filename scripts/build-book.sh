@@ -20,6 +20,11 @@ cd "$(dirname "$0")/.."
 # break; `python scripts/nbsp-units.py --write` puts in the ones that are missing.
 "${PYTHON:-python3}" scripts/nbsp-units.py --check
 
+# The figure of a Kishu transaction's structure, on the page "What Kishu Is Made Of", is drawn by
+# ragu-pcs/scripts/structure-figure.py, which fails here when the page's figure is not the one that
+# it draws; `python scripts/structure-figure.py --write`, run from ragu-pcs, redraws it.
+"${PYTHON:-python3}" ragu-pcs/scripts/structure-figure.py
+
 # The model prints its summary line first, then every point; only the summary is shown. It
 # fails when a figure quoted in the tracked prose is stale against the model, or a guard on
 # the prose's wording no longer holds; `python ragu-pcs/pareto-model.py --fill` refreshes the figures.
@@ -27,4 +32,9 @@ cd "$(dirname "$0")/.."
 cp ragu-pcs/pareto-book.html ragu-pcs/pareto.css ragu-pcs/pareto.js ragu-pcs/pareto-data.js book/src/proof-systems/
 
 # Run from within book/ so the todo preprocessor's relative command path resolves.
-cd book && mdbook build
+(cd book && mdbook build)
+
+# The themes' colours, mdBook's with the overrides of book/custom.css, are held to the contrast
+# that WCAG recommends: 4.5 to 1 for text and 3 to 1 for controls. It reads the built book's
+# stylesheet, so it runs last.
+"${PYTHON:-python3}" scripts/check-contrast.py

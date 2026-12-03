@@ -32,16 +32,16 @@ commitments over $\mathbb{F}_{2^{64} - 59}$, whose claimed evaluations are $\mat
 was corrected on 2026-11-14 (commit c8aa3302edbb5377e925a85e6552223c53f1934b): that variant's
 obligation, Theorem A on its own page, is Kishu's fallback's, not Kishu's.
 
-Which Booleanity check (B2) is about. The frontier's Kishu rows use the conventional weighted
-sum-check, the draft's §3 baseline, not its projection. In recursion the projection's verifier is
-the merge circuit's work, a committed digit per sampled coefficient at the least. The projection is
-therefore ahead only from step rank 23 at the draft's geometry. Separately, step ranks of 21 and up
-are too slow for a Zcash transaction, which puts the frontier's Kishu rows at 19 and 20, where the
-sum-check form wins. (B2) is then the ordinary sum-check's soundness, with no integer lift. The
-draft's projection certificate, with its CertifiedJL estimates and its numerical check, is not on
-Kishu's path, so formally verifying the projection is not a blocker for Zcash's use of Kishu (the
-user's decision, 2026-11-17). The projection form's statement is kept as Theorem B′ below, for a
-verifier that runs natively.
+Which Booleanity check (B2) is about. The frontier's Kishu configurations use the conventional
+weighted sum-check, the draft's §3 baseline, not its projection. In recursion the projection's
+verifier is the merge circuit's work, a committed digit per sampled coefficient at the least. The
+projection is therefore ahead only from step rank 23 at the draft's geometry. Separately, step ranks
+of 21 and up are too slow for a Zcash transaction, which puts the frontier's Kishu configurations at
+19 and 20, where the sum-check form wins. (B2) is then the ordinary sum-check's soundness, with no
+integer lift. The draft's projection certificate, with its CertifiedJL estimates and its numerical
+check, is not on Kishu's path, so formally verifying the projection is not a blocker for Zcash's use
+of Kishu (the user's decision, 2026-11-17). The projection form's statement is kept as Theorem B′
+below, for a verifier that runs natively.
 
 ## 2. The no-wrap lemma
 
@@ -69,7 +69,7 @@ held in bits. For a value held in tribits the limb is the same linear reading ov
 $\{-4, \ldots, 3\}$ plus the offset constant, and its range follows from the alphabet. The statement
 should be redone for that reading when the proofs are attempted.
 
-**Theorem B (Kishu's claim reduction, sum-check form).** Fix $s \in \mathbb{F}_q^n$
+**Theorem B (Kishu's claim reduction, sum-check form).** Fix $s \in \Fqpow{n}$
 authenticated by an Akita commitment at the 64-bit profile. Suppose the verifier accepts the
 sum-check over $E$, with uniform $r \in E^m$ and $\mu \in E^8$ drawn after the commitment, of
 $$\sum_a \mathrm{eq}(r, a)\,\widetilde s(a)(\widetilde s(a)-1) + \widetilde s(a)\,\widetilde w(a) = \sum_j \mu_j v_j,
@@ -87,7 +87,7 @@ $1/\lvert E \rvert$ over $\mu$, whatever $r$ is); $3m/\lvert E \rvert$ is the de
 sum-check; and the opening's authentication is Akita's. No integer lift is needed, since
 $x(x-1) = 0$ in a prime field only at $0$ and $1$.
 
-**Theorem B′ (the projection form; not on Kishu's path).** Fix $s \in \mathbb{F}_q^n$
+**Theorem B′ (the projection form; not on Kishu's path).** Fix $s \in \Fqpow{n}$
 authenticated by an Akita commitment at the 64-bit profile, before the projection randomness.
 Suppose the verifier accepts the protocol of the draft's equation 6 extended by the limb terms
 (the spike's steps 6 and 7): the batched quadratic sum-check over $E$ of
@@ -113,7 +113,7 @@ Neither Theorem B nor B′ covers:
 - the Fiat–Shamir transform, inherited from Akita's ROM proof; the draft's AES-derived cores
   are a computational assumption on top of B′;
 - zero knowledge: B′ has none, since the revealed $y$ forgoes it, as the draft says, and B's
-  rows take Akita's mask;
+  configurations take Akita's mask;
 - the accumulation: the fold's sum-checks are Akita's, over $E$ at the 64-bit profile,
   unchanged by Kishu.
 

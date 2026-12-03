@@ -15,14 +15,15 @@ are:
   Goldilocks; a Plonky3-style FRI over Goldilocks; the Flock/Binius-style binary-field family, whose
   proof sizes come from FRI-Binius; and BitZ, which is Pasta-native through a binary field. Each is
   priced both under ARC accumulation and under its own recursion;
-- and [Kishu](kishu.md), BitZ's bit-level arithmetization with Akita as the backend, a draft.
+- and [Kishu](kishu.md), a draft, which expresses circuits using an arithmetization in the style of
+  BitZ and commits witness values over Akita.
 
-The hash-based rows' rate and grinding, the security floor, zero knowledge, and the hashes
+The hash-based families' rate and grinding, the security floor, zero knowledge, and the hashes
 allowed in circuits are selectable. For each class, pre-quantum and post-quantum, the
 comparison marks the frontier: the configurations that nothing else in the class dominates on
 proof bytes, the two chosen measures, and three requirements. Native support for the Pasta
 base field is one requirement, since the Ironwood recovery circuit needs it; the others are
-the scheme's assumption and whether a row needs only parameter changes.
+the scheme's assumption and whether a configuration needs only parameter changes.
 
 No scheme has been selected. The comparison is an input to that choice, beside
 implementation experience with each route.

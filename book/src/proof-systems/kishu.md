@@ -19,7 +19,7 @@ prices it beside the competing schemes, but many details remain to be filled in.
 
 [Zero Knowledge for a Lattice Accumulation Step](kishu/zk-fiat-shamir-with-aborts.md) shows how
 the user's fold of an Akita accumulator is made zero-knowledge by rejection sampling, the masking
-fold that Kishu's zero-knowledge rows pay for.
+fold that Kishu's zero-knowledge configurations pay for.
 [Kishu's Soundness Obligations](kishu/kishu-soundness.md) states what has to be proved for
 Kishu: Akita's own knowledge soundness at its 64-bit profile, the Booleanity check, and a limb
 lemma.

@@ -6,17 +6,18 @@ committed and range-checked, and what its units and its merge cost, as the [fron
 page](pareto-template.html#kishu) shows it. Every figure is the model's ([Regenerating the Study's
 Numbers](REGENERATING.md)).
 
-Kishu is an arithmetization in [BitZ](pareto-template.html#bitz)'s style over
+Kishu expresses circuits using an arithmetization in the style of
+[BitZ](pareto-template.html#bitz). It commits witness values over
 [Akita](pareto-template.html#akita)'s commitment scheme.
+
+BitZ [\[BGK+26\]](#ref-bgk26) is a hash-based commitment scheme whose witnesses are bit-decomposed:
+it commits the bits and proves an evaluation claim over any ring by lifting it to the integers.
 
 Akita [\[DBK+26\]](#ref-dbk26) is a lattice-based polynomial commitment scheme, secure under the
 Module-SIS assumption: it commits to a vector of small integers, its digits, by an Ajtai hash over a
 ring with a 64-bit modulus (its own digits are balanced base-8 digits, a few bits each), and it
 accumulates many such commitments into one by folding, so that a proof-carrying-data scheme can
 defer the expensive opening to the end.
-
-BitZ [\[BGK+26\]](#ref-bgk26) is a hash-based commitment scheme whose witnesses are bit-decomposed:
-it commits the bits and proves an evaluation claim over any ring by lifting it to the integers.
 
 Kishu takes BitZ's view of the witness as small integers and the constraint style of Zinc+'s
 universal constraint systems [\[AGK+26\]](#ref-agk26). It commits the witness with Akita: bits where
@@ -51,15 +52,16 @@ of <!--fig:bool_projection_kb-->2.6 kbytes<!--/fig-->
 and <!--fig:bool_sumcheck_kb-->1.7 kbytes<!--/fig-->. Neither includes the commitment opening or
 hiding.
 
-The projection reveals coordinates of the committed table. So the rows that use it have no zero
-knowledge, and the zero-knowledge rows, which the frontier page shows by default, use the sum-check.
-Whether the projection can be made zero-knowledge at all has not been examined. The draft's
-certificates are conditional and not yet formalized; [Kishu's Soundness
+The projection reveals coordinates of the committed table. So the configurations that use it have no
+zero knowledge, and the zero-knowledge configurations, which the frontier page shows by default, use
+the sum-check. Whether the projection can be made zero-knowledge at all has not been examined. The
+draft's certificates are conditional and not yet formalized; [Kishu's Soundness
 Obligations](kishu-soundness.md) states what has to be proved.
 
 Beneath the step interface, Kishu accumulates as Ragu does: each step's proof is folded into an
-accumulator rather than verified, and a step's circuit is accompanied by a circuit that verifies the
-fold of its input proofs' accumulators, the merge, written in the same arithmetization. The sections
+accumulator rather than verified, and a step holds, beside the application's nodes, a circuit
+that verifies the fold of its input proofs' accumulators, the merge, written in the same
+arithmetization. The sections
 below give how the witness is committed and range-checked, and price the arithmetization's units and
 the merge. [Writing Kishu Circuits](kishu-circuits.md) prices hashes, arithmetic in a larger field,
 and an application.
@@ -92,8 +94,8 @@ The remaining constant shift $s_j$ is absorbed through the constant digit $\math
 digit is a tribit, so its committed value $\mathbf{w}'_0$ is $-3$, and adding $-s_j / 3$ to the
 first entry of $\mathbf{c}'_j$ removes $s_j$ from the constraint.
 
-So the offsets are a detail of the implementation, cancelled in the coefficients when the circuit is
-compiled, and the arithmetization does not depend on the commitment scheme's alphabets.
+So the offsets are a detail of the implementation, cancelled in the coefficients when the step
+circuit is compiled, and the arithmetization does not depend on the commitment scheme's alphabets.
 
 ## The range check
 
@@ -101,11 +103,14 @@ The range check follows Akita's, extended to a witness of two widths. Akita chec
 a whole table, and its smallest alphabet has four values. Kishu checks two alphabets, one inside the
 other.
 
-**The layout.** The positions are ordered by width, as [the circuit's
+**The layout.** What is committed and range-checked is a step. The nodes that a step holds, or the
+parts of them, are compiled with the step's merge into one circuit in the same arithmetization, the
+**step circuit**. The threshold $\theta$ is chosen for the compiled step circuit: it is the number
+of tribits that the step uses. The step circuit's positions are ordered by width, as [the circuit's
 definition](kishu-arithmetization.md#the-arithmetization) has them: tribits at $[0, \theta)$, and
-bits at $[\theta, N)$. Without loss of generality, the description below takes the number of
-positions to be a power of two, $N = 2^n$. If it is not, then we can virtually zero-pad the
-committed witness vector $\mathbf{w}'$ to a power of two (it does not matter what this makes
+bits at $[\theta, N\mkern-1.5mu)$. Without loss of generality, the description below takes the
+number of positions to be a power of two, $N = 2^n$. If it is not, then we can virtually zero-pad
+the committed witness vector $\mathbf{w}'$ to a power of two (it does not matter what this makes
 $\mathbf{w}$ for those positions, because they are never accessed).
 
 **The vanishing polynomials.** The check works on each digit's committed value $\mathbf{w}'_i$,
@@ -130,7 +135,7 @@ form because those sets have the same sum. Fully factored, $R_8$ would take thre
 **The block.** The tribit block is the first $2^\ell$ positions, with $\ell$ least such that
 $2^\ell \ge \theta$: the positions whose top $n - \ell$ index bits are 0. It may hold bits besides
 the tribits. The block depends on the number of tribits alone, and not on the witness's length or
-its padding. A circuit that gains tribits past a power of two takes the next larger block. That
+its padding. A step circuit that gains tribits past a power of two takes the next larger block. That
 costs the block's sum-check one more round and no more, since the bits in a block cost its check
 nothing.
 
@@ -143,7 +148,7 @@ are two claims. Write $[P]$ for 1 if $P$ holds and 0 otherwise.
    $$0 = \sum_{x < 2^\ell} \operatorname{eq}(\tau_8, x)\; R_8\bigl(w'(x)\bigr),$$
    with $R_8$ in the form above. The table $a$ is virtual: it is not committed. The sum-check
    ends at a point $r_8$, with values $s_8$ and $t_8$ that the prover sends for $\widetilde a$ and
-   $\widetilde{w'}$ there. A circuit whose only tribit is the constant digit has no such claim,
+   $\widetilde{w'}$ there. A step circuit whose only tribit is the constant digit has no such claim,
    since the constraint at index 0 already fixes that digit.
 2. Two terms more in the constraint sum-check, for a fresh point $\tau'$ and a batching scalar
    $\alpha$:
@@ -160,23 +165,28 @@ factor of $R_8$, so to the block's check they are a run of zeros beside the trib
 prover skips.
 
 **Who checks it.** A step's proofs are verified by the merge of the next step. That merge takes
-$\theta$ as a private input, bound to the circuit's description as the coefficient matrices are.
-Only the Booleanity weight reads it. Its multilinear extension at the constraint sum-check's final
-point $\rho$ is $\sum_{x \ge \theta} \operatorname{eq}(\tau', x) \operatorname{eq}(\rho, x)$, which
-takes a number of multiplications linear in $n$, since the interval is a union of at most $n$ blocks
-on each of which the sum is a product. Nothing that depends on the threshold is folded.
+$\theta$ as a private input, bound to the step circuit's description as the coefficient matrices
+are. Only the Booleanity weight reads it. Its multilinear extension at the constraint sum-check's
+final point $\rho$ is $\sum_{x \ge \theta} \operatorname{eq}(\tau', x) \operatorname{eq}(\rho, x)$,
+which takes a number of multiplications linear in $n$, since the interval is a union of at most $n$
+blocks on each of which the sum is a product. Nothing that depends on the threshold is folded.
 
 **Its cost.** Every digit pays one product, for its bit image in the second claim. A tribit pays two
 multiplications more at each point of the first claim's sum-check. The first's summand has degree 4
 in the tables $a$ and $w'$ however it is grouped, so its sum-check has the degree of Akita's at
-basis 8. The model charges a tribit the equivalent of 2.25 products beyond its bit image. A
-product's rate is measured for a sum-check with 4 evaluation points a round and 2 multiplications at
-each; the tribit block's has 6 points and 3 multiplications, and 18 is 2.25 times 8. That is a count
-and not a measurement of Kishu's block. <!--guard:tribit_range_within_measured:373ecc-->At the
-page's rate it is <!--fig:tribit_range_model_ns-->7.3<!--/fig--> ns a tribit, which lies within what
-Akita's own range check at base 8 measures: <!--fig:range_ns_8_max-->9.05<!--/fig--> ns a digit at a
-table of $2^{20}$ digits, falling to <!--fig:range_ns_8_min-->4.73<!--/fig--> ns at
-$2^{24}$.<!--/guard-->
+basis 8. A product's rate is measured for a sum-check with 4 evaluation points a round and 2
+multiplications at each; the tribit block's has 6 points and 3 multiplications, and 18 is 2.25 times
+8. So a plain count would charge a tribit 3.25 products: one for its bit image and 2.25 for the
+block.
+
+That would be too much. The two together are the whole of Akita's range check at basis 8, its
+product stages and the leaf that ties them to the witness, and Akita's check measures less than 3.25
+products at every table size, since it computes its first rounds from small tables. So the model
+charges a tribit 2.25 products for its whole range check, and does not charge its bit image
+again. <!--guard:tribit_range_within_measured:928b2c-->At the page's rate that
+is <!--fig:tribit_range_model_ns-->7.3<!--/fig--> ns a tribit, which lies within what Akita's own
+range check at base 8 measures: <!--fig:range_ns_8_max-->9.05<!--/fig--> ns a digit at a table of
+$2^{20}$ digits, falling to <!--fig:range_ns_8_min-->4.73<!--/fig--> ns at $2^{24}$.<!--/guard-->
 
 **Its soundness.** Each $R_b$ has $b$ distinct roots in $\mathbb{F}_q$ and no others, so no lift to
 the integers is needed. The first claim has the degree of Akita's range sum-check at basis 8, and so
@@ -209,34 +219,35 @@ to <!--fig:range_16_over_8_max-->4.5<!--/fig--> times as long a digit as at base
 64, <!--fig:range_64_over_8_min-->12<!--/fig--> to <!--fig:range_64_over_8_max-->22<!--/fig-->
 times.
 
-The table adds these up. A digit of each width pays the measured commitment, one product for its
-bit image, and Akita's measured range check at its base. With zero knowledge it also pays the
+The table adds these up. A bit pays the measured commitment and one product, its Booleanity
+check. A digit of a wider base pays the measured commitment and Akita's measured range check at its
+base, which is the whole check. With zero knowledge it also pays the
 masked matrix's rate and the mask's share. A transaction pays for its mask once, on the digits of
 the step that it hands off, so the last column is for a digit of that step. In a transaction of
 one step that is every digit. A digit of an earlier step pays the masked matrix's rate and no
 mask, and its comparison is close to the one without zero knowledge. Each range is over the three
 table sizes measured.
 
-| Digit | Bits | Range check, a digit | A value bit | A value bit of the handed-off step, zero knowledge |
-|---|---|---|---|---|
+| Digit | Bits | Range check, a digit | A value bit | A value bit of the<br>handed-off step, zk |
+|---|:---:|:---:|:---:|:---:|
 | a bit | 1 | none | <!--fig:per_bit_ns_2-->5.13<!--/fig--> ns | <!--fig:per_bit_ns_2_zk-->23.6<!--/fig--> ns |
-| base 4 | 2 | <!--fig:range_ns_4-->2.22 to 2.31<!--/fig--> ns | <!--fig:per_bit_ns_4-->3.68 to 3.72<!--/fig--> ns | <!--fig:per_bit_ns_4_zk-->12.9 to 13.0<!--/fig--> ns |
-| base 8, a tribit | 3 | <!--fig:range_ns_8-->4.73 to 9.05<!--/fig--> ns | <!--fig:per_bit_ns_8-->3.29 to 4.73<!--/fig--> ns | <!--fig:per_bit_ns_8_zk-->9.45 to 10.9<!--/fig--> ns |
-| base 16 | 4 | <!--fig:range_ns_16-->20.6 to 21.8<!--/fig--> ns | <!--fig:per_bit_ns_16-->6.44 to 6.72<!--/fig--> ns | <!--fig:per_bit_ns_16_zk-->11.1 to 11.3<!--/fig--> ns |
-| base 32 | 5 | <!--fig:range_ns_32-->51.6 to 54.0<!--/fig--> ns | <!--fig:per_bit_ns_32-->11.3 to 11.8<!--/fig--> ns | <!--fig:per_bit_ns_32_zk-->15.0 to 15.5<!--/fig--> ns |
-| base 64 | 6 | <!--fig:range_ns_64-->106<!--/fig--> ns | <!--fig:per_bit_ns_64-->18.5 to 18.6<!--/fig--> ns | <!--fig:per_bit_ns_64_zk-->21.6 to 21.7<!--/fig--> ns |
+| base 4 | 2 | <!--fig:range_ns_4-->2.22 to 2.31<!--/fig--> ns | <!--fig:per_bit_ns_4-->2.04 to 2.09<!--/fig--> ns | <!--fig:per_bit_ns_4_zk-->11.3<!--/fig--> ns |
+| base 8, a tribit | 3 | <!--fig:range_ns_8-->4.73 to 9.05<!--/fig--> ns | <!--fig:per_bit_ns_8-->2.20 to 3.64<!--/fig--> ns | <!--fig:per_bit_ns_8_zk-->8.36 to 9.80<!--/fig--> ns |
+| base 16 | 4 | <!--fig:range_ns_16-->20.6 to 21.8<!--/fig--> ns | <!--fig:per_bit_ns_16-->5.62 to 5.91<!--/fig--> ns | <!--fig:per_bit_ns_16_zk-->10.2 to 10.5<!--/fig--> ns |
+| base 32 | 5 | <!--fig:range_ns_32-->51.6 to 54.0<!--/fig--> ns | <!--fig:per_bit_ns_32-->10.7 to 11.2<!--/fig--> ns | <!--fig:per_bit_ns_32_zk-->14.4 to 14.9<!--/fig--> ns |
+| base 64 | 6 | <!--fig:range_ns_64-->106<!--/fig--> ns | <!--fig:per_bit_ns_64-->17.9 to 18.0<!--/fig--> ns | <!--fig:per_bit_ns_64_zk-->21.0 to 21.1<!--/fig--> ns |
 
 The result is clear where the mask is paid and close where it is
 not. <!--guard:tribits_least_per_bit_zk:f4eaa5-->With zero knowledge, in a step that pays for the
 mask, a tribit is the cheapest way to hold a bit of a value, at every table size
-measured.<!--/guard--> <!--guard:narrow_bases_least_per_bit:55a85b-->Without zero knowledge bases 4
-and 8 are close, and both are cheaper than a bit or any wider base: base 8 is the cheaper at the
-largest table and base 4 at the smallest.<!--/guard--> Akita's authors chose the same base for the
-same reason: "For prover efficiency, we choose $b = 8$" ([\[DBK+26\]](#ref-dbk26), footnote 10).
+measured.<!--/guard--> <!--guard:narrow_bases_least_per_bit:aab90a-->Without zero knowledge base 4
+is the cheapest at every table size and base 8 the next, and both are cheaper than a bit or any
+wider base.<!--/guard--> Akita's authors chose the same base for the same reason: "For prover
+efficiency, we choose $b = 8$" ([\[DBK+26\]](#ref-dbk26), footnote 10).
 
-Bits remain as the second width because bitwise operations need them: tribits have no XOR of
-degree two. Base 4 as a third width would be cheaper only at small tables without zero knowledge,
-and dearer with it, and each width adds a block to the range check.
+Bits remain as the second width because bitwise operations need them: tribits have no XOR of degree
+two. Base 4 as a third width would be cheaper without zero knowledge and dearer with it, and each
+width adds a block to the range check.
 
 The comparison depends on the range check's cost growing with the alphabet. A range check whose
 cost for each digit did not grow, such as a lookup argument, would favour wider digits. Akita has
@@ -244,24 +255,30 @@ none.
 
 ## Digits and constraints
 
-Kishu commits its digits over Akita's 64-bit modulus, plus [the range check](#the-range-check).
-Every digit pays one product of it, in the constraint sum-check. For a bit that product is the
+A digit pays for its range check as well as its commitment: one product for a bit, and the
+equivalent of 2.25 for a tribit ([The range check](#the-range-check)). A bit's product is its
 Booleanity check, at <!--fig:bool_projection_per_bit-->2.5<!--/fig-->
 or <!--fig:bool_sumcheck_per_bit-->9.8<!--/fig--> word multiplications by the projection or the
-sum-check form. A tribit pays the equivalent of 2.25 more, in the range sum-check over the tribit
-block. The model charges those at the rate of a constraint's product term, with the application's
-constraints. A step commits its length in digits. Its constraints are charged as well as its digits:
-the constraint PIOP, a sum-check over the committed table, costs
-about <!--fig:constraint_term_mults-->9.8<!--/fig--> word multiplications per product term of a
-constraint, the measured rate of the Booleanity sum-check. A nonzero coefficient of a linear
-combination costs <!--fig:nonzero_small_mults-->2<!--/fig--> for a small constant
-or <!--fig:nonzero_field_mults-->4<!--/fig--> for a field constant, the combinations being over word
-entries. The term's rate is measured. The nonzero's is derived, as one multiplication of an element
-of the extension by the constant, and has not been measured. That a word counts as one entry, and
-not one for each of its bits, assumes that the witness is laid out with a word's bits in a row, so
-that a linear form over words has a nonzero for each word. This is charged for the application's
-constraints and the merge's alike, and the PIOP's transcript is absorbed and its verifier run in the
-merge above.
+sum-check form. Every step with zero knowledge uses the sum-check form.
+
+A step's constraints are charged as well as its digits. The constraint PIOP is a sum-check over the
+committed table, and costs about <!--fig:constraint_term_mults-->9.8<!--/fig--> word
+multiplications for each product term of a constraint. The range check's products are charged at
+the same rate. A nonzero coefficient of a linear combination
+costs <!--fig:nonzero_small_mults-->2<!--/fig--> for a small constant,
+or <!--fig:nonzero_field_mults-->4<!--/fig--> for a field constant. All of this is charged for the
+application's constraints and the merge's alike, and the PIOP's transcript is absorbed and its
+verifier run in the merge above.
+
+The term's rate is measured: it is the Booleanity sum-check's. The nonzero's is derived, as one
+multiplication of an element of the extension by the constant, and has not been measured. A
+combination often takes a group of digits with the weights that assemble them into one value; we
+call any such group of at most 64 bits a "word". A word of 64 bits can exceed the field's size, so
+one is used only where a value that wraps around does no harm, as for a transcript word in [The
+merge](#the-merge). A word counts as one entry, not one for each of its digits: the prover
+multiplies by the constant once for the word, and spreads the result over its digits in one pass
+over the witness. That holds for any fixed assignment of digits to words, whatever their order. The
+pass is not charged.
 
 Its claimed evaluations live in the 64-bit field itself, Akita's commitment modulus. A Pasta value
 is held as digits like any other value, and its arithmetic is a relation over them ([Pasta
@@ -270,6 +287,84 @@ not use the decoupled commitment, and its soundness rests on Akita's own at the 
 on the Booleanity check's: a sum-check's, or the draft's certificate where the projection is used.
 Its opening proof and decider are priced on the plan and measurement of Akita's 64‑bit variant, the
 same profile, at Kishu's digit count.
+
+## Nodes, steps, and the fold
+
+A transaction's proof is a directed acyclic graph of **nodes**, each with a circuit: the recovery
+circuit is one, and so is each of a Tachyon transaction's actions. An edge runs from a node to one
+that uses its output. The prover works through the graph in **steps**, each node after the ones it
+depends on. A
+Kishu step is one committed witness of a chosen length in digits, the same for every step of a
+transaction, and it has one evaluation claim.
+
+The nodes' circuits are packed into the steps. If a node's circuit would not fit in a step, it is
+compiled into multiple step circuits. A **first step**, one that takes in no other, holds circuits
+alone. A later step takes in one or two earlier steps, and also holds a **merge**. A merge is the
+succinct verifier of each step taken in, which checks that step's transcripts and leaves its claim
+about its commitment unopened, and the accumulation verifier, which checks that the claims owed were
+folded into one accumulator. A merge that takes in one first step has one claim before it and
+nothing to fold, so it is the succinct verifier alone, and the claim is carried on as the
+accumulator. So a later step has less room for the application than a first step has, by the merge's
+digits.
+
+Whatever a step holds is compiled into one circuit in Kishu's arithmetization, the step circuit,
+with its tribits placed first ([the range check's layout](#the-range-check) says how). A position
+that no circuit uses holds a zero digit. It costs the commitment and the range check nothing, and a
+merge's sum-checks pass over it.
+
+With zero knowledge the user ends with one **fold**, which hides the last accumulator behind a
+mask before it is handed to the aggregator. The accumulator is one step long, whatever the step
+holds, and the mask has a coordinate for each of its digits. So the mask's cost follows the step's
+length and not the circuits in it, and a transaction pays it once.
+
+<figure id="structure-figure">
+<svg viewBox="0 0 760 480" role="img" aria-labelledby="structure-title structure-description" style="width: 100%; max-width: 760px; color: var(--fg); font-size: 14.5px">
+<title id="structure-title">A Kishu transaction: a directed acyclic graph of nodes, packed into steps, a step merging the two that it takes in, and one masking fold</title>
+<desc id="structure-description">Four nodes form a directed acyclic graph: node 3 uses the outputs of nodes 1 and 2, and node 4 uses those of nodes 2 and 3. The nodes are packed into three steps of equal length. Step 1 holds node 1 and some unused positions, and no merge. Step 2 holds node 2 and some unused positions, and no merge. Step 3 holds one merge, then nodes 3 and 4, then unused positions. Steps 1 and 2 each pass a proof and an accumulator to the merge in step 3, which folds the two accumulators into one. After step 3, the fold adds a mask as long as a step to the last accumulator, and the masked accumulator goes to the aggregator.</desc>
+<style>#structure-figure text { fill: currentColor; } #structure-figure .small { font-size: 12.5px; } #structure-figure rect { stroke: currentColor; stroke-width: 1; } #structure-figure .node { fill: var(--table-alternate-bg, #eee); } #structure-figure .merge { fill: var(--quote-bg, #ddd); } #structure-figure .unused { fill: none; stroke-dasharray: 4 3; } #structure-figure .mask { fill: var(--links, #48c); fill-opacity: 0.25; } #structure-figure .arrow, #structure-figure .edge { fill: none; stroke: currentColor; marker-end: url(#structure-arrowhead); } #structure-figure .arrow { stroke-width: 1.2; } #structure-figure .edge { stroke-width: 0.8; }</style>
+<defs><marker id="structure-arrowhead" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="currentColor"/></marker></defs>
+<text x="20" y="22">A transaction's nodes, each with its circuit, in a directed acyclic graph</text>
+<rect class="node" x="20" y="42" width="110" height="36" rx="6"/><text x="75" y="65" text-anchor="middle">node 1</text>
+<rect class="node" x="20" y="94" width="70" height="36" rx="6"/><text x="55" y="117" text-anchor="middle">node 2</text>
+<rect class="node" x="250" y="42" width="150" height="36" rx="6"/><text x="325" y="65" text-anchor="middle">node 3</text>
+<rect class="node" x="520" y="94" width="120" height="36" rx="6"/><text x="580" y="117" text-anchor="middle">node 4</text>
+<path class="edge" d="M130 60 L248 60"/>
+<path class="edge" d="M90 112 L248 60"/>
+<path class="edge" d="M90 112 L518 112"/>
+<path class="edge" d="M400 60 L518 112"/>
+<text x="20" y="180">Its steps, each one committed witness of the same chosen length</text>
+<text x="20" y="212" class="small">step 1: no merge</text>
+<rect class="node" x="20" y="220" width="110" height="36"/><text x="75" y="243" text-anchor="middle">node 1</text>
+<rect class="unused" x="130" y="220" width="110" height="36"/>
+<text x="20" y="292" class="small">step 2: no merge</text>
+<rect class="node" x="20" y="300" width="70" height="36"/><text x="55" y="323" text-anchor="middle">node 2</text>
+<rect class="unused" x="90" y="300" width="150" height="36"/>
+<text x="420" y="252" class="small">step 3</text>
+<rect class="merge" x="420" y="260" width="50" height="36"/><text x="445" y="283" text-anchor="middle">merge</text>
+<rect class="node" x="470" y="260" width="85" height="36"/><text x="512.5" y="283" text-anchor="middle">node 3</text>
+<rect class="node" x="555" y="260" width="65" height="36"/><text x="587.5" y="283" text-anchor="middle">node 4</text>
+<rect class="unused" x="620" y="260" width="20" height="36"/>
+<path class="arrow" d="M240 238 L416 270"/>
+<path class="arrow" d="M240 318 L416 286"/>
+<text x="330" y="222" class="small" text-anchor="middle">proofs and accumulators</text>
+<path class="arrow" d="M530 296 V336"/>
+<text x="20" y="380">The fold, once for the transaction</text>
+<rect class="node" x="420" y="340" width="220" height="36"/><text x="530" y="363" text-anchor="middle">last accumulator</text>
+<text x="406" y="399" text-anchor="end">+</text>
+<rect class="mask" x="420" y="376" width="220" height="36"/><text x="530" y="399" text-anchor="middle">mask</text>
+<path class="arrow" d="M530 412 V440"/>
+<text x="530" y="460" class="small" text-anchor="middle">masked accumulator, to the aggregator</text>
+<rect class="node" x="20" y="416" width="22" height="14"/>
+<text x="50" y="428" class="small">a node's circuit: digits in use</text>
+<rect class="merge" x="20" y="436" width="22" height="14"/>
+<text x="50" y="448" class="small">the merge of the steps taken in</text>
+<rect class="unused" x="20" y="456" width="22" height="14"/>
+<text x="50" y="468" class="small">unused positions</text>
+</svg>
+<figcaption>A transaction of four nodes in three steps. The last accumulator is one step long, and the mask has a coordinate for each of its digits, used or not. Lengths are not to scale.</figcaption>
+</figure>
+
+[The naming survey](../book/src/proof-systems/naming-survey.md) has these terms.
 
 ## The merge
 
@@ -281,8 +376,7 @@ accounting, by what its output is used for.
 BLAKE3 splits a message into chunks of <!--fig:blake3_chunk_bytes-->1,024<!--/fig--> bytes, each a
 chain of compressions over its 64-byte blocks, and joins the chunks' outputs by a binary tree of
 parent compressions, one fewer than the chunks. Over a whole transcript the parents would
-be <!--fig:blake3_parent_overhead_pct-->6.25<!--/fig-->% more compressions, and that would compound,
-since the merge absorbs each step circuit's evaluation claim and a dearer merge needs more circuits.
+be <!--fig:blake3_parent_overhead_pct-->6.25<!--/fig-->% more compressions in every merge.
 
 So the transcript is a Merkle–Damgård chain at the application level. Each link is a keyed BLAKE3
 call on one 64-byte block of the transcript, whose key is the previous call's output. Every call is
@@ -317,11 +411,11 @@ field. As in BitZ, the constraint PIOP runs over the ring itself, and only the f
 proved on the bits. So a multiplication there is one constraint, with no bit decomposition and no
 quotient. But every wire is committed as tribits: <!--fig:fp64_digits-->22<!--/fig--> digits for a
 field element and <!--fig:e_mult_digits-->44<!--/fig--> for a product in the extension. So the
-sum-check's arithmetic is <!--fig:sumcheck_gates-->400<!--/fig--> such products, each circuit's
+sum-check's arithmetic is <!--fig:sumcheck_gates-->400<!--/fig--> such products, each step's
 evaluation claim <!--fig:claim_gates-->4<!--/fig--> and the Booleanity sum-check's verifier
 about <!--fig:bool_sumcheck_merge_mults-->3,000<!--/fig-->; the projection verifier
 scans <!--fig:bool_projection_scan-->3.1 million<!--/fig--> sampled coefficients, a digit each. The
-transcript's elements and each circuit's claimed evaluation are elements of the
+transcript's elements and each step's claimed evaluation are elements of the
 extension, <!--fig:kishu_claim_bytes-->16<!--/fig--> bytes, and the Booleanity sum-check's own
 transcript is absorbed with them.
 
@@ -335,14 +429,15 @@ is <!--fig:fp64_poseidon_mults-->276<!--/fig--> constraints
 with <!--fig:poseidon_fp64_piop_nonzeros-->13,800<!--/fig--> nonzeros of field constants, where a
 BLAKE3 compression is <!--fig:blake3_piop_terms-->11,120<!--/fig-->
 with <!--fig:blake3_piop_nonzeros-->37,760<!--/fig--> of small ones, and these are charged at the
-rates above. <!--guard:hash_blake3_dearer_by_under_half:00ba86-->Per 64 bytes absorbed, commitments
+rates above. <!--guard:hash_blake3_dearer_by_under_half:2b45e2-->Per 64 bytes absorbed, commitments
 and constraints together, BLAKE3 costs <!--fig:blake3_64b_mults-->360,000<!--/fig--> word
-multiplications and Poseidon <!--fig:poseidon_64b_mults-->280,000<!--/fig-->, so BLAKE3 is the
-dearer by <!--fig:hash_64b_within_pct-->29<!--/fig-->%.<!--/guard--> The rates behind both figures
-are rough, and that margin is within what they could move. So both hashes are kept as variants of
-Kishu on the frontier page, each a family of its own in the list and the plot. The BLAKE3 rows
-appear under either hash option and the Poseidon rows under the arithmetic-hash option, and the
-frontier decides between them.
+multiplications and Poseidon <!--fig:poseidon_64b_mults-->220,000<!--/fig-->, so BLAKE3 is the
+dearer by <!--fig:hash_64b_within_pct-->62<!--/fig-->%.<!--/guard--> BLAKE3 is the default all the
+same. An arithmetic hash such as Poseidon is more exposed to cryptanalytic attack, and BLAKE3's cost
+is still deployable. The rates behind both figures are rough besides, and the margin moves with
+them. Both hashes are kept as variants of Kishu on the frontier page, each a family of its own in
+the list and the plot. The BLAKE3 configurations appear under either hash option and the Poseidon
+configurations under the arithmetic-hash option, and the frontier decides between them.
 
 ## A rough cost model
 
@@ -350,15 +445,15 @@ The unit costs above, gathered. A digit is one committed bit or tribit. A term i
 product term of a constraint, or one product of the range check beyond the first. The word
 multiplications are native 64-bit ones on the prover.
 
-**A rule of thumb.** <!--guard:digit_cost_rule:d2a16a-->Costs are counted in doodads, a unit of
-about <!--fig:digit_rule_unit_mults-->3.8<!--/fig--> word multiplications. A digit costs three
-doodads for each of its bits, plus one: <!--fig:bit_doodads-->4<!--/fig--> for a bit
-and <!--fig:tribit_doodads-->10<!--/fig--> for a tribit. With zero knowledge a digit costs half a
-doodad more. A transaction with zero knowledge also pays for its mask once: 14 doodads for each
-digit of the length of the step that it hands off, whatever that step holds. A product term of a
-constraint costs 4.5 doodads, which covers its coefficients.<!--/guard--> The 4.5 is a heuristic: it
-allows a term a few coefficients, as a hash's terms have. Where a constraint's linear combinations
-are very large, as in [selecting one of many fixed
+**A rule of thumb.** <!--guard:digit_cost_rule:660252-->Costs are counted in doodads, a unit of
+about <!--fig:digit_rule_unit_mults-->3.8<!--/fig--> word multiplications. A bit
+costs <!--fig:bit_doodads-->4<!--/fig--> doodads and a tribit <!--fig:tribit_doodads-->7<!--/fig-->:
+one for the digit's commitment, and three or six for its range check. With zero knowledge a digit
+costs half a doodad more. A transaction with zero knowledge also pays for its mask once: 14 doodads
+for each digit of the length of the step that it hands off, whatever that step holds. A product term
+of a constraint costs 4.5 doodads, which covers its coefficients.<!--/guard--> The 4.5 is a
+heuristic: it allows a term a few coefficients, as a hash's terms have. Where a constraint's linear
+combinations are very large, as in [selecting one of many fixed
 points](kishu-circuits.md#selecting-a-fixed-point), the count is precise instead: 2.5 doodads for
 each of the constraint's terms, and half a doodad for each of its nonzero coefficients, which is a
 nonzero's two word multiplications. The model's own costs, which the rule approximates to within a
@@ -366,7 +461,7 @@ twentieth, are in the table.
 
 | What | Digits | Terms | Prover work |
 |---|---|---|---|
-| a committed digit | 1 | 0 for a bit, 2.25 for a tribit | <!--fig:kishu_digit_mults-->5.62<!--/fig--> word multiplications to commit, <!--fig:kishu_digit_mults_masked-->7.83<!--/fig--> under zero knowledge |
+| a committed digit | 1 | 0 for a bit, 1.25 for a tribit | <!--fig:kishu_digit_mults-->5.62<!--/fig--> word multiplications to commit, <!--fig:kishu_digit_mults_masked-->7.83<!--/fig--> under zero knowledge |
 | a constraint term | | 1 | <!--fig:constraint_term_mults-->9.8<!--/fig--> word multiplications; a nonzero <!--fig:nonzero_small_mults-->2<!--/fig--> or <!--fig:nonzero_field_mults-->4<!--/fig--> |
 | a field element of $\mathbb{F}_q$; a product in $E$ | <!--fig:fp64_digits-->22<!--/fig-->; <!--fig:e_mult_digits-->44<!--/fig--> | 1 | |
 | a step | its length, chosen | | its digits' commitment and its constraints' PIOP |
@@ -383,6 +478,60 @@ prover](pareto-template.html#transaction-prover) say how each is counted, and it
 rank](pareto-template.html#step-rank) section how the step size is chosen. Zero knowledge adds the
 masked accumulation matrix's rate to every digit and the masking fold once per transaction, as [Zero
 Knowledge for a Lattice Accumulation Step](zk-fiat-shamir-with-aborts.md) describes.
+
+## Differences from Ragu
+
+[Relation to Ragu's arithmetization](kishu-arithmetization.md#relation-to-ragus-arithmetization)
+compares the two arithmetizations. In brief: a Ragu circuit of $g$ gates is over the Pallas base
+field, with four wires to a gate, two fixed products in each gate, and $4g$ linear constraints. A
+Kishu circuit's wires are digits of one or three bits, and its constraints are quadratic over the
+64-bit field, with any number of products each.
+
+This section compares the rest of the two schemes.
+
+Ragu commits a step's trace as one structured polynomial of degree below $4g$, by Pedersen, and
+checks the gates and constraints together by one revdot identity at random points, sound by
+Schwartz–Zippel in the field. A step of step rank $r$ commits $2^r$ coefficients, so
+$2^{r-2}$ gates: at step rank 13, Ragu's production step rank, 2,048 gates, which every one of
+Tachyon's circuits fits. Kishu differs in these ways:
+
+- **A value's digits cost less than a coefficient.** Ragu's gate costs about one Pallas
+  multiplication of Pedersen work per wire, about <!--fig:pedersen_per_coeff_13-->4,100<!--/fig-->
+  word multiplications a coefficient at step rank 13. Kishu's digit
+  costs <!--fig:kishu_digit_mults-->5.62<!--/fig--> 64-bit word multiplications to commit, so a
+  Pasta value's <!--fig:value_digits-->85<!--/fig--> tribits
+  cost <!--fig:kishu_value_commit_mults-->477<!--/fig-->, well under one coefficient.
+- **Constraints are a sum-check, not a gate identity.** Ragu's constraints are the fixed gate shape
+  and linear combinations, checked by one polynomial identity over the field. Kishu's are a
+  sum-check PIOP over the committed table, as in BitZ and Zinc+'s universal constraint systems, with
+  integer relations projected to the 64-bit field or to random primes. A constraint is charged by
+  its product terms and nonzeros rather than by gates.
+- **Hashes are cheap and Pasta arithmetic is dear.** In Ragu a Poseidon permutation over Pallas is
+  about 192 gates and a Pasta multiplication one gate, while a bit-oriented hash would cost a gate
+  per bit operation. In Kishu a BLAKE3 compression
+  is <!--fig:blake3_bits-->11,344<!--/fig--> digits, one per bit, and a Pasta
+  multiplication <!--fig:mult_fingerprint_digits-->170<!--/fig-->
+  or <!--fig:mult_limbs_digits-->374<!--/fig--> digits by relation, since the field is not Pasta's.
+  That is why the recovery circuit
+  is <!--fig:app_recovery_kishu_fingerprint-->2.3 million<!--/fig--> digits
+  against <!--fig:app_recovery_pasta_poseidon-->560,000<!--/fig--> Pasta gates, and why Zoodles,
+  with no Pasta arithmetic, suits it. Kishu is not specialized to Pasta at all. Given that, it does
+  well on Pasta in prover time, as the frontier page's transaction measure shows, and it would do as
+  well on any large-field arithmetic.
+- **The checking field is small.** Ragu's claimed evaluations are Pallas elements; Kishu's are
+  elements of the 64-bit field's quadratic
+  extension, <!--fig:kishu_claim_bytes-->16<!--/fig--> bytes, so a Pasta value is proved through
+  limbs or a fingerprint.
+- **The step is larger and its size is a knob.** Ragu's step is fixed at $2^{13}$ coefficients;
+  Kishu's is $2^{\text{step rank}}$ digits over a range of step ranks, and one Kishu step holds
+  several of Tachyon's circuits, as the [Zoodles](zoodles.md) page's packing shows.
+- **The merge verifies a lattice fold.** Ragu's merge circuits verify Pedersen-IPA accumulation with
+  Poseidon transcripts over Pallas ([the frontier page](pareto-template.html#slice-budget) has their
+  sizes); Kishu's verify Akita's fold, its sum-checks and images, with a BLAKE3 or Poseidon
+  transcript in digits, as [The merge](#the-merge) describes.
+- **Zero knowledge by masking.** Ragu rerandomizes its proofs in two steps of their own; Kishu's
+  accumulation is made zero-knowledge by a masking fold with rejection sampling, paid once per
+  transaction, as the [zero-knowledge note](zk-fiat-shamir-with-aborts.md) describes.
 
 ## References
 

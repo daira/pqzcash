@@ -80,7 +80,7 @@ sum-check message is an $\mathbb{F}_p$ value
 linear-time sum-check prover pays about one full checking-field multiplication per digit per pass
 after the first fold: 32 word multiplications in $\mathbb{F}_p$, against 2 at the 64-bit
 commitment modulus. The page's accumulation prover prices the sum-checks at the checking field's
-rate, since the same commit of 2026-11-14. Before it the `pasta_q64` rows were charged the
+rate, since the same commit of 2026-11-14. Before it the `pasta_q64` configurations were charged the
 commitment modulus's rate, so their accumulation term was low by a factor of three to four.
 Kishu is unaffected: its sum-checks are over $E$ at 64 bits, which is what the draft measured.
 

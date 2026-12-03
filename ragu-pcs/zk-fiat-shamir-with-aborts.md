@@ -391,10 +391,11 @@ attempts per fold.
 - Witness size. The aggregator receives $JN$ digits instead of $N$: about $2^{25.2}$ digits,
   14 Mbytes at three bits each, against about 1.5 Mbytes unmasked. The information content is $N$
   coordinates of <!--fig:note_zinf_bits-->27<!--/fig--> bits,
-  about <!--fig:note_z_mb-->14 Mbytes<!--/fig-->, so the slices are at the limit. The length is paid
-  in that transfer and in the aggregator's first fold on this accumulator, whose range checks cover
-  the nine slices and which folds them back to $N$ digits with its other inputs. The folds above are
-  at the ordinary length; what every fold pays is the rank of [§5.2](#52-the-module-sis-bound).
+  about <!--fig:note_z_mb-->14 Mbytes<!--/fig-->, so the digit planes are at the limit. The length
+  is paid in that transfer and in the aggregator's first fold on this accumulator, whose range
+  checks cover the nine digit planes and which folds them back to $N$ digits with its other inputs.
+  The folds above are at the ordinary length; what every fold pays is the rank of
+  [§5.2](#52-the-module-sis-bound).
 - Prover time per attempt: one commitment $Ay$ of a vector with 23-bit entries, plus Gaussian
   sampling of $N$ coordinates. The commitment is $(\mathit{rows}/d) \cdot (N/d)$ ring products. At
   the masked <!--fig:note_masked_rows-->349<!--/fig--> rows over Pasta, $N = 2^{22}$ and $d = 512$,
@@ -422,13 +423,13 @@ attempts per fold.
   nanoseconds. These are costs at Pasta's modulus. What a post-quantum Zcash would prove with such a
   fold is a migration, which [the frontier page](pareto-template.html#transaction-prover) prices
   with Kishu, whose commitments are at a 64-bit modulus. Recovering one or four Tachyon or Ironwood
-  notes into a Zoodles note takes <!--fig:zk_note_migration_min_s-->0.0123<!--/fig-->
-  to <!--fig:zk_note_migration_max_s-->0.0896<!--/fig--> s of prover there without zero knowledge,
-  and <!--fig:zk_note_migration_zk_min_s-->0.0603<!--/fig-->
-  to <!--fig:zk_note_migration_zk_max_s-->0.288<!--/fig--> s with
+  notes into a Zoodles note takes <!--fig:zk_note_migration_min_s-->0.0110<!--/fig-->
+  to <!--fig:zk_note_migration_max_s-->0.0683<!--/fig--> s of prover there without zero knowledge,
+  and <!--fig:zk_note_migration_zk_min_s-->0.0585<!--/fig-->
+  to <!--fig:zk_note_migration_zk_max_s-->0.219<!--/fig--> s with
   it. <!--guard:kishu_migration_zk_overhead:ba9fd7-->So zero knowledge
   adds <!--fig:zk_note_zk_over_plain_pct_min-->220<!--/fig-->
-  to <!--fig:zk_note_zk_over_plain_pct_max-->390<!--/fig--> percent to such a transaction, more than
+  to <!--fig:zk_note_zk_over_plain_pct_max-->430<!--/fig--> percent to such a transaction, more than
   the whole prover without it: unmasked, a migration that fits one step has no merge at
   all.<!--/guard--> [§5.8](#58-the-users-online-cost) moves the attempts and the obligations off the
   device's critical path. The merge circuit sees only the accepted attempt.
@@ -539,14 +540,14 @@ $\sqrt{N}$: <!--fig:note_linf_masked_beta-->$2^{34.0}$<!--/fig--> at this exampl
 Euclidean $2^{42.2}$ of [§5.3](#53-a-worked-example). Without the mask it is the slack times a
 fold's output, the two children at the challenge's weight and the step's own
 digits: <!--fig:note_linf_unmasked_beta-->$2^{14.7}$<!--/fig--> against $2^{27}$. [The frontier
-page](pareto-template.html) sizes the accumulation matrix this way, at each row's own accumulator,
-from Akita's width tables at the catalog's bound ladder and at the catalog's ring degrees of 512 and
-1,024 ([its security-floor
+page](pareto-template.html) sizes the accumulation matrix this way, at each configuration's own
+accumulator, from Akita's width tables at the catalog's bound ladder and at the catalog's ring
+degrees of 512 and 1,024 ([its security-floor
 section](pareto-template.html#security-floor)). <!--guard:note_linf_pasta_unchanged:4d31e0-->At this
 example's $N = 2^{22}$ digits and its 128-bit floor, over the Pasta modulus the masked matrix
 is <!--fig:note_linf_pasta_masked-->module rank 1 at degree 512<!--/fig-->, the unmasked matrix's
-own, so on that route the mask costs the Pasta rows nothing on the matrix.<!--/guard--> At the
-64-bit modulus it is <!--fig:note_linf_q64_masked-->module rank 2 at degree 1,024<!--/fig-->
+own, so on that route the mask costs the Pasta configurations nothing on the matrix.<!--/guard--> At
+the 64-bit modulus it is <!--fig:note_linf_q64_masked-->module rank 2 at degree 1,024<!--/fig-->
 against <!--fig:note_linf_q64_plain-->module rank 1 at degree 512<!--/fig-->, a factor
 of <!--fig:note_linf_q64_factor-->1.27<!--/fig--> on the commitment rate against this section's 2.45
 on the rows. The ranks in the table above stand as the Euclidean route's, which this note keeps as
@@ -587,15 +588,15 @@ of <!--fig:mask_attempts-->1.3<!--/fig-->; $\alpha = 6$ brings 2.11 and a masked
 12.6 Mbytes for <!--fig:mask_attempts_alpha6-->7.5<!--/fig--> attempts at
 about <!--fig:zk_note_attempt_alpha6_s-->0.26<!--/fig--> s each; and $\alpha = 4$ buys little more
 for three times the attempts. A wider one saves attempts, which cannot fall below one while the rank
-keeps growing, and from $\alpha = 59$ the coordinates take a tenth slice. The page's transaction
-measure prices the user's whole chain, and in it each attempt commits the whole mask. On the page's
-$\ell_\infty$ route ([§5.5](#55-checking-the-ranks-with-akitas-estimator)) the matrix does not move
-across these widths, so that measure alone prefers a far wider mask, and 48 is
+keeps growing, and from $\alpha = 59$ the coordinates take a tenth digit plane. The page's
+transaction measure prices the user's whole chain, and in it each attempt commits the whole mask. On
+the page's $\ell_\infty$ route ([§5.5](#55-checking-the-ranks-with-akitas-estimator)) the matrix
+does not move across these widths, so that measure alone prefers a far wider mask, and 48 is
 within <!--fig:kishu_zk_alpha_page_excess_pct-->23<!--/fig--> percent of its least ([its
 zero-knowledge section](pareto-template.html#zero-knowledge)); what a wider mask costs there is
-outside the measure, the coordinates' bits and slices in the transfer and the aggregator's range
-checks, and the public merges' rate. On this section's Euclidean route a wider mask costs rank as
-well, which is the trade-off the table shows. These figures move the prover's commitment work and
+outside the measure, the coordinates' bits and digit planes in the transfer and the aggregator's
+range checks, and the public merges' rate. On this section's Euclidean route a wider mask costs rank
+as well, which is the trade-off the table shows. These figures move the prover's commitment work and
 the zero-knowledge layer's accumulator, not the final proof, which [§5.2](#52-the-module-sis-bound)
 leaves nearly unchanged. The $\sqrt{N}$ in $\|z\|_2$ is the larger term, and
 [§5.7](#57-masking-in-blocks) considers masking in blocks to reduce it.
@@ -664,17 +665,17 @@ nearly all of it.
   online. Extraction rewinds until two transcripts use the same index, $k + 1$ transcripts in the
   worst case instead of two, which costs about $\log_2 k$ bits of tightness. The merge circuit
   absorbs the $k$ compressed commitments, four atoms each, and derives $c$ from them.
-- Deferred obligations. The decomposition of $z$ into slices, their commitments, and the range and
-  norm proofs of step 7 need not be the user's. The aggregator's first fold decomposes its inputs
-  anyway, and it holds $z$. So the user hands over $z$ itself, with $C_z = C_y + c \cdot C_s$
-  computed homomorphically, and the aggregator commits the slices and proves the obligations in its
-  own fold, whose merge circuit checks them as
+- Deferred obligations. The decomposition of $z$ into digit planes, their commitments, and the range
+  and norm proofs of step 7 need not be the user's. The aggregator's first fold decomposes its
+  inputs anyway, and it holds $z$. So the user hands over $z$ itself, with $C_z = C_y + c \cdot C_s$
+  computed homomorphically, and the aggregator commits the digit planes and proves the obligations
+  in its own fold, whose merge circuit checks them as
   [§3.3](#33-what-the-verifier-checks-and-what-the-aggregator-receives) describes. The user's merge
   circuit checks only the challenge derivation, the commitment identity, and the fold of the
   evaluation claims. Cross-transaction aggregation is not trusted for privacy, and this changes
-  nothing for it: the aggregator received the slices before, which together are $z$, and it receives
-  $z$ now, which rejection sampling makes independent of $s$; the obligations it now proves are
-  about $z$, which it holds, and they guard the decider against a malformed $z$ rather than the
+  nothing for it: the aggregator received the digit planes before, which together are $z$, and it
+  receives $z$ now, which rejection sampling makes independent of $s$; the obligations it now proves
+  are about $z$, which it holds, and they guard the decider against a malformed $z$ rather than the
   transaction against the aggregator, so it checks $z$'s norm on receipt and refuses a bad one. This
   is the deferral of [open point 7](#7-open-points), and it takes nine commitments of $N$ digits and
   the sum-checks off the device.
@@ -700,11 +701,11 @@ bound, <!--fig:note_masked_rows-->349<!--/fig--> rows. The user's own chain runs
 do the aggregator's merges. Only the handoff touches $A'$. At the handoff the user commits the last
 accumulator's witness $s$ again under $A'$, $C'_s = A' s$, and proves that $C_s$ and $C'_s$ open to
 the same short $s$. The masking fold of [§3](#3-the-protocol-a-zero-knowledge-user-fold) then runs
-under $A'$. The user hands over $z$ decomposed into its slices, each committed under $A$ and proved
-equal to its $A'$ commitment the same way, and the aggregator's first fold takes the slices as
-ordinary inputs. The extractor would run in three pieces: the public chain's, under $A$ at the
-ordinary bound; the masking fold's, by the rewinding of [§5.2](#52-the-module-sis-bound), under $A'$
-at the masked bound; and the user's chain's, under $A$ again; the two switches tie the pieces
+under $A'$. The user hands over $z$ decomposed into its digit planes, each committed under $A$ and
+proved equal to its $A'$ commitment the same way, and the aggregator's first fold takes the digit
+planes as ordinary inputs. The extractor would run in three pieces: the public chain's, under $A$ at
+the ordinary bound; the masking fold's, by the rewinding of [§5.2](#52-the-module-sis-bound), under
+$A'$ at the masked bound; and the user's chain's, under $A$ again; the two switches tie the pieces
 together. That is not the prefix construction [§5.2](#52-the-module-sis-bound) rules out, since
 nothing requires the $A$ identities to cover the $A'$ rows. If it went through, $A'$ would be used
 twice per transaction and nowhere else: one more wide commitment, about a third of the masking fold

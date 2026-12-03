@@ -59,9 +59,9 @@ and <!--fig:app_leansphincs_blake2s_kishu-->4.81 million<!--/fig--> with BLAKE2
 constraint estimate for the 64-bit field, at one wire a constraint,
 gives <!--fig:capss_kishu_digits_est-->2.2 million<!--/fig-->. So in Kishu the two are within a
 factor of two or so of each other, and nothing like the order of magnitude a prime-field circuit
-sees. These are estimates from the paper's counts at the model's per-permutation cost, not a row of
-the frontier page. A row would count the verifier's calls at each width and add the field arithmetic
-of the PACS checks.
+sees. These are estimates from the paper's counts at the model's per-permutation cost, not an
+application priced on the frontier page. That would count the verifier's calls at each width and add
+the field arithmetic of the PACS checks.
 
 Signing is a SmallWood proof, about <!--fig:capss_kishu_poseidon_sign_calls-->40,000<!--/fig-->
 permutations over the 64-bit field with Merkle trees of $2^{10}$ to $2^{14}$ leaves. At the page's
@@ -89,8 +89,8 @@ at four or five times leanSPHINCS's scanning time.
   method may offer is not on this route.
 
 So CAPSS is the method for a prime-field proof system, and for Kishu it is a second signature route
-with a different assumption and no clear gain over leanSPHINCS. It is not priced as a row; a row
-would be a day's work if the comparison needed settling.
+with a different assumption and no clear gain over leanSPHINCS. It is not priced as an application;
+that would be a day's work if the comparison needed settling.
 
 ## References
 
