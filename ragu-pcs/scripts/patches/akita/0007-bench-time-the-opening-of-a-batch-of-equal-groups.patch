@@ -1,0 +1,220 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Daira-Emma Hopwood <daira@jacaranda.org>
+Date: Thu, 3 Dec 2026 00:00:00 +0000
+Subject: [PATCH] bench: time the opening of a batch of equal groups, by their
+ number
+
+A benchmark that commits a number of groups, each one dense polynomial of
+2^20 evaluations over the 64-bit field, and opens them in one proof. It
+reports the time to commit one group, to prove, and to verify, and the
+proof's bytes, for each number of groups. The schedules are read from a
+directory of artifacts planned for these shapes, since the checked-in
+catalog has none for more than two groups.
+
+Co-Authored-By: Claude Mythos 5.2 <noreply@anthropic.com>
+---
+ crates/akita-pcs/Cargo.toml             |   4 +
+ crates/akita-pcs/benches/group_batch.rs | 177 ++++++++++++++++++++++++++++++++
+ 2 files changed, 181 insertions(+)
+
+diff --git a/crates/akita-pcs/Cargo.toml b/crates/akita-pcs/Cargo.toml
+index 121b6ac..b0a1362 100644
+--- a/crates/akita-pcs/Cargo.toml
++++ b/crates/akita-pcs/Cargo.toml
+@@ -163,6 +163,10 @@ harness = false
+ name = "akita_e2e"
+ harness = false
+ 
++[[bench]]
++name = "group_batch"
++harness = false
++
+ [[bench]]
+ 
+ name = "fft_smooth"
+diff --git a/crates/akita-pcs/benches/group_batch.rs b/crates/akita-pcs/benches/group_batch.rs
+new file mode 100644
+index 0000000..06ddcac
+--- /dev/null
++++ b/crates/akita-pcs/benches/group_batch.rs
+@@ -0,0 +1,177 @@
++//! Times the opening of a batch of equal commitment groups, by the number of groups.
++//!
++//! Each group is one dense polynomial of 2^20 evaluations over the 64-bit field. The groups are
++//! committed one after another, the last with the others as its precommitted groups, and one
++//! proof opens them all. The schedules are read from a directory that holds one planned
++//! artifact for each group count, `g<count>/fp64_dense.aks`, as `gen_schedule_artifacts` writes
++//! them with `--final-group fp64_dense:20:1` and `count - 1` times
++//! `--precommitted-group fp64_dense:20:1`. The directory is `AKITA_GROUPS_DIR`, the counts are
++//! `AKITA_GROUPS` (default `1,2,4,8`), and each phase is run `AKITA_GROUPS_REPS` times (default
++//! 3) with the least time reported. Run on one thread with `RAYON_NUM_THREADS=1`.
++//!
++//! Prints one tab-separated line for each count: the groups, the milliseconds to commit one
++//! group, to prove, and to verify, and the proof's bytes.
++
++use akita_config::proof_optimized::fp64;
++use akita_config::TrustedScheduleCatalog;
++use akita_cpu_backend::{CommitOutput, CpuBackend, DensePoly, GroupContext};
++use akita_params::{lagrange_weights, BasisMode, PrecommittedGroupProfiles};
++use akita_pcs::AkitaCommitmentScheme;
++use akita_prover::SelectedProverOpeningData;
++use akita_types::{GroupBatchStatement, OpeningClaims, PolynomialGroupClaims};
++use jolt_field::{ExtField, Ring};
++use std::path::PathBuf;
++use std::time::Instant;
++
++type Cfg = fp64::Dense;
++type F = fp64::Field;
++type E = fp64::ExtensionField;
++
++const NV: usize = 20;
++const LABEL: &[u8] = b"bench/group_batch";
++
++fn catalog(dir: &PathBuf, groups: usize) -> TrustedScheduleCatalog<Cfg> {
++    let path = dir.join(format!("g{groups}")).join("fp64_dense.aks");
++    let bytes = std::fs::read(&path).unwrap_or_else(|e| panic!("{}: {e}", path.display()));
++    TrustedScheduleCatalog::<Cfg>::from_artifact_bytes(&bytes).expect("planned catalog")
++}
++
++fn evals(group: usize) -> Vec<F> {
++    (0..1u64 << NV)
++        .map(|i| F::from_u64(i.wrapping_mul(11 + 2 * group as u64).wrapping_add(7 + group as u64)))
++        .collect()
++}
++
++fn least_ms(reps: usize, mut run: impl FnMut()) -> f64 {
++    (0..reps)
++        .map(|_| {
++            let start = Instant::now();
++            run();
++            start.elapsed().as_secs_f64() * 1e3
++        })
++        .fold(f64::INFINITY, f64::min)
++}
++
++fn main() {
++    let dir = PathBuf::from(std::env::var("AKITA_GROUPS_DIR").expect("set AKITA_GROUPS_DIR"));
++    let counts: Vec<usize> = std::env::var("AKITA_GROUPS")
++        .unwrap_or_else(|_| "1,2,4,8".to_string())
++        .split(',')
++        .map(|s| s.trim().parse().expect("a group count"))
++        .collect();
++    let reps: usize = std::env::var("AKITA_GROUPS_REPS")
++        .ok()
++        .map(|s| s.parse().expect("a repetition count"))
++        .unwrap_or(3);
++    let single = AkitaCommitmentScheme::<Cfg>::new(catalog(&dir, 1));
++    println!("groups\tcommit_one_ms\tprove_ms\tverify_ms\tproof_bytes");
++    for &groups in &counts {
++        let scheme = AkitaCommitmentScheme::<Cfg>::new(catalog(&dir, groups));
++        let setup = scheme.setup_prover(NV, groups).expect("setup");
++        let stack = CpuBackend::new(setup.expanded.clone()).expect("backend");
++        let verifier_setup = scheme.setup_verifier(&setup).expect("verifier setup");
++        let point: Vec<E> = (0..NV)
++            .map(|i| E::from_u64((i as u64).wrapping_mul(3).wrapping_add(1)))
++            .collect();
++        let weights = lagrange_weights::<E>(&point).expect("weights");
++
++        // The earlier groups, each committed alone.
++        let mut commitments = Vec::new();
++        let mut hints = Vec::new();
++        let mut openings = Vec::new();
++        let mut commit_ms = f64::INFINITY;
++        for group in 0..groups {
++            let values = evals(group);
++            openings.push(
++                values
++                    .iter()
++                    .zip(&weights)
++                    .map(|(v, w)| *w * E::lift_base(*v))
++                    .fold(E::from_u64(0), |a, b| a + b),
++            );
++            let poly = DensePoly::<F>::from_field_evals(NV, &values).expect("dense polynomial");
++            let last = group + 1 == groups;
++            let profiles = (last && groups > 1).then(|| {
++                PrecommittedGroupProfiles::from_profiles(
++                    commitments.iter().map(|c: &akita_types::CommittedGroup<F>| c.profile).collect(),
++                )
++                .expect("precommitted profiles")
++            });
++            let schedules = if last { scheme.schedules() } else { single.schedules() };
++            let commit = || {
++                let source = stack.import_source(vec![poly.clone()]).expect("source");
++                let context = match &profiles {
++                    Some(profiles) => GroupContext::scheduler_with_precommitted_groups(profiles),
++                    None => GroupContext::scheduler_without_precommitted_groups(),
++                };
++                stack.commit(schedules, &source, context).expect("commit")
++            };
++            if group == 0 {
++                commit_ms = least_ms(reps, || {
++                    std::hint::black_box(commit());
++                });
++            }
++            let CommitOutput {
++                committed_group,
++                private_handle,
++            } = commit();
++            commitments.push(committed_group);
++            hints.push(private_handle);
++        }
++
++        let mut proof = Vec::new();
++        let mut selection = None;
++        let prove_ms = least_ms(reps, || {
++            let claims = OpeningClaims::from_groups(
++                commitments
++                    .iter()
++                    .zip(&openings)
++                    .map(|(c, o)| {
++                        PolynomialGroupClaims::new(point.clone(), vec![*o], c.clone())
++                            .expect("prover group")
++                    })
++                    .collect(),
++            )
++            .expect("prover claims");
++            let data = SelectedProverOpeningData::from_committed_claims::<Cfg>(
++                claims,
++                hints.clone(),
++                scheme.schedules(),
++            )
++            .expect("prover data");
++            selection = Some(data.selection());
++            proof = scheme
++                .batched_prove(&setup, data, &stack, LABEL, BasisMode::Lagrange)
++                .expect("prove");
++        });
++        let selection = selection.expect("a proof was made");
++
++        let verify_ms = least_ms(reps, || {
++            let claims = OpeningClaims::from_groups(
++                commitments
++                    .iter()
++                    .zip(&openings)
++                    .map(|(c, o)| {
++                        PolynomialGroupClaims::new(point.clone(), vec![*o], c).expect("verifier group")
++                    })
++                    .collect(),
++            )
++            .expect("verifier claims");
++            scheme
++                .verifier(verifier_setup.clone())
++                .and_then(|verifier| {
++                    verifier.batched_verify(
++                        &proof,
++                        LABEL,
++                        GroupBatchStatement::new(selection, claims).expect("statement"),
++                        BasisMode::Lagrange,
++                    )
++                })
++                .expect("verify");
++        });
++        println!(
++            "{groups}\t{commit_ms:.1}\t{prove_ms:.1}\t{verify_ms:.1}\t{}",
++            proof.len()
++        );
++    }
++}
+-- 
+2.0
+

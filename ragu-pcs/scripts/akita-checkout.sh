@@ -3,7 +3,8 @@
 # git am. The clone work/akita-src, on the branch pasta-widths, gets scripts/patches/akita/0001-*:
 # the estimator-only Pallas and Goldilocks moduli and the re-pricing that pasta-proof-size.md
 # describes; and 0006-*, a group of the matrix-vector benchmark for narrow digits at the 64-bit
-# modulus, which the frontier model's commitment rate is measured with. The worktree work/akita-src-150, on the branch pasta-widths-147, gets 0001-* and
+# modulus, which the frontier model's commitment rate is measured with; and 0007-*, a benchmark
+# of the opening of a batch of equal groups, which scripts/akita-group-batch.sh runs. The worktree work/akita-src-150, on the branch pasta-widths-147, gets 0001-* and
 # 0002-*, the 147-bit policy; scripts/akita-147-pipeline.sh then regenerates its width tables.
 # It also gets 0004-* and 0005-*, harnesses that time Akita's range check by digit base.
 # The worktree work/akita-src-165, on the branch level3-165, gets all three patches: 0003-* is
@@ -32,7 +33,7 @@ else
     git clone --no-checkout "$url" "$src"
     git -C "$src" -c advice.detachedHead=false checkout -q "$rev"
     git -C "$src" checkout -q -b pasta-widths
-    git -C "$src" am "$patches"/0001-*.patch "$patches"/0006-*.patch
+    git -C "$src" am "$patches"/0001-*.patch "$patches"/0006-*.patch "$patches"/0007-*.patch
 fi
 git -C "$src" -c "submodule.third_party/lattice-estimator.url=$estimator_url" \
     submodule update --init third_party/lattice-estimator
