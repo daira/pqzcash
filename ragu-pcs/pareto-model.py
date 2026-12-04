@@ -2561,8 +2561,9 @@ KEY_BYTES = 32
 # and the bytes more that it holds under a 384-bit hash. A key is 32 bytes at every floor,
 # which includes a note's commitment randomness: a search for one is at least as hard as the
 # floor asks. A note's rho is 32 bytes too. A collision in it would let two notes share a
-# nullifier, the Faerie gold attack; quantum attacks of that kind are outside the threat
-# model (the user, 2026-12-03). An epoch nullifier's epoch enters outside the message under
+# nullifier, the Faerie gold attack. Classical attacks taking more than 2^128 work, and
+# exponential quantum attacks (Grover, Brassard–Høyer–Tapp, and the like), are outside the
+# threat model. An epoch nullifier's epoch enters outside the message under
 # BLAKE3, whose block a key and rho fill, and inside it under a 384-bit hash. A note's
 # commitment is its payment key, a digest, its value, rho, and the randomness: 104 bytes and
 # two compressions of BLAKE3, and 120 bytes and one of BLAKE2b.
@@ -9606,8 +9607,9 @@ def define_figures():
     for v in VARIANTS:
         fig(f"image_share_pct_{v.value}", round(100 * IMAGE_SHARE[v]))
     fig("whir_scale_147_pct", round(100 * (WHIR_SCALE[147] - 1)))
-    # The 170-bit floor: its lattice configurations beside the 147-bit ones, the SHA3-384
-    # transcript's consequence for them, and why the hash-based families have no configuration.
+    # The 170-bit floor: its lattice configurations under BLAKE2b-384 beside the 147-bit ones
+    # under BLAKE3, that floor's other two hashes beside those, and why the hash-based families
+    # have no configuration.
     fig("level3_block", BLOCK_SIZES[LEVEL3_FLOOR])
     fig("opening_challenge_atoms", OPENING_CHALLENGE_ATOMS)
     # The illustrative SLH-DSA authorization, and why its small-signature parameter set.
@@ -9625,10 +9627,11 @@ def define_figures():
         sig(SLHDSA_192S_VERIFY / LEANSPHINCS_VERIFY[ApplicationHash.KECCAK]),
     )
     # The two signatures' transactions under Kishu's BLAKE3 variant with zero knowledge, at the
-    # default floor and at the 170-bit floor with each transcript hash: the least
+    # default floor with BLAKE3 and at the 170-bit floor with each of its hashes: the least
     # transaction work over the step ranks, in seconds on one core, and against the first.
     settings = {
         "147": dict(floor=DEFAULT_FLOOR, hashes=HashPolicy.BLAKE3),
+        "level3_blake2b": dict(floor=LEVEL3_FLOOR, hashes=LEVEL3_BLAKE2B),
         "level3_blake3": dict(floor=LEVEL3_FLOOR, hashes=LEVEL3_BLAKE3),
         "level3_sha3_384": dict(floor=LEVEL3_FLOOR, hashes=LEVEL3_SHA3_384),
     }
@@ -9653,10 +9656,13 @@ def define_figures():
         fig(f"sigtx_{sig_}_{setting}_x", sig(work / base, 2))
     guard(
         "sigtx_each_change_dearer",
-        "each of the three changes, the signature to SLH-DSA, the floor to the 170-bit one, and the transcript to SHA3-384, makes the Zoodles transaction dearer for Kishu whatever the other two are",
+        "the Zoodles transaction is dearer for Kishu with SLH-DSA than with leanSPHINCS at every setting; and under either signature it is dearer at the 170-bit floor than at 147 bits whichever of that floor's hashes is used, BLAKE3 being the cheapest of them and SHA3-384 the dearest",
         all(tx_table[("slhdsa", s_)] > tx_table[("leansphincs", s_)] for s_ in settings)
         and all(
-            tx_table[(g, "147")] < tx_table[(g, "level3_blake3")] < tx_table[(g, "level3_sha3_384")]
+            tx_table[(g, "147")]
+            < tx_table[(g, "level3_blake3")]
+            < tx_table[(g, "level3_blake2b")]
+            < tx_table[(g, "level3_sha3_384")]
             for g in signature_apps
         ),
     )
@@ -9817,12 +9823,60 @@ def define_figures():
     fig("level3_blake3_provable_work", tex_pow2(BLAKE3_STATE_BITS - LEVEL3_FLOOR))
     guard(
         "level3_transcript_hash_requirement",
-        "a transcript hash is provable at the 170-bit floor with a state of twice that floor's bits, which SHA3-384's capacity and digest exceed and BLAKE3's chaining value does not",
-        BLAKE3_STATE_BITS < 2 * LEVEL3_FLOOR <= min(SHA3_384_CAPACITY_BITS, 8 * SHA3_384_DIGEST),
+        "a hash is provable at the 170-bit floor with a state and a digest of twice that floor's bits, which BLAKE2b's chaining value, SHA3-384's capacity, and a digest of 384 bits exceed, and BLAKE3's chaining value does not",
+        BLAKE3_STATE_BITS
+        < 2 * LEVEL3_FLOOR
+        <= min(BLAKE2B_STATE_BITS, SHA3_384_CAPACITY_BITS, 8 * SHA3_384_DIGEST),
     )
+    # A call of each of that floor's hashes against a BLAKE3 compression, in Kishu's doodads.
+    blake3_doodads = doodads(BLAKE3_BITS, BLAKE3_PIOP)
+    fig(
+        "blake2b_over_blake3_kishu",
+        sig(doodads(BLAKE2B_BITS_KISHU, BLAKE2B_PIOP) / blake3_doodads),
+    )
+    fig("keccak_over_blake3_kishu", sig(doodads(KECCAK_BITS, KECCAK_PIOP) / blake3_doodads))
+    # BLAKE2b's count of prime-field gates is an estimate, which Akita's configurations at the
+    # 170-bit floor rest on; the recovery circuit's estimate of the same compression is near it.
+    fig("blake2b_gates", fmt(BLAKE2B_GATES))
+    fig("blake2b_over_blake3_gates", sig(BLAKE2B_GATES / BLAKE3_GATES))
+    fig("blake2b_gates_recovery_estimate", fmt(ESTIMATE_BLAKE2B_GATES))
+    fig(
+        "blake2b_gates_estimate_gap_pct",
+        sig(100 * abs(1 - BLAKE2B_GATES / ESTIMATE_BLAKE2B_GATES)),
+    )
+    guard(
+        "blake2b_gates_near_recovery_estimate",
+        "the estimate of a BLAKE2b compression's prime-field gates, scaled from BLAKE3's count, is within 2% of the recovery circuit's estimate of the same compression",
+        abs(1 - BLAKE2B_GATES / ESTIMATE_BLAKE2B_GATES) < 0.02,
+    )
+    # Zoodles's hashed messages under each of the study's hashes: bytes, and calls of the
+    # hash's compression or permutation.
+    message_policies = {
+        "blake3": HashPolicy.BLAKE3,
+        "blake2b": LEVEL3_BLAKE2B,
+        "sha3_384": LEVEL3_SHA3_384,
+    }
+    for name in MESSAGES:
+        for hash_, hp in message_policies.items():
+            fig(f"message_{name}_{hash_}_bytes", message_bytes(name, hp))
+            fig(f"message_{name}_{hash_}_calls", study_calls(hp, name))
+    fig("digest_bytes_blake3", digest_bytes(HashPolicy.BLAKE3))
+    fig("digest_bytes_384", digest_bytes(LEVEL3_BLAKE2B))
+    guard(
+        "messages_calls",
+        "each of Zoodles's hashed messages is one call of BLAKE2b-384; under BLAKE3 and under SHA3-384 each is one call but a note's commitment, which is two",
+        all(study_calls(LEVEL3_BLAKE2B, name) == 1 for name in MESSAGES)
+        and all(
+            study_calls(hp, name) == (2 if name == "note" else 1)
+            for hp in (HashPolicy.BLAKE3, LEVEL3_SHA3_384)
+            for name in MESSAGES
+        ),
+    )
+    fig("blake2b_block_bytes", BLAKE2B_BLOCK)
+    fig("blake2b_state_bits", BLAKE2B_STATE_BITS)
     fig("level3_rank_sum_own", MODULE_RANK_SUMS_170[RankMapping.OWN])
     g147 = pick(Family.AKITA_FP64, step_rank=16, zk=True, hashes=HashPolicy.BLAKE3)
-    g170 = pick(Family.AKITA_FP64, step_rank=16, zk=True, floor=LEVEL3_FLOOR, hashes=LEVEL3_BLAKE3)
+    g170 = pick(Family.AKITA_FP64, step_rank=16, zk=True, floor=LEVEL3_FLOOR, hashes=LEVEL3_BLAKE2B)
     fig("level3_fp64_16_circuits", g170["circuits"])
     fig("fp64_16_zk_circuits", g147["circuits"])
     # An Akita configuration's step is its circuits of 2^(step rank) gates each, given as a length.
@@ -9847,24 +9901,28 @@ def define_figures():
         return min(configurations, key=lambda p: p["step_rank"])
 
     k147 = kishu_shortest(hashes=HashPolicy.BLAKE3)
-    k170 = kishu_shortest(floor=LEVEL3_FLOOR, hashes=LEVEL3_BLAKE3)
+    k170 = kishu_shortest(floor=LEVEL3_FLOOR, hashes=LEVEL3_BLAKE2B)
+    k170_blake3 = kishu_shortest(floor=LEVEL3_FLOOR, hashes=LEVEL3_BLAKE3)
     k170_sha3_384 = kishu_shortest(floor=LEVEL3_FLOOR, hashes=LEVEL3_SHA3_384)
     for name, configuration in (
         ("kishu", k147),
         ("level3_kishu", k170),
+        ("level3_blake3_kishu", k170_blake3),
         ("level3_sha3_384_kishu", k170_sha3_384),
     ):
         fig(f"{name}_shortest_step", tex_step(step_rank_text(configuration)))
         fig(f"{name}_merge_digits_m", sig(configuration["gates"] / 1e6, 2))
-    fig("level3_kishu_prover_pct", round(100 * (k170["prover"] / k147["prover"] - 1)))
+    fig("level3_kishu_prover_x", sig(k170["prover"] / k147["prover"]))
+    fig(
+        "level3_blake3_kishu_prover_pct",
+        round(100 * (1 - k170_blake3["prover"] / k170["prover"])),
+    )
     fig("level3_kishu_bytes_pct", round(100 * (k170["bytes"] / k147["bytes"] - 1)))
-    fig("level3_sha3_384_kishu_prover_x", sig(k170_sha3_384["prover"] / k147["prover"]))
+    fig("level3_sha3_384_kishu_prover_x", sig(k170_sha3_384["prover"] / k170["prover"]))
     guard(
         "level3_sha3_384_kishu_dearer",
-        "at the 170-bit floor Kishu's merge and its commitments are greater with SHA3-384 transcripts than with BLAKE3 ones, and its shortest step longer",
-        k170_sha3_384["gates"] > k170["gates"]
-        and k170_sha3_384["prover"] > k170["prover"]
-        and k170_sha3_384["step_rank"] > k170["step_rank"],
+        "at the 170-bit floor Kishu's merge, its commitments, and its shortest step are less with BLAKE3 than with BLAKE2b-384, and greater with SHA3-384",
+        all(k170_blake3[k] < k170[k] < k170_sha3_384[k] for k in ("gates", "prover", "step_rank")),
     )
     guard(
         "level3_lattice_configurations_dearer",
@@ -11187,6 +11245,7 @@ PROSE_FILES = (
     "hardware-wallets.md",
     "zoodles.md",
     "zoodles-epoch-set.md",
+    "zoodles-messages.md",
     "spend-authorization.md",
     "auth-preimage.md",
     "auth-leansphincs.md",

@@ -314,7 +314,8 @@ code { font-family: var(--mono); font-size: 0.92em; }
   merge gates; the atoms that the merge circuit absorbs; the decider's verification work; the prover
   work for a whole transaction; the accumulator's memory; or the peak memory of a fuse. The
   hash-based families' rate and grinding, the security floor, zero knowledge, and the hashes allowed in
-  circuits (conventional only, or Poseidon 1.1 too) are selectable. The WHIR-type and Plonky3
+  circuits (conventional ones that match the floor, BLAKE3 at every floor, or Poseidon 1.1 too)
+  are selectable. The WHIR-type and Plonky3
   families start unticked in the families list, since Akita beats them on every measure and their
   many configurations crowd the picture.</p>
   <p>Each class, pre-quantum (Pedersen-IPA) and post‑quantum (the rest), has its own frontier: the
@@ -1360,9 +1361,9 @@ code { font-family: var(--mono); font-size: 0.92em; }
     $\lambda \log \log d$ for WHIR. It is priced with the page's selected hash, BLAKE3 or Poseidon
     1.1, rather than its default Poseidon2, and at 128 proven bits rather than the roughly 100
     conjectured bits its deployments target.</li>
-    <li><strong>Hashes in circuits:</strong> conventional only (BLAKE3), the default, or arithmetic
-    allowed (Poseidon 1.1); the <a href="#hashes-in-circuits">Hashes section</a> below says what
-    each changes.</li>
+    <li><strong>Hashes in circuits:</strong> conventional ones that match the selected floor, the
+    default; conventional only (BLAKE3); or arithmetic allowed (Poseidon 1.1). The
+    <a href="#hashes-in-circuits">Hashes section</a> below says what each changes.</li>
   </ul>
   <p>The marker shape says what a configuration needs beyond its family. A circle needs parameter
   changes only. For Pedersen-IPA, step rank, endoscalings per step and header size are constants in the
@@ -1742,14 +1743,31 @@ code { font-family: var(--mono); font-size: 0.92em; }
     gives <!--fig:challenge_space-->$2^{138}$<!--/fig-->. That raises the bound that the
     accumulation matrix is certified at
     by <!--fig:level3_challenge_bound_bits-->0.76<!--/fig--> bits.<!--/guard--></li>
-    <li><!--guard:level3_transcript_hash_requirement:3bed07-->The transcript's hash is a choice,
-    which the control offers: BLAKE3 or SHA3-384. No attack on a 256‑bit transcript hash is known
-    at this floor. But the security proofs for Fiat–Shamir over a chained or sponge hash lose a
-    term of about $T^2/2^c$ for work $T$ and a state of $c$ bits. This floor allows work $T$ a
-    success probability of $T/2^{170}$, so a proof at this floor needs a state
-    of <!--fig:level3_state_bits_needed-->340<!--/fig--> bits. BLAKE3's chaining value is 256 bits, which gives a proof only up to <!--fig:level3_blake3_provable_work-->$2^{86}$<!--/fig-->
-    work. SHA3-384's capacity is 768 bits.<!--/guard--></li>
+    <li><!--guard:level3_transcript_hash_requirement:b515b0-->The hash is BLAKE2b-384, for the
+    transcript and for the hashes that this study chooses in an application. The security proofs for Fiat–Shamir over a chained or
+    sponge hash lose a term of about $T^2/2^c$ for work $T$ and a state of $c$ bits, and a
+    collision search of work $T$ on a digest of $n$ bits succeeds with about $T^2/2^n$. This floor
+    allows work $T$ a success probability of $T/2^{170}$, so a proof at this floor needs a state
+    and a digest of <!--fig:level3_state_bits_needed-->340<!--/fig--> bits. BLAKE3's chaining
+    value is 256 bits, which gives a proof only up
+    to <!--fig:level3_blake3_provable_work-->$2^{86}$<!--/fig--> work. BLAKE2b's chaining value
+    is <!--fig:blake2b_state_bits-->512<!--/fig--> bits, and its digest is taken at 384.<!--/guard-->
+    In Kishu a BLAKE2b compression costs <!--fig:blake2b_over_blake3_kishu-->3.4<!--/fig--> times
+    a BLAKE3 one, and absorbs <!--fig:blake2b_block_bytes-->128<!--/fig--> bytes where BLAKE3's
+    absorbs 64. The transcript is hashed by BLAKE2b as specified: the
+    <a href="#hashes-in-circuits">chain of keyed calls</a> is BLAKE3's arrangement alone.</li>
   </ul>
+  <p>In an application, the hashes that this study chooses are this floor's hash: the rehashed
+  commitment tree and its static cap, everything in Zoodles, the migrations' trees, and the hash
+  that stands in for Tachyon's Poseidon. A digest is then 48 bytes. The hashes that a statement
+  inherits are unchanged: ZIP 2005's key hash, Ironwood's BLAKE2b calls and Sinsemilla, a
+  hardware wallet's statement, and a signature scheme's own hash.</p>
+  <p>The <a href="#hashes-in-circuits">choice of hashes</a> gives two other readings of this
+  floor, for comparison with that one. With the box "SHA3-384 as 192‑bit hash" ticked, the hash is
+  SHA3-384. Its capacity is 768 bits, and in Kishu its permutation
+  costs <!--fig:keccak_over_blake3_kishu-->13<!--/fig--> times a BLAKE3 compression. Under
+  "conventional hashes only (BLAKE3)" the hash is BLAKE3 at this floor too: the lattice
+  parameters are this floor's, and the hashing has a proof only up to the work above.</p>
   <p>Nothing at this floor is measured. <!--guard:level3_sources:6c7bf5-->Its configurations are obtained as
   follows, in three kinds: planned or certified by Akita's own tools at this floor, derived from
   the 147‑bit configurations, and not re-examined.<!--/guard--></p>
@@ -1788,31 +1806,45 @@ code { font-family: var(--mono); font-size: 0.92em; }
     against does: under Fiat–Shamir a challenge is a hash of the transcript, so each attempt at a
     sum-check round, or at the projection, costs a hash, and the error is multiplied by the
     work.</li>
+    <li><!--guard:blake2b_gates_near_recovery_estimate:eb4553-->A BLAKE2b compression's count of
+    prime-field gates is an estimate, scaled from BLAKE3's count and not taken from a circuit. Its
+    96 mixing functions on 64‑bit words are each taken at twice the 262 gates of BLAKE3's on
+    32‑bit words, and the output's XORs at twice BLAKE3's.
+    That is <!--fig:blake2b_gates-->50,760<!--/fig--> gates, <!--fig:blake2b_over_blake3_gates-->3.4<!--/fig--> times a BLAKE3 compression. The
+    recovery circuit's estimate of the same compression
+    is <!--fig:blake2b_gates_recovery_estimate-->51,600<!--/fig--> gates,
+    within <!--fig:blake2b_gates_estimate_gap_pct-->1.6<!--/fig-->%.<!--/guard--> Akita's
+    configurations at this floor rest on this estimate, since their merges hash the transcript in
+    gates. Kishu's do not: its BLAKE2b compression is counted in digits, as its BLAKE3 one is.</li>
     <li>Not re-examined for this floor: the errors of Akita's own sum-checks; and a Keccak
     permutation's count of prime-field gates, which is taken as Kishu's count of digits.</li>
   </ul>
-  <p><!--guard:level3_lattice_configurations_dearer:2fa57a-->With a BLAKE3 transcript and zero knowledge,
+  <p><!--guard:level3_lattice_configurations_dearer:2fa57a-->With BLAKE2b-384 and zero knowledge,
   Akita over its 64‑bit field in slices of $2^{16}$ gates takes a merge
-  of <!--fig:level3_fp64_16_step-->$1.41 \times 2^{22}$<!--/fig--> gates
-  against <!--fig:fp64_16_zk_step-->$1.78 \times 2^{21}$<!--/fig--> at 147 bits, <!--fig:level3_fp64_16_accumulation_x-->2.8<!--/fig--> times the accumulation prover,
-  and <!--fig:level3_fp64_16_bytes_pct-->19<!--/fig-->% more bytes. Kishu's merge with zero
-  knowledge is <!--fig:level3_kishu_merge_digits_m-->1.7<!--/fig--> million digits,
+  of <!--fig:level3_fp64_16_step-->$1.88 \times 2^{23}$<!--/fig--> gates
+  against <!--fig:fp64_16_zk_step-->$1.78 \times 2^{21}$<!--/fig--> at 147 bits with BLAKE3, <!--fig:level3_fp64_16_accumulation_x-->7.4<!--/fig--> times the accumulation prover,
+  and <!--fig:level3_fp64_16_bytes_pct-->25<!--/fig-->% more bytes. Kishu's merge with zero
+  knowledge is <!--fig:level3_kishu_merge_digits_m-->2.7<!--/fig--> million digits,
   against <!--fig:kishu_merge_digits_m-->1.2<!--/fig--> million at 147 bits, so its shortest step
-  is <!--fig:level3_kishu_shortest_step-->$1.125 \times 2^{21}$<!--/fig--> digits
+  is <!--fig:level3_kishu_shortest_step-->$1.75 \times 2^{21}$<!--/fig--> digits
   against <!--fig:kishu_shortest_step-->$1.625 \times 2^{20}$<!--/fig-->. The merge's commitments
-  are <!--fig:level3_kishu_prover_pct-->113<!--/fig-->% dearer and the
-  proof <!--fig:level3_kishu_bytes_pct-->17<!--/fig-->% larger.<!--/guard--> In Kishu's cubic
+  cost <!--fig:level3_kishu_prover_x-->3.5<!--/fig--> times as much and the
+  proof <!--fig:level3_kishu_bytes_pct-->18<!--/fig-->% larger.<!--/guard--> In Kishu's cubic
   extension a multiplication is six field products with three values of output. Its sum-checks'
   prover, measured in the quadratic extension, is taken at twice that rate, for the six field
   products against three.</p>
-  <p>With a SHA3-384 transcript the step that holds Akita's merge is
+  <p>The other two hashes at this floor compare with BLAKE2b-384 as
+  follows. <!--guard:level3_sha3_384_kishu_dearer:a8fb17-->With BLAKE3, Kishu's merge with
+  zero knowledge is <!--fig:level3_blake3_kishu_merge_digits_m-->1.7<!--/fig--> million digits,
+  its shortest step <!--fig:level3_blake3_kishu_shortest_step-->$1.125 \times 2^{21}$<!--/fig--> digits, and the merge's
+  commitments <!--fig:level3_blake3_kishu_prover_pct-->39<!--/fig-->% cheaper. With SHA3-384 the
+  merge is <!--fig:level3_sha3_384_kishu_merge_digits_m-->7.6<!--/fig--> million digits, the
+  shortest step <!--fig:level3_sha3_384_kishu_shortest_step-->$1.25 \times 2^{23}$<!--/fig--> digits, and the merge's
+  commitments <!--fig:level3_sha3_384_kishu_prover_x-->2.9<!--/fig--> times as
+  dear.<!--/guard--> The step that holds Akita's merge with SHA3-384 is
   of <!--fig:level3_sha3_384_akita_step_min-->$1.25 \times 2^{25}$<!--/fig-->
   to <!--fig:level3_sha3_384_akita_step_max-->$1.03 \times 2^{27}$<!--/fig--> gates, over its five
-  variants. <!--guard:level3_sha3_384_kishu_dearer:d8fa44-->Kishu's merge with zero
-  knowledge is then <!--fig:level3_sha3_384_kishu_merge_digits_m-->7.6<!--/fig--> million digits,
-  so its shortest step is <!--fig:level3_sha3_384_kishu_shortest_step-->$1.25 \times 2^{23}$<!--/fig--> digits, and the merge's commitments
-  are <!--fig:level3_sha3_384_kishu_prover_x-->10<!--/fig--> times the 147‑bit
-  ones.<!--/guard--></p>
+  variants.</p>
   <p>The hash-based families have no configuration at this floor. A Merkle tree's binding needs a digest of
   twice this floor's bits, as a transcript needs a state: a collision search of work $T$ succeeds
   with about $T^2/2^n$ for $n$ bits of output. So their trees would hash with SHA3-384, whose
@@ -1831,10 +1863,12 @@ code { font-family: var(--mono); font-size: 0.92em; }
   <p>A signature scheme at the 192‑bit level compounds its cost with the proof system's. For
   illustration only, the transaction list has a Zoodles transaction whose two spends are authorized by one SLH-DSA-SHAKE-192s signature, which
   the <span class="noteref" data-note="auth-slhdsa" data-section="">SLH-DSA page</span>
-  describes: <!--fig:app_zoodles_slhdsa192s_kishu-->283 million<!--/fig--> of Kishu's digits, which Kishu with a BLAKE3 transcript proves at the default floor with zero knowledge
-  in <!--fig:sigtx_slhdsa_147_s-->7.37<!--/fig--> s on one core,
-  against <!--fig:sigtx_leansphincs_147_s-->0.104<!--/fig--> s with leanSPHINCS
-  over BLAKE3.</p>
+  describes: <!--fig:app_zoodles_slhdsa192s_kishu-->283 million<!--/fig--> of Kishu's digits, which Kishu proves with zero knowledge
+  in <!--fig:sigtx_slhdsa_147_s-->7.37<!--/fig--> s on one core at the default floor with BLAKE3,
+  and in <!--fig:sigtx_slhdsa_level3_blake2b_s-->10.3<!--/fig--> s at this floor with BLAKE2b-384.
+  With leanSPHINCS over BLAKE3 as the signature those
+  are <!--fig:sigtx_leansphincs_147_s-->0.104<!--/fig--> s
+  and <!--fig:sigtx_leansphincs_level3_blake2b_s-->0.163<!--/fig--> s.</p>
   <h3 id="grinding">Grinding</h3>
   <p>The hash-based families can spend proof of work in the query phase: with $g$ bits of grinding
   the queries need carry only $\lambda - g$ bits. So ARC's openings per input fall to
@@ -1865,11 +1899,16 @@ code { font-family: var(--mono); font-size: 0.92em; }
   conjectures were refuted in their strongest form, and what has been proved beyond the Johnson
   bound since does not reach it (see <a href="#whir">WHIR and FRI</a>).</p>
   <h3 id="hashes-in-circuits">Hashes in circuits</h3>
-  <p>Every hash that a merge circuit computes is one of two. The default is a conventional hash,
+  <p>At the 128‑ and 147‑bit floors every hash that a merge circuit computes is one of two. The default is a conventional hash,
   BLAKE3, at 14,900 gates per 64-byte compression in a lookup-free R1CS over Pasta or a 64‑bit field and
   about 200 word multiplications natively. The option allows an arithmetic hash, Poseidon 1.1 over
   the circuit's own field: 288 gates per Pasta permutation absorbing four elements, about 480 for
   the width-12 Goldilocks one, and 35,000 or 7,200 word multiplications natively.</p>
+  <p>The default also asks that the conventional hash match the security floor. At those two floors
+  BLAKE3 does. At <a href="#level-3">the 170‑bit floor</a> the hash is BLAKE2b-384, or SHA3-384
+  where its box is ticked, for the merge's transcript and for the hashes that this study chooses in
+  an application. The option "conventional hashes only (BLAKE3)" keeps BLAKE3 at every floor. The
+  170‑bit floor has no configuration under an arithmetic hash, whose instances are at 128 bits.</p>
   <p>Arithmetic hashes deserve consideration on the merits: for large fields and the widths in
   question, none of the attacks on Poseidon 1.1 has come near an academic break, and Tachyon uses
   it. The reason to exclude them by default is future-proofing. For long-term storage that reason is

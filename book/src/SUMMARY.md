@@ -16,6 +16,7 @@
   - [Regenerating the Study's Numbers](proof-systems/regenerating.md)
   - [Names for the Structures of a Proof System](proof-systems/naming-survey.md)
 - [Zoodles](zoodles.md) <!-- todo -->
+  - [What Zoodles Hashes](zoodles/messages.md) <!-- todo -->
   - [The Epoch's Tachygram Set](zoodles/epoch-set.md) <!-- todo -->
   - [Spend Authorization](zoodles/spend-authorization.md)
     - [Hash Preimage](zoodles/spend-authorization/hash-preimage.md)

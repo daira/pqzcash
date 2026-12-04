@@ -10,7 +10,8 @@ straightforward. They just drop all uses of Pasta outside the Ironwood/Tachyon r
 
 - The value commitments are replaced by a balance check in PCD. The binding signature is dropped; it
   is not needed for either non-malleability or balance.
-- Note commitments and nullifiers are derived using BLAKE3.
+- Note commitments and nullifiers are derived using BLAKE3. [What Zoodles
+  hashes](zoodles-messages.md) gives the messages, and the hash at a higher security floor.
 - [Spends are authenticated](spend-authorization.md) *either* by proving knowledge of
   $\mathsf{qsk}$, or via a leanSPHINCS signature verified in zk. The latter requires many PCD steps
   to verify, but the overall performance is entirely practical both on a hardware wallet and on the
