@@ -23,6 +23,7 @@
     - [Hash Preimage](zoodles/spend-authorization/hash-preimage.md)
     - [leanSPHINCS](zoodles/spend-authorization/leansphincs.md)
     - [CAPSS](zoodles/spend-authorization/capss.md)
+    - [BLINCS](zoodles/spend-authorization/blincs.md)
     - [SLH-DSA at NIST Level 3](zoodles/spend-authorization/slh-dsa.md)
     - [Recovery from Ironwood](zoodles/spend-authorization/recovery-ironwood.md)
     - [Recovery from Tachyon](zoodles/spend-authorization/recovery-tachyon.md) <!-- todo -->

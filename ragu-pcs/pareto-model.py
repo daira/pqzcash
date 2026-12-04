@@ -3371,14 +3371,41 @@ SLHDSA_192S_VERIFY, SLHDSA_192S_SIG_BYTES = slhdsa_shake(SLHDSA_192S, 32)
 SLHDSA_192F_VERIFY, SLHDSA_192F_SIG_BYTES = slhdsa_shake(SLHDSA_192F, 32)
 # FIPS 205, Table 2
 assert (SLHDSA_192S_SIG_BYTES, SLHDSA_192F_SIG_BYTES) == (16_224, 35_664)
+# BLINCS (BLINCS-BLAKE3-q40-7-7-7-7-14, PID 0x56), from its specification at
+# servil-software-factory/blincs-paper, revision BLINCS_REVISION: a stateless hash-based
+# signature over keyed BLAKE3 with 128-bit nodes, a budget of 2^40 signatures, a FORS of 15
+# trees of height 12, and a hypertree of five layers of heights 7, 7, 7, 7, and 14 whose
+# one-time signatures are checksummed Winternitz chains of 63 steps, 24 to a layer. Every
+# public hash is one compression. A verification is 370 compressions, the message's, and the
+# chain steps (the specification's section "Exact BLAKE3 Compression Counts"). The steps of a
+# layer depend on the signed value, from 60 to 1,386. A circuit's size cannot depend on a
+# private signature, so the verifier in a circuit is costed at the largest count (the user,
+# 2026-12-04); routing the steps to their chains is not charged. The message is a
+# transaction's digest, one compression.
+BLINCS_REVISION = "e5e72bd"
+BLINCS_VERIFY_FIXED = 370
+BLINCS_LAYERS = 5
+BLINCS_LAYER_STEPS_MAX = 1386
+BLINCS_LAYER_STEPS_MEAN = 90279 / 128
+BLINCS_VERIFY_MAX = BLINCS_VERIFY_FIXED + 1 + BLINCS_LAYERS * BLINCS_LAYER_STEPS_MAX
+BLINCS_VERIFY_MEAN = BLINCS_VERIFY_FIXED + 1 + BLINCS_LAYERS * BLINCS_LAYER_STEPS_MEAN
+BLINCS_SIG_BYTES = 5760
+assert BLINCS_VERIFY_MAX == 7301 and round(BLINCS_VERIFY_MEAN, 1) == 3897.5  # its table
 # The signature authorizations, as (hash, calls to verify, signature bytes).
-SIGNATURE_AUTHS = {
-    f"leansphincs_{h.value}": (h, calls, LEANSPHINCS_SIG_BYTES)
-    for h, calls in LEANSPHINCS_VERIFY.items()
-} | {"slhdsa192s": (ApplicationHash.KECCAK, SLHDSA_192S_VERIFY, SLHDSA_192S_SIG_BYTES)}
+SIGNATURE_AUTHS = (
+    {
+        f"leansphincs_{h.value}": (h, calls, LEANSPHINCS_SIG_BYTES)
+        for h, calls in LEANSPHINCS_VERIFY.items()
+    }
+    | {"blincs": (ApplicationHash.BLAKE3, BLINCS_VERIFY_MAX, BLINCS_SIG_BYTES)}
+    | {"slhdsa192s": (ApplicationHash.KECCAK, SLHDSA_192S_VERIFY, SLHDSA_192S_SIG_BYTES)}
+)
 # The spend authorizations: the preimage check, a leanSPHINCS signature with each hash, and
 # the illustrative SLH-DSA one.
 ZOODLES_AUTHS = ("preimage", *SIGNATURE_AUTHS)
+# The signatures whose verifiers are thousands of hash calls, so that their transactions are
+# tens of millions of digits or more.
+LARGE_SIGNATURE_AUTHS = ("blincs", "slhdsa192s")
 
 
 # The spending keys that the page's transaction of ZOODLES_INPUTS inputs spends from: one, a
@@ -7739,6 +7766,23 @@ def define_figures():
     fig("leansphincs_blake2s_calls", LEANSPHINCS_VERIFY[ApplicationHash.BLAKE2S])
     fig("leansphincs_blake3_calls", LEANSPHINCS_VERIFY[ApplicationHash.BLAKE3])
     fig("leansphincs_sig_bytes", fmt(LEANSPHINCS_SIG_BYTES))
+    fig("blincs_rev", BLINCS_REVISION)
+    fig("blincs_sig_bytes", fmt(BLINCS_SIG_BYTES))
+    fig("blincs_verify_fixed", BLINCS_VERIFY_FIXED)
+    fig("blincs_layer_steps_max", fmt(BLINCS_LAYER_STEPS_MAX))
+    fig("blincs_layer_steps_mean", sig(BLINCS_LAYER_STEPS_MEAN, 4))
+    fig("blincs_verify_max", fmt(BLINCS_VERIFY_MAX))
+    fig("blincs_verify_mean", fmt(round(BLINCS_VERIFY_MEAN)))
+    fig(
+        "blincs_over_leansphincs",
+        sig(BLINCS_VERIFY_MAX / LEANSPHINCS_VERIFY[ApplicationHash.BLAKE3]),
+    )
+    guard(
+        "blincs_verifier_dearer",
+        "BLINCS's verifier at its largest count is over twenty times leanSPHINCS's compressions of BLAKE3, and nearly twice its own mean",
+        BLINCS_VERIFY_MAX > 20 * LEANSPHINCS_VERIFY[ApplicationHash.BLAKE3]
+        and 1.8 < BLINCS_VERIFY_MAX / BLINCS_VERIFY_MEAN < 2,
+    )
     fig("leansphincs_ethereum_perms", LEANSPHINCS_ETHEREUM_PERMS)
     # The CAPSS page: the paper's figures, and the Kishu estimates at the model's rates.
     fig("capss_short_bytes_min", fmt(min(CAPSS_BYTES.values())))
@@ -9154,9 +9198,10 @@ def define_figures():
             a, q, wo = kishu_zk_optimum(app, n, sample)
             w_page = kishu_zk_best(app, MASK_ALPHA, sample, n)[1]
             # The device's statement alone is one compression: its transaction is its merges,
-            # and its optimum is no transaction's. The transactions using SLH-DSA at NIST Level 3
-            # are hundreds of millions of digits, and are left out of both statements too.
-            if app != "qk" and "slhdsa" not in app:
+            # and its optimum is no transaction's. The transactions using BLINCS or SLH-DSA at
+            # NIST Level 3 are tens or hundreds of millions of digits, and are left out of both
+            # statements too.
+            if app != "qk" and not any(auth in app for auth in LARGE_SIGNATURE_AUTHS):
                 optima[(name, app, n)] = a
                 worst = max(worst, w_page / wo - 1)
             KISHU_ZK_ALPHA.setdefault(f"{app}:{n}", {})[name] = dict(
@@ -9173,7 +9218,7 @@ def define_figures():
     fig("kishu_zk_alpha_least_min", sig(min(optima.values())))
     guard(
         "alpha_optimum_above_page",
-        "the transaction measure's least zero-knowledge work is at a width several times the page's for every transaction-sized application except those using SLH-DSA at NIST Level 3, at every sampler rate, and at the top of the width grid for the recovery circuit, since the masked matrix does not move across the grid",
+        "the transaction measure's least zero-knowledge work is at a width several times the page's for every transaction-sized application except those using BLINCS or SLH-DSA at NIST Level 3, at every sampler rate, and at the top of the width grid for the recovery circuit, since the masked matrix does not move across the grid",
         all(a > 4 * MASK_ALPHA for a in optima.values())
         and hi == max(MASK_ALPHA_GRID)
         and len({FIGURES[f"mask_matrix_alpha{a}"] for a in MASK_ALPHAS}) == 1,
@@ -11473,6 +11518,7 @@ PROSE_FILES = (
     "auth-preimage.md",
     "auth-leansphincs.md",
     "auth-capss.md",
+    "auth-blincs.md",
     "auth-slhdsa.md",
     "recovery-ironwood.md",
     "recovery-tachyon.md",
@@ -11782,6 +11828,7 @@ def write_book_files(page, data_json):
         "spend-authorization": ("spend-authorization.md", "../zoodles/spend-authorization.html"),
         "auth-slhdsa": ("auth-slhdsa.md", "../zoodles/spend-authorization/slh-dsa.html"),
         "kishu-soundness": ("kishu-soundness.md", "kishu/kishu-soundness.html"),
+        "auth-blincs": ("auth-blincs.md", "../zoodles/spend-authorization/blincs.html"),
         "security-floors": ("security-floors.md", "security-floors.html"),
     }
     note_ids = {

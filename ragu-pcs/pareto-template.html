@@ -194,11 +194,13 @@ code { font-family: var(--mono); font-size: 0.92em; }
         <option value="zoodles_leansphincs_blake3">Zoodles: 2 inputs by leanSPHINCS (BLAKE3), 2 outputs</option>
         <option value="zoodles_leansphincs_blake2s">Zoodles: 2 inputs by leanSPHINCS (BLAKE2s), 2 outputs</option>
         <option value="zoodles_leansphincs_keccak">Zoodles: 2 inputs by leanSPHINCS (Keccak-256), 2 outputs</option>
+        <option value="zoodles_blincs">Zoodles: 2 inputs by BLINCS, 2 outputs</option>
         <option value="zoodles_slhdsa192s">Zoodles: 2 inputs by SLH-DSA-SHAKE-192s, 2 outputs</option>
         <option value="zoodles_merkle_preimage">Zoodles with Merkle paths: 2 inputs by BLAKE3 preimage, 2 outputs</option>
         <option value="zoodles_merkle_leansphincs_blake3">Zoodles with Merkle paths: 2 inputs by leanSPHINCS (BLAKE3), 2 outputs</option>
         <option value="zoodles_merkle_leansphincs_blake2s">Zoodles with Merkle paths: 2 inputs by leanSPHINCS (BLAKE2s), 2 outputs</option>
         <option value="zoodles_merkle_leansphincs_keccak">Zoodles with Merkle paths: 2 inputs by leanSPHINCS (Keccak-256), 2 outputs</option>
+        <option value="zoodles_merkle_blincs">Zoodles with Merkle paths: 2 inputs by BLINCS, 2 outputs</option>
         <option value="zoodles_merkle_slhdsa192s">Zoodles with Merkle paths: 2 inputs by SLH-DSA-SHAKE-192s, 2 outputs</option>
         <option value="zoodles_epoch">a Zoodles note's lineage advanced one epoch: the wallet's witness update</option>
         <option value="tachyon2">a Tachyon transaction of 2 tachyactions (1 spend, 1 output), in its proof tree</option>
@@ -1592,10 +1594,11 @@ code { font-family: var(--mono); font-size: 0.92em; }
   by <!--fig:kishu_zk_alpha_48_to_96_pct-->7.4<!--/fig--> percent from 48 to 96, since the matrix
   does not move and only the attempts do.<!--/guard--> Each attempt samples and commits the
   accumulator's digits, the merge's worth and the stages', so the fewer attempts of a wide mask are
-  the whole gain within the measure. <!--guard:alpha_optimum_above_page:a89ea4-->The transaction
+  the whole gain within the measure. <!--guard:alpha_optimum_above_page:9a5e36-->The transaction
   measure alone would therefore take a far wider mask than the page's: for every transaction-sized
   application except those
-  using <span class="noteref" data-note="auth-slhdsa" data-section="">SLH-DSA at NIST Level 3</span>,
+  using <span class="noteref" data-note="auth-blincs" data-section="">BLINCS</span>
+  or <span class="noteref" data-note="auth-slhdsa" data-section="">SLH-DSA at NIST Level 3</span>,
   the least is at a width of <!--fig:kishu_zk_alpha_least_min-->860<!--/fig--> or more at every
   sampler rate, and for the recovery circuit at the grid's
   top, <!--fig:kishu_zk_alpha_grid_top-->1,024<!--/fig--> (the device's statement alone, one
