@@ -9225,7 +9225,7 @@ def define_figures():
     )
     guard(
         "alpha_page_excess",
-        "the page's width keeps nine digit planes a coordinate and is within a quarter of the measure's least for every transaction-sized application except those using SLH-DSA at NIST Level 3, at the page's sampler",
+        "the page's width keeps nine digit planes a coordinate and is within a quarter of the measure's least for every transaction-sized application except those using BLINCS or SLH-DSA at NIST Level 3, at the page's sampler",
         mask_length(log_n=recovery_log_n, digit_max=kishu_bits) == 9 and excess["page"] < 0.25,
     )
     p, w = best_for(
