@@ -7161,3 +7161,10 @@ the user reordered its table's columns after it was posted.
 fields: WHIR over Pasta at rate 1/8 and step rank 16 would need 4.3 times the slices of the
 147-bit floor, where SHA3-384 trees gave 7.9 times. The binary-field family's merge is still
 costed with SHA3-384, for want of a count of BLAKE2b in Flock's blocks.
+
+**An epoch nullifier is a PRF keyed by the nullifier key** (the user), on rho and the epoch,
+however it is instantiated: BLAKE3's keyed mode at the lower floors, and the key in the
+message under a 384-bit hash. The epoch is 4 bytes (the user), the width of Tachyon's index,
+which uses 20 bits. Protocol design decisions, such as a field's width, are raised with the
+user before they go into the model. OPEN: domain separation between Zoodles's hashed
+messages, which only their lengths separate now.

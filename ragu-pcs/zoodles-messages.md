@@ -29,7 +29,8 @@ A message is made of four kinds of field:
 - **A key**, of 32 bytes at every floor: the nullifier key $\mathsf{nk}$, the quantum spending key
   $\mathsf{qsk}$, and a note's commitment randomness $\mathsf{rcm}$.
 - **A note's $\rho$**, of 32 bytes at every floor.
-- **Small fields**: a note's value, of 8 bytes, and an epoch, of 3 bytes.
+- **Small fields**: a note's value, of 8 bytes, and an epoch,
+  of <!--fig:epoch_bytes-->4<!--/fig--> bytes.
 
 A key is found only by search, so its 32 bytes do not grow with the floor.
 
@@ -49,16 +50,19 @@ permutation that it takes.
 | a tree's node | two children, each a digest | <!--fig:message_node_blake3_bytes-->64<!--/fig--> bytes (<!--fig:message_node_blake3_calls-->1<!--/fig-->) | <!--fig:message_node_blake2b_bytes-->96<!--/fig--> bytes (<!--fig:message_node_blake2b_calls-->1<!--/fig-->) | <!--fig:message_node_sha3_384_bytes-->96<!--/fig--> bytes (<!--fig:message_node_sha3_384_calls-->1<!--/fig-->) |
 | the quantum key $\mathsf{qk}$ | $\mathsf{qsk}$ | <!--fig:message_quantum_key_blake3_bytes-->32<!--/fig--> bytes (<!--fig:message_quantum_key_blake3_calls-->1<!--/fig-->) | <!--fig:message_quantum_key_blake2b_bytes-->32<!--/fig--> bytes (<!--fig:message_quantum_key_blake2b_calls-->1<!--/fig-->) | <!--fig:message_quantum_key_sha3_384_bytes-->32<!--/fig--> bytes (<!--fig:message_quantum_key_sha3_384_calls-->1<!--/fig-->) |
 | the payment key $\mathsf{pk}$ | $\mathsf{nk} \,\|\, \mathsf{qk}$ | <!--fig:message_payment_key_blake3_bytes-->64<!--/fig--> bytes (<!--fig:message_payment_key_blake3_calls-->1<!--/fig-->) | <!--fig:message_payment_key_blake2b_bytes-->80<!--/fig--> bytes (<!--fig:message_payment_key_blake2b_calls-->1<!--/fig-->) | <!--fig:message_payment_key_sha3_384_bytes-->80<!--/fig--> bytes (<!--fig:message_payment_key_sha3_384_calls-->1<!--/fig-->) |
-| an epoch nullifier | $\mathsf{nk} \,\|\, \rho$, and the epoch | <!--fig:message_nullifier_blake3_bytes-->64<!--/fig--> bytes (<!--fig:message_nullifier_blake3_calls-->1<!--/fig-->) | <!--fig:message_nullifier_blake2b_bytes-->67<!--/fig--> bytes (<!--fig:message_nullifier_blake2b_calls-->1<!--/fig-->) | <!--fig:message_nullifier_sha3_384_bytes-->67<!--/fig--> bytes (<!--fig:message_nullifier_sha3_384_calls-->1<!--/fig-->) |
+| an epoch nullifier | $\rho \,\|\, \mathsf{epoch}$, keyed by $\mathsf{nk}$ | <!--fig:message_nullifier_blake3_bytes-->36<!--/fig--> bytes (<!--fig:message_nullifier_blake3_calls-->1<!--/fig-->) | <!--fig:message_nullifier_blake2b_bytes-->68<!--/fig--> bytes (<!--fig:message_nullifier_blake2b_calls-->1<!--/fig-->) | <!--fig:message_nullifier_sha3_384_bytes-->68<!--/fig--> bytes (<!--fig:message_nullifier_sha3_384_calls-->1<!--/fig-->) |
 | a note commitment | $\mathsf{pk} \,\|\, \mathsf{v} \,\|\, \rho \,\|\, \mathsf{rcm}$ | <!--fig:message_note_blake3_bytes-->104<!--/fig--> bytes (<!--fig:message_note_blake3_calls-->2<!--/fig-->) | <!--fig:message_note_blake2b_bytes-->120<!--/fig--> bytes (<!--fig:message_note_blake2b_calls-->1<!--/fig-->) | <!--fig:message_note_sha3_384_bytes-->120<!--/fig--> bytes (<!--fig:message_note_sha3_384_calls-->2<!--/fig-->) |
 
 In the table, <!--guard:messages_calls:95dea8-->every message is one call of BLAKE2b-384. Under
 BLAKE3 and under SHA3-384 every message is one call but a note commitment, which is
 two.<!--/guard-->
 
-An epoch nullifier's epoch is placed by the hash. Under BLAKE3 the nullifier key and $\rho$ fill
-the 64-byte block, so the epoch enters outside the message; how it enters is for the statements to
-fix. Under a 384-bit hash the epoch is the message's last three bytes.
+An epoch nullifier is a pseudorandom function of $\rho$ and the epoch, keyed by the nullifier key,
+however it is instantiated. Under BLAKE3 the instantiation is BLAKE3's keyed mode with $\mathsf{nk}$
+as the key: the key takes the place of the chaining value, so the message is $\rho$ and the epoch
+alone. Under a 384-bit hash the key is in the message,
+$\mathsf{nk} \,\|\, \rho \,\|\, \mathsf{epoch}$, since BLAKE2b's keyed mode would spend a whole
+block on the key. The epoch's width is that of Tachyon's index, which uses 20 bits of it.
 
 ## Hashes that Zoodles inherits
 

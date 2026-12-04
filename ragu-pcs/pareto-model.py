@@ -2557,21 +2557,24 @@ STATEMENT_POLICIES = (
 )  # the policies applications are costed under
 BLAKE3_DIGEST = 32
 KEY_BYTES = 32
+EPOCH_BYTES = 4  # Tachyon holds an epoch's index as a u32, of which it uses 20 bits
 # What each of the study's hashes absorbs: its digests, its key-sized fields, its other bytes,
 # and the bytes more that it holds under a 384-bit hash. A key is 32 bytes at every floor,
 # which includes a note's commitment randomness: a search for one is at least as hard as the
 # floor asks. A note's rho is 32 bytes too. A collision in it would let two notes share a
 # nullifier, the Faerie gold attack. Classical attacks taking more than 2^128 work, and
 # exponential quantum attacks (Grover, Brassard–Høyer–Tapp, and the like), are outside the
-# threat model for Faerie gold attacks. An epoch nullifier's epoch enters outside the message
-# under BLAKE3, whose block a key and rho fill, and inside it under a 384-bit hash. A note's
+# threat model for Faerie gold attacks. An epoch nullifier is a function of rho and the epoch, of
+# EPOCH_BYTES, keyed by the nullifier key. Under BLAKE3 that is its keyed mode, where the key
+# is the chaining value and the message is rho and the epoch. Under a 384-bit hash the key is
+# in the message before them: BLAKE2b's keyed mode would spend a block on the key. A note's
 # commitment is its payment key, a digest, its value, rho, and the randomness: 104 bytes and
 # two compressions of BLAKE3, and 120 bytes and one of BLAKE2b.
 MESSAGES = {
     "node": (2, 0, 0, 0),  # a tree's node: two children
     "quantum_key": (0, 1, 0, 0),  # the quantum spending key
     "payment_key": (1, 1, 0, 0),  # the nullifier key and the quantum key, a digest
-    "nullifier": (0, 2, 0, 3),  # the nullifier key and rho; the epoch
+    "nullifier": (0, 1, EPOCH_BYTES, KEY_BYTES),  # rho and the epoch; the nullifier key
     "note": (1, 2, 8, 0),  # the payment key; rho and the randomness; the value
 }
 
@@ -9861,6 +9864,7 @@ def define_figures():
         "blake2b": LEVEL3_BLAKE2B,
         "sha3_384": LEVEL3_SHA3_384,
     }
+    fig("epoch_bytes", EPOCH_BYTES)
     for name in MESSAGES:
         for hash_, hp in message_policies.items():
             fig(f"message_{name}_{hash_}_bytes", message_bytes(name, hp))
