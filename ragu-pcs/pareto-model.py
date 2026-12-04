@@ -11237,6 +11237,7 @@ define_figures()
 # ---- Filling the markers --------------------------------------------------------------
 PROSE_FILES = (
     "pareto-template.html",
+    "security-floors.md",
     "pasta-proof-size.md",
     "zk-fiat-shamir-with-aborts.md",
     "kishu-arithmetization.md",
@@ -11559,6 +11560,7 @@ def write_book_files(page, data_json):
         "spend-authorization": ("spend-authorization.md", "../zoodles/spend-authorization.html"),
         "auth-slhdsa": ("auth-slhdsa.md", "../zoodles/spend-authorization/slh-dsa.html"),
         "kishu-soundness": ("kishu-soundness.md", "kishu/kishu-soundness.html"),
+        "security-floors": ("security-floors.md", "security-floors.html"),
     }
     note_ids = {
         name: {

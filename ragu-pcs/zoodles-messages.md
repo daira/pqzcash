@@ -12,8 +12,9 @@ The hash follows the proof system's security floor, as the frontier page's
 
 - At the 128-bit and 147-bit floors it is BLAKE3, with a digest
   of <!--fig:digest_bytes_blake3-->32<!--/fig--> bytes.
-- At the [170-bit security floor](pareto-template.html#level-3) it is BLAKE2b-384, with a digest
-  of <!--fig:digest_bytes_384-->48<!--/fig--> bytes. SHA3-384 is costed beside it for comparison.
+- At the [170-bit security floor](security-floors.md#the-170-bit-floor) it is BLAKE2b-384, with a
+  digest of <!--fig:digest_bytes_384-->48<!--/fig--> bytes. SHA3-384 is costed beside it for
+  comparison.
 
 That section of the frontier page says why a 256-bit hash does not match the 170-bit floor. In Kishu
 a BLAKE2b compression costs <!--fig:blake2b_over_blake3_kishu-->3.4<!--/fig--> times a BLAKE3 one,

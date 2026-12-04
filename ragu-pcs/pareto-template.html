@@ -234,7 +234,7 @@ code { font-family: var(--mono); font-size: 0.92em; }
       <label><input type="radio" name="floor" value="147" checked id="floor147"> 147 quantum bits (ADPS16 core-SVP)</label>
       <label><input type="radio" name="floor" value="170" id="floor170"> 170 quantum bits (ADPS16 core-SVP), unreviewed ⚠️</label>
     </div>
-    <div class="group" id="sha3group"><a href="#level-3" class="eyebrow">Matching hash at floor 170</a>
+    <div class="group" id="sha3group"><a href="#hashes-in-circuits" class="eyebrow">Matching hash at floor 170</a>
       <label><input type="checkbox" id="sha3_384"> SHA3-384 as 192‑bit hash (in place of BLAKE2b-384)</label>
     </div>
     <div class="group"><a href="#knobs" class="eyebrow">PCD header</a>
@@ -1638,11 +1638,31 @@ code { font-family: var(--mono); font-size: 0.92em; }
   rounds, so they are not the choice. Whether ARC's accumulation preserves zero knowledge is not
   examined for BitZ either.</p>
   <h3 id="security-floor">Security floor</h3>
-  <p>Akita's catalog sizes every matrix so that the cheapest known attack on its Module-SIS instance
-  costs at least 128 bits under the ADPS16 quantum core-SVP model, $2^{0.265\beta}$ for BKZ block
-  size $\beta$. That puts every instance at block size 484 to 486. ARC's openings are counted at the
-  same $\lambda$, and the $\mathbb{F}_2$ family's optimizer runs at the floor, which shrinks its
-  lists.</p>
+  <p>The control selects the security that every configuration shown is sized for. A floor is named
+  by its bits under the ADPS16 quantum core-SVP model, $2^{0.265\beta}$ for BKZ block size
+  $\beta$, which is how Akita sizes its Module-SIS instances. There are three: 128 bits, 147 bits,
+  which is the default, and 170 bits. <span class="noteref" data-note="security-floors" data-section="">The Security Floors</span> gives the detail of
+  how the two higher ones are obtained.</p>
+  <p><strong>128 bits.</strong> Akita's catalog sizes every matrix so that the cheapest known attack
+  on its Module-SIS instance costs at least 128 bits in that model. That puts every instance at
+  block size 484 to 486. ARC's openings are counted at the same $\lambda$, and the $\mathbb{F}_2$
+  family's optimizer runs at the floor, which shrinks its lists.</p>
+  <p><strong>147 bits.</strong> Akita's catalog is re-planned at this floor with Akita's own
+  planner, so its openings are planned rather than scaled. It is 147 rather than 150 because Akita's
+  rank-one compression maps certify at 147.3 bits at the catalog's geometry
+  (<span class="noteref" data-note="security-floors" data-section="#the-147-bit-floor">The 147‑bit floor</span>). WHIR's proofs, measured over both
+  fields, are <!--fig:whir_scale_147_pct-->16<!--/fig--> percent larger at 147 bits than at 128, and ARC's openings grow with the
+  floor.</p>
+  <p><strong>170 bits.</strong> This floor is shown for the lattice-based schemes only, since the hash-based configurations we model cannot reach
+  170‑bit security at feasible cost. It is set just above the lattice parameters with which ML-DSA-65 meets NIST's Level 3: that
+  scheme's SIS instance is at a block size of 638, and this floor's
+  is <!--fig:level3_block-->642<!--/fig-->. That block size should in theory reach 170 quantum
+  core-SVP bits, or <!--fig:level3_classical_bits-->187<!--/fig--> classical core-SVP bits.
+  Its conventional hash is BLAKE2b-384 (<a href="#hashes-in-circuits">Hashes in circuits</a>;
+  <span class="noteref" data-note="security-floors" data-section="#the-170-bit-floor">The 170‑bit floor</span>).</p>
+  <p>⚠️ This floor makes significant design changes to its schemes relative to Akita, including a
+  three-stage map construction using larger module ranks that has not been fully reviewed or analysed.
+  Therefore, it is ranked with the strongest <a href="#requirements">assumption</a>.</p>
   <p><!--guard:floor_is_lattice_assumption:507a8c-->For the lattice configurations the floor is the lattice
   assumption's. A proof's soundness has a second part that no lattice estimate enters: the chance
   that a challenge lets a false claim pass. That is a count over the challenge's field or set,
@@ -1655,31 +1675,6 @@ code { font-family: var(--mono); font-size: 0.92em; }
   is <!--fig:kishu_claim_grind_bits-->7<!--/fig--> bits short of that target counted in
   attempts. It needs no proof of work for so few: an attempt costs the adversary more than $2^7$
   operations, since it has to hash the challenge and check what it gives.</p>
-  <p>The accumulation matrix that the lattice configurations commit under is sized the same way. For each configuration
-  the model takes the cheapest module rank and ring degree, among the catalog's 512 and 1,024, that
-  Akita's ℓ∞ estimator certifies at the floor for the configuration's bound, with the configuration's accumulator as the
-  width, from the estimator's own width tables at the catalog's bound ladder, the bound rounded up
-  to the ladder. The bound is the one the zk
-  note's <span class="noteref" data-section="5.2">extraction argument</span> needs: without the mask
-  a fold's output, the two children at the challenge's weight and the step's own digits, and with
-  the mask the response's width $14\sigma$ at the configuration's own accumulator, times the extraction's
-  slack. <a href="#zk-akita-mask">The zero-knowledge section</a> says what the mask adds; without it
-  every configuration is at module rank 1, as the catalog's own accumulation matrix is.</p>
-  <p>The 147‑bit floor, the page's default, re-plans Akita's catalog at that floor with Akita's own
-  planner, so its openings are planned rather than scaled. It is 147 rather than 150 because Akita's
-  rank-one compression maps certify at 147.3 bits at the catalog's geometry;
-  the <a href="#a-margin">margin section</a> below explains. The module-rank growth at that floor is
-  applied to the inner images' share of the verification; the accumulation matrix that every step
-  commits under is looked up in the floor's own table, as the <a href="#a-margin">margin section</a>
-  says. That share is the terminal's clear inner images at the shipped geometry, 1,344 coordinates
-  whose bytes Module-SIS sets independently of the modulus. They
-  are <!--fig:image_share_pct_fp128-->33<!--/fig--> percent of the opening at the 128-bit
-  field, <!--fig:image_share_pct_fp64-->35<!--/fig--> at the
-  64‑bit field, <!--fig:image_share_pct_pasta_q64-->30<!--/fig--> with commitments over $\mathbb{F}_{2^{64} - 59}$, <!--fig:image_share_pct_pasta_sis-->26<!--/fig--> with Pasta images at SIS size,
-  and <!--fig:image_share_pct_pasta-->42<!--/fig--> with Pasta for everything, where they are
-  32-byte field elements. The verifier's work is taken to divide as the message does.</p>
-  <p>WHIR's proofs, measured over both fields, are <!--fig:whir_scale_147_pct-->16<!--/fig--> percent larger at 147 bits than at 128, and ARC's openings grow with the floor;
-  the <a href="#a-margin">margin section</a> below has both.</p>
   <p>Pedersen-IPA over Pasta rests on the discrete logarithm in a group of order near $2^{254}$:
   about 126 classical bits by Pollard rho, and nothing against a quantum adversary. It is shown at
   the 128‑bit floor as the conventional pre‑quantum baseline, and under the arithmetic-hash option,
@@ -1691,184 +1686,6 @@ code { font-family: var(--mono); font-size: 0.92em; }
   one of the dominance test's requirements (<a href="#requirements">Pasta and the scheme
   assumption</a>). <a href="#trust">The next section</a> says how much to trust the Module-SIS
   figures.</p>
-  <h4 id="level-3">The 170‑bit floor</h4>
-  <p>The third option is shown for the lattice-based schemes only, since hash-based schemes cannot
-  reach 170‑bit security at feasible cost. It is set just above the lattice parameters with which ML-DSA-65 meets NIST's Level 3: that
-  scheme's SIS instance is at a block size of 638, and this floor's
-  is <!--fig:level3_block-->642<!--/fig-->. That block size should in theory reach 170 quantum
-  core-SVP bits, or <!--fig:level3_classical_bits-->187<!--/fig--> classical core-SVP bits.</p>
-  <p>⚠️ This floor makes significant design changes to its schemes relative to Akita, including a
-  three-stage map construction using larger module ranks that has not been fully reviewed or analysed.
-  Therefore, it is ranked with the strongest <a href="#requirements">assumption</a>.</p>
-  <p>A scheme at this floor differs from its 147‑bit form in four ways:</p>
-  <ul>
-    <li><!--guard:level3_compression_chain_reaches_floor:5ec27f-->A commitment's image is compressed
-    to the same 128 bytes by three maps where Akita's chain has two. Akita's maps, with outputs of
-    2,048 and then 1,024 bits, stop at <!--fig:compression_shipped_first_bits-->147.3<!--/fig-->
-    and <!--fig:compression_shipped_second_bits-->153.2<!--/fig--> bits. By Akita's estimator a chain with outputs
-    of <!--fig:compression_level3_first-->2,304<!--/fig-->, <!--fig:compression_level3_second-->1,152<!--/fig-->, and 1,024 bits has at
-    least <!--fig:compression_level3_min_bits-->170.7<!--/fig--> bits at every map. Its first two maps alone would give
-    an image of <!--fig:compression_level3_two_map_bytes-->144<!--/fig--> bytes, which works but is
-    not optimal. A fourth map, to an image
-    of <!--fig:compression_level3_four_map_bytes-->120<!--/fig--> bytes, was sized for a floor of
-    165 bits and does not reach this one.<!--/guard--> <!--guard:level3_chain_allows_170:1e706c-->So <!--fig:compression_level3_floor-->170<!--/fig--> bits is the most
-    that this chain allows, as 147 bits is the most that Akita's chain allows.<!--/guard--> <!--guard:level3_compression_cells_certified:80de14-->The intermediate outputs
-    are not one power-of-two ring element, so the first two maps have
-    module rank <!--fig:compression_level3_rank-->9<!--/fig--> over smaller power-of-two rings, of
-    dimension 2 and 1 for the 128‑bit modulus. The estimator's tables at this floor certify each
-    map with <!--fig:compression_level3_spare_min_pct-->1<!--/fig-->%
-    to <!--fig:compression_level3_spare_max_pct-->11<!--/fig-->% of input width to
-    spare.<!--/guard--> The chain exists in the planner only: the prover and the verifier are not
-    adapted to it.</li>
-    <li><!--guard:level3_claim_field_reaches_level:94e174-->The checking field is larger.
-    Each challenge has an error of its own, a loss factor over the field's size. The largest factor
-    in Akita's plan is the ring-switch challenge's, $2d - 1$ for an inner ring of dimension $d$.
-    At this floor's largest dimension, <!--fig:level3_ring_dimension-->2,048<!--/fig--> for the
-    64‑bit modulus, that is <!--fig:level3_ring_switch_loss-->4,095<!--/fig-->. It exceeds the
-    numerator of Kishu's claim reduction, which is at most $(4m+1)/|E|$ over a field $E$ in
-    $m \le 31$ variables, so at most <!--fig:level3_claim_numerator-->125<!--/fig-->
-    (<span class="noteref" data-note="kishu-soundness" data-section="3">Theorem B</span>). So the
-    level needs a field of at least <!--fig:level3_claim_bits_needed-->182<!--/fig--> bits, not 170.
-    A field of 128 bits gives the ring-switch challenge an error of
-    about <!--fig:level3_claim_error_128-->$2^{-116}$<!--/fig-->. So the 128‑bit field's claimed evaluations move to its quadratic extension, of 256 bits, and the 64‑bit fields' to their cubic extension,
-    of 192 bits, where that error is about
-    <!--fig:level3_claim_error_cubic-->$2^{-180}$<!--/fig-->.<!--/guard--> The other challenges'
-    factors are small: a sum-check round's degree, a point's number of coordinates, and a batch's number of evaluation claims. These are the planner's formulas; the plan's own list of factors has not been
-    printed.
-    The sum-checks' prover is scaled by the field products of a multiplication in the larger
-    field.</li>
-    <li><!--guard:level3_challenge_weight_small_effect:ee0557-->The fold's ternary challenge has
-    weight <!--fig:level3_challenge_weight-->26<!--/fig-->, for $2^{170}$ challenges in degree 512,
-    where the catalog's weight <!--fig:challenge_weight-->20<!--/fig-->
-    gives <!--fig:challenge_space-->$2^{138}$<!--/fig-->. That raises the bound that the
-    accumulation matrix is certified at
-    by <!--fig:level3_challenge_bound_bits-->0.76<!--/fig--> bits.<!--/guard--></li>
-    <li><!--guard:level3_transcript_hash_requirement:b515b0-->The hash is BLAKE2b-384, for the
-    transcript and for the hashes that this study chooses in an application. The security proofs for Fiat–Shamir over a chained or
-    sponge hash lose a term of about $T^2/2^c$ for work $T$ and a state of $c$ bits, and a
-    collision search of work $T$ on a digest of $n$ bits succeeds with about $T^2/2^n$. This floor
-    allows work $T$ a success probability of $T/2^{170}$, so a proof at this floor needs a state
-    and a digest of <!--fig:level3_state_bits_needed-->340<!--/fig--> bits. BLAKE3's chaining
-    value is 256 bits, which gives a proof only up
-    to <!--fig:level3_blake3_provable_work-->$2^{86}$<!--/fig--> work. BLAKE2b's chaining value
-    is <!--fig:blake2b_state_bits-->512<!--/fig--> bits, and its digest is taken at 384.<!--/guard-->
-    In Kishu a BLAKE2b compression costs <!--fig:blake2b_over_blake3_kishu-->3.4<!--/fig--> times
-    a BLAKE3 one, and absorbs <!--fig:blake2b_block_bytes-->128<!--/fig--> bytes where BLAKE3's
-    absorbs 64. The transcript is hashed by BLAKE2b as specified: the
-    <a href="#hashes-in-circuits">chain of keyed calls</a> is BLAKE3's arrangement alone.</li>
-  </ul>
-  <p>In an application, the hashes that this study chooses are this floor's hash: the rehashed
-  commitment tree and its static cap, everything in Zoodles, the migrations' trees, and the hash
-  that stands in for Tachyon's Poseidon. A digest is then 48 bytes. The hashes that a statement
-  inherits are unchanged: ZIP 2005's key hash, Ironwood's BLAKE2b calls and Sinsemilla, a
-  hardware wallet's statement, and a signature scheme's own hash.</p>
-  <p>The <a href="#hashes-in-circuits">choice of hashes</a> gives two other readings of this
-  floor, for comparison with that one. With the box "SHA3-384 as 192‑bit hash" ticked, the hash is
-  SHA3-384. Its capacity is 768 bits, and in Kishu its permutation
-  costs <!--fig:keccak_over_blake3_kishu-->13<!--/fig--> times a BLAKE3 compression. Under
-  "conventional hashes only (BLAKE3)" the hash is BLAKE3 at this floor too: the lattice
-  parameters are this floor's, and the hashing has a proof only up to the work above.</p>
-  <p>Nothing at this floor is measured. <!--guard:level3_sources:6c7bf5-->Its configurations are obtained as
-  follows, in three kinds: planned or certified by Akita's own tools at this floor, derived from
-  the 147‑bit configurations, and not re-examined.<!--/guard--></p>
-  <ul>
-    <li><!--guard:level3_plan_below_line:838562-->The opening's bytes and their growth with the
-    witness are planned: Akita's planner was run at a 170‑bit floor with the three-map chain. The
-    plan is below the line through the 128‑ and 147‑bit plans. Summed over the group counts, the
-    128‑bit field's opening is <!--fig:level3_plan_fp128_pct-->1.3<!--/fig-->% larger than at 147 bits where the line gives <!--fig:level3_line_fp128_pct-->13<!--/fig-->%, and Goldilocks's
-    is <!--fig:level3_plan_fp64_pct-->6.8<!--/fig-->% larger where the line
-    gives <!--fig:level3_line_fp64_pct-->7.0<!--/fig-->%.<!--/guard--> The planner keeps
-    each profile's own checking field, so the
-    opening's <!--fig:level3_opening_challenge_atoms-->947<!--/fig--> checking-field elements,
-    counted from this floor's plan, are then widened to this floor's.</li>
-    <li>The accumulation matrix is looked up in the estimator's width table, regenerated at 170 bits, for the 64‑bit and 128‑bit moduli. The estimator has not been run at this floor for the
-    Pallas modulus, whose table is extrapolated from the 147‑bit one, by a rule that reproduces the
-    other two moduli's widths at this floor closely.</li>
-    <li>The growth of the Module-SIS ranks, which scales the prover's rows term, is computed from
-    the regenerated tables for the catalog's own moduli, a factor
-    of <!--fig:level3_rank_scale_own-->1.32<!--/fig--> over the 128‑bit floor. For the 64‑bit
-    modulus and for Pallas it is on the line through its 128‑ and 147‑bit values, factors
-    of <!--fig:level3_rank_scale_q64-->1.31<!--/fig-->
-    and <!--fig:level3_rank_scale_pallas-->1.02<!--/fig-->. Kishu's configurations and Akita's over its
-    64‑bit field read the 64‑bit modulus's.</li>
-    <li>Kishu's Booleanity check by projection has no configuration at this floor. Its certificate's error
-    is <!--fig:projection_error-->$2^{-136}$<!--/fig-->, short of this floor, so its configurations
-    use the sum-check form alone. At the 128‑ and 147‑bit floors the configurations without zero knowledge keep the check. Akita's
-    transcript is held to <!--fig:transcript_security_bits-->128<!--/fig--> bits at those floors,
-    by a proof of work before each challenge whose error would otherwise exceed that, and the
-    check's error is within it. The 147‑bit plan keeps that target, so the 147‑bit floor is the
-    lattice assumption's alone.</li>
-    <li>The rest of a configuration is derived from its 147‑bit configuration, with the four changes
-    above.</li>
-    <li>The mask's statistical parameters are the zk note's, unchanged. They bound what a
-    distinguisher learns from each proof it sees, which grows with the number of proofs and not
-    with its work, so they need not follow this floor. An error that an adversary can retry
-    against does: under Fiat–Shamir a challenge is a hash of the transcript, so each attempt at a
-    sum-check round, or at the projection, costs a hash, and the error is multiplied by the
-    work.</li>
-    <li><!--guard:blake2b_gates_near_recovery_estimate:eb4553-->A BLAKE2b compression's count of
-    prime-field gates is an estimate, scaled from BLAKE3's count and not taken from a circuit. Its
-    96 mixing functions on 64‑bit words are each taken at twice the 262 gates of BLAKE3's on
-    32‑bit words, and the output's XORs at twice BLAKE3's.
-    That is <!--fig:blake2b_gates-->50,760<!--/fig--> gates, <!--fig:blake2b_over_blake3_gates-->3.4<!--/fig--> times a BLAKE3 compression. The
-    recovery circuit's estimate of the same compression
-    is <!--fig:blake2b_gates_recovery_estimate-->51,600<!--/fig--> gates,
-    within <!--fig:blake2b_gates_estimate_gap_pct-->1.6<!--/fig-->%.<!--/guard--> Akita's
-    configurations at this floor rest on this estimate, since their merges hash the transcript in
-    gates. Kishu's do not: its BLAKE2b compression is counted in digits, as its BLAKE3 one is.</li>
-    <li>Not re-examined for this floor: the errors of Akita's own sum-checks; and a Keccak
-    permutation's count of prime-field gates, which is taken as Kishu's count of digits.</li>
-  </ul>
-  <p><!--guard:level3_lattice_configurations_dearer:2fa57a-->With BLAKE2b-384 and zero knowledge,
-  Akita over its 64‑bit field in slices of $2^{16}$ gates takes a merge
-  of <!--fig:level3_fp64_16_step-->$1.88 \times 2^{23}$<!--/fig--> gates
-  against <!--fig:fp64_16_zk_step-->$1.78 \times 2^{21}$<!--/fig--> at 147 bits with BLAKE3, <!--fig:level3_fp64_16_accumulation_x-->7.4<!--/fig--> times the accumulation prover,
-  and <!--fig:level3_fp64_16_bytes_pct-->25<!--/fig-->% more bytes. Kishu's merge with zero
-  knowledge is <!--fig:level3_kishu_merge_digits_m-->2.7<!--/fig--> million digits,
-  against <!--fig:kishu_merge_digits_m-->1.2<!--/fig--> million at 147 bits, so its shortest step
-  is <!--fig:level3_kishu_shortest_step-->$1.75 \times 2^{21}$<!--/fig--> digits
-  against <!--fig:kishu_shortest_step-->$1.625 \times 2^{20}$<!--/fig-->. The merge's commitments
-  cost <!--fig:level3_kishu_prover_x-->3.5<!--/fig--> times as much and the
-  proof <!--fig:level3_kishu_bytes_pct-->18<!--/fig-->% larger.<!--/guard--> In Kishu's cubic
-  extension a multiplication is six field products with three values of output. Its sum-checks'
-  prover, measured in the quadratic extension, is taken at twice that rate, for the six field
-  products against three.</p>
-  <p>The other two hashes at this floor compare with BLAKE2b-384 as
-  follows. <!--guard:level3_sha3_384_kishu_dearer:a8fb17-->With BLAKE3, Kishu's merge with
-  zero knowledge is <!--fig:level3_blake3_kishu_merge_digits_m-->1.7<!--/fig--> million digits,
-  its shortest step <!--fig:level3_blake3_kishu_shortest_step-->$1.125 \times 2^{21}$<!--/fig--> digits, and the merge's
-  commitments <!--fig:level3_blake3_kishu_prover_pct-->39<!--/fig-->% cheaper. With SHA3-384 the
-  merge is <!--fig:level3_sha3_384_kishu_merge_digits_m-->7.6<!--/fig--> million digits, the
-  shortest step <!--fig:level3_sha3_384_kishu_shortest_step-->$1.25 \times 2^{23}$<!--/fig--> digits, and the merge's
-  commitments <!--fig:level3_sha3_384_kishu_prover_x-->2.9<!--/fig--> times as
-  dear.<!--/guard--> The step that holds Akita's merge with SHA3-384 is
-  of <!--fig:level3_sha3_384_akita_step_min-->$1.25 \times 2^{25}$<!--/fig-->
-  to <!--fig:level3_sha3_384_akita_step_max-->$1.03 \times 2^{27}$<!--/fig--> gates, over its five
-  variants.</p>
-  <p>The hash-based families have no configuration at this floor. A Merkle tree's binding needs a digest of
-  twice this floor's bits, as a transcript needs a state: a collision search of work $T$ succeeds
-  with about $T^2/2^n$ for $n$ bits of output. So their trees would hash with SHA3-384, whose
-  output is 384 bits; BLAKE3's longer outputs have 256‑bit bottlenecks
-  inside. <!--guard:level3_hash_based_impractical:da2f06-->A tree node under SHA3-384 is a Keccak
-  permutation, <!--fig:keccak_over_blake3_gates-->6.2<!--/fig--> times BLAKE3's gates in a prime
-  field, and the openings grow with this floor. So WHIR over Pasta at rate 1/8 and step rank 16 would
-  need <!--fig:level3_whir_16_circuits-->39,732<!--/fig--> slices
-  against <!--fig:whir_16_blake3_circuits-->5,011<!--/fig--> with BLAKE3 at 147 bits, <!--fig:level3_whir_circuits_x-->7.9<!--/fig--> times as many. The $\mathbb{F}_2$ family's
-  merge, with Flock's block of $2^{16}$ bits for a Keccak permutation, would
-  be <!--fig:level3_f2_merge_mbits-->334<!--/fig--> million bits
-  against <!--fig:f2_256_merge_mbits-->68<!--/fig--> million in its 256‑bit
-  design, <!--fig:level3_f2_merge_x-->4.9<!--/fig--> times.<!--/guard--> The Goldilocks variants
-  would also need a checking field beyond the cubic extension. BitZ's proof of concept is fixed to
-  a 128‑bit field and cannot reach this floor, and Pedersen-IPA and the binary-groups configuration stop at 128 bits as they do at the default floor.</p>
-  <p>A signature scheme at the 192‑bit level compounds its cost with the proof system's. For
-  illustration only, the transaction list has a Zoodles transaction whose two spends are authorized by one SLH-DSA-SHAKE-192s signature, which
-  the <span class="noteref" data-note="auth-slhdsa" data-section="">SLH-DSA page</span>
-  describes: <!--fig:app_zoodles_slhdsa192s_kishu-->283 million<!--/fig--> of Kishu's digits, which Kishu proves with zero knowledge
-  in <!--fig:sigtx_slhdsa_147_s-->7.37<!--/fig--> s on one core at the default floor with BLAKE3,
-  and in <!--fig:sigtx_slhdsa_level3_blake2b_s-->10.3<!--/fig--> s at this floor with BLAKE2b-384.
-  With leanSPHINCS over BLAKE3 as the signature those
-  are <!--fig:sigtx_leansphincs_147_s-->0.104<!--/fig--> s
-  and <!--fig:sigtx_leansphincs_level3_blake2b_s-->0.163<!--/fig--> s.</p>
   <h3 id="grinding">Grinding</h3>
   <p>The hash-based families can spend proof of work in the query phase: with $g$ bits of grinding
   the queries need carry only $\lambda - g$ bits. So ARC's openings per input fall to
@@ -1905,7 +1722,7 @@ code { font-family: var(--mono); font-size: 0.92em; }
   the circuit's own field: 288 gates per Pasta permutation absorbing four elements, about 480 for
   the width-12 Goldilocks one, and 35,000 or 7,200 word multiplications natively.</p>
   <p>The default also asks that the conventional hash match the security floor. At those two floors
-  BLAKE3 does. At <a href="#level-3">the 170‑bit floor</a> the hash is BLAKE2b-384, or SHA3-384
+  BLAKE3 does. At <span class="noteref" data-note="security-floors" data-section="#the-170-bit-floor">the 170‑bit floor</span> the hash is BLAKE2b-384, or SHA3-384
   where its box is ticked, for the merge's transcript and for the hashes that this study chooses in
   an application. The option "conventional hashes only (BLAKE3)" keeps BLAKE3 at every floor. The
   170‑bit floor has no configuration under an arithmetic hash, whose instances are at 128 bits.</p>
@@ -2409,58 +2226,6 @@ code { font-family: var(--mono); font-size: 0.92em; }
   adding one assumption whose concrete hardness is estimated rather than proven. That assumption has
   SIS studied since <a href="#ref-ajt96">[Ajt96]</a>, Module-SIS
   since <a href="#ref-ls15">[LS15]</a>, and standardization behind it.</p>
-  <h3 id="a-margin">A margin</h3>
-  <p>The 147‑bit floor, the page's default, puts the block size
-  at <!--fig:block_147-->556<!--/fig--> against the 128‑bit floor's 484 to 486. The security-floor
-  option above re-plans Akita's catalog at the higher floor with Akita's own planner. Its single
-  security policy is retargeted to 147 bits, its runtime width tables are regenerated by its
-  estimator at that floor, and its six rank-one compression cells are re-sized from them. So the
-  openings at 147 bits are planned, not scaled.</p>
-  <p>The floor is 147 rather than 150 because the compression chain is built from rank-one maps. At
-  the catalog's geometry its first map, at ring dimension 16 and width 4,096, certifies at 147.3 bits. A 150-bit floor allows that map a width of 3,806, so the chain itself would have to change, as it
-  does at the <a href="#level-3">170‑bit floor</a>.</p>
-  <p><!--guard:matrix_moves_147_blake3_wide,kishu_masked_matrix_same_at_150,matrix_moves_150_unmasked:18b24c-->The
-  accumulation matrix agrees about where the floor's cost begins. Of
-  the <!--fig:matrix_configurations_both_floors-->572<!--/fig--> lattice configurations shown at both
-  floors, <!--fig:matrix_moves_147-->154<!--/fig--> take a larger matrix at 147 bits than at 128:
-  BLAKE3 configurations of the Akita variants, whose merges' many slices make wide accumulators,
-  and <!--fig:matrix_moves_147_kishu-->144<!--/fig--> Kishu configurations of $2^{23}$ digits or more
-  without zero knowledge, the longest accumulators of all. At 150 bits <!--fig:matrix_moves_150-->26<!--/fig--> more would move, each an unmasked matrix from degree
-  512 to 1,024: those of the configurations of Akita over Pasta with commitments over $\mathbb{F}_{2^{64} - 59}$,
-  and <!--fig:matrix_moves_150_kishu-->24<!--/fig--> of Kishu's configurations without zero knowledge, from a
-  step of <!--fig:matrix_moves_150_kishu_from-->$1.375 \times 2^{23}$<!--/fig--> digits. Kishu's masked
-  matrices are the same at 147 and 150 bits.<!--/guard--></p>
-  <p>The planner does not give the prover's rows term or the verifier's inner-image share. For those
-  the model takes the weakest Module-SIS instance of each of
-  the <!--fig:rank_instances-->115<!--/fig--> schedules in the shipped catalog's security report
-  and, for each, the smallest module rank that covers the instance's width at the two lower floors. With the
-  catalog's own mix of moduli the module ranks sum to <!--fig:rank_sum_own_128-->121<!--/fig--> at 128 bits
-  and to <!--fig:rank_sum_own_147-->150<!--/fig--> at 147 bits, a factor
-  of <!--fig:rank_scale_own-->1.24<!--/fig-->, with <!--fig:rank_moves_own-->29<!--/fig--> instances
-  moving up a module rank. Over a 64‑bit modulus, where the module ranks are higher to begin with, the sums
-  are <!--fig:rank_sum_q64_128-->185<!--/fig--> and <!--fig:rank_sum_q64_147-->211<!--/fig-->, a
-  factor of <!--fig:rank_scale_q64-->1.14<!--/fig-->, with <!--fig:rank_moves_q64-->26<!--/fig-->
-  moving. Over Pallas the instances sit at the width cap at the two lower floors but one: the sums
-  are <!--fig:rank_sum_pallas_128-->117<!--/fig--> and <!--fig:rank_sum_pallas_147-->118<!--/fig-->,
-  a factor of <!--fig:rank_scale_pallas-->1.01<!--/fig-->,
-  with <!--fig:rank_moves_pallas-->1<!--/fig--> moving.</p>
-  <p>Where the floor binds, the maximum secure widths shrink
-  several-fold. <!--guard:shrink_q32_least,shrink_36fold_large_dims:117006-->At 147 bits the median
-  shrink, over the cells where neither width is at the estimator's search cap and the width falls,
-  is a factor of <!--fig:shrink_small_min-->2<!--/fig--> to <!--fig:shrink_small_max-->3<!--/fig-->
-  at ring dimensions up to 32, <!--fig:shrink_64_min-->4<!--/fig-->
-  to <!--fig:shrink_64_max-->10<!--/fig--> at 64, <!--fig:shrink_mid_min-->4<!--/fig-->
-  to <!--fig:shrink_mid_max-->13<!--/fig--> at 128 and 256,
-  and <!--fig:shrink_large_min-->6<!--/fig--> to <!--fig:shrink_large_max-->15<!--/fig--> at 512 and
-  above, with the 32-bit modulus at the low end of each range. The few cells at the largest
-  dimensions whose 147-bit width is still finite shrink
-  about <!--fig:shrink_outlier-->36<!--/fig-->-fold.<!--/guard--></p>
-  <h3 id="hash-based-floor">The hash-based configurations at the 147‑bit floor</h3>
-  <p>The floor moves the hash-based configurations too, through $\lambda$ alone and independently of any
-  lattice instance. WHIR's proofs, measured with the reference implementation at $2^{17}$ over both
-  fields at rates 1/2 to 1/8, are <!--fig:whir_scale_147_pct-->16<!--/fig--> percent larger at 147 bits than at 128, and its verifier's hashes <!--fig:whir_hashes_147_pct-->12<!--/fig--> percent
-  more; ARC's openings per input, $2(\lambda - g)/\log_2(1/\rho)$, grow
-  by <!--fig:arc_floor_pct-->15<!--/fig--> percent.</p>
   <h2 id="references">References</h2>
   <ul>
     <li id="ref-adh19">[ADH+19] Martin R. Albrecht, Léo Ducas, Gottfried Herold, Elena Kirshanova,

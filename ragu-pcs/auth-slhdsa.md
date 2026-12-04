@@ -1,9 +1,10 @@
 # SLH-DSA at NIST Level 3
 
 This page is for illustration only. Zoodles does not adopt SLH-DSA, and nothing here proposes it.
-The page shows what a spend authorization at NIST's 192-bit level would cost inside a proof, since
-a signature scheme at that level compounds its cost with the proof system's. The [frontier
-page](pareto-template.html#level-3) has the matching illustration for the proof system itself.
+The page shows what a spend authorization at NIST's 192-bit level would cost inside a proof, since a
+signature scheme at that level compounds its cost with the proof system's. The [frontier
+page](security-floors.md#the-170-bit-floor) has the matching illustration for the proof system
+itself.
 
 ## The signature
 

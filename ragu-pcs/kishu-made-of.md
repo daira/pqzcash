@@ -395,10 +395,10 @@ inputs $b$ and $d$, the number of input bytes in the block and the domain-separa
 ([\[OANW20\]](#ref-oanw20), §2.2). So the output of a call on a short block is never the chaining
 value of a longer transcript.
 
-This chain is BLAKE3's arrangement alone. At the frontier page's
-[170-bit security floor](pareto-template.html#level-3) the transcript's hash is BLAKE2b-384, or
-SHA3-384, used as it is specified. BLAKE2b is already a chain of compressions, over 128-byte blocks,
-with no tree above them, and SHA3-384 is a sponge.
+This chain is BLAKE3's arrangement alone. At the frontier page's [170-bit security
+floor](security-floors.md#the-170-bit-floor) the transcript's hash is BLAKE2b-384, or SHA3-384, used
+as it is specified. BLAKE2b is already a chain of compressions, over 128-byte blocks, with no tree
+above them, and SHA3-384 is a sponge.
 
 The merge does not check that a transcript word the prover supplies is canonical, though 59 values
 of $\mathbb{F}_q$ have two representations in 64 bits. It reads a word's value as the linear form of

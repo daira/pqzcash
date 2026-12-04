@@ -130,7 +130,7 @@ least on the sweep's grid, 50 bits where the floors are crossed, that reaches t
 hedge of the 147-bit floor applies to it too. At the zk note's 1,385 rows 5,000 bits
 give <!--fig:hiding_padding_attack_bits_1385-->140<!--/fig--> bits, and at 2,048 rows they would
 fall short of the 128-bit floor. The frontier page's [170-bit security
-floor](pareto-template.html#level-3) is in that case: the wallet's matrix there
+floor](security-floors.md#the-170-bit-floor) is in that case: the wallet's matrix there
 has <!--fig:hiding_padding_rows_level3-->2,048<!--/fig--> rows at every digit width, so its padding
 comes from a sweep at those rows. It
 is <!--fig:hiding_padding_bytes_level3-->780<!--/fig--> bytes, <!--fig:hiding_padding_bits_level3-->6,240<!--/fig--> bits,

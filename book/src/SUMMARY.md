@@ -4,6 +4,7 @@
 - [Proof Systems](proof-systems.md)
   - [Commitment Schemes for Ragu](proof-systems/ragu-commitments.md)
   - [The PCS Frontier](proof-systems/pcs-frontier.md)
+  - [The Security Floors](proof-systems/security-floors.md)
   - [Kishu](proof-systems/kishu.md)
     - [Kishu's Arithmetization](proof-systems/kishu/arithmetization.md)
     - [What Kishu Is Made Of](proof-systems/kishu/made-of.md)
