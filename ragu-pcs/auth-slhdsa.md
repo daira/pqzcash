@@ -41,10 +41,10 @@ verifier's count is an expectation, since the chains' lengths depend on the mess
 A Zoodles transaction of two spends by SLH-DSA-SHAKE-192s and two outputs
 is <!--fig:app_zoodles_slhdsa192s_kishu-->283 million<!--/fig--> of Kishu's digits. At the frontier
 page's default floor, with zero knowledge and a BLAKE3 transcript, Kishu proves it
-in <!--fig:sigtx_slhdsa_147_s-->7.37<!--/fig--> s on one core,
+in <!--fig:sigtx_slhdsa_147_s-->6.70<!--/fig--> s on one core,
 in <!--fig:sigtx_slhdsa_147_steps-->7<!--/fig--> steps of a step
 of <!--fig:sigtx_slhdsa_147_rank-->$1.25 \times 2^{25}$<!--/fig--> digits. The same transaction
-with leanSPHINCS over BLAKE3 takes <!--fig:sigtx_leansphincs_147_s-->0.104<!--/fig--> s. The
+with leanSPHINCS over BLAKE3 takes <!--fig:sigtx_leansphincs_147_s-->0.0990<!--/fig--> s. The
 frontier page's transaction list has the SLH-DSA transaction, so that its cost can be seen under any
 family and floor.
 
@@ -64,10 +64,10 @@ comparison. The factor in brackets is against the first cell: leanSPHINCS over B
 
 | Kishu | leanSPHINCS over BLAKE3 | SLH-DSA-SHAKE-192s |
 |---|---|---|
-| 147 bits, BLAKE3 | <!--fig:sigtx_leansphincs_147_s-->0.104<!--/fig--> s (×<!--fig:sigtx_leansphincs_147_x-->1.0<!--/fig-->) | <!--fig:sigtx_slhdsa_147_s-->7.37<!--/fig--> s (×<!--fig:sigtx_slhdsa_147_x-->71<!--/fig-->) |
-| 170 bits, BLAKE2b-384 | <!--fig:sigtx_leansphincs_level3_blake2b_s-->0.163<!--/fig--> s (×<!--fig:sigtx_leansphincs_level3_blake2b_x-->1.6<!--/fig-->) | <!--fig:sigtx_slhdsa_level3_blake2b_s-->10.3<!--/fig--> s (×<!--fig:sigtx_slhdsa_level3_blake2b_x-->100<!--/fig-->) |
-| 170 bits, BLAKE3 | <!--fig:sigtx_leansphincs_level3_blake3_s-->0.128<!--/fig--> s (×<!--fig:sigtx_leansphincs_level3_blake3_x-->1.2<!--/fig-->) | <!--fig:sigtx_slhdsa_level3_blake3_s-->9.97<!--/fig--> s (×<!--fig:sigtx_slhdsa_level3_blake3_x-->96<!--/fig-->) |
-| 170 bits, SHA3-384 | <!--fig:sigtx_leansphincs_level3_sha3_384_s-->0.334<!--/fig--> s (×<!--fig:sigtx_leansphincs_level3_sha3_384_x-->3.2<!--/fig-->) | <!--fig:sigtx_slhdsa_level3_sha3_384_s-->12.1<!--/fig--> s (×<!--fig:sigtx_slhdsa_level3_sha3_384_x-->120<!--/fig-->) |
+| 147 bits, BLAKE3 | <!--fig:sigtx_leansphincs_147_s-->0.0990<!--/fig--> s (×<!--fig:sigtx_leansphincs_147_x-->1.0<!--/fig-->) | <!--fig:sigtx_slhdsa_147_s-->6.70<!--/fig--> s (×<!--fig:sigtx_slhdsa_147_x-->68<!--/fig-->) |
+| 170 bits, BLAKE2b-384 | <!--fig:sigtx_leansphincs_level3_blake2b_s-->0.158<!--/fig--> s (×<!--fig:sigtx_leansphincs_level3_blake2b_x-->1.6<!--/fig-->) | <!--fig:sigtx_slhdsa_level3_blake2b_s-->9.66<!--/fig--> s (×<!--fig:sigtx_slhdsa_level3_blake2b_x-->98<!--/fig-->) |
+| 170 bits, BLAKE3 | <!--fig:sigtx_leansphincs_level3_blake3_s-->0.124<!--/fig--> s (×<!--fig:sigtx_leansphincs_level3_blake3_x-->1.3<!--/fig-->) | <!--fig:sigtx_slhdsa_level3_blake3_s-->9.30<!--/fig--> s (×<!--fig:sigtx_slhdsa_level3_blake3_x-->94<!--/fig-->) |
+| 170 bits, SHA3-384 | <!--fig:sigtx_leansphincs_level3_sha3_384_s-->0.322<!--/fig--> s (×<!--fig:sigtx_leansphincs_level3_sha3_384_x-->3.3<!--/fig-->) | <!--fig:sigtx_slhdsa_level3_sha3_384_s-->11.2<!--/fig--> s (×<!--fig:sigtx_slhdsa_level3_sha3_384_x-->110<!--/fig-->) |
 
 In the table, <!--guard:sigtx_each_change_dearer:269b07-->the signature makes the transaction dearer
 across a row, at every setting. Down a column, so does the 170-bit floor under any of its three

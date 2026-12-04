@@ -18,7 +18,7 @@ The hash follows the proof system's security floor, as the frontier page's
 
 That section of the frontier page says why a 256-bit hash does not match the 170-bit floor. In Kishu
 a BLAKE2b compression costs <!--fig:blake2b_over_blake3_kishu-->3.4<!--/fig--> times a BLAKE3 one,
-and a Keccak permutation <!--fig:keccak_over_blake3_kishu-->13<!--/fig--> times.
+and a Keccak permutation <!--fig:keccak_over_blake3_kishu-->12<!--/fig--> times.
 
 ## Field sizes
 

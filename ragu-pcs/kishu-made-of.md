@@ -207,7 +207,7 @@ commits more bits of a value for the same work.
 
 **Nor does the mask, nearly.** With zero knowledge, the masking fold samples and commits one
 coordinate for each digit of the accumulator. That is the larger part of a digit's
-cost: <!--fig:mask_share_ns-->17.7<!--/fig--> ns a digit in the recovery transaction,
+cost: <!--fig:mask_share_ns-->17.9<!--/fig--> ns a digit in the recovery transaction,
 against <!--fig:bit_image_ns-->3.26<!--/fig--> ns for a product. A wider digit makes the coordinate
 a little wider, which the comparison below leaves out, in the wider digit's favour.
 
@@ -230,10 +230,10 @@ table sizes measured.
 
 | Digit | Bits | Range check, a digit | A value bit | A value bit of the<br>handed-off step, zk |
 |---|:---:|:---:|:---:|:---:|
-| a bit | 1 | none | <!--fig:per_bit_ns_2-->5.13<!--/fig--> ns | <!--fig:per_bit_ns_2_zk-->23.6<!--/fig--> ns |
-| base 4 | 2 | <!--fig:range_ns_4-->2.22 to 2.31<!--/fig--> ns | <!--fig:per_bit_ns_4-->2.04 to 2.09<!--/fig--> ns | <!--fig:per_bit_ns_4_zk-->11.3<!--/fig--> ns |
-| base 8, a tribit | 3 | <!--fig:range_ns_8-->4.73 to 9.05<!--/fig--> ns | <!--fig:per_bit_ns_8-->2.20 to 3.64<!--/fig--> ns | <!--fig:per_bit_ns_8_zk-->8.36 to 9.80<!--/fig--> ns |
-| base 16 | 4 | <!--fig:range_ns_16-->20.6 to 21.8<!--/fig--> ns | <!--fig:per_bit_ns_16-->5.62 to 5.91<!--/fig--> ns | <!--fig:per_bit_ns_16_zk-->10.2 to 10.5<!--/fig--> ns |
+| a bit | 1 | none | <!--fig:per_bit_ns_2-->5.13<!--/fig--> ns | <!--fig:per_bit_ns_2_zk-->23.8<!--/fig--> ns |
+| base 4 | 2 | <!--fig:range_ns_4-->2.22 to 2.31<!--/fig--> ns | <!--fig:per_bit_ns_4-->2.04 to 2.09<!--/fig--> ns | <!--fig:per_bit_ns_4_zk-->11.4<!--/fig--> ns |
+| base 8, a tribit | 3 | <!--fig:range_ns_8-->4.73 to 9.05<!--/fig--> ns | <!--fig:per_bit_ns_8-->2.20 to 3.64<!--/fig--> ns | <!--fig:per_bit_ns_8_zk-->8.41 to 9.86<!--/fig--> ns |
+| base 16 | 4 | <!--fig:range_ns_16-->20.6 to 21.8<!--/fig--> ns | <!--fig:per_bit_ns_16-->5.62 to 5.91<!--/fig--> ns | <!--fig:per_bit_ns_16_zk-->10.3 to 10.6<!--/fig--> ns |
 | base 32 | 5 | <!--fig:range_ns_32-->51.6 to 54.0<!--/fig--> ns | <!--fig:per_bit_ns_32-->10.7 to 11.2<!--/fig--> ns | <!--fig:per_bit_ns_32_zk-->14.4 to 14.9<!--/fig--> ns |
 | base 64 | 6 | <!--fig:range_ns_64-->106<!--/fig--> ns | <!--fig:per_bit_ns_64-->17.9 to 18.0<!--/fig--> ns | <!--fig:per_bit_ns_64_zk-->21.0 to 21.1<!--/fig--> ns |
 
@@ -432,12 +432,12 @@ is <!--fig:poseidon_of_blake3_digits_pct-->54<!--/fig-->% of BLAKE3's committed 
 byte, fewer because Poseidon's wires are tribits where BLAKE3's are bits.<!--/guard--> A permutation
 is <!--fig:fp64_poseidon_mults-->276<!--/fig--> constraints
 with <!--fig:poseidon_fp64_piop_nonzeros-->13,800<!--/fig--> nonzeros of field constants, where a
-BLAKE3 compression is <!--fig:blake3_piop_terms-->11,120<!--/fig-->
+BLAKE3 compression is <!--fig:blake3_piop_terms-->7,536<!--/fig-->
 with <!--fig:blake3_piop_nonzeros-->37,760<!--/fig--> of small ones, and these are charged at the
 rates above. <!--guard:hash_blake3_dearer_by_under_half:2b45e2-->Per 64 bytes absorbed, commitments
-and constraints together, BLAKE3 costs <!--fig:blake3_64b_mults-->360,000<!--/fig--> word
+and constraints together, BLAKE3 costs <!--fig:blake3_64b_mults-->320,000<!--/fig--> word
 multiplications and Poseidon <!--fig:poseidon_64b_mults-->220,000<!--/fig-->, so BLAKE3 is the
-dearer by <!--fig:hash_64b_within_pct-->62<!--/fig-->%.<!--/guard--> BLAKE3 is the default all the
+dearer by <!--fig:hash_64b_within_pct-->46<!--/fig-->%.<!--/guard--> BLAKE3 is the default all the
 same. An arithmetic hash such as Poseidon is more exposed to cryptanalytic attack, and BLAKE3's cost
 is still deployable. The rates behind both figures are rough besides, and the margin moves with
 them. Both hashes are kept as variants of Kishu on the frontier page, each a family of its own in

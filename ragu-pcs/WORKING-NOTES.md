@@ -7174,3 +7174,80 @@ symbolically as the superscript on its name, with no value fixed. BLAKE3 and BLA
 one at the application's level at no cost. Under SHA3-384 each message is prefixed with 4
 bytes, which adds no Keccak permutation to any message (a guard); had it added one, that was
 to be raised with the user.
+
+## 2026-12-04, later: a message's last compression costed apart
+
+Branch `sphincs-variants`, from main after #23 and #24 merged.
+
+**A compression that ends a message and one within it cost differently**, and the model
+charged every call of a multi-block message as the last (the user asked for the BLAKE2b
+counts to be checked at 384 bits, and for BLAKE3's to be fixed with them). `HASH_UNITS` and
+`HASH_PIOPS` give a call that ends a message; `NONFINAL_EXTRA` and `NONFINAL_PIOP` give
+what a compression within one costs beyond that, and `messages_cost` and `messages_piop`
+apply them. BLAKE2b-384's last compression outputs six words of eight, so it is 128 digits
+less in Kishu than one within a message. BLAKE3's within a message is 128 digits less than
+its last, since four words of a chaining value are not committed. BLAKE2b's count of
+prime-field gates takes its finalization as a three-input XOR, two gates a bit, where it
+had twice BLAKE3's output XORs: 51,072 gates at 384 bits, where it had 50,760. Kishu's
+applications fall by up to 0.3%. Akita's configurations at the 170-bit floor under
+BLAKE2b-384 rise by up to 5.6% in gates and prover and 0.9% in bytes. Ironwood's seven
+BLAKE2b calls keep all eight output words: six are PRF outputs of 512 bits, and the
+seventh's width was not looked up.
+
+**In progress, set aside in a stash**: BLINCS as a signature authorization, at its largest
+verification of 7,301 BLAKE3 compressions (the user). Decided with it: Bonsai and BLINCS
+each get a page under Spend Authorization, Bonsai first, before SLH-DSA; the signed message
+is the transaction digest; a scheme is not left out for a security level below the floor's;
+SHA-256 and SHA-512 are to be priced in every arithmetization for Bonsai; the user will ask
+for BLINCS to use WOTS+C.
+
+**Committed since**: SHA-256 and SHA-512 priced in every arithmetization, with rows in the
+circuits page's table; the study's BLAKE2b named `BLAKE2B_384` (Ironwood's calls are
+BLAKE2b-512, and nothing uses BLAKE2b-256); BLINCS as a signature authorization with its
+page. `LARGE_SIGNATURE_AUTHS` is the one list of signatures whose transactions two sentences
+on the mask's width leave out; add Bonsai to it if its transaction is as large.
+
+**A three-input XOR is one product** (the user asked whether SHA-2 can use tribits, which
+led here). For bits x, y, w with sum S, a committed XOR bit z satisfies (S - z)(S - z - 2)
+= 0, and a committed majority bit m satisfies (S - 2m)(S - 2m - 1) = 0. Each is one term
+with eight coefficients, which are counted (`XOR3_PIOP`, in the wide part), where a chain
+of two XORs was certified at two terms. It replaces the two-term relation in BLAKE's G
+functions and BLAKE2's finalization, in Keccak's lanes after theta, and in SHA-2's Sigma
+functions, schedule, and majority. An earlier form of the idea, committing the majority in
+place of the XOR, does not work for BLAKE: the XOR is a factor again downstream, and the
+expressions grow. Told to the user wrongly as 17% for BLAKE3 and 29% for SHA-256 by the
+rule of 4.5 doodads a term; with the coefficients counted it is 9% and 19%.
+
+**Tribits in hashes** go only where a value is an addend and nothing else: SHA-2's carries
+(at most six, one tribit), and the carry of Keccak's column parity taken as a five-way sum
+(the parity bit and twice a carry of at most two, one linear constraint a bit). SHA-2's
+last two schedule words and last round's two state words are folded in uncommitted.
+BLAKE's three-addend carries are still two bits, not one tribit: its digit count is shared
+with another arithmetization, and the saving is 1%.
+
+**Effect.** In doodads a BLAKE3 compression is 86,456 (95,416), BLAKE2s 123,088, SHA-256 139,732
+(173,212 as first priced), BLAKE2b 294,336 (326,336), SHA-512 355,544 (440,264), Keccak 1,032,960
+(1,198,080). Applications' constraint work in Kishu falls by between 1.5% and 20%, and no
+application's digits move in Kishu. Kishu's configurations' accumulation prover falls by between
+0.2% and 4.6%, and by between 2.9% and 8.2% under SHA3-384. The recovery transaction with zero
+knowledge is 0.0853 s (0.0860), and its best configuration is now two steps of 1.125 x 2^21 digits
+where it was one of 1.5 x 2^21: the guard on its fold and step was restated, since the fold is no
+longer the larger part. The preimage transaction is 34% of the leanSPHINCS one, where a guard said
+under a third.
+
+**To do for Bonsai**: its inputs are bits, not tribits, since SHA-2's schedule XORs fifteen
+of a block's sixteen message words; the table of signature authorizations takes one hash a
+signature and Bonsai has two. Its verifier, tallied from Bonsai's own specification, is 441
+SHA-256 and 247 SHA-512 compressions with the two fixed first blocks precomputed, 688 in
+all.
+
+**Bonsai is in** (`bonsai_cost`, `bonsai_piop`, its page before BLINCS's). Its verifier is 442
+SHA-256 and 248 SHA-512 compressions with the two first blocks of the public seed, which a
+circuit computes since the seed is a witness. A call's last compression outputs the words
+of its truncated digest, five of SHA-256's or three of SHA-512's. The signature's bytes are
+bits. Assigning a layer's 139 steps to its chains is not charged, as for leanSPHINCS. The
+Zoodles transaction by Bonsai is 16.5 million digits, 0.381 s with zero knowledge at the
+147-bit floor in two steps of 1.125 x 2^23 digits: 3.8 times leanSPHINCS over BLAKE3, and
+a quarter of BLINCS at its largest count. It did not move the mask-width figure, so it is
+not in `LARGE_SIGNATURE_AUTHS`. The citation of WOTS+C is Kudinov, Hülsing, Ronen, and Yogev,
+ePrint 2022/778, with Kudinov first (the user).

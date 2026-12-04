@@ -62,11 +62,11 @@ identity, and the fold of the evaluation claims. The decomposition and the range
 deferred to the host (the zk note's [§5.8](zk-fiat-shamir-with-aborts.md#58-the-users-online-cost)).
 For a one-compression leaf the host's merge is most of the
 cost. <!--guard:qk_merge_and_fold:86f493-->The
-measure's <!--fig:tx_qk_kishu_zk_s-->0.0131<!--/fig--> s in a step
+measure's <!--fig:tx_qk_kishu_zk_s-->0.0123<!--/fig--> s in a step
 of <!--fig:tx_qk_kishu_zk_rank-->$1.625 \times 2^{20}$<!--/fig--> digits
 is <!--fig:tx_qk_kishu_zk_merges_pct-->81.7<!--/fig--> percent merge
 and <!--fig:tx_qk_kishu_zk_fold_pct-->17.4<!--/fig--> percent fold, and the circuit itself
-is <!--fig:tx_qk_kishu_zk_circuit_pct-->0.974<!--/fig--> percent.<!--/guard-->
+is <!--fig:tx_qk_kishu_zk_circuit_pct-->0.949<!--/fig--> percent.<!--/guard-->
 
 The wallet need not prove that fold. The zk note's
 [§4.2](zk-fiat-shamir-with-aborts.md#42-what-the-proof-needs) lists the handoff merge's witness as
@@ -154,7 +154,7 @@ response:
 
 So the wallet
 commits <!--fig:qk_device_digits-->19,504<!--/fig--> digits. <!--guard:qk_device_share_small:35dfe3-->That
-is <!--fig:qk_device_online_ms-->0.199<!--/fig--> ms of online work on one M4
+is <!--fig:qk_device_online_ms-->0.187<!--/fig--> ms of online work on one M4
 core, <!--fig:qk_device_share_pct-->9<!--/fig--> percent of the handoff fold that the measure
 charges the user,<!--/guard--> with <!--fig:qk_device_idle_ms-->0.276<!--/fig--> ms in idle time,
 and a response of <!--fig:qk_device_z_kbytes-->51 kbytes<!--/fig-->
@@ -273,9 +273,9 @@ the Safe 7's Bluetooth is not priced here.
 
 | Device | Wallet<br>memory | Rounds<br>streamed | Memory used | Online | Idle time | Transfer of the response |
 |---|---|---:|---:|---:|---:|---|
-| Keystone 3 Pro | <!--fig:keystone_ram_kbytes-->200 kbytes<!--/fig-->, assumed | <!--fig:keystone_streamed-->3<!--/fig--> | <!--fig:keystone_memory_kbytes-->193 kbytes<!--/fig--> | <!--fig:keystone_online_s-->0.081<!--/fig--> s | <!--fig:qk_device_idle_mcu_s-->0.083<!--/fig--> s | <!--fig:qk_qr_current_s-->51<!--/fig--> s by<br>QR code |
-| Trezor Safe 3, 5, or 7 | <!--fig:trezor_ram_kbytes-->200 kbytes<!--/fig-->, assumed | <!--fig:trezor_streamed-->3<!--/fig--> | <!--fig:trezor_memory_kbytes-->193 kbytes<!--/fig--> | <!--fig:trezor_online_s-->0.11<!--/fig--> s | <!--fig:trezor_idle_s-->0.11<!--/fig--> s | <!--fig:qk_device_link_s-->2.4<!--/fig--> s<br>over USB |
-| Ledger Nano Gen5 or S+ | least the<br>wallet needs | all but<br>the last | <!--fig:wallet_least_kbytes-->44 kbytes<!--/fig--> | <!--fig:ledger_least_online_s-->1.2<!--/fig--> s | <!--fig:qk_device_idle_secure_element_s-->0.28<!--/fig--> s | <!--fig:qk_device_link_s-->2.4<!--/fig--> s<br>over USB |
+| Keystone 3 Pro | <!--fig:keystone_ram_kbytes-->200 kbytes<!--/fig-->, assumed | <!--fig:keystone_streamed-->3<!--/fig--> | <!--fig:keystone_memory_kbytes-->193 kbytes<!--/fig--> | <!--fig:keystone_online_s-->0.075<!--/fig--> s | <!--fig:qk_device_idle_mcu_s-->0.083<!--/fig--> s | <!--fig:qk_qr_current_s-->51<!--/fig--> s by<br>QR code |
+| Trezor Safe 3, 5, or 7 | <!--fig:trezor_ram_kbytes-->200 kbytes<!--/fig-->, assumed | <!--fig:trezor_streamed-->3<!--/fig--> | <!--fig:trezor_memory_kbytes-->193 kbytes<!--/fig--> | <!--fig:trezor_online_s-->0.099<!--/fig--> s | <!--fig:trezor_idle_s-->0.11<!--/fig--> s | <!--fig:qk_device_link_s-->2.4<!--/fig--> s<br>over USB |
+| Ledger Nano Gen5 or S+ | least the<br>wallet needs | all but<br>the last | <!--fig:wallet_least_kbytes-->44 kbytes<!--/fig--> | <!--fig:ledger_least_online_s-->1.1<!--/fig--> s | <!--fig:qk_device_idle_secure_element_s-->0.28<!--/fig--> s | <!--fig:qk_device_link_s-->2.4<!--/fig--> s<br>over USB |
 
 In the Keystone's and the Trezor's rows the mask is held in memory. In the Ledger's row it is
 regenerated from a seed, since the mask alone would take most of that chip's memory.
@@ -301,13 +301,13 @@ accumulator, and the handoff's fold beside the fold of the host's own accumulato
 circuit's first step instead would lengthen the step that the mask covers, and costs more.
 
 The frontier page has this as an application. With zero knowledge it
-takes <!--fig:tx_recovery_wallet_kishu_zk_s-->0.132<!--/fig--> s in Kishu,
+takes <!--fig:tx_recovery_wallet_kishu_zk_s-->0.130<!--/fig--> s in Kishu,
 in <!--fig:tx_recovery_wallet_kishu_zk_steps-->2<!--/fig--> steps
 of <!--fig:tx_recovery_wallet_kishu_zk_rank-->$1.5 \times 2^{21}$<!--/fig--> digits. <!--guard:wallet_handoff_costs:6376cb-->That
-is <!--fig:tx_recovery_wallet_over_alone_pct-->53<!--/fig--> percent more than the recovery
+is <!--fig:tx_recovery_wallet_over_alone_pct-->52<!--/fig--> percent more than the recovery
 transaction alone.<!--/guard--> Most of the difference is the merge, whose sum-checks run over the
-recovery circuit's digits: it is <!--fig:tx_recovery_wallet_merge_s-->0.0434<!--/fig--> s of that,
-and the handoff's fold <!--fig:tx_recovery_wallet_fold_leaf_s-->0.00228<!--/fig--> s. The handoff's
+recovery circuit's digits: it is <!--fig:tx_recovery_wallet_merge_s-->0.0423<!--/fig--> s of that,
+and the handoff's fold <!--fig:tx_recovery_wallet_fold_leaf_s-->0.00213<!--/fig--> s. The handoff's
 fold is taken over a whole step's digits, as the device statement's is, which is more than the
 wallet's vector. So the figure is an upper estimate.
 

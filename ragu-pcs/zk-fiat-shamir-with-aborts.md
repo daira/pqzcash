@@ -423,13 +423,13 @@ attempts per fold.
   nanoseconds. These are costs at Pasta's modulus. What a post-quantum Zcash would prove with such a
   fold is a migration, which [the frontier page](pareto-template.html#transaction-prover) prices
   with Kishu, whose commitments are at a 64-bit modulus. Recovering one or four Tachyon or Ironwood
-  notes into a Zoodles note takes <!--fig:zk_note_migration_min_s-->0.0110<!--/fig-->
-  to <!--fig:zk_note_migration_max_s-->0.0683<!--/fig--> s of prover there without zero knowledge,
-  and <!--fig:zk_note_migration_zk_min_s-->0.0585<!--/fig-->
-  to <!--fig:zk_note_migration_zk_max_s-->0.219<!--/fig--> s with
+  notes into a Zoodles note takes <!--fig:zk_note_migration_min_s-->0.0101<!--/fig-->
+  to <!--fig:zk_note_migration_max_s-->0.0668<!--/fig--> s of prover there without zero knowledge,
+  and <!--fig:zk_note_migration_zk_min_s-->0.0574<!--/fig-->
+  to <!--fig:zk_note_migration_zk_max_s-->0.217<!--/fig--> s with
   it. <!--guard:kishu_migration_zk_overhead:ba9fd7-->So zero knowledge
   adds <!--fig:zk_note_zk_over_plain_pct_min-->220<!--/fig-->
-  to <!--fig:zk_note_zk_over_plain_pct_max-->430<!--/fig--> percent to such a transaction, more than
+  to <!--fig:zk_note_zk_over_plain_pct_max-->470<!--/fig--> percent to such a transaction, more than
   the whole prover without it: unmasked, a migration that fits one step has no merge at
   all.<!--/guard--> [§5.8](#58-the-users-online-cost) moves the attempts and the obligations off the
   device's critical path. The merge circuit sees only the accepted attempt.

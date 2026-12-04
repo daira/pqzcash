@@ -26,8 +26,9 @@ $\mathsf{SoK^{qsk}}$ as a signature scheme with key $\mathsf{qk}$, 1-of-$n$, whi
 adversary corrupting up to $t - 1$ wallets is bounded by re-randomized FROST; [Hardware
 wallets](hardware-wallets.md) sets out that model. The frontier page prices the recovery circuit as
 an application: in Kishu with zero knowledge it
-takes <!--fig:tx_recovery_kishu_zk_s-->0.0860<!--/fig--> s on one core in a step
-of <!--fig:tx_recovery_kishu_zk_rank-->$1.5 \times 2^{21}$<!--/fig--> digits.
+takes <!--fig:tx_recovery_kishu_zk_s-->0.0853<!--/fig--> s on one core
+in <!--fig:tx_recovery_kishu_zk_steps-->2<!--/fig--> steps
+of <!--fig:tx_recovery_kishu_zk_rank-->$1.125 \times 2^{21}$<!--/fig--> digits.
 
 ## The signature method as an arm of the Recovery Statement
 
@@ -76,7 +77,7 @@ or <!--fig:recovery_cap_kb-->262 kbytes<!--/fig-->, for each node and wallet to
 selection of <!--fig:recovery_cap_terms-->32,004<!--/fig--> terms. The path is then the leaf's hash
 and the levels below the cap, <!--fig:recovery_cap_path_hashes-->15<!--/fig--> compressions. With
 zero knowledge the cap saves <!--fig:recovery_cap_path_pct-->42<!--/fig-->% of what a path hashed
-all the way would cost, which is <!--fig:recovery_cap_tx_pct-->1.7<!--/fig-->% of the recovery
+all the way would cost, which is <!--fig:recovery_cap_tx_pct-->1.6<!--/fig-->% of the recovery
 transaction. Over Pasta, where a selection is the subset products of the index bits, the best cap
 is <!--fig:recovery_cap_levels_pasta_poseidon-->9<!--/fig--> levels under a Poseidon path
 and <!--fig:recovery_cap_levels_pasta_blake3-->14<!--/fig--> under a BLAKE3 one.
@@ -102,14 +103,14 @@ $[\mathsf{ivk}]\,g_d$, and its Merkle path.
 
 In Kishu the key's part
 is <!--fig:recovery_key_digits-->0.469 million<!--/fig--> digits, <!--fig:recovery_key_digits_pct-->21<!--/fig--> percent
-of the circuit, and <!--fig:recovery_key_doodads_zk_pct-->23<!--/fig--> percent of its doodads with
+of the circuit, and <!--fig:recovery_key_doodads_zk_pct-->22<!--/fig--> percent of its doodads with
 zero knowledge. <!--guard:recovery_shared_key_saves:b6e49d-->So a zero-knowledge recovery
 transaction of four notes under one key
-takes <!--fig:tx_recovery4_shared_kishu_zk_s-->0.199<!--/fig--> s, where four notes each with its
+takes <!--fig:tx_recovery4_shared_kishu_zk_s-->0.197<!--/fig--> s, where four notes each with its
 own authorization
-take <!--fig:tx_recovery4_separate_kishu_zk_s-->0.228<!--/fig--> s: <!--fig:tx_recovery4_shared_saving_pct-->13<!--/fig--> percent
-less. For two notes it is <!--fig:tx_recovery2_shared_kishu_zk_s-->0.126<!--/fig--> s
-against <!--fig:tx_recovery2_separate_kishu_zk_s-->0.134<!--/fig--> s, <!--fig:tx_recovery2_shared_saving_pct-->6<!--/fig--> percent
+take <!--fig:tx_recovery4_separate_kishu_zk_s-->0.225<!--/fig--> s: <!--fig:tx_recovery4_shared_saving_pct-->12<!--/fig--> percent
+less. For two notes it is <!--fig:tx_recovery2_shared_kishu_zk_s-->0.124<!--/fig--> s
+against <!--fig:tx_recovery2_separate_kishu_zk_s-->0.132<!--/fig--> s, <!--fig:tx_recovery2_shared_saving_pct-->6<!--/fig--> percent
 less.<!--/guard--> The saving approaches the key's share as the notes grow in number.
 
 Notes that were sent to the same diversified address also share $[\mathsf{ivk}]\,g_d$, the
@@ -122,7 +123,7 @@ under one key:
 
 | Scheme | Each note with its own authorization | The key's part proved once | Saving |
 |---|---:|---:|---:|
-| Kishu, zero knowledge | <!--fig:tx_recovery4_separate_kishu_zk_s-->0.228<!--/fig--> s | <!--fig:tx_recovery4_shared_kishu_zk_s-->0.199<!--/fig--> s | <!--fig:tx_recovery4_shared_saving_pct-->13<!--/fig-->% |
+| Kishu, zero knowledge | <!--fig:tx_recovery4_separate_kishu_zk_s-->0.225<!--/fig--> s | <!--fig:tx_recovery4_shared_kishu_zk_s-->0.197<!--/fig--> s | <!--fig:tx_recovery4_shared_saving_pct-->12<!--/fig-->% |
 | Flock with ARC | <!--fig:tx_recovery4_separate_flock_s-->351<!--/fig--> s | <!--fig:tx_recovery4_shared_flock_s-->314<!--/fig--> s | <!--fig:tx_recovery4_shared_flock_saving_pct-->11<!--/fig-->% |
 | BitZ with ARC, zero knowledge | <!--fig:tx_recovery4_separate_bitz_s-->1.25<!--/fig--> s | <!--fig:tx_recovery4_shared_bitz_s-->1.25<!--/fig--> s | <!--fig:tx_recovery4_shared_bitz_saving_pct-->0<!--/fig-->% |
 
