@@ -10,7 +10,7 @@
 # work/ or $RAGU_PCS_WORK: `sage scripts/knapsack-lwe-check.py`.
 #
 # With arguments it runs one sweep only, at other rows: `sage scripts/knapsack-lwe-check.py ROWS
-# START STOP STEP`, the padding from START to STOP bits inclusive. The 165-bit level's wallet
+# START STOP STEP`, the padding from START to STOP bits inclusive. The 170-bit floor's wallet
 # matrix has 2,048 rows, where the padding that reaches a floor is longer.
 import os
 import sys

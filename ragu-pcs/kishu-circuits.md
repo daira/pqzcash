@@ -126,7 +126,7 @@ So the circuits that suit Kishu are the hash-heavy ones.
 
 A step is one committed witness of a chosen length in digits, with one evaluation claim, since the
 constraints are a sum-check over the whole table. The frontier page's configurations are at lengths
-from <!--fig:kishu_fp64_blake3_min_step-->$1.5 \times 2^{20}$<!--/fig-->
+from <!--fig:kishu_fp64_conventional_min_step-->$1.5 \times 2^{20}$<!--/fig-->
 to <!--fig:kishu_max_step-->$1.875 \times 2^{25}$<!--/fig--> digits. A transaction's first step
 holds the application alone. In each later step the merge's digits take the first part, and the
 application's nodes fill the rest, as many as fit, as the [Zoodles](zoodles.md) page's packing

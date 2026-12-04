@@ -54,7 +54,7 @@ class Family(enum.Enum):
     FLOCK_REC = "flock_rec"
     BITZ_ARC = "bitz_arc"
     BITZ_REC = "bitz_rec"
-    KISHU_FP64_BLAKE3 = "kishu_fp64_blake3"
+    KISHU_FP64_CONVENTIONAL = "kishu_fp64_conventional"
     KISHU_FP64_POSEIDON = "kishu_fp64_poseidon"
     FLOCK_AKITA_Q128 = "flock_akita_q128"
 
@@ -147,6 +147,7 @@ class HashPolicy(enum.Enum):
     BLAKE3 = "blake3"
     POSEIDON = "poseidon"
     LEVEL3_BLAKE3 = "level3_blake3"
+    LEVEL3_BLAKE2B = "level3_blake2b"
     LEVEL3_SHA3_384 = "level3_sha3_384"
     ANY = "any"
 
@@ -155,6 +156,7 @@ class TranscriptHash(enum.Enum):
     """The hash of a transcript under a conventional hash policy (TRANSCRIPT_HASH)."""
 
     BLAKE3 = "blake3"
+    BLAKE2B_384 = "blake2b_384"
     SHA3_384 = "sha3_384"
 
 
@@ -162,6 +164,7 @@ class ApplicationHash(enum.Enum):
     """A hash that an application circuit computes (HASH_UNITS, HASH_PIOPS)."""
 
     BLAKE3 = "blake3"
+    BLAKE2B = "blake2b"
     BLAKE2S = "blake2s"
     KECCAK = "keccak"
 
@@ -205,13 +208,14 @@ def ceil_div(a, b):
 
 HERE = pathlib.Path(__file__).resolve().parent
 # The page's default security floor, in quantum bits under the ADPS16 core-SVP model (the
-# user, 2026-11-23); FLOORS below lists both. Pedersen-IPA and the binary-groups configuration exist
+# user, 2026-11-23); LOWER_FLOORS below lists it and the 128-bit one. Pedersen-IPA and the binary-groups configuration exist
 # at the 128-bit floor alone, so their figures name it.
 DEFAULT_FLOOR = 147
-# A third level, at 165 bits (the user, 2026-11-26). It is based on lattice parameters of
-# similar conjectured security to NIST's Level 3, as ML-KEM-768 and ML-DSA-65 meet it: a block
-# size of about 623, which is 182 classical core-SVP bits and 165 in the page's quantum unit,
-# so the level's key is 165. It began as an illustration that a move towards 192 bits is not
+# A third level, at 170 bits (the user, 2026-12-03). It is
+# set just above the lattice parameters with which ML-DSA-65 meets NIST's Level 3: that
+# scheme's SIS instance is at block size 638, and the level's block size is 642, which is 187
+# classical core-SVP bits and 170 in the page's quantum unit, so the level's key is 170. It
+# began as an illustration that a move towards 192 bits is not
 # cheap; for the lattice configurations it turned out feasible, and the hash-based families have no
 # configuration.
 #
@@ -221,18 +225,25 @@ DEFAULT_FLOOR = 147
 # level's configurations carry: BLAKE3 and SHA3-384 (conventional_hash_gates says what each gives).
 #
 # Nothing at the level is measured. The openings are planned by Akita's planner
-# (AKITA_165_PLANNED); the rest of a configuration is derived from its 147-bit configuration.
-LEVEL3_FLOOR = 165
-LEVEL3_BLAKE3 = HashPolicy.LEVEL3_BLAKE3  # the level with BLAKE3 transcripts
-LEVEL3_SHA3_384 = HashPolicy.LEVEL3_SHA3_384  # the level with SHA3-384 transcripts
-LEVEL3_POLICIES = (LEVEL3_BLAKE3, LEVEL3_SHA3_384)
+# (AKITA_170_PLANNED); the rest of a configuration is derived from its 147-bit configuration.
+LEVEL3_FLOOR = 170
+LEVEL3_BLAKE3 = HashPolicy.LEVEL3_BLAKE3  # the level with BLAKE3 throughout
+LEVEL3_BLAKE2B = HashPolicy.LEVEL3_BLAKE2B  # the level with BLAKE2b-384 as its hash
+LEVEL3_SHA3_384 = HashPolicy.LEVEL3_SHA3_384  # the level with SHA3-384 as its hash
+LEVEL3_POLICIES = (LEVEL3_BLAKE3, LEVEL3_BLAKE2B, LEVEL3_SHA3_384)
+# The level's policies whose hash matches the level: a digest of 384 bits, and a state of at
+# least twice the level's bits.
+LEVEL3_MATCHING = (LEVEL3_BLAKE2B, LEVEL3_SHA3_384)
 # The transcript's hash under each conventional hash policy, by name. A policy that is not
 # listed is an error wherever a transcript is hashed.
 TRANSCRIPT_HASH = {
     HashPolicy.BLAKE3: TranscriptHash.BLAKE3,
     LEVEL3_BLAKE3: TranscriptHash.BLAKE3,
+    LEVEL3_BLAKE2B: TranscriptHash.BLAKE2B_384,
     LEVEL3_SHA3_384: TranscriptHash.SHA3_384,
 }
+BLAKE2B_BLOCK = 128  # bytes absorbed a BLAKE2b compression
+BLAKE2B_STATE_BITS = 512  # its chaining value
 SHA3_384_RATE = 104  # bytes absorbed a Keccak permutation
 SHA3_384_DIGEST = 48
 _model = {}
@@ -312,36 +323,36 @@ def opening_challenge_atoms(name, total):
 OPENING_CHALLENGE_ATOMS, FP64_EOR_BYTES = opening_challenge_atoms(
     "reprice-replan-base.tsv", AKITA_128[LatticeVariant.FP128][0]
 )
-# The opening at the 165-bit level, planned by Akita's planner at a 165-bit floor with the
-# level's three-map compression chain (scripts/akita-165-pipeline.sh, on the worktree that
-# scripts/patches/akita/0003-* makes; scripts/akita-150-page-inputs.py prints the table from
+# The opening at the 170-bit floor, planned by Akita's planner at a 170-bit floor with the
+# level's three-map compression chain (scripts/akita-170-pipeline.sh, on the worktree that
+# scripts/patches/akita/0003-* and 0008-* make; scripts/akita-150-page-inputs.py prints the table from
 # the run's output). The planner keeps each profile's own checking field, so the level's wider
 # checking-field atoms are added to it.
-AKITA_165_PLANNED = {
-    LatticeVariant.FP128: [73450, 76842, 81629, 76928, 80632, 81380],
-    LatticeVariant.FP64: [68642, 72234, 72384, 73215, 75391, 76082],
-    LatticeVariant.PASTA_Q64: [77724, 81994, 83517, 84144, 86472, 87924],
-    LatticeVariant.PASTA_SIS: [95210, 97674, 101757, 99312, 103176, 104628],
-    LatticeVariant.PASTA: [111215, 129034, 138237, 129648, 136584, 138036],
+AKITA_170_PLANNED = {
+    LatticeVariant.FP128: [75822, 77866, 76630, 76928, 81656, 82404],
+    LatticeVariant.FP64: [70065, 72235, 72385, 73215, 75903, 76084],
+    LatticeVariant.PASTA_Q64: [79130, 82506, 83558, 84144, 86984, 88436],
+    LatticeVariant.PASTA_SIS: [97118, 98698, 98726, 99312, 104200, 105652],
+    LatticeVariant.PASTA: [114021, 131082, 129062, 129648, 138632, 140084],
 }
 # The planner keeps each profile's own checking field. So the level's plan is counted in the
 # same way, and its checking-field atoms are widened to the level's checking field: 16 bytes more
 # each where the 128-bit field's claims move to its quadratic extension, and 8 more where the
 # 64-bit profile's move to the cubic one, whose extension-opening reduction grows by half.
 LEVEL3_OPENING_CHALLENGE_ATOMS, LEVEL3_FP64_EOR_BYTES = opening_challenge_atoms(
-    "reprice-replan-base-165.tsv", AKITA_165_PLANNED[LatticeVariant.FP128][0]
+    "reprice-replan-base-170.tsv", AKITA_170_PLANNED[LatticeVariant.FP128][0]
 )
 LEVEL3_OPENING_EXTRA = {
     LatticeVariant.FP128: 16 * LEVEL3_OPENING_CHALLENGE_ATOMS,
     LatticeVariant.FP64: 8 * LEVEL3_OPENING_CHALLENGE_ATOMS + LEVEL3_FP64_EOR_BYTES // 2,
 }
 AKITA[LEVEL3_FLOOR] = {
-    v: [planned + LEVEL3_OPENING_EXTRA.get(v, 0) for planned in AKITA_165_PLANNED[v]]
+    v: [planned + LEVEL3_OPENING_EXTRA.get(v, 0) for planned in AKITA_170_PLANNED[v]]
     for v in AKITA_147
 }
 # What the line through the 128- and 147-bit plans would have given at the level, for the
 # page's comparison of the plan with it.
-AKITA_165_EXTRAPOLATED = {
+AKITA_170_EXTRAPOLATED = {
     v: [round(extrapolate_floor(a, b)) for a, b in zip(AKITA_128[v], AKITA_147[v])]
     for v in AKITA_147
 }
@@ -350,7 +361,7 @@ AKITA_165_EXTRAPOLATED = {
 # growth is concave (fp128: 1,126 per doubling from 2^14 to 2^16, 459 from 2^16 to 2^24, 229
 # beyond), and the page extrapolates from 2^14 to about 2^23, so the slope over those ten
 # doublings is the one to use; at 128 bits Goldilocks takes fp128's, scaled as its table is,
-# and at 147 bits and at the 165-bit level its own 2^14 and 2^26 rows. The level's slopes
+# and at 147 bits and at the 170-bit floor its own 2^14 and 2^26 rows. The level's slopes
 # are from the level's plan.
 SLOPE = {
     128: {
@@ -369,11 +380,11 @@ SLOPE = {
     },
 }
 SLOPE[LEVEL3_FLOOR] = {
-    LatticeVariant.FP128: 656,
-    LatticeVariant.FP64: 870,
-    LatticeVariant.PASTA_Q64: 1209,
-    LatticeVariant.PASTA_SIS: 990,
-    LatticeVariant.PASTA: 1318,
+    LatticeVariant.FP128: 419,
+    LatticeVariant.FP64: 752,
+    LatticeVariant.PASTA_Q64: 1069,
+    LatticeVariant.PASTA_SIS: 800,
+    LatticeVariant.PASTA: 1097,
 }
 DIGITS = {
     LatticeVariant.FP128: 43,
@@ -482,14 +493,14 @@ def load_linf_widths():
     elements that the ℓ∞ estimator certifies at each bound of the ladder, in bound order."""
     table = {}
     LINF_SOURCES.clear()
-    # The 165-bit level's table is in two files. The 64-bit and 128-bit moduli's rows
-    # are the estimator's own, from the tables regenerated at 165 bits. The estimator has not
+    # The 170-bit floor's table is in two files. The 64-bit and 128-bit moduli's rows
+    # are the estimator's own, from the tables regenerated at 170 bits. The estimator has not
     # been run for the Pallas modulus at that floor, so its rows are derived from the 147-bit
     # ones by scripts/derive-linf-widths.py, whose rule gave the other two moduli's widths at
     # the level to a median error under 0.02 in log2 of the width.
     for name in (
         "linf-accumulation-widths.tsv",
-        "linf-accumulation-widths-165.tsv",
+        "linf-accumulation-widths-170.tsv",
         "linf-accumulation-widths-derived.tsv",
     ):
         with (HERE / "estimates" / name).open() as f:
@@ -610,8 +621,8 @@ def challenge_space_bits(weight, degree=CHALLENGE_DEGREE):
 
 def challenge_l1(floor):
     """The fold challenge's ℓ1 norm at a floor: the catalog's weight, MASK_CHALLENGE_L1, whose
-    2^138 challenges the 128- and 147-bit plans keep, and at the 165-bit level the least
-    weight whose challenge set has 2^165 members, since a fold's knowledge error is the
+    2^138 challenges the 128- and 147-bit plans keep, and at the 170-bit floor the least
+    weight whose challenge set has 2^170 members, since a fold's knowledge error is the
     reciprocal of the set's size."""
     if floor != LEVEL3_FLOOR:
         return MASK_CHALLENGE_L1
@@ -884,6 +895,10 @@ SUMCHECK_ATOMS = 120  # two range/norm sum-checks of about 20 rounds and 3 eleme
 # HashPolicy.ANY.
 HASH_POLICIES = (HashPolicy.BLAKE3, HashPolicy.POSEIDON)
 BLAKE3_GATES = 14900
+# A BLAKE2b compression in the same R1CS, an estimate scaled from BLAKE3's count and not a
+# circuit's: its 96 G functions on 64-bit words at twice a quarter-round's 262 gates, and
+# twice the output XORs.
+BLAKE2B_GATES = 12 * 8 * 2 * 262 + 2 * (BLAKE3_GATES - 56 * 262)
 BLAKE3_BLOCK = 64
 # BLAKE3 as specified: a message is split into chunks of BLAKE3_CHUNK bytes, each a chain of
 # compressions over its blocks, and the chunks' outputs are joined by a binary tree of parent
@@ -938,8 +953,9 @@ def transcript_compressions(bytes_, whole=True):
 HASH_LABEL = {
     HashPolicy.BLAKE3: ", BLAKE3",
     HashPolicy.POSEIDON: ", Poseidon",
-    LEVEL3_BLAKE3: ", BLAKE3 transcript",
-    LEVEL3_SHA3_384: ", SHA3-384 transcript",
+    LEVEL3_BLAKE3: ", BLAKE3",
+    LEVEL3_BLAKE2B: ", BLAKE2b-384",
+    LEVEL3_SHA3_384: ", SHA3-384",
 }
 
 # The lattice merge circuit, estimated. Its stage polynomials are committed separately, as
@@ -1029,11 +1045,11 @@ def akita_atoms(variant, K, circuits, zk):
     )
 
 
-# What the 165-bit level changes in a lattice configuration's merge, beside its hash:
+# What the 170-bit floor changes in a lattice configuration's merge, beside its hash:
 #   - The checking field has to be large enough for the sum-checks' error. A
 #     challenge's error is a loss factor over the field's size, and the largest factor is the
 #     ring-switch challenge's (LEVEL3_RING_SWITCH_LOSS), so the field needs some bits more
-#     than the level's 165. The 128-bit field's and Goldilocks's quadratic extension's 128 bits
+#     than the level's 170. The 128-bit field's and Goldilocks's quadratic extension's 128 bits
 #     are far short of it, so the 128-bit profile's claims move to its
 #     quadratic extension and the 64-bit profiles' to the cubic one. Pasta's field already
 #     serves.
@@ -1045,20 +1061,19 @@ def akita_atoms(variant, K, circuits, zk):
 #     than the first map's output; hence a map between. LEVEL3_COMPRESSION_CHAIN is that
 #     chain, each map as (input bits, output bits, quantum bits) from Akita's own estimator
 #     (scripts/compression-chain.sh). Its outputs are whole coefficients at a 128-bit or a
-#     64-bit modulus. Its first two maps alone are a two-map chain to 144 bytes, and a fourth
-#     map (LEVEL3_COMPRESSION_FOURTH, whole coefficients at 64 bits only) would reach 120
-#     bytes: three are taken, since the third map saves about a percent of a merge and the
-#     fourth far less, at a map that only just reaches the level. The intermediate outputs
+#     64-bit modulus. Its first two maps alone are a two-map chain to 144 bytes. A fourth
+#     map to 120 bytes (LEVEL3_COMPRESSION_FOURTH, whole coefficients at 64 bits only) was
+#     sized for a level of 165 bits and falls short of this one. The intermediate outputs
 #     are not a power-of-two ring element, so those maps have rank above one over smaller
 #     rings. The third map's witness in the opening, its input's bits for each image, is not
 #     counted.
 LEVEL3_COMPRESSION_CHAIN = ((65536, 2304, 171.72), (2304, 1152, 170.66), (1152, 1024, 173.58))
 # The chain in Akita's planner (scripts/patches/akita/0003-*), for the 128-bit modulus: each
 # map's module rank, its ring dimension, the largest input width in ring elements that the
-# estimator's table regenerated at 165 bits certifies at that rank, and the width that an
-# 8 KiB source needs (scripts/akita-165-pipeline.sh writes both to compression-cells.txt). The
+# estimator's table regenerated at 170 bits certifies at that rank, and the width that an
+# 8 KiB source needs (scripts/akita-170-pipeline.sh writes both to compression-cells.txt). The
 # 64-bit and 32-bit moduli's cells are the same maps at twice and four times the dimension.
-LEVEL3_COMPRESSION_CELLS = ((9, 2, 38558, 32768), (9, 1, 2662, 2304), (1, 8, 184, 144))
+LEVEL3_COMPRESSION_CELLS = ((9, 2, 34183, 32768), (9, 1, 2349, 2304), (1, 8, 160, 144))
 LEVEL3_COMPRESSION_FOURTH = (1024, 960, 165.36)
 SHIPPED_COMPRESSION_CHAIN = ((65536, 2048, 147.34), (2048, 1024, 153.17))
 LEVEL3_CLAIM_BYTES = {
@@ -1078,7 +1093,7 @@ LEVEL3_CLAIM_NUMERATOR = 4 * 31 + 1
 LEVEL3_INNER_RING_DIMENSION = {Modulus.Q64: 2048, Modulus.Q128: 1024}
 LEVEL3_RING_SWITCH_LOSS = {k: 2 * d - 1 for k, d in LEVEL3_INNER_RING_DIMENSION.items()}
 # A chained or sponge transcript hash with a state of c bits is provable for work T while the
-# proofs' lost term, about T^2/2^c, is within the level's T/2^165: up to 2^(c - 165) work, and
+# proofs' lost term, about T^2/2^c, is within the level's T/2^170: up to 2^(c - 170) work, and
 # at every work up to the level's when c is twice the level. BLAKE3's chaining value is 256
 # bits and SHA3-384's capacity 768. A Merkle tree's binding at the level needs the same of a
 # digest: a collision search of work T succeeds with about T^2/2^n for n bits of output.
@@ -1093,7 +1108,7 @@ def level3(hp):
 
 def claim_bytes(variant, hp):
     """A claim's bytes for `variant` under hash policy `hp`, which says whether the configuration is
-    at the 165-bit level."""
+    at the 170-bit floor."""
     return (
         LEVEL3_CLAIM_BYTES.get(variant, CLAIM_BYTES[variant])
         if level3(hp)
@@ -1110,7 +1125,7 @@ def claim_field_label(variant, hp):
 
 def image_bytes(hp):
     """A compressed commitment image's bytes under policy `hp`: the same at every level, the
-    165-bit one reaching it by a third map (LEVEL3_COMPRESSION_CHAIN)."""
+    170-bit one reaching it by a third map (LEVEL3_COMPRESSION_CHAIN)."""
     assert hp in (*HASH_POLICIES, *LEVEL3_POLICIES)
     return IMAGE_BYTES
 
@@ -1123,18 +1138,25 @@ def fold_gates_per_image(hp):
 def conventional_hash_gates(bytes_, hp):
     """Prime-field gates to hash a transcript of `bytes_` with the configuration's conventional
     hash: the keyed BLAKE3 chain, or where TRANSCRIPT_HASH says so SHA3-384's sponge, a Keccak
-    permutation for each SHA3_384_RATE bytes with its padding byte. The 165-bit level offers both
+    permutation for each SHA3_384_RATE bytes with its padding byte. The 170-bit floor offers both
     (the user, 2026-11-26). No attack on a 256-bit transcript hash is known at the level, but the
     security proofs for Fiat–Shamir over a chained or sponge hash lose a term of about
     T^2/2^c for work T and a state of c bits, so with BLAKE3 the level is not provable, and
-    with SHA3-384 it is. The level allows work T a success probability of T/2^165, and at
+    with SHA3-384 it is. The level allows work T a success probability of T/2^170, and at
     c = 256 the lost term is above that beyond 2^91 work."""
     return {
         TranscriptHash.BLAKE3: lambda: transcript_compressions(bytes_) * BLAKE3_GATES,
+        TranscriptHash.BLAKE2B_384: lambda: blake2b_compressions(bytes_) * BLAKE2B_GATES,
         TranscriptHash.SHA3_384: lambda: (
             sha3_384_permutations(bytes_) * HASH_UNITS[ApplicationHash.KECCAK][HashUnit.GATES]
         ),
     }[TRANSCRIPT_HASH[hp]]()
+
+
+def blake2b_compressions(bytes_, whole=True):
+    """BLAKE2b compressions to absorb `bytes_`: whole ones for a whole transcript, whose last
+    block is flagged and not padded out, and the quotient for a share of a larger one."""
+    return max(1, ceil_div(bytes_, BLAKE2B_BLOCK)) if whole else bytes_ / BLAKE2B_BLOCK
 
 
 def sha3_384_permutations(bytes_, whole=True):
@@ -1215,7 +1237,7 @@ LABEL = {
     Family.FLOCK_REC: "Flock over 𝔽<sub>2</sub> with recursion",
     Family.BITZ_ARC: "BitZ over ℤ with ARC",
     Family.BITZ_REC: "BitZ over ℤ with recursion",
-    Family.KISHU_FP64_BLAKE3: "Kishu over 𝔽<sub>2<sup>64</sup> − 59</sub>, BLAKE3 hashes (draft)",
+    Family.KISHU_FP64_CONVENTIONAL: "Kishu over 𝔽<sub>2<sup>64</sup> − 59</sub>, conventional hashes (draft)",
     Family.KISHU_FP64_POSEIDON: "Kishu over 𝔽<sub>2<sup>64</sup> − 59</sub>, Poseidon hashes (draft)",
     Family.FLOCK_AKITA_Q128: "Flock-Akita experiment over 𝔽<sub>2</sub> (Akita commitments over 𝔽<sub>2<sup>128</sup> − 2<sup>32</sup> + 22537</sub>)",
 }
@@ -1240,7 +1262,7 @@ LABEL = {
 # What a configuration's merge is counted in (its `gates` field), where that is not gates: the
 # page's table and hover text name the unit.
 MERGE_UNIT = {
-    Family.KISHU_FP64_BLAKE3: "digits",
+    Family.KISHU_FP64_CONVENTIONAL: "digits",
     Family.KISHU_FP64_POSEIDON: "digits",
     Family.FLOCK_ARC: "ANDs",
     Family.FLOCK_AKITA_Q128: "ANDs",
@@ -1990,21 +2012,23 @@ BOOL_STEP_BITS = 2**22
 CAP_LIMBS = 4
 
 
-def kishu_cap_selection(levels):
+def kishu_cap_selection(levels, limbs=CAP_LIMBS):
     """(committed products, terms across the halves) of Kishu's selection from a cap of
-    2^levels nodes."""
+    2^levels nodes, each a digest of `limbs` limbs: CAP_LIMBS for 32 bytes."""
     high, low = (levels + 1) // 2, levels // 2
-    return (2**high - 1 - high) + (2**low - 1 - low), CAP_LIMBS * (2**high - 1) * (2**low - 1)
+    return (2**high - 1 - high) + (2**low - 1 - low), limbs * (2**high - 1) * (2**low - 1)
 
 
-def kishu_cap_piop(levels):
-    committed, terms = kishu_cap_selection(levels)
+def kishu_cap_piop(levels, limbs=CAP_LIMBS):
+    committed, terms = kishu_cap_selection(levels, limbs)
     return (committed + terms, 3 * committed, terms)
 
 
-def kishu_cap_work(levels, digit):
+def kishu_cap_work(levels, digit, limbs=CAP_LIMBS):
     """Prover work of Kishu's selection at `digit` word multiplications a committed digit."""
-    return kishu_cap_selection(levels)[0] * digit + piop_word_mults(kishu_cap_piop(levels))
+    return kishu_cap_selection(levels, limbs)[0] * digit + piop_word_mults(
+        kishu_cap_piop(levels, limbs)
+    )
 
 
 def gate_cap_selection(levels):
@@ -2034,7 +2058,7 @@ RECOVERY_CAP_LEVELS_KISHU = max(
 def recovery_cap_levels(field, hp):
     """The cap's depth for `field` under policy `hp`: the one that leaves the path cheapest."""
     if field in KISHU_ARITHS:
-        return RECOVERY_CAP_LEVELS_KISHU
+        return kishu_cap_levels(hp)
     per_hash = path_cost(field, hp) / PATH_HASHES
     return max(range(RECOVERY_TREE_HEIGHT + 1), key=lambda k: k * per_hash - gate_cap_selection(k))
 
@@ -2045,7 +2069,7 @@ def recovery_path(field, hp):
     levels = recovery_cap_levels(field, hp)
     hashed = (RECOVERY_PATH_HASHES - levels) * path_cost(field, hp) / PATH_HASHES
     if field in KISHU_ARITHS:
-        return hashed + kishu_cap_selection(levels)[0]
+        return hashed + kishu_cap_selection(levels, cap_limbs(hp))[0]
     return hashed + gate_cap_selection(levels)
 
 
@@ -2127,10 +2151,9 @@ def path_cost(field, hp):
     """One Merkle path check, 32 levels and the leaf, in the unit of `field`'s
     arithmetization: hashed under policy `hp` where the field has a Poseidon, by BLAKE3 in
     the bit arithmetizations under either."""
-    unit = logic_unit(field)
     if hp == HashPolicy.POSEIDON and field in RECOVERY_PATH_POSEIDON:
         return RECOVERY_PATH_POSEIDON[field]
-    return RECOVERY_PATH_BLAKE3[unit]
+    return PATH_HASHES * study_cost(field, hp, "node")
 
 
 # ---- The hardware wallet's part of the Recovery Statement, as applications ----------------
@@ -2244,6 +2267,11 @@ HASH_UNITS = {
         HashUnit.BOOLEAN: BLAKE3_ANDS,
         HashUnit.BITS: BLAKE3_BITS,
     },
+    ApplicationHash.BLAKE2B: {
+        HashUnit.GATES: BLAKE2B_GATES,
+        HashUnit.BOOLEAN: BLAKE2B_ANDS,
+        HashUnit.BITS: BLAKE2B_BITS_KISHU,
+    },
     ApplicationHash.BLAKE2S: {
         HashUnit.GATES: BLAKE2S_BITS,
         HashUnit.BOOLEAN: BLAKE2S_ANDS,
@@ -2257,6 +2285,7 @@ HASH_UNITS = {
 }
 HASH_PIOPS = {
     ApplicationHash.BLAKE3: BLAKE3_PIOP,
+    ApplicationHash.BLAKE2B: BLAKE2B_PIOP,
     ApplicationHash.BLAKE2S: BLAKE2S_PIOP,
     ApplicationHash.KECCAK: KECCAK_PIOP,
 }
@@ -2275,7 +2304,7 @@ HASH_PIOPS = {
 # 64-bit modulus. HIDING_PADDING_ATTACK_BITS is the pinned lattice estimator's cheapest attack
 # on that instance at 5,000 bits under the ADPS16 quantum model, by rows, and
 # HIDING_PADDING_SWEEPS the same by the padding's bits, at each of the device's row counts:
-# 1,024 rows at the 128- and 147-bit floors, and 2,048 at the 165-bit level, where no digit
+# 1,024 rows at the 128- and 147-bit floors, and 2,048 at the 170-bit floor, where no digit
 # width of the mask elements keeps the matrix at 1,024 (HIDING_PADDING_SWEEP_ROWS)
 # (scripts/knapsack-lwe-check.py, REGENERATING.md): the dual hybrid attack on the binary
 # secret, about a hundred bits below the primal attacks, so a primal estimate alone overstates
@@ -2331,6 +2360,11 @@ HIDING_PADDING_SWEEP_2048 = {
     6144: 165.9,
     6150: 166.2,
     6200: 168.8,
+    6208: 169.1,
+    6216: 169.6,
+    6224: 170.1,
+    6232: 170.4,
+    6240: 170.9,
     6250: 171.4,
     6500: 184.7,
     6750: 198.3,
@@ -2342,8 +2376,9 @@ HIDING_PADDING_SWEEP_2048 = {
 }
 HIDING_PADDING_SWEEPS = {1024: HIDING_PADDING_SWEEP, 2048: HIDING_PADDING_SWEEP_2048}
 # A floor's padding is a whole number of bytes whose cheapest attack reaches the floor: the
-# least on its sweep, except at the 165-bit level, where 767 bytes is the least and the padding
-# is taken as 768 (the user, 2026-11-27).
+# least on its sweep, except at the 170-bit floor, where 778 bytes is the least and the padding
+# is taken as 780, for a little margin: there the primal uSVP attack, which the sweep also
+# prints, reaches 200 bits (the user, 2026-12-03).
 HIDING_PADDING_LEAST_BITS = {
     floor: min(
         bits
@@ -2352,8 +2387,9 @@ HIDING_PADDING_LEAST_BITS = {
     )
     for floor, rows in HIDING_PADDING_SWEEP_ROWS.items()
 }
-assert HIDING_PADDING_LEAST_BITS == {128: 4400, 147: 4800, LEVEL3_FLOOR: 8 * 767}
-HIDING_PADDING_BITS = {**HIDING_PADDING_LEAST_BITS, LEVEL3_FLOOR: 8 * 768}
+assert HIDING_PADDING_LEAST_BITS == {128: 4400, 147: 4800, LEVEL3_FLOOR: 8 * 778}
+HIDING_PADDING_BITS = {**HIDING_PADDING_LEAST_BITS, LEVEL3_FLOOR: 8 * 780}
+HIDING_PADDING_LEVEL3_PRIMAL_BITS = 200.1  # the primal uSVP attack at the level's padding
 SUMCHECK_MASK_DEGREE = 3
 # The wallet's vector holds, besides the leaf's bits, randomness of the zero-knowledge layer's
 # own: the padding's uniform bits, and the sum-check masking coefficients, uniform elements of
@@ -2502,6 +2538,120 @@ def hash_app_piop(hash_, calls, input_bytes=0):
     return piop_sum((calls, HASH_PIOPS[hash_]), (1, word_range_piop(8 * input_bytes)))
 
 
+# The hash that this study chooses, by policy: for the rehashed commitment tree and its static
+# cap, for everything in Zoodles, for the migrations' trees, and in place of Tachyon's Poseidon
+# where an arithmetic hash is not allowed. It is BLAKE3 at the two lower floors, and at the
+# 170-bit floor under a policy whose hash matches the floor, BLAKE2b-384 or SHA3-384 (the user,
+# 2026-12-03). The hashes inherited from Ironwood and ZIP 2005, and a signature scheme's own,
+# are not this study's and do not change.
+STUDY_HASH = {
+    HashPolicy.BLAKE3: ApplicationHash.BLAKE3,
+    HashPolicy.POSEIDON: ApplicationHash.BLAKE3,
+    LEVEL3_BLAKE3: ApplicationHash.BLAKE3,
+    LEVEL3_BLAKE2B: ApplicationHash.BLAKE2B,
+    LEVEL3_SHA3_384: ApplicationHash.KECCAK,
+}
+STATEMENT_POLICIES = (
+    *HASH_POLICIES,
+    *LEVEL3_MATCHING,
+)  # the policies applications are costed under
+BLAKE3_DIGEST = 32
+KEY_BYTES = 32
+EPOCH_BYTES = 4  # Tachyon holds an epoch's index as a u32, of which it uses 20 bits
+# Each of the study's hashed messages has a domain separator. BLAKE3 and BLAKE2b take one at
+# the application's level outside the message, at no cost. SHA3-384 does not, so under it a
+# message is prefixed with a separator of this many bytes.
+SHA3_SEPARATOR_BYTES = 4
+# What each of the study's hashes absorbs: its digests, its key-sized fields, its other bytes,
+# and the bytes more that it holds under a 384-bit hash. A key is 32 bytes at every floor,
+# which includes a note's commitment randomness: a search for one is at least as hard as the
+# floor asks. A note's rho is 32 bytes too. A collision in it would let two notes share a
+# nullifier, the Faerie gold attack. Classical attacks taking more than 2^128 work, and
+# exponential quantum attacks (Grover, Brassard–Høyer–Tapp, and the like), are outside the
+# threat model for Faerie gold attacks. An epoch nullifier is a function of rho and the epoch, of
+# EPOCH_BYTES, keyed by the nullifier key. Under BLAKE3 that is its keyed mode, where the key
+# is the chaining value and the message is rho and the epoch. Under a 384-bit hash the key is
+# in the message before them: BLAKE2b's keyed mode would spend a block on the key. A note's
+# commitment is its payment key, a digest, its value, rho, and the randomness: 104 bytes and
+# two compressions of BLAKE3, and 120 bytes and one of BLAKE2b.
+MESSAGES = {
+    "node": (2, 0, 0, 0),  # a tree's node: two children
+    "quantum_key": (0, 1, 0, 0),  # the quantum spending key
+    "payment_key": (1, 1, 0, 0),  # the nullifier key and the quantum key, a digest
+    "nullifier": (0, 1, EPOCH_BYTES, KEY_BYTES),  # rho and the epoch; the nullifier key
+    "note": (1, 2, 8, 0),  # the payment key; rho and the randomness; the value
+}
+
+
+def digest_bytes(hp):
+    return SHA3_384_DIGEST if hp in LEVEL3_MATCHING else BLAKE3_DIGEST
+
+
+def message_bytes(name, hp):
+    digests, keys, other, more = MESSAGES[name]
+    wide = hp in LEVEL3_MATCHING
+    separator = SHA3_SEPARATOR_BYTES if STUDY_HASH[hp] == ApplicationHash.KECCAK else 0
+    return separator + digests * digest_bytes(hp) + keys * KEY_BYTES + other + (more if wide else 0)
+
+
+# The bytes that one call absorbs of a long message: a block, or SHA3-384's rate.
+HASH_BLOCK = {
+    ApplicationHash.BLAKE3: BLAKE3_BLOCK,
+    ApplicationHash.BLAKE2B: BLAKE2B_BLOCK,
+    ApplicationHash.KECCAK: SHA3_384_RATE,
+}
+
+
+def hash_calls(hash_, bytes_):
+    """Calls of a hash's compression or permutation to hash `bytes_` as the hash specifies."""
+    return {
+        ApplicationHash.BLAKE3: blake3_compressions,
+        ApplicationHash.BLAKE2B: blake2b_compressions,
+        ApplicationHash.KECCAK: sha3_384_permutations,
+    }[hash_](bytes_)
+
+
+def study_calls(hp, *names):
+    return sum(hash_calls(STUDY_HASH[hp], message_bytes(name, hp)) for name in names)
+
+
+def study_cost(field, hp, *names):
+    """The study's hash over the named messages, in the unit of `field`'s arithmetization."""
+    return hash_app_cost(field, STUDY_HASH[hp], study_calls(hp, *names))
+
+
+def study_piop(hp, *names, times=1):
+    """The same in Kishu's PIOP, `times` over, as a part for piop_sum."""
+    return (times * study_calls(hp, *names), HASH_PIOPS[STUDY_HASH[hp]])
+
+
+assert [study_calls(HashPolicy.BLAKE3, name) for name in MESSAGES] == [1, 1, 1, 1, 2]
+
+
+def cap_limbs(hp):
+    """The limbs of an entry of the static cap's table: a digest."""
+    return CAP_LIMBS * digest_bytes(hp) // BLAKE3_DIGEST
+
+
+@functools.lru_cache(maxsize=None)
+def kishu_cap_levels(hp):
+    """The static cap's depth in Kishu under a policy: the one that leaves the path cheapest
+    at the study's hash and the cap's entries' width."""
+    hash_ = STUDY_HASH[hp]
+    compression = HASH_UNITS[hash_][HashUnit.BITS] * KISHU_CAP_DIGIT_WORD_MULTS + piop_word_mults(
+        HASH_PIOPS[hash_]
+    )
+    return max(
+        range(RECOVERY_TREE_HEIGHT + 1),
+        key=lambda k: (
+            k * compression - kishu_cap_work(k, KISHU_CAP_DIGIT_WORD_MULTS, cap_limbs(hp))
+        ),
+    )
+
+
+assert kishu_cap_levels(HashPolicy.BLAKE3) == RECOVERY_CAP_LEVELS_KISHU
+
+
 # Kishu's checking field and transcript: an F_q value as one-bit digits, a multiplication in E,
 # the Poseidon variant's rate and cost, the range check before BLAKE3 hashes a prover-supplied
 # word, and the digits and constraints of absorbing transcript bytes. Here, before the
@@ -2534,7 +2684,7 @@ POSEIDON_FP64_PIOP = piop_sum(
 )
 # Three field products by Karatsuba; the output's two values' range checks.
 E_MULT_PIOP = piop_sum((1, (3, 12, 0)), (2, word_range_piop(FP64_BITS)))
-# At the 165-bit level Kishu's claims are in the cubic extension of F_q, 192 bits: an
+# At the 170-bit floor Kishu's claims are in the cubic extension of F_q, 192 bits: an
 # element is three F_q values, and a multiplication is six field products by Karatsuba with
 # three values of output. The sum-checks' prover, measured in the quadratic extension, is
 # scaled by the field products of a multiplication, six against three: after a sum-check's
@@ -2584,6 +2734,9 @@ def absorb_digits(bytes_, hp, whole=False):
 
     hashing = {
         TranscriptHash.BLAKE3: blake3,
+        TranscriptHash.BLAKE2B_384: lambda: (
+            blake2b_compressions(bytes_, whole) * BLAKE2B_BITS_KISHU
+        ),
         TranscriptHash.SHA3_384: lambda: sha3_384_permutations(bytes_, whole) * KECCAK_BITS,
     }[TRANSCRIPT_HASH[hp]]()
     return hashing
@@ -2599,6 +2752,7 @@ def absorb_piop(bytes_, hp, whole=False):
 
     hashing = {
         TranscriptHash.BLAKE3: blake3,
+        TranscriptHash.BLAKE2B_384: lambda: ((blake2b_compressions(bytes_, whole), BLAKE2B_PIOP),),
         TranscriptHash.SHA3_384: lambda: ((sha3_384_permutations(bytes_, whole), KECCAK_PIOP),),
     }[TRANSCRIPT_HASH[hp]]()
     return piop_sum(*hashing)
@@ -2779,7 +2933,7 @@ def tachyon_node_cost(field, hp, node, bits_as_mults=False):
     elif hp == HashPolicy.POSEIDON and field in RECOVERY_PATH_POSEIDON:
         permutation = RECOVERY_PATH_POSEIDON[field] / 33
     else:
-        permutation = RECOVERY_PATH_BLAKE3[unit] / 33
+        permutation = study_cost(field, hp, "node")
     select = (
         (lambda w: selection(w)[0])
         if field in KISHU_ARITHS
@@ -2800,12 +2954,15 @@ def tachyon_node_cost(field, hp, node, bits_as_mults=False):
     return perms * permutation + selections + mults * mult + other * bit
 
 
-def recovery_piop(route):
-    """The recovery circuit's constraint counts in Kishu's PIOP, by multiplication route."""
+def recovery_piop(route, hp=HashPolicy.BLAKE3):
+    """The recovery circuit's constraint counts in Kishu's PIOP, by multiplication route: its
+    inherited hashes, and its path and cap at the study's hash under `hp`."""
+    cap = kishu_cap_levels(hp)
     return piop_sum(
         (7, BLAKE2B_PIOP),
-        (1 + RECOVERY_PATH_HASHES - RECOVERY_CAP_LEVELS_KISHU, BLAKE3_PIOP),
-        (1, kishu_cap_piop(RECOVERY_CAP_LEVELS_KISHU)),
+        (1, BLAKE3_PIOP),
+        (RECOVERY_PATH_HASHES - cap, HASH_PIOPS[STUDY_HASH[hp]]),
+        (1, kishu_cap_piop(cap, cap_limbs(hp))),
         (160, SINSEMILLA_CHUNK_PIOP),
         (1, REDUCTIONS_PIOP),
         (recovery_kishu_mults(route), MULT_ROUTES[route][1]),
@@ -2916,22 +3073,22 @@ def recovery_shared_cost(field, hp, notes):
     return key + notes * (whole - key)
 
 
-def recovery_note_piop(route):
+def recovery_note_piop(route, hp=HashPolicy.BLAKE3):
     """A note's part of the recovery circuit's constraint counts in Kishu."""
-    return piop_sum((1, recovery_piop(route)), (-1, recovery_key_part(route)[1]))
+    return piop_sum((1, recovery_piop(route, hp)), (-1, recovery_key_part(route)[1]))
 
 
-def path_piop():
-    return piop_sum((33, BLAKE3_PIOP))
+def path_piop(hp=HashPolicy.BLAKE3):
+    return piop_sum(study_piop(hp, "node", times=PATH_HASHES))
 
 
-def tachyon_node_piop(route, node):
+def tachyon_node_piop(route, node, hp=HashPolicy.BLAKE3):
     perms, scalars, openings, _, other = tachyon_step_parts(node)
     widths = [tachyon_windows(KISHU_ARITH[route], bits) for bits in scalars]
     windows = sum(sum(w.values()) for w in widths)
     mults = windows * WINDOW_ADDITION_GATES + openings * OPENING_GATES
     return piop_sum(
-        (perms, BLAKE3_PIOP),
+        study_piop(hp, "node", times=perms),
         *((n, selection(w)[1]) for ws in widths for w, n in ws.items()),
         (mults, MULT_ROUTES[route][1]),
         (other, BIT_CHECK_PIOP),
@@ -3096,6 +3253,43 @@ ZOODLES_ROOT_MULTS = {
     Arithmetization.FIELD128: 3,
     Arithmetization.FIELD64: 9,
 }
+# The same for a tachygram of 384 bits, under a policy whose hash matches the 170-bit floor: a
+# quadratic extension of Pasta's field, a cubic one of a 128-bit field, a sextic one of a
+# 64-bit field as a quadratic over a cubic, each by Karatsuba; three elsewhere, where the
+# checking field is 192 bits.
+ZOODLES_ROOT_MULTS_384 = {
+    Arithmetization.PASTA: 3,
+    Arithmetization.FIELD128: 6,
+    Arithmetization.FIELD64: 18,
+}
+# What each node hashes with the study's hash (MESSAGES): a spend's bind step its two epoch
+# nullifiers, its action step the payment key, an output's bind step the commitment and the
+# padding, each a note's hash, and the fee step the change note.
+ZOODLES_NODE_MESSAGES = {
+    "SpendAuth": (),
+    "SpendBind": ("nullifier", "nullifier"),
+    "SpendAction": ("payment_key",),
+    "OutputBind": ("note", "note"),
+    "OutputAction": (),
+    "ActionMerge": (),
+    "FeeFuse": ("note",),
+}
+assert all(
+    study_calls(HashPolicy.BLAKE3, *ZOODLES_NODE_MESSAGES[node]) == ZOODLES_NODES[node][0]
+    for node in ZOODLES_NODES
+)
+
+
+def zoodles_sighash_calls(hp, merkle=False):
+    """Calls of the study's hash over the transaction digest's message: a tachygram for each
+    nullifier and commitment, a digest wide, the fee and the epoch."""
+    tachygrams = (1 if merkle else 2) * ZOODLES_INPUTS + ZOODLES_OUTPUTS + 1
+    bytes_ = tachygrams * digest_bytes(hp) + ZOODLES_SUM_BITS // 8 + ceil_div(ZOODLES_EPOCH_BITS, 8)
+    return hash_calls(STUDY_HASH[hp], bytes_)
+
+
+assert zoodles_sighash_calls(HashPolicy.BLAKE3) == ZOODLES_SIGHASH_COMPRESSIONS
+assert zoodles_sighash_calls(HashPolicy.BLAKE3, True) == ZOODLES_MERKLE_SIGHASH_COMPRESSIONS
 
 
 def zoodles_nodes(spends, outputs):
@@ -3108,21 +3302,22 @@ def zoodles_nodes(spends, outputs):
 BITZ_CLAIM_MULT_BITS = 128  # a product in BitZ's 128-bit field as committed bits
 
 
-def claim_mult_cost(field):
-    """One multiplication in a 128-bit checking field in the unit of `field`'s arithmetization: a
+def claim_mult_cost(field, hp=HashPolicy.BLAKE3):
+    """One multiplication in the checking field in the unit of `field`'s arithmetization: a
     native gate in a prime field, a carry-less Karatsuba product in a Boolean circuit, the
-    product's two F_q values as tribits in Kishu, and its bits in BitZ."""
+    product's F_q values as tribits in Kishu, and its bits in BitZ."""
     if field == Arithmetization.BOOLEAN:
         return CLMUL_ANDS[128]
     if field in KISHU_ARITHS:
-        return E_MULT_DIGITS
+        return e_mult_digits(hp) if hp in LEVEL3_MATCHING else E_MULT_DIGITS
     if bits_unit(field) == CostUnit.BITS:
         return BITZ_CLAIM_MULT_BITS
     return 1
 
 
-def zoodles_root_cost(field):
-    return ZOODLES_ROOT_MULTS.get(field, 3) * claim_mult_cost(field)
+def zoodles_root_cost(field, hp=HashPolicy.BLAKE3):
+    mults = ZOODLES_ROOT_MULTS_384 if hp in LEVEL3_MATCHING else ZOODLES_ROOT_MULTS
+    return mults.get(field, 3) * claim_mult_cost(field, hp)
 
 
 # The Akita variant whose claim's bytes a prime-field arithmetization's opening absorbs.
@@ -3137,7 +3332,13 @@ def zoodles_opening_cost(field, hp):
     """One more evaluation claim: its bytes absorbed by the merge above, under the policy where
     the field has a Poseidon and by BLAKE3 otherwise, and CLAIM_GATES multiplications folding
     it."""
-    fold = CLAIM_GATES * claim_mult_cost(field)
+    fold = CLAIM_GATES * claim_mult_cost(field, hp)
+    if hp in LEVEL3_MATCHING:
+        # The claim is the floor's, and the merge above absorbs it by the floor's hash.
+        if field in KISHU_ARITHS:
+            return absorb_digits(claim_bytes(LatticeVariant.KISHU, hp), hp) + fold
+        bytes_ = claim_bytes(CLAIM_VARIANT[field], hp)
+        return hash_app_cost(field, STUDY_HASH[hp], 1) * bytes_ / HASH_BLOCK[STUDY_HASH[hp]] + fold
     if field == Arithmetization.BITZ:
         return transcript_compressions(BITZ_CLAIM_BYTES, False) * BLAKE3_ANDS + fold
     if field in KISHU_ARITHS:
@@ -3152,44 +3353,60 @@ def zoodles_opening_cost(field, hp):
     return transcript_compressions(CLAIM_BYTES[CLAIM_VARIANT[field]], False) * BLAKE3_GATES + fold
 
 
+def zoodles_join_piop(roots, openings, hp):
+    """A node's roots and openings in Kishu's PIOP: the multiplications in the checking field,
+    and each opening's claim absorbed. Under a policy whose hash matches the 170-bit floor the
+    field, the claim, and the hash are that floor's."""
+    if hp in LEVEL3_MATCHING:
+        return (
+            (3 * roots + CLAIM_GATES * openings, e_mult_piop(hp)),
+            (openings, absorb_piop(claim_bytes(LatticeVariant.KISHU, hp), hp)),
+        )
+    return (
+        (3 * roots + CLAIM_GATES * openings, E_MULT_PIOP),
+        (openings, absorb_piop(CLAIM_BYTES[LatticeVariant.KISHU], HashPolicy.BLAKE3)),
+    )
+
+
 def zoodles_node_cost(field, hp, node, auth):
     """One Zoodles node in the unit of `field`'s arithmetization: its BLAKE3 compressions, its
     roots and openings, its bits, and the authorization in its own node: the preimage's one
     compression, or the signature's verifier, with the transaction digest in the fee step."""
-    blake3, roots, openings, widths = ZOODLES_NODES[node]
+    _, roots, openings, widths = ZOODLES_NODES[node]
+    calls = study_calls(hp, *ZOODLES_NODE_MESSAGES[node])
     verifier = 0
     if auth == "preimage" and node == "SpendAuth":
-        blake3 += 1  # qk = H^qk(qsk); the spend opens its payment key to (nk, qk)
+        # qk = H^qk(qsk); the spend opens its payment key to (nk, qk)
+        calls += study_calls(hp, "quantum_key")
     if auth in SIGNATURE_AUTHS:
         if node == "SpendAuth":
             verifier = hash_app_cost(field, *SIGNATURE_AUTHS[auth])
         if node == "FeeFuse":
-            blake3 += ZOODLES_SIGHASH_COMPRESSIONS
+            calls += zoodles_sighash_calls(hp)
     return (
-        hash_app_cost(field, ApplicationHash.BLAKE3, blake3)
-        + roots * zoodles_root_cost(field)
+        hash_app_cost(field, STUDY_HASH[hp], calls)
+        + roots * zoodles_root_cost(field, hp)
         + openings * zoodles_opening_cost(field, hp)
         + sum(range_digits(field, bits) for bits in widths)
         + verifier
     )
 
 
-def zoodles_node_piop(node, auth):
-    blake3, roots, openings, widths = ZOODLES_NODES[node]
+def zoodles_node_piop(node, auth, hp=HashPolicy.BLAKE3):
+    _, roots, openings, widths = ZOODLES_NODES[node]
+    calls = study_calls(hp, *ZOODLES_NODE_MESSAGES[node])
     parts = []
     if auth == "preimage" and node == "SpendAuth":
-        blake3 += 1
+        calls += study_calls(hp, "quantum_key")
     if auth in SIGNATURE_AUTHS:
         if node == "SpendAuth":
             parts.append((1, hash_app_piop(*SIGNATURE_AUTHS[auth])))
         if node == "FeeFuse":
-            blake3 += ZOODLES_SIGHASH_COMPRESSIONS
-    claim_bytes = CLAIM_BYTES[LatticeVariant.KISHU]
+            calls += zoodles_sighash_calls(hp)
     return piop_sum(
         *parts,
-        (blake3, BLAKE3_PIOP),
-        (3 * roots + CLAIM_GATES * openings, E_MULT_PIOP),
-        (openings, absorb_piop(claim_bytes, HashPolicy.BLAKE3)),
+        (calls, HASH_PIOPS[STUDY_HASH[hp]]),
+        *zoodles_join_piop(roots, openings, hp),
         *((1, range_check_piop(bits)) for bits in widths),
     )
 
@@ -3203,20 +3420,16 @@ def zoodles_merkle_cost(field, hp, auth):
     amount = range_digits(field, ZOODLES_AMOUNT_BITS)
     total = range_digits(field, ZOODLES_SUM_BITS)
     spend = (
-        path_cost(field, hp)
-        + hash_app_cost(field, ApplicationHash.BLAKE3, ZOODLES_NOTE_COMPRESSIONS + 2)
-        + amount
+        path_cost(field, hp) + study_cost(field, hp, "note", "nullifier", "payment_key") + amount
     )
     # The authorization, once for each spending key.
     sighash = 0
-    authorization = hash_app_cost(field, ApplicationHash.BLAKE3, 1) if auth == "preimage" else 0
+    authorization = study_cost(field, hp, "quantum_key") if auth == "preimage" else 0
     if auth in SIGNATURE_AUTHS:
         authorization = hash_app_cost(field, *SIGNATURE_AUTHS[auth])
-        sighash = hash_app_cost(field, ApplicationHash.BLAKE3, ZOODLES_MERKLE_SIGHASH_COMPRESSIONS)
-    output = hash_app_cost(field, ApplicationHash.BLAKE3, ZOODLES_NOTE_COMPRESSIONS) + amount
-    fee = (
-        hash_app_cost(field, ApplicationHash.BLAKE3, ZOODLES_NOTE_COMPRESSIONS) + 3 * amount + total
-    )
+        sighash = hash_app_cost(field, STUDY_HASH[hp], zoodles_sighash_calls(hp, True))
+    output = study_cost(field, hp, "note") + amount
+    fee = study_cost(field, hp, "note") + 3 * amount + total
     sums = (ZOODLES_INPUTS + ZOODLES_OUTPUTS - 1) * total
     return (
         ZOODLES_INPUTS * spend
@@ -3228,21 +3441,21 @@ def zoodles_merkle_cost(field, hp, auth):
     )
 
 
-def zoodles_merkle_piop(auth):
-    blake3 = (
-        ZOODLES_INPUTS * (ZOODLES_NOTE_COMPRESSIONS + 2)
-        + ZOODLES_SIGNING_KEYS * (auth == "preimage")
-        + (ZOODLES_OUTPUTS + 1) * ZOODLES_NOTE_COMPRESSIONS
+def zoodles_merkle_piop(auth, hp=HashPolicy.BLAKE3):
+    calls = (
+        ZOODLES_INPUTS * study_calls(hp, "note", "nullifier", "payment_key")
+        + ZOODLES_SIGNING_KEYS * (auth == "preimage") * study_calls(hp, "quantum_key")
+        + (ZOODLES_OUTPUTS + 1) * study_calls(hp, "note")
     )
     parts = [
-        (ZOODLES_INPUTS, path_piop()),
-        (blake3, BLAKE3_PIOP),
+        (ZOODLES_INPUTS, path_piop(hp)),
+        (calls, HASH_PIOPS[STUDY_HASH[hp]]),
         (ZOODLES_INPUTS + ZOODLES_OUTPUTS + 3, range_check_piop(ZOODLES_AMOUNT_BITS)),
         (ZOODLES_INPUTS + ZOODLES_OUTPUTS, range_check_piop(ZOODLES_SUM_BITS)),
     ]
     if auth in SIGNATURE_AUTHS:
         parts.append((ZOODLES_SIGNING_KEYS, hash_app_piop(*SIGNATURE_AUTHS[auth])))
-        parts.append((ZOODLES_MERKLE_SIGHASH_COMPRESSIONS, BLAKE3_PIOP))
+        parts.append((zoodles_sighash_calls(hp, True), HASH_PIOPS[STUDY_HASH[hp]]))
     return piop_sum(*parts)
 
 
@@ -3326,17 +3539,18 @@ def bucket_tag_bits(log_m, B, lam):
 def zoodles_epoch_cost(field, hp):
     """The lineage step in the unit of `field`'s arithmetization."""
     return (
-        hash_app_cost(field, ApplicationHash.BLAKE3, 1)
+        study_cost(field, hp, "nullifier")
         + tree_path_cost(field, hp, ZOODLES_EPOCH_LOG)
-        + 2 * range_digits(field, ZOODLES_TACHYGRAM_BITS)
+        + 2 * range_digits(field, 8 * digest_bytes(hp))
         + range_digits(field, ZOODLES_EPOCH_BITS)
     )
 
 
-def zoodles_epoch_piop():
+def zoodles_epoch_piop(hp=HashPolicy.BLAKE3):
     return piop_sum(
-        (ZOODLES_EPOCH_LOG + 2, BLAKE3_PIOP),
-        (2, range_check_piop(ZOODLES_TACHYGRAM_BITS)),
+        study_piop(hp, "nullifier"),
+        study_piop(hp, "node", times=ZOODLES_EPOCH_LOG + 1),
+        (2, range_check_piop(8 * digest_bytes(hp))),
         (1, range_check_piop(ZOODLES_EPOCH_BITS)),
     )
 
@@ -3413,7 +3627,7 @@ def poseidon_pallas_cost(field):
 def tachyon_recovery_cost(field, hp):
     """One Tachyon recovery spend in the unit of `field`'s arithmetization."""
     return (
-        hash_app_cost(field, ApplicationHash.BLAKE3, 1)
+        study_cost(field, hp, "node")
         + TACHYON_RECOVERY_PERMUTATIONS * poseidon_pallas_cost(field)
         + 2 * tree_path_cost(field, hp, MIGRATION_TREE_LEVELS)
         + sum(range_digits(field, bits) for bits in TACHYON_RECOVERY_RANGES)
@@ -3422,7 +3636,7 @@ def tachyon_recovery_cost(field, hp):
 
 def migration_node_cost(field, hp, node):
     _, roots, openings, _ = ZOODLES_NODES["SpendAction"]
-    join = roots * zoodles_root_cost(field) + openings * zoodles_opening_cost(field, hp)
+    join = roots * zoodles_root_cost(field, hp) + openings * zoodles_opening_cost(field, hp)
     if node == "TachyonRecovery":
         return tachyon_recovery_cost(field, hp) + join
     if node == "IronwoodRecovery":
@@ -3432,21 +3646,17 @@ def migration_node_cost(field, hp, node):
     return zoodles_node_cost(field, hp, node, "preimage")
 
 
-def migration_node_piop(route, node):
+def migration_node_piop(route, node, hp=HashPolicy.BLAKE3):
     if node not in (*MIGRATION_RECOVERY_NODES.values(), "IronwoodRecoveryNote"):
-        return zoodles_node_piop(node, "preimage")
+        return zoodles_node_piop(node, "preimage", hp)
     _, roots, openings, _ = ZOODLES_NODES["SpendAction"]
-    claim_bytes = CLAIM_BYTES[LatticeVariant.KISHU]
-    join = (
-        (3 * roots + CLAIM_GATES * openings, E_MULT_PIOP),
-        (openings, absorb_piop(claim_bytes, HashPolicy.BLAKE3)),
-    )
+    join = zoodles_join_piop(roots, openings, hp)
     if node == "IronwoodRecovery":
-        return piop_sum((1, recovery_piop(route)), *join)
+        return piop_sum((1, recovery_piop(route, hp)), *join)
     if node == "IronwoodRecoveryNote":
-        return piop_sum((1, recovery_note_piop(route)), *join)
+        return piop_sum((1, recovery_note_piop(route, hp)), *join)
     return piop_sum(
-        (1 + 2 * (MIGRATION_TREE_LEVELS + 1), BLAKE3_PIOP),
+        study_piop(hp, "node", times=1 + 2 * (MIGRATION_TREE_LEVELS + 1)),
         (TACHYON_RECOVERY_PERMUTATIONS * POSEIDON_PALLAS_MULTS, MULT_ROUTES[route][1]),
         *((1, range_check_piop(bits)) for bits in TACHYON_RECOVERY_RANGES),
         *join,
@@ -3464,19 +3674,38 @@ ARITHS = (
     Arithmetization.BITZ,
     *KISHU_ARITHS,
 )
+# The arithmetizations of the families that have configurations at the 170-bit floor, whose
+# applications are costed under that floor's matching policies too.
+LEVEL3_ARITHS = (
+    Arithmetization.PASTA,
+    Arithmetization.FIELD64,
+    Arithmetization.FIELD128,
+    *KISHU_ARITHS,
+)
+
+
+def statement_policies(a):
+    return STATEMENT_POLICIES if a in LEVEL3_ARITHS else HASH_POLICIES
+
+
 APPLICATIONS = {  # the page's transaction applications, in each arithmetization's unit under each policy
-    "recovery": {a: {hp: round(recovery_cost(a, hp)) for hp in HASH_POLICIES} for a in ARITHS},
-    "path": {a: {hp: round(path_cost(a, hp)) for hp in HASH_POLICIES} for a in ARITHS},
+    "recovery": {
+        a: {hp: round(recovery_cost(a, hp)) for hp in statement_policies(a)} for a in ARITHS
+    },
+    "path": {a: {hp: round(path_cost(a, hp)) for hp in statement_policies(a)} for a in ARITHS},
     # The hardware wallet's part of the Recovery Statement: the device's statement, and a
     # leanSPHINCS verifier with each of the three hashes; their hash is the scheme's under
     # either policy.
     "qk": {
-        a: {hp: round(hash_app_cost(a, ApplicationHash.BLAKE3, 1)) for hp in HASH_POLICIES}
+        a: {hp: round(hash_app_cost(a, ApplicationHash.BLAKE3, 1)) for hp in statement_policies(a)}
         for a in ARITHS
     },
     **{
         f"leansphincs_{h.value}": {
-            a: {hp: round(hash_app_cost(a, h, n, LEANSPHINCS_SIG_BYTES)) for hp in HASH_POLICIES}
+            a: {
+                hp: round(hash_app_cost(a, h, n, LEANSPHINCS_SIG_BYTES))
+                for hp in statement_policies(a)
+            }
             for a in ARITHS
         }
         for h, n in LEANSPHINCS_VERIFY.items()
@@ -3490,7 +3719,7 @@ APPLICATIONS = {  # the page's transaction applications, in each arithmetization
                     round(zoodles_node_cost(a, hp, node, auth))
                     for node in zoodles_nodes(ZOODLES_INPUTS, ZOODLES_OUTPUTS)
                 ]
-                for hp in HASH_POLICIES
+                for hp in statement_policies(a)
             }
             for a in ARITHS
         }
@@ -3498,20 +3727,21 @@ APPLICATIONS = {  # the page's transaction applications, in each arithmetization
     },
     **{
         f"zoodles_merkle_{auth}": {
-            a: {hp: round(zoodles_merkle_cost(a, hp, auth)) for hp in HASH_POLICIES} for a in ARITHS
+            a: {hp: round(zoodles_merkle_cost(a, hp, auth)) for hp in statement_policies(a)}
+            for a in ARITHS
         }
         for auth in ZOODLES_AUTHS
     },
     # One Zoodles note's lineage advanced one epoch.
     "zoodles_epoch": {
-        a: {hp: round(zoodles_epoch_cost(a, hp)) for hp in HASH_POLICIES} for a in ARITHS
+        a: {hp: round(zoodles_epoch_cost(a, hp)) for hp in statement_policies(a)} for a in ARITHS
     },
     # A Tachyon transaction is its proof tree's nodes, each in the unit, in order.
     **{
         f"tachyon{n}": {
             a: {
                 hp: [round(tachyon_node_cost(a, hp, node)) for node in tachyon_nodes(s, o)]
-                for hp in HASH_POLICIES
+                for hp in statement_policies(a)
             }
             for a in ARITHS
         }
@@ -3522,70 +3752,69 @@ APPLICATIONS = {  # the page's transaction applications, in each arithmetization
         app: {
             a: {
                 hp: [round(migration_node_cost(a, hp, node)) for node in migration_nodes(pool, n)]
-                for hp in HASH_POLICIES
+                for hp in statement_policies(a)
             }
             for a in ARITHS
         }
         for app, (pool, n) in MIGRATIONS.items()
     },
 }
+
+
 # The work of Kishu's constraint PIOP per application, by multiplication route, which the
 # transaction measure adds to its configurations (DATA.piop); the other families' PIOPs are inside
 # their measured or modelled provers.
+def by_statement(work):
+    """A Kishu application's constraint work for each route and each policy that applications
+    are costed under: `work(route, hp)` is its constraint counts."""
+    return {
+        a: {hp: round(piop_word_mults(work(kishu_route(a), hp))) for hp in STATEMENT_POLICIES}
+        for a in KISHU_ARITHS
+    }
+
+
 PIOP_WORK = {
-    "recovery": {a: round(piop_word_mults(recovery_piop(kishu_route(a)))) for a in KISHU_ARITHS},
-    "path": {a: round(piop_word_mults(path_piop())) for a in KISHU_ARITHS},
-    "qk": {
-        a: round(piop_word_mults(hash_app_piop(ApplicationHash.BLAKE3, 1))) for a in KISHU_ARITHS
-    },
+    "recovery": by_statement(recovery_piop),
+    "path": by_statement(lambda route, hp: path_piop(hp)),
+    "qk": by_statement(lambda route, hp: hash_app_piop(ApplicationHash.BLAKE3, 1)),
     **{
-        f"leansphincs_{h.value}": {
-            a: round(piop_word_mults(hash_app_piop(h, n, LEANSPHINCS_SIG_BYTES)))
-            for a in KISHU_ARITHS
-        }
+        f"leansphincs_{h.value}": by_statement(
+            lambda route, hp, h=h, n=n: hash_app_piop(h, n, LEANSPHINCS_SIG_BYTES)
+        )
         for h, n in LEANSPHINCS_VERIFY.items()
     },
     **{
-        f"zoodles_{auth}": {
-            a: round(
-                sum(
-                    piop_word_mults(zoodles_node_piop(node, auth))
+        f"zoodles_{auth}": by_statement(
+            lambda route, hp, auth=auth: piop_sum(
+                *(
+                    (1, zoodles_node_piop(node, auth, hp))
                     for node in zoodles_nodes(ZOODLES_INPUTS, ZOODLES_OUTPUTS)
                 )
             )
-            for a in KISHU_ARITHS
-        }
+        )
         for auth in ZOODLES_AUTHS
     },
     **{
-        f"zoodles_merkle_{auth}": {
-            a: round(piop_word_mults(zoodles_merkle_piop(auth))) for a in KISHU_ARITHS
-        }
+        f"zoodles_merkle_{auth}": by_statement(
+            lambda route, hp, auth=auth: zoodles_merkle_piop(auth, hp)
+        )
         for auth in ZOODLES_AUTHS
     },
-    "zoodles_epoch": {a: round(piop_word_mults(zoodles_epoch_piop())) for a in KISHU_ARITHS},
+    "zoodles_epoch": by_statement(lambda route, hp: zoodles_epoch_piop(hp)),
     **{
-        f"tachyon{n}": {
-            a: round(
-                sum(
-                    piop_word_mults(tachyon_node_piop(kishu_route(a), node))
-                    for node in tachyon_nodes(s, o)
-                )
+        f"tachyon{n}": by_statement(
+            lambda route, hp, s=s, o=o: piop_sum(
+                *((1, tachyon_node_piop(route, node, hp)) for node in tachyon_nodes(s, o))
             )
-            for a in KISHU_ARITHS
-        }
+        )
         for n, (s, o) in TACHYON_TRANSACTIONS.items()
     },
     **{
-        app: {
-            a: round(
-                sum(
-                    piop_word_mults(migration_node_piop(kishu_route(a), node))
-                    for node in migration_nodes(pool, n)
-                )
+        app: by_statement(
+            lambda route, hp, pool=pool, n=n: piop_sum(
+                *((1, migration_node_piop(route, node, hp)) for node in migration_nodes(pool, n))
             )
-            for a in KISHU_ARITHS
-        }
+        )
         for app, (pool, n) in MIGRATIONS.items()
     },
 }
@@ -3613,15 +3842,14 @@ APPLICATION_MULTS["recovery_wallet"] = True
 RECOVERY_SHARED_NOTES = (2, 4)
 for _notes in RECOVERY_SHARED_NOTES:
     APPLICATIONS[f"recovery_shared{_notes}"] = {
-        a: {hp: round(recovery_shared_cost(a, hp, _notes)) for hp in HASH_POLICIES} for a in ARITHS
+        a: {hp: round(recovery_shared_cost(a, hp, _notes)) for hp in statement_policies(a)}
+        for a in ARITHS
     }
-    PIOP_WORK[f"recovery_shared{_notes}"] = {
-        a: round(
-            piop_word_mults(recovery_key_part(kishu_route(a))[1])
-            + _notes * piop_word_mults(recovery_note_piop(kishu_route(a)))
+    PIOP_WORK[f"recovery_shared{_notes}"] = by_statement(
+        lambda route, hp, notes=_notes: piop_sum(
+            (1, recovery_key_part(route)[1]), (notes, recovery_note_piop(route, hp))
         )
-        for a in KISHU_ARITHS
-    }
+    )
     APPLICATION_MULTS[f"recovery_shared{_notes}"] = True
 # The applications whose user hands over a bare leaf without a fuse of their own, so that the
 # masking fold covers the leaf's 2^(step rank) digits rather than a chain's accumulator, and the merge
@@ -3649,24 +3877,25 @@ def sized_application(app, a, hp):
     route = kishu_route(a)
     work = lambda *piops: round(sum(piop_word_mults(piop) for piop in piops))
     if app in ("recovery", "recovery_wallet"):
-        return round(recovery_cost(a, hp)), work(recovery_piop(route))
+        return round(recovery_cost(a, hp)), work(recovery_piop(route, hp))
     if app.startswith("recovery_shared"):
         notes = int(app.removeprefix("recovery_shared"))
-        key, note = piop_word_mults(recovery_key_part(route)[1]), recovery_note_piop(route)
         return (
             round(recovery_shared_cost(a, hp, notes)),
-            round(key + notes * piop_word_mults(note)),
+            work(
+                piop_sum((1, recovery_key_part(route)[1]), (notes, recovery_note_piop(route, hp)))
+            ),
         )
     if app in MIGRATIONS:
         nodes = migration_nodes(*MIGRATIONS[app])
         return (
             [round(migration_node_cost(a, hp, node)) for node in nodes],
-            work(*(migration_node_piop(route, node) for node in nodes)),
+            work(piop_sum(*((1, migration_node_piop(route, node, hp)) for node in nodes))),
         )
     nodes = tachyon_nodes(*TACHYON_TRANSACTIONS[int(app.removeprefix("tachyon"))])
     return (
         [round(tachyon_node_cost(a, hp, node)) for node in nodes],
-        work(*(tachyon_node_piop(route, node) for node in nodes)),
+        work(piop_sum(*((1, tachyon_node_piop(route, node, hp)) for node in nodes))),
     )
 
 
@@ -3679,14 +3908,14 @@ def application_alternatives():
         if not has_mults:
             continue
         for a in KISHU_ARITHS:
-            for hp in HASH_POLICIES:
+            for hp in STATEMENT_POLICIES:
                 sizings = []
                 for price in DIGIT_PRICES:
                     with digit_price(price):
                         sizing = sized_application(app, a, hp)
                     if sizing not in sizings:
                         sizings.append(sizing)
-                assert sizings[0] == (APPLICATIONS[app][a][hp], PIOP_WORK[app][a]), (app, a, hp)
+                assert sizings[0] == (APPLICATIONS[app][a][hp], PIOP_WORK[app][a][hp]), (app, a, hp)
                 table.setdefault(app, {}).setdefault(a, {})[hp] = sizings
     return table
 
@@ -3714,7 +3943,7 @@ FIELD = {
     Family.FLOCK_REC: Arithmetization.BOOLEAN,
     Family.BITZ_ARC: Arithmetization.BITZ,
     Family.BITZ_REC: Arithmetization.BITZ,
-    Family.KISHU_FP64_BLAKE3: Arithmetization.KISHU_LIMBS,
+    Family.KISHU_FP64_CONVENTIONAL: Arithmetization.KISHU_LIMBS,
     Family.KISHU_FP64_POSEIDON: Arithmetization.KISHU_LIMBS,
 }
 
@@ -3812,7 +4041,7 @@ assert (
 # The higher floor is 147 bits. That is the most that Akita's shipped compression chain
 # allows at the catalog's geometry: its first map, at ring dimension 16 and width 4,096,
 # certifies at 147.3 bits. A 150-bit floor was tried first (2026-10-15 to 2026-11-12) and
-# stopped there. A higher floor needs another chain, as the 165-bit level has.
+# stopped there. A higher floor needs another chain, as the 170-bit floor has.
 #
 # At 147 bits the openings in AKITA[147] are planned. Akita's own planner re-planned the
 # catalog in a checkout whose single policy, runtime width tables, and compression cells are
@@ -3866,17 +4095,17 @@ assert MODULE_RANK_SCALE_147 == {
     LatticeVariant.PASTA: 1.01,
 }
 MODULE_RANK_SCALE = {128: {v: 1.0 for v in MODULE_RANK_SCALE_147}, 147: MODULE_RANK_SCALE_147}
-# At the 165-bit level the catalog's own mapping is computed as at 147 bits, from the
-# width tables regenerated at 165 bits: 38 instances move up a rank. The estimator has not been
+# At the 170-bit floor the catalog's own mapping is computed as at 147 bits, from the
+# width tables regenerated at 170 bits: 39 instances move up a rank. The estimator has not been
 # run at that floor for the 64-bit modulus at every cell or for Pallas, so those two mappings'
 # sums are on the line through their 128- and 147-bit values.
-MODULE_RANK_SUMS_165 = {
-    RankMapping.OWN: 159,
+MODULE_RANK_SUMS_170 = {
+    RankMapping.OWN: 160,
     RankMapping.Q64: extrapolate_floor(*MODULE_RANK_SUMS_147[RankMapping.Q64][:2]),
     RankMapping.PALLAS: extrapolate_floor(*MODULE_RANK_SUMS_147[RankMapping.PALLAS][:2]),
 }
 MODULE_RANK_SCALE[LEVEL3_FLOOR] = {
-    v: round(MODULE_RANK_SUMS_165[m] / MODULE_RANK_SUMS_147[m][0], 2)
+    v: round(MODULE_RANK_SUMS_170[m] / MODULE_RANK_SUMS_147[m][0], 2)
     for v, m in MODULE_RANK_MAPPING.items()
 }
 # WHIR at the higher floor: the reference implementation (WizardOfMenlo/whir at afec1fa) at
@@ -3956,13 +4185,16 @@ WIDTH_SHRINK_147 = {
         2048: (36.1, 44),
     },
 }
-FLOORS = (128, 147)
-assert DEFAULT_FLOOR in FLOORS
+# The two lower floors, at which every family that reaches them has configurations, and all
+# three: the 170-bit floor is a floor too, for the lattice-based families alone.
+LOWER_FLOORS = (128, 147)
+FLOORS = (*LOWER_FLOORS, LEVEL3_FLOOR)
+assert DEFAULT_FLOOR in LOWER_FLOORS
 # Core-SVP's exponents per BKZ block size under each cost model, and the block size at each
 # floor: the catalog's own check reports 128.26 bits at block 484 (its instances land at 484 to
 # 486), and its rank-one compression maps certify at 147.3 bits, block 556 (the margin section).
 CORE_SVP_EXPONENTS = {"classical": 0.292, "quantum": 0.265, "paranoid": 0.2075}
-BLOCK_SIZES = {128: 484, 147: 556, LEVEL3_FLOOR: 623}
+BLOCK_SIZES = {128: 484, 147: 556, LEVEL3_FLOOR: 642}
 # The share of the opening, and of the verifier's work, that scales with the commitment rank:
 # the terminal's clear inner images t_i, n_A d_A coordinates per block, 1,344 at the shipped
 # 2^14 geometry (seven blocks of rank 3 over ring dimension 64; pasta-proof-size.md §6.1). The
@@ -3991,21 +4223,23 @@ def module_rank_factor_share(variant, factor):
 
 
 def floor_label(floor):
-    return {147: ", 147‑bit", LEVEL3_FLOOR: ", 165‑bit"}.get(floor, "")
+    return {147: ", 147‑bit", LEVEL3_FLOOR: ", 170‑bit"}.get(floor, "")
 
 
 def application_policy(hashes, policy):
     """The hash policy that an application's own hashing is counted under for a configuration: the
-    page's policy for a configuration that has no hashing of its own, and BLAKE3's count at the
-    165-bit level, where the application's statement is unchanged and only the proof
-    system's hash differs."""
+    page's policy for a configuration that has no hashing of its own; at the 170-bit floor, the
+    configuration's own policy where its hash matches the floor, so that the study's hashes in
+    the application are that hash too, and BLAKE3's count under the BLAKE3 policy."""
     if hashes == HashPolicy.ANY:
         return policy
+    if hashes in LEVEL3_MATCHING:
+        return hashes
     return HashPolicy.BLAKE3 if hashes in LEVEL3_POLICIES else hashes
 
 
 def floor_policies(floor):
-    """The hash policies that configurations exist under at a floor: at the 165-bit level its two
+    """The hash policies that configurations exist under at a floor: at the 170-bit floor its two
     readings of the transcript's hash, and no Poseidon, whose instances are at 128 bits."""
     return LEVEL3_POLICIES if floor == LEVEL3_FLOOR else HASH_POLICIES
 
@@ -4047,7 +4281,7 @@ for variant, hp in itertools.product(
     (*HASH_POLICIES, *LEVEL3_POLICIES),
 ):
     K = STAGES + 1
-    for floor in (*FLOORS, LEVEL3_FLOOR):
+    for floor in FLOORS:
         if hp not in floor_policies(floor):
             continue
         for zk in (False, True):
@@ -4329,7 +4563,7 @@ def recursive_family(family):
 
 
 def variant_floors(variant):
-    return HASH_VARIANTS[variant].get("floors", FLOORS)
+    return HASH_VARIANTS[variant].get("floors", LOWER_FLOORS)
 
 
 def variant_label(variant):
@@ -4345,13 +4579,18 @@ def hv(variant, hp):
     v = HASH_VARIANTS[variant]
     if hp == HashPolicy.POSEIDON:
         return v
-    if level3(hp):
+    if hp == LEVEL3_SHA3_384:
         # SHA3-384 trees: a Keccak permutation a node, and the leaf's bytes at the sponge's rate.
         return dict(
             v,
             gates=HASH_UNITS[ApplicationHash.KECCAK][HashUnit.GATES],
             leaf_perms=v["leaf_bytes"] / SHA3_384_RATE,
         )
+    if level3(hp):
+        # BLAKE2b-384 trees: a node's two digests of 48 bytes are one compression, and the
+        # leaf's bytes are in 128-byte blocks. A tree's binding at that floor needs the wider
+        # digest whatever the transcript's hash.
+        return dict(v, gates=BLAKE2B_GATES, leaf_perms=v["leaf_bytes"] / BLAKE2B_BLOCK)
     return dict(
         v, gates=BLAKE3_GATES, native=BLAKE3_NATIVE, leaf_perms=v["leaf_bytes"] / BLAKE3_BLOCK
     )
@@ -4962,10 +5201,10 @@ def f2_merge(rate, floor, grind=GRIND_DEFAULT, chal=128, block=BLAKE3_ANDS_PADDE
 
 
 for grind in GRINDS:
-    for floor in FLOORS:
+    for floor in LOWER_FLOORS:
         for rate in RATES:
             for chal, design in F2_DESIGNS.items():
-                if floor not in design.get("floors", FLOORS):
+                if floor not in design.get("floors", LOWER_FLOORS):
                     continue
                 hashes, ands = f2_merge(rate, floor, grind, chal)
                 for zk in ZK_LABEL:
@@ -5169,10 +5408,10 @@ def f2_rec_merge(rate, floor, grind, chal, zk=None):
 
 
 for grind in GRINDS:
-    for floor in FLOORS:
+    for floor in LOWER_FLOORS:
         for rate in RATES:
             for chal, design in F2_DESIGNS.items():
-                if floor not in design.get("floors", FLOORS):
+                if floor not in design.get("floors", LOWER_FLOORS):
                     continue
                 for zk in ZK_LABEL:
                     # Under recursion only the user's last proof is masked (see the WHIR recursion
@@ -5545,7 +5784,7 @@ def bitz_point(mode, rate, step_rank, floor, grind=None, zk=False, profile="udr"
 
 for mode in ("arc", "rec"):
     for grind in GRINDS if mode == "arc" else (None,):
-        shapes = [("udr", floor, rate) for floor in FLOORS for rate in ("1/2", "1/8")] + [
+        shapes = [("udr", floor, rate) for floor in LOWER_FLOORS for rate in ("1/2", "1/8")] + [
             ("beep", BITZ_MEASURED_FLOOR, rate) for rate in RATES
         ]
         for profile, floor, rate in shapes:
@@ -5615,9 +5854,9 @@ PROJECTION_ERROR_BITS = 136
 # Akita's target for every Fiat-Shamir query: it grinds a proof of work before a challenge
 # whose error, a loss factor over the challenge set's size, would exceed 2^-128, with the least
 # bits that bring it within (TRANSCRIPT_SECURITY_BITS and grind_bits_for_loss in its
-# akita-params crate, at the pinned revision). The 147-bit and 165-bit patches leave the target
+# akita-params crate, at the pinned revision). The 147-bit and 170-bit patches leave the target
 # at 128. So at the 128- and 147-bit floors the transcript's soundness is 128 bits, and the
-# 147-bit floor is the lattice assumption's alone. At the 165-bit level the model enlarges the
+# 147-bit floor is the lattice assumption's alone. At the 170-bit floor the model enlarges the
 # checking field instead (LEVEL3_CLAIM_BYTES), which needs no grinding.
 TRANSCRIPT_SECURITY_BITS = 128
 BOOL_CHECK = {  # (word multiplications per bit, payload bytes, verifier ms, merge multiplications, merge bit gates)
@@ -5894,10 +6133,10 @@ for (check, (_, bool_bytes, bool_verify_ms, bool_mults, bool_bits)), hp in itert
     BOOL_CHECK.items(), (*HASH_POLICIES, *LEVEL3_POLICIES)
 ):
     K = STAGES + 1
-    for floor in (*FLOORS, LEVEL3_FLOOR):
+    for floor in FLOORS:
         if hp not in floor_policies(floor):
             continue
-        # The projection's certificate has error 2^-PROJECTION_ERROR_BITS, short of the 165-bit
+        # The projection's certificate has error 2^-PROJECTION_ERROR_BITS, short of the 170-bit
         # level, so the level has the sum-check form alone. The 128- and 147-bit floors keep
         # it: Akita's transcript there is held to TRANSCRIPT_SECURITY_BITS, which the
         # projection's error is within.
@@ -5940,7 +6179,7 @@ for (check, (_, bool_bytes, bool_verify_ms, bool_mults, bool_bits)), hp in itert
                         dict(
                             family=Family.KISHU_FP64_POSEIDON
                             if hp == HashPolicy.POSEIDON
-                            else Family.KISHU_FP64_BLAKE3,
+                            else Family.KISHU_FP64_CONVENTIONAL,
                             pq=True,
                             step_rank=step_rank,
                             E=None,
@@ -6210,7 +6449,7 @@ PASTA_ARITH = {
     Family.FLOCK_REC: PastaArithmetic.BITS,
     Family.BITZ_ARC: PastaArithmetic.RELATION,
     Family.BITZ_REC: PastaArithmetic.RELATION,
-    Family.KISHU_FP64_BLAKE3: PastaArithmetic.RELATION,
+    Family.KISHU_FP64_CONVENTIONAL: PastaArithmetic.RELATION,
     Family.KISHU_FP64_POSEIDON: PastaArithmetic.RELATION,
     Family.FLOCK_AKITA_Q128: PastaArithmetic.BITS,
 }
@@ -6233,7 +6472,7 @@ LATTICE_FAMILIES = (
     Family.AKITA_PASTA_Q64,
     Family.AKITA_PASTA_SIS,
     Family.AKITA_PASTA,
-    Family.KISHU_FP64_BLAKE3,
+    Family.KISHU_FP64_CONVENTIONAL,
     Family.KISHU_FP64_POSEIDON,
 )
 ASSUMPTION_LEVEL = {
@@ -6258,7 +6497,7 @@ TIME_BASIS_GROUPS = {
     "pedersen": ("calibrated", (Family.RAGU_PEDERSEN,)),
     "akita": ("modelled", (Family.AKITA_FP128, Family.AKITA_PASTA_SIS, Family.AKITA_PASTA)),
     "akita_q64": ("calibrated", (Family.AKITA_FP64, Family.AKITA_PASTA_Q64)),
-    "kishu": ("calibrated", (Family.KISHU_FP64_BLAKE3, Family.KISHU_FP64_POSEIDON)),
+    "kishu": ("calibrated", (Family.KISHU_FP64_CONVENTIONAL, Family.KISHU_FP64_POSEIDON)),
     "bitz": ("measured", (Family.BITZ_ARC, Family.BITZ_REC)),
     "flock": ("calibrated", (Family.FLOCK_ARC, Family.FLOCK_REC)),
     "whir": (
@@ -6290,7 +6529,7 @@ for p in points:
     # A configuration derived from an analysis that no implementation certifies (BitZ under BEEP) is
     # ranked with the strongest assumption, so that it removes no certified configuration from the
     # frontier. Configurations that no implementation or plan backs are ranked with the strongest
-    # assumption: the configurations derived from BEEP, and every configuration of the 165-bit
+    # assumption: the configurations derived from BEEP, and every configuration of the 170-bit
     # level.
     derived = p.get("profile") == "beep" or p["floor"] == LEVEL3_FLOOR
     p["assumption"] = 2 if derived else ASSUMPTION_LEVEL[p["family"]]
@@ -6429,7 +6668,7 @@ for (cls, zk, floor), hp in itertools.product(
         for p, on in zip(sub, pareto(sub)):
             p["frontier"] = p.get("frontier", False) or on
 
-# The 165-bit level's frontiers, one for each reading of the transcript's hash.
+# The 170-bit floor's frontiers, one for each reading of the transcript's hash.
 for zk, hp in itertools.product((False, True), LEVEL3_POLICIES):
     sub = [
         p
@@ -6618,7 +6857,8 @@ def app_sizings(p, app, policy):
     several = ALTERNATIVES.get(app, {}).get(p["arith"])
     if several:
         return several[hp]
-    return [(APPLICATIONS[app][p["arith"]][hp], PIOP_WORK.get(app, {}).get(p["arith"], 0))]
+    work = PIOP_WORK.get(app, {}).get(p["arith"], {}).get(hp, 0)
+    return [(APPLICATIONS[app][p["arith"]][hp], work)]
 
 
 def packing_of(p, app, units, count):
@@ -6771,11 +7011,11 @@ def best_for(family, app, policy=HashPolicy.BLAKE3, count=1, **kw):
 # configuration setting: its two variants are close enough that it is useful to see which Kishu
 # points are BLAKE3 and which Poseidon in the list and the plot (the user, 2026-11-28).
 KISHU = (
-    Family.KISHU_FP64_BLAKE3,
+    Family.KISHU_FP64_CONVENTIONAL,
     Family.KISHU_FP64_POSEIDON,
 )  # Kishu's two hash variants, a family each on the page
 KISHU_DEFAULT = (
-    Family.KISHU_FP64_BLAKE3,
+    Family.KISHU_FP64_CONVENTIONAL,
 )  # the variant shown with arithmetic hashes excluded, the default
 
 
@@ -7476,7 +7716,7 @@ def define_figures():
     device_digits, device_log_l2 = device["digits"], device["log_l2"]
     mask_elements, matrix_cost = device["mask_elements"], device["cost"]
     device_rows = {floor: device_vector(floor)["rows"] for floor in HIDING_PADDING_SWEEP_ROWS}
-    element_base_by_floor = {floor: device_vector(floor)["base"] for floor in FLOORS}
+    element_base_by_floor = {floor: device_vector(floor)["base"] for floor in LOWER_FLOORS}
     # The leaf is committed under the masked matrix for the device's own vector.
     masked_digit = matrix_cost * WORD_MULTS[LatticeVariant.PASTA_Q64]
     # The Booleanity check is on the leaf's and the padding's bits; the mask elements' digits
@@ -7494,7 +7734,7 @@ def define_figures():
     fig("qk_device_element_base", device["base"])
     guard(
         "device_element_digit_sets",
-        "the device's sum-check mask elements are written in base 5 at both floors, the base of least response among those that keep its matrix at the padding sweep's rows",
+        "the device's sum-check mask elements are written in base 5 at the two lower floors, the base of least response among those that keep its matrix at the padding sweep's rows",
         element_base_by_floor == {128: 5, 147: 5},
     )
     guard(
@@ -7518,6 +7758,7 @@ def define_figures():
     fig("hiding_padding_attack_bits_level3", sig(HIDING_PADDING_SWEEP_2048[level_padding], 4))
     fig("hiding_padding_attack_bits_2048", round(HIDING_PADDING_ATTACK_BITS[2048]))
     fig("hiding_padding_least_bytes_level3", HIDING_PADDING_LEAST_BITS[LEVEL3_FLOOR] // 8)
+    fig("hiding_padding_primal_bits_level3", sig(HIDING_PADDING_LEVEL3_PRIMAL_BITS, 4))
     # The table of the three paddings in the hardware-wallets note.
     for f, rows in HIDING_PADDING_SWEEP_ROWS.items():
         fig(f"hiding_padding_table_rows_{f}", fmt(rows))
@@ -7534,7 +7775,7 @@ def define_figures():
         fig(f"hiding_padding_table_handoff_{f}", kb(device_vector(f)["z_bytes"], 3))
     guard(
         "hiding_padding_secure",
-        "the device's matrix has its floor's sweep's rows, 1,024 at the two floors and 2,048 at the 165-bit level; each floor's padding is a whole number of bytes whose cheapest attack reaches the floor, the least such on the grid at the two floors, the grid's previous point falling short, and one byte above the least at the level; at the note's 1,385 rows 5,000 bits reach the 128-bit floor alone, and at 2,048 rows not even that",
+        "the device's matrix has its floor's sweep's rows, 1,024 at the two lower floors and 2,048 at the 170-bit floor; each floor's padding is a whole number of bytes whose cheapest attack reaches the floor, the least such on the grid at the two lower floors, the grid's previous point falling short, and two bytes above the least at the 170-bit floor, where the primal attack reaches 200 bits; at the note's 1,385 rows 5,000 bits reach the 128-bit floor alone, and at 2,048 rows not even that",
         all(rows == HIDING_PADDING_SWEEP_ROWS[f] for f, rows in device_rows.items())
         and all(
             HIDING_PADDING_BITS[f] % 8 == 0
@@ -7547,9 +7788,10 @@ def define_figures():
             < f
             for f, rows in HIDING_PADDING_SWEEP_ROWS.items()
         )
-        and all(HIDING_PADDING_BITS[f] == HIDING_PADDING_LEAST_BITS[f] for f in FLOORS)
-        and HIDING_PADDING_BITS[LEVEL3_FLOOR] == HIDING_PADDING_LEAST_BITS[LEVEL3_FLOOR] + 8
-        and 128 <= HIDING_PADDING_ATTACK_BITS[1385] < max(FLOORS)
+        and all(HIDING_PADDING_BITS[f] == HIDING_PADDING_LEAST_BITS[f] for f in LOWER_FLOORS)
+        and HIDING_PADDING_BITS[LEVEL3_FLOOR] == HIDING_PADDING_LEAST_BITS[LEVEL3_FLOOR] + 16
+        and HIDING_PADDING_LEVEL3_PRIMAL_BITS >= 200
+        and 128 <= HIDING_PADDING_ATTACK_BITS[1385] < max(LOWER_FLOORS)
         and HIDING_PADDING_ATTACK_BITS[2048] < 128,
     )
     fig("hiding_padding_statistical_kbits", round(statistical_padding / 1000))
@@ -7914,7 +8156,7 @@ def define_figures():
     # configuration's capacity for the application at each step rank.
     for step_rank in (21, 22, 23):
         configuration = pick(
-            Family.KISHU_FP64_BLAKE3,
+            Family.KISHU_FP64_CONVENTIONAL,
             step_rank=step_rank,
             zk=True,
             route=KishuMulRoute.LIMBS,
@@ -8097,7 +8339,9 @@ def define_figures():
     # route's cost. It is the measure's own remainder, so the two parts sum to the whole.
     zk_step_part = w - p["fold"]
     fig("tx_recovery_kishu_zk_step_part_s", secs(zk_step_part))
-    fig("tx_recovery_kishu_zk_piop_ms", millis(PIOP_WORK["recovery"][p["arith"]]))
+    fig(
+        "tx_recovery_kishu_zk_piop_ms", millis(PIOP_WORK["recovery"][p["arith"]][HashPolicy.BLAKE3])
+    )
     plain, plain_w = kishu_best("recovery")
     plain_steps = tx_steps(plain, "recovery", HashPolicy.POSEIDON)
     kishu_bits = DIGIT_MAX[LatticeVariant.KISHU]
@@ -8991,7 +9235,9 @@ def define_figures():
     # Kishu's accumulation prover against its step's length: the fold's sum-checks run over the
     # accumulator, which is the step.
     zk_configurations = sorted(
-        shown(Family.KISHU_FP64_BLAKE3, HashPolicy.BLAKE3, zk=True, route=KishuMulRoute.LIMBS),
+        shown(
+            Family.KISHU_FP64_CONVENTIONAL, HashPolicy.BLAKE3, zk=True, route=KishuMulRoute.LIMBS
+        ),
         key=lambda p: p["step_rank"],
     )
     fig("kishu_step_shortest", tex_step(step_label(round(2 ** zk_configurations[0]["step_rank"]))))
@@ -9016,7 +9262,7 @@ def define_figures():
         "memory_kishu_rank21",
         mb(
             pick(
-                Family.KISHU_FP64_BLAKE3,
+                Family.KISHU_FP64_CONVENTIONAL,
                 step_rank=21,
                 hashes=HashPolicy.BLAKE3,
                 check="sumcheck",
@@ -9048,9 +9294,9 @@ def define_figures():
     )
     fig(
         "peak_kishu_rank21_zk",
-        mb(pick(Family.KISHU_FP64_BLAKE3, zk=True, **kishu21)["peak_memory"]),
+        mb(pick(Family.KISHU_FP64_CONVENTIONAL, zk=True, **kishu21)["peak_memory"]),
     )
-    fig("peak_kishu_rank21", mb(pick(Family.KISHU_FP64_BLAKE3, **kishu21)["peak_memory"]))
+    fig("peak_kishu_rank21", mb(pick(Family.KISHU_FP64_CONVENTIONAL, **kishu21)["peak_memory"]))
     fig(
         "peak_pasta_q64_rank17",
         mb(
@@ -9374,8 +9620,9 @@ def define_figures():
     for v in VARIANTS:
         fig(f"image_share_pct_{v.value}", round(100 * IMAGE_SHARE[v]))
     fig("whir_scale_147_pct", round(100 * (WHIR_SCALE[147] - 1)))
-    # The 165-bit level: its lattice configurations beside the 147-bit ones, the SHA3-384
-    # transcript's consequence for them, and why the hash-based families have no configuration.
+    # The 170-bit floor: its lattice configurations under BLAKE2b-384 beside the 147-bit ones
+    # under BLAKE3, that floor's other two hashes beside those, and why the hash-based families
+    # have no configuration.
     fig("level3_block", BLOCK_SIZES[LEVEL3_FLOOR])
     fig("opening_challenge_atoms", OPENING_CHALLENGE_ATOMS)
     # The illustrative SLH-DSA authorization, and why its small-signature parameter set.
@@ -9393,17 +9640,18 @@ def define_figures():
         sig(SLHDSA_192S_VERIFY / LEANSPHINCS_VERIFY[ApplicationHash.KECCAK]),
     )
     # The two signatures' transactions under Kishu's BLAKE3 variant with zero knowledge, at the
-    # default floor and at the 165-bit level with each transcript hash: the least
+    # default floor with BLAKE3 and at the 170-bit floor with each of its hashes: the least
     # transaction work over the step ranks, in seconds on one core, and against the first.
     settings = {
         "147": dict(floor=DEFAULT_FLOOR, hashes=HashPolicy.BLAKE3),
+        "level3_blake2b": dict(floor=LEVEL3_FLOOR, hashes=LEVEL3_BLAKE2B),
         "level3_blake3": dict(floor=LEVEL3_FLOOR, hashes=LEVEL3_BLAKE3),
         "level3_sha3_384": dict(floor=LEVEL3_FLOOR, hashes=LEVEL3_SHA3_384),
     }
     signature_apps = {"leansphincs": "zoodles_leansphincs_blake3", "slhdsa": "zoodles_slhdsa192s"}
     tx_configurations = {
         (sig_, setting): best_for(
-            Family.KISHU_FP64_BLAKE3, app, HashPolicy.BLAKE3, zk=True, **where
+            Family.KISHU_FP64_CONVENTIONAL, app, HashPolicy.BLAKE3, zk=True, **where
         )
         for sig_, app in signature_apps.items()
         for setting, where in settings.items()
@@ -9421,10 +9669,13 @@ def define_figures():
         fig(f"sigtx_{sig_}_{setting}_x", sig(work / base, 2))
     guard(
         "sigtx_each_change_dearer",
-        "each of the three changes, the signature to SLH-DSA, the level to the 165-bit one, and the transcript to SHA3-384, makes the Zoodles transaction dearer for Kishu whatever the other two are",
+        "the Zoodles transaction is dearer for Kishu with SLH-DSA than with leanSPHINCS at every setting; and under either signature it is dearer at the 170-bit floor than at 147 bits whichever of that floor's hashes is used, BLAKE3 being the cheapest of them and SHA3-384 the dearest",
         all(tx_table[("slhdsa", s_)] > tx_table[("leansphincs", s_)] for s_ in settings)
         and all(
-            tx_table[(g, "147")] < tx_table[(g, "level3_blake3")] < tx_table[(g, "level3_sha3_384")]
+            tx_table[(g, "147")]
+            < tx_table[(g, "level3_blake3")]
+            < tx_table[(g, "level3_blake2b")]
+            < tx_table[(g, "level3_sha3_384")]
             for g in signature_apps
         ),
     )
@@ -9448,8 +9699,9 @@ def define_figures():
     fig("compression_level3_fourth_bits", sig(LEVEL3_COMPRESSION_FOURTH[2], 4))
     guard(
         "level3_compression_chain_reaches_floor",
-        "the three-map compression chain reaches the 165-bit level at every map, chains its maps' sizes from the 8 KiB source to the shipped 1,024-bit payload, a fourth map would reach the level too, and the shipped chain's maps fall short of it",
-        all(c[2] >= LEVEL3_FLOOR for c in (*chain3, LEVEL3_COMPRESSION_FOURTH))
+        "the three-map compression chain reaches the 170-bit floor at every map and chains its maps' sizes from the 8 KiB source to the shipped 1,024-bit payload; a fourth map, which was sized for a level of 165 bits, falls short of this one, as the shipped chain's maps do",
+        all(c[2] >= LEVEL3_FLOOR for c in chain3)
+        and 165 <= LEVEL3_COMPRESSION_FOURTH[2] < LEVEL3_FLOOR
         and chain3[0][0] == 8 * 8192
         and chain3[-1][1] == 8 * IMAGE_BYTES == LEVEL3_COMPRESSION_FOURTH[0]
         and all(x[1] == y[0] for x, y in zip(chain3, chain3[1:]))
@@ -9463,7 +9715,7 @@ def define_figures():
     )
     guard(
         "level3_challenge_weight_small_effect",
-        "the 165-bit level's heavier fold challenge raises the masked bound by under a bit",
+        "the 170-bit floor's heavier fold challenge raises the masked bound by under a bit",
         2 * math.log2(challenge_l1(LEVEL3_FLOOR) / MASK_CHALLENGE_L1) < 1,
     )
     fig("level3_classical_bits", round(CORE_SVP_EXPONENTS["classical"] * BLOCK_SIZES[LEVEL3_FLOOR]))
@@ -9474,19 +9726,19 @@ def define_figures():
         return 100 * (sum(table[v]) / sum(AKITA_147[v]) - 1)
 
     for v in (LatticeVariant.FP128, LatticeVariant.FP64):
-        fig(f"level3_plan_{v.value}_pct", sig(over_147(AKITA_165_PLANNED, v)))
-        fig(f"level3_line_{v.value}_pct", sig(over_147(AKITA_165_EXTRAPOLATED, v)))
+        fig(f"level3_plan_{v.value}_pct", sig(over_147(AKITA_170_PLANNED, v)))
+        fig(f"level3_line_{v.value}_pct", sig(over_147(AKITA_170_EXTRAPOLATED, v)))
     guard(
         "level3_plan_below_line",
-        "the level's planned opening is below the line through the 128- and 147-bit plans for every variant but the 64-bit field, where the two are within a point",
+        "that floor's planned opening is below the line through the 128- and 147-bit plans for every variant but the 64-bit field, where the two are within a point",
         all(
-            over_147(AKITA_165_PLANNED, v) < over_147(AKITA_165_EXTRAPOLATED, v)
+            over_147(AKITA_170_PLANNED, v) < over_147(AKITA_170_EXTRAPOLATED, v)
             for v in AKITA_147
             if v != LatticeVariant.FP64
         )
         and abs(
-            over_147(AKITA_165_PLANNED, LatticeVariant.FP64)
-            - over_147(AKITA_165_EXTRAPOLATED, LatticeVariant.FP64)
+            over_147(AKITA_170_PLANNED, LatticeVariant.FP64)
+            - over_147(AKITA_170_EXTRAPOLATED, LatticeVariant.FP64)
         )
         < 1,
     )
@@ -9494,8 +9746,8 @@ def define_figures():
     fig("compression_level3_floor", chain_floor)
     guard(
         "level3_chain_allows_170",
-        "the three-map chain allows a floor five bits above the 165-bit level's, as the shipped chain allows the 147-bit floor and no more",
-        chain_floor == LEVEL3_FLOOR + 5
+        "the three-map chain allows the 170-bit floor and no floor above it, as the shipped chain allows the 147-bit floor and no more",
+        chain_floor == LEVEL3_FLOOR
         and math.floor(min(bits for _, _, bits in SHIPPED_COMPRESSION_CHAIN)) == DEFAULT_FLOOR,
     )
     spare = [100 * (width / needed - 1) for _, _, width, needed in LEVEL3_COMPRESSION_CELLS]
@@ -9504,7 +9756,7 @@ def define_figures():
     fig("compression_level3_rank", LEVEL3_COMPRESSION_CELLS[0][0])
     guard(
         "level3_compression_cells_certified",
-        "the estimator's tables at the level certify each map of the chain at its rank with width to spare, the first two maps at rank 9 over rings of dimension 2 and 1, and the outputs are the chain's",
+        "the estimator's tables at the 170-bit floor certify each map of the chain at its rank with width to spare, the first two maps at rank 9 over rings of dimension 2 and 1, and the outputs are the chain's",
         all(width >= needed for _, _, width, needed in LEVEL3_COMPRESSION_CELLS)
         and [module_rank * d * 128 for module_rank, d, _, _ in LEVEL3_COMPRESSION_CELLS]
         == [out for _, out, _ in LEVEL3_COMPRESSION_CHAIN]
@@ -9520,7 +9772,7 @@ def define_figures():
     guard(
         "floor_is_lattice_assumption",
         "the transcript's target is 128 bits, the lower floor's and under the default floor's, so the default floor is the lattice assumption's; and Kishu's claim reduction in a 128-bit field falls short of the target by a few bits",
-        TRANSCRIPT_SECURITY_BITS == min(FLOORS) < DEFAULT_FLOOR
+        TRANSCRIPT_SECURITY_BITS == min(LOWER_FLOORS) < DEFAULT_FLOOR
         and 0 < TRANSCRIPT_SECURITY_BITS - (2 * FP64_BITS - math.log2(LEVEL3_CLAIM_NUMERATOR)) < 8,
     )
     # How far Kishu's own claim reduction, in its 128-bit field, is short of that target when
@@ -9536,13 +9788,13 @@ def define_figures():
         math.ceil(TRANSCRIPT_SECURITY_BITS - (2 * FP64_BITS - math.log2(LEVEL3_CLAIM_NUMERATOR))),
     )
     # Where each of the level's inputs comes from.
-    derived, certified = "linf-accumulation-widths-derived.tsv", "linf-accumulation-widths-165.tsv"
+    derived, certified = "linf-accumulation-widths-derived.tsv", "linf-accumulation-widths-170.tsv"
     guard(
         "level3_sources",
-        "at the 165-bit level the opening and its slope are the plan's for every variant, with the level's own count of checking-field atoms; the accumulation widths are the estimator's for the 64-bit and 128-bit moduli and derived for Pallas alone; the module-rank growth is computed for the catalog's own moduli and extrapolated for the others; and no configuration uses the Booleanity check by projection, whose error is short of the level and within the transcript's 128-bit target at the lower floors",
+        "at the 170-bit floor the opening and its slope are the plan's for every variant, with that floor's own count of checking-field atoms; the accumulation widths are the estimator's for the 64-bit and 128-bit moduli and derived for Pallas alone; the module-rank growth is computed for the catalog's own moduli and extrapolated for the others; and no configuration uses the Booleanity check by projection, whose error is short of the 170-bit floor and within the transcript's 128-bit target at the lower floors",
         all(
             AKITA[LEVEL3_FLOOR][v]
-            == [x + LEVEL3_OPENING_EXTRA.get(v, 0) for x in AKITA_165_PLANNED[v]]
+            == [x + LEVEL3_OPENING_EXTRA.get(v, 0) for x in AKITA_170_PLANNED[v]]
             for v in AKITA_147
         )
         and LINF_SOURCES[(Modulus.Q64, LEVEL3_FLOOR)] == {certified}
@@ -9553,9 +9805,9 @@ def define_figures():
             for (_, fl), src in LINF_SOURCES.items()
             if fl != LEVEL3_FLOOR
         )
-        and MODULE_RANK_SUMS_165[RankMapping.OWN] == 159
+        and MODULE_RANK_SUMS_170[RankMapping.OWN] == 160
         and TRANSCRIPT_SECURITY_BITS <= PROJECTION_ERROR_BITS < LEVEL3_FLOOR
-        and TRANSCRIPT_SECURITY_BITS == min(FLOORS) < DEFAULT_FLOOR
+        and TRANSCRIPT_SECURITY_BITS == min(LOWER_FLOORS) < DEFAULT_FLOOR
         and not any(p["floor"] == LEVEL3_FLOOR and p.get("check") == "projection" for p in points)
         and any(p["floor"] == 147 and p.get("check") == "projection" for p in points),
     )
@@ -9573,7 +9825,7 @@ def define_figures():
     fig("level3_claim_error_cubic", tex_pow2(-math.floor(3 * FP64_BITS - lost)))
     guard(
         "level3_claim_field_reaches_level",
-        "the largest loss factor of a challenge at the level is the ring-switch challenge's, above the numerator of Kishu's claim reduction; its error is below 2^-165 in the cubic extension of the 64-bit field and in the quadratic extension of the 128-bit field, and above 2^-165 in a 128-bit field; and the level's claims are in those extensions",
+        "the largest loss factor of a challenge at the 170-bit floor is the ring-switch challenge's, above the numerator of Kishu's claim reduction; its error is below 2^-170 in the cubic extension of the 64-bit field and in the quadratic extension of the 128-bit field, and above 2^-170 in a 128-bit field; and that floor's claims are in those extensions",
         LEVEL3_RING_SWITCH_LOSS[Modulus.Q64] > LEVEL3_CLAIM_NUMERATOR
         and 3 * FP64_BITS - lost >= LEVEL3_FLOOR > 128 - lost
         and 2 * 128 - lost_fp128 >= LEVEL3_FLOOR
@@ -9584,56 +9836,123 @@ def define_figures():
     fig("level3_blake3_provable_work", tex_pow2(BLAKE3_STATE_BITS - LEVEL3_FLOOR))
     guard(
         "level3_transcript_hash_requirement",
-        "a transcript hash is provable at the level with a state of twice the level's bits, which SHA3-384's capacity and digest exceed and BLAKE3's chaining value does not",
-        BLAKE3_STATE_BITS < 2 * LEVEL3_FLOOR <= min(SHA3_384_CAPACITY_BITS, 8 * SHA3_384_DIGEST),
+        "a hash is provable at the 170-bit floor with a state and a digest of twice that floor's bits, which BLAKE2b's chaining value, SHA3-384's capacity, and a digest of 384 bits exceed, and BLAKE3's chaining value does not",
+        BLAKE3_STATE_BITS
+        < 2 * LEVEL3_FLOOR
+        <= min(BLAKE2B_STATE_BITS, SHA3_384_CAPACITY_BITS, 8 * SHA3_384_DIGEST),
     )
-    fig("level3_rank_sum_own", MODULE_RANK_SUMS_165[RankMapping.OWN])
+    # A call of each of that floor's hashes against a BLAKE3 compression, in Kishu's doodads.
+    blake3_doodads = doodads(BLAKE3_BITS, BLAKE3_PIOP)
+    fig(
+        "blake2b_over_blake3_kishu",
+        sig(doodads(BLAKE2B_BITS_KISHU, BLAKE2B_PIOP) / blake3_doodads),
+    )
+    fig("keccak_over_blake3_kishu", sig(doodads(KECCAK_BITS, KECCAK_PIOP) / blake3_doodads))
+    # BLAKE2b's count of prime-field gates is an estimate, which Akita's configurations at the
+    # 170-bit floor rest on; the recovery circuit's estimate of the same compression is near it.
+    fig("blake2b_gates", fmt(BLAKE2B_GATES))
+    fig("blake2b_over_blake3_gates", sig(BLAKE2B_GATES / BLAKE3_GATES))
+    fig("blake2b_gates_recovery_estimate", fmt(ESTIMATE_BLAKE2B_GATES))
+    fig(
+        "blake2b_gates_estimate_gap_pct",
+        sig(100 * abs(1 - BLAKE2B_GATES / ESTIMATE_BLAKE2B_GATES)),
+    )
+    guard(
+        "blake2b_gates_near_recovery_estimate",
+        "the estimate of a BLAKE2b compression's prime-field gates, scaled from BLAKE3's count, is within 2% of the recovery circuit's estimate of the same compression",
+        abs(1 - BLAKE2B_GATES / ESTIMATE_BLAKE2B_GATES) < 0.02,
+    )
+    # Zoodles's hashed messages under each of the study's hashes: bytes, and calls of the
+    # hash's compression or permutation.
+    message_policies = {
+        "blake3": HashPolicy.BLAKE3,
+        "blake2b": LEVEL3_BLAKE2B,
+        "sha3_384": LEVEL3_SHA3_384,
+    }
+    fig("epoch_bytes", EPOCH_BYTES)
+    fig("sha3_separator_bytes", SHA3_SEPARATOR_BYTES)
+    guard(
+        "sha3_separator_adds_no_permutation",
+        "under SHA3-384 the domain separator prefixed to each of Zoodles's hashed messages adds no Keccak permutation to any of them",
+        all(
+            sha3_384_permutations(message_bytes(name, LEVEL3_SHA3_384))
+            == sha3_384_permutations(message_bytes(name, LEVEL3_SHA3_384) - SHA3_SEPARATOR_BYTES)
+            for name in MESSAGES
+        ),
+    )
+    for name in MESSAGES:
+        for hash_, hp in message_policies.items():
+            fig(f"message_{name}_{hash_}_bytes", message_bytes(name, hp))
+            fig(f"message_{name}_{hash_}_calls", study_calls(hp, name))
+    fig("digest_bytes_blake3", digest_bytes(HashPolicy.BLAKE3))
+    fig("digest_bytes_384", digest_bytes(LEVEL3_BLAKE2B))
+    guard(
+        "messages_calls",
+        "each of Zoodles's hashed messages is one call of BLAKE2b-384; under BLAKE3 and under SHA3-384 each is one call but a note's commitment, which is two",
+        all(study_calls(LEVEL3_BLAKE2B, name) == 1 for name in MESSAGES)
+        and all(
+            study_calls(hp, name) == (2 if name == "note" else 1)
+            for hp in (HashPolicy.BLAKE3, LEVEL3_SHA3_384)
+            for name in MESSAGES
+        ),
+    )
+    fig("blake2b_block_bytes", BLAKE2B_BLOCK)
+    fig("blake2b_state_bits", BLAKE2B_STATE_BITS)
+    fig("level3_rank_sum_own", MODULE_RANK_SUMS_170[RankMapping.OWN])
     g147 = pick(Family.AKITA_FP64, step_rank=16, zk=True, hashes=HashPolicy.BLAKE3)
-    g165 = pick(Family.AKITA_FP64, step_rank=16, zk=True, floor=LEVEL3_FLOOR, hashes=LEVEL3_BLAKE3)
-    fig("level3_fp64_16_circuits", g165["circuits"])
+    g170 = pick(Family.AKITA_FP64, step_rank=16, zk=True, floor=LEVEL3_FLOOR, hashes=LEVEL3_BLAKE2B)
+    fig("level3_fp64_16_circuits", g170["circuits"])
     fig("fp64_16_zk_circuits", g147["circuits"])
     # An Akita configuration's step is its circuits of 2^(step rank) gates each, given as a length.
-    fig("level3_fp64_16_step", tex_step(step_text(g165["circuits"] * 2**16)))
+    fig("level3_fp64_16_step", tex_step(step_text(g170["circuits"] * 2**16)))
     fig("fp64_16_zk_step", tex_step(step_text(g147["circuits"] * 2**16)))
     fig(
         "level3_fp64_16_accumulation_x",
-        sig(g165["accumulation_prover"] / g147["accumulation_prover"]),
+        sig(g170["accumulation_prover"] / g147["accumulation_prover"]),
     )
-    fig("level3_fp64_16_bytes_pct", round(100 * (g165["bytes"] / g147["bytes"] - 1)))
+    fig("level3_fp64_16_bytes_pct", round(100 * (g170["bytes"] / g147["bytes"] - 1)))
 
     # Kishu at each setting's shortest step: its merge's digits, the commitments of that
     # merge, and its proof.
     def kishu_shortest(**where):
         configurations = shown(
-            Family.KISHU_FP64_BLAKE3, zk=True, route=KishuMulRoute.LIMBS, check="sumcheck", **where
+            Family.KISHU_FP64_CONVENTIONAL,
+            zk=True,
+            route=KishuMulRoute.LIMBS,
+            check="sumcheck",
+            **where,
         )
         return min(configurations, key=lambda p: p["step_rank"])
 
     k147 = kishu_shortest(hashes=HashPolicy.BLAKE3)
-    k165 = kishu_shortest(floor=LEVEL3_FLOOR, hashes=LEVEL3_BLAKE3)
-    k165_sha3_384 = kishu_shortest(floor=LEVEL3_FLOOR, hashes=LEVEL3_SHA3_384)
+    k170 = kishu_shortest(floor=LEVEL3_FLOOR, hashes=LEVEL3_BLAKE2B)
+    k170_blake3 = kishu_shortest(floor=LEVEL3_FLOOR, hashes=LEVEL3_BLAKE3)
+    k170_sha3_384 = kishu_shortest(floor=LEVEL3_FLOOR, hashes=LEVEL3_SHA3_384)
     for name, configuration in (
         ("kishu", k147),
-        ("level3_kishu", k165),
-        ("level3_sha3_384_kishu", k165_sha3_384),
+        ("level3_kishu", k170),
+        ("level3_blake3_kishu", k170_blake3),
+        ("level3_sha3_384_kishu", k170_sha3_384),
     ):
         fig(f"{name}_shortest_step", tex_step(step_rank_text(configuration)))
         fig(f"{name}_merge_digits_m", sig(configuration["gates"] / 1e6, 2))
-    fig("level3_kishu_prover_pct", round(100 * (k165["prover"] / k147["prover"] - 1)))
-    fig("level3_kishu_bytes_pct", round(100 * (k165["bytes"] / k147["bytes"] - 1)))
-    fig("level3_sha3_384_kishu_prover_x", sig(k165_sha3_384["prover"] / k147["prover"]))
+    fig("level3_kishu_prover_x", sig(k170["prover"] / k147["prover"]))
+    fig(
+        "level3_blake3_kishu_prover_pct",
+        round(100 * (1 - k170_blake3["prover"] / k170["prover"])),
+    )
+    fig("level3_kishu_bytes_pct", round(100 * (k170["bytes"] / k147["bytes"] - 1)))
+    fig("level3_sha3_384_kishu_prover_x", sig(k170_sha3_384["prover"] / k170["prover"]))
     guard(
         "level3_sha3_384_kishu_dearer",
-        "at the 165-bit level Kishu's merge and its commitments are greater with SHA3-384 transcripts than with BLAKE3 ones, and its shortest step longer",
-        k165_sha3_384["gates"] > k165["gates"]
-        and k165_sha3_384["prover"] > k165["prover"]
-        and k165_sha3_384["step_rank"] > k165["step_rank"],
+        "at the 170-bit floor Kishu's merge, its commitments, and its shortest step are less with BLAKE3 than with BLAKE2b-384, and greater with SHA3-384",
+        all(k170_blake3[k] < k170[k] < k170_sha3_384[k] for k in ("gates", "prover", "step_rank")),
     )
     guard(
         "level3_lattice_configurations_dearer",
-        "at the 165-bit level Akita over its 64-bit field takes a longer step, more accumulation prover, and more bytes than at 147 bits, and Kishu's merge is more digits, with more commitment work and more bytes",
-        all(g165[k] > g147[k] for k in ("circuits", "accumulation_prover", "bytes"))
-        and all(k165[k] > k147[k] for k in ("gates", "prover", "bytes")),
+        "at the 170-bit floor Akita over its 64-bit field takes a longer step, more accumulation prover, and more bytes than at 147 bits, and Kishu's merge is more digits, with more commitment work and more bytes",
+        all(g170[k] > g147[k] for k in ("circuits", "accumulation_prover", "bytes"))
+        and all(k170[k] > k147[k] for k in ("gates", "prover", "bytes")),
     )
     lattice_variants = (
         LatticeVariant.FP128,
@@ -9664,23 +9983,23 @@ def define_figures():
     w147 = arc_circuits(
         HashVariant.WHIR, "1/8", 16, DEFAULT_FLOOR, GRIND_DEFAULT, HashPolicy.BLAKE3
     )
-    w165 = arc_circuits(HashVariant.WHIR, "1/8", 16, LEVEL3_FLOOR, GRIND_DEFAULT, LEVEL3_BLAKE3)
+    w170 = arc_circuits(HashVariant.WHIR, "1/8", 16, LEVEL3_FLOOR, GRIND_DEFAULT, LEVEL3_BLAKE2B)
     fig("whir_16_blake3_circuits", fmt(w147))
-    fig("level3_whir_16_circuits", fmt(w165))
-    fig("level3_whir_circuits_x", sig(w165 / w147))
+    fig("level3_whir_16_circuits", fmt(w170))
+    fig("level3_whir_circuits_x", sig(w170 / w147))
     fig(
         "keccak_over_blake3_gates",
         sig(HASH_UNITS[ApplicationHash.KECCAK][HashUnit.GATES] / BLAKE3_GATES),
     )
     f2_147 = f2_merge("1/8", DEFAULT_FLOOR, GRIND_DEFAULT, 256)[1]
-    f2_165 = f2_merge("1/8", LEVEL3_FLOOR, GRIND_DEFAULT, 256, block=KECCAK_FLOCK_BLOCK)[1]
-    fig("level3_f2_merge_mbits", mil(f2_165))
+    f2_170 = f2_merge("1/8", LEVEL3_FLOOR, GRIND_DEFAULT, 256, block=KECCAK_FLOCK_BLOCK)[1]
+    fig("level3_f2_merge_mbits", mil(f2_170))
     fig("f2_256_merge_mbits", mil(f2_147))
-    fig("level3_f2_merge_x", sig(f2_165 / f2_147))
+    fig("level3_f2_merge_x", sig(f2_170 / f2_147))
     guard(
         "level3_hash_based_impractical",
-        "at the 165-bit level WHIR over Pasta would need over five times the circuits at step rank 16 and the binary-field family's merge would be over four times the bits",
-        w165 > 5 * w147 and f2_165 > 4 * f2_147,
+        "at the 170-bit floor WHIR over Pasta with BLAKE2b-384 trees would need over four times the circuits at step rank 16, and the binary-field family's merge with SHA3-384 would be over four times the bits",
+        w170 > 4 * w147 and f2_170 > 4 * f2_147,
     )
     fig("whir_hashes_147_pct", round(100 * (WHIR_HASHES_SCALE[147] - 1)))
     fig("arc_floor_pct", ARC_FLOOR_PCT)
@@ -9713,29 +10032,25 @@ def define_figures():
     )
     fig("rank_instances", MODULE_RANK_INSTANCES)
     # The cost models' bits at each floor's block size (the cost-model table).
-    for floor in (*FLOORS, LEVEL3_FLOOR):
+    for floor in FLOORS:
         fig(f"block_{floor}", BLOCK_SIZES[floor])
         for model, exponent in CORE_SVP_EXPONENTS.items():
             fig(f"bits_{model}_{floor}", round(exponent * BLOCK_SIZES[floor]))
     guard(
         "floors_block_sizes",
-        "each floor's block size, and the 165-bit level's, gives its bits under quantum sieving",
-        all(
-            round(CORE_SVP_EXPONENTS["quantum"] * BLOCK_SIZES[f]) == f
-            for f in (*FLOORS, LEVEL3_FLOOR)
-        ),
+        "each floor's block size, and the 170-bit floor's, gives its bits under quantum sieving",
+        all(round(CORE_SVP_EXPONENTS["quantum"] * BLOCK_SIZES[f]) == f for f in FLOORS),
     )
     # ML-DSA's SIS instances by security level, as BKZ block sizes ([Dil21], the round-3
     # specification's table of parameters), for calibration.
     ML_DSA_SIS_BLOCKS = {2: 423, 3: 638, 5: 909}
     guard(
         "floors_between_mldsa_levels",
-        "the block sizes of both floors and of the 165-bit level lie between those of ML-DSA's SIS instances at its levels 2 and 3, and the 165-bit level's is within a twentieth of level 3's",
-        all(
-            ML_DSA_SIS_BLOCKS[2] < BLOCK_SIZES[f] < ML_DSA_SIS_BLOCKS[3]
-            for f in (*FLOORS, LEVEL3_FLOOR)
-        )
-        and BLOCK_SIZES[LEVEL3_FLOOR] > 0.95 * ML_DSA_SIS_BLOCKS[3],
+        "the block sizes of the 128-bit and 147-bit floors lie between those of ML-DSA's SIS instances at its levels 2 and 3, and the 170-bit floor's is just above that of level 3",
+        LOWER_FLOORS == (128, 147)
+        and FLOORS == (128, 147, 170)
+        and all(ML_DSA_SIS_BLOCKS[2] < BLOCK_SIZES[f] < ML_DSA_SIS_BLOCKS[3] for f in LOWER_FLOORS)
+        and ML_DSA_SIS_BLOCKS[3] < BLOCK_SIZES[LEVEL3_FLOOR] < 1.01 * ML_DSA_SIS_BLOCKS[3],
     )
     for m, (low, high, moves) in MODULE_RANK_SUMS_147.items():
         fig(f"rank_sum_{m.value}_128", low)
@@ -10425,7 +10740,7 @@ def define_figures():
     )
     fig("pasta_q64_mults_per_pasta_gate", sig(4 * ajtai_per_coefficient(LatticeVariant.PASTA_Q64)))
     k_b = pick(
-        Family.KISHU_FP64_BLAKE3,
+        Family.KISHU_FP64_CONVENTIONAL,
         step_rank=21,
         hashes=HashPolicy.BLAKE3,
         check="sumcheck",
@@ -10693,7 +11008,7 @@ def define_figures():
 
     shapes = {}  # (floor, key) -> the configuration's two matrices at its floor's table
     variants = {}  # (floor, key) -> the configuration's lattice variant
-    for floor in FLOORS:
+    for floor in LOWER_FLOORS:
         for key, v, log_n, dm, zk in lattice_configurations(floor):
             shapes[(floor, key)] = (*matrices(v, floor, log_n, dm), log_n, dm)
             variants[(floor, key)] = v
@@ -10946,6 +11261,7 @@ define_figures()
 # ---- Filling the markers --------------------------------------------------------------
 PROSE_FILES = (
     "pareto-template.html",
+    "security-floors.md",
     "pasta-proof-size.md",
     "zk-fiat-shamir-with-aborts.md",
     "kishu-arithmetization.md",
@@ -10954,6 +11270,7 @@ PROSE_FILES = (
     "hardware-wallets.md",
     "zoodles.md",
     "zoodles-epoch-set.md",
+    "zoodles-messages.md",
     "spend-authorization.md",
     "auth-preimage.md",
     "auth-leansphincs.md",
@@ -11081,7 +11398,11 @@ data = dict(
         for app, by_arith in APPLICATIONS.items()
     },
     piop={
-        app: {a.value: work for a, work in by_arith.items()} for app, by_arith in PIOP_WORK.items()
+        app: {
+            a.value: {hp.value: work for hp, work in by_policy.items()}
+            for a, by_policy in by_arith.items()
+        }
+        for app, by_arith in PIOP_WORK.items()
     },
     alternatives={
         app: {
@@ -11263,6 +11584,7 @@ def write_book_files(page, data_json):
         "spend-authorization": ("spend-authorization.md", "../zoodles/spend-authorization.html"),
         "auth-slhdsa": ("auth-slhdsa.md", "../zoodles/spend-authorization/slh-dsa.html"),
         "kishu-soundness": ("kishu-soundness.md", "kishu/kishu-soundness.html"),
+        "security-floors": ("security-floors.md", "security-floors.html"),
     }
     note_ids = {
         name: {

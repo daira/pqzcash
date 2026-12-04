@@ -6995,3 +6995,182 @@ The figure has two first steps feeding one merge.
 transparent one, which is unreviewed), each written once and transcluded, with the send
 within Ironwood; Ragu's stage sizes at the new revision; the six Tachyon statements;
 TransactionMerge and a Zoodles equivalent.
+
+## 2026-12-03, 13:15 UTC: the third level at 170 bits
+
+Branch `level-170`, from main after #22 merged. One change: the frontier page's third level
+is 170 quantum bits, block size 642, just above the 638 of ML-DSA-65's SIS instance, where it
+was 165 bits at block size 623, just under it (the user: to meet NIST's Level 3
+conservatively). The entry above lists what led to it.
+
+**What came from the planner's run** (`scripts/akita-170-pipeline.sh`, four hours and
+twenty-three minutes, nearly all of it the ℓ∞ width tables): the planned openings and
+slopes; the compression cells, which now cover their maps with 1% to 11% of width to spare;
+39 instances moving up a module rank; and the accumulation-width table for the 64-bit and
+128-bit moduli. Against 165 bits the plan's proofs grow by 0% to 1.3%.
+
+**The zero-knowledge layer.** The fold challenge's weight is 26. The masked matrix is
+unchanged up to 1.875 × 2^24 digits and a module rank larger from 2^25 to 1.5 × 2^25.
+
+**The wallet's padding** at the level is 780 bytes (the user: a little margin, and a round
+200 bits for the primal attack, for two bytes over the least, 778).
+
+**Still as at 165 bits.** The Pallas modulus's accumulation-width table is extrapolated from
+147 bits; the estimator's run for it took five and a half hours at 147. The third compression
+map's witness is not counted in the opening. Nothing at the level is measured.
+
+**The three-map chain allows 170 bits and no more**: its weakest map certifies at 170.66. A
+higher level would need a new chain. The fourth map, to 120 bytes, was sized for 165 bits
+and does not reach 170.
+
+A slip to avoid: a baseline of the model's figures was taken after the tables it reads had
+been renamed, with its errors discarded, and came out empty. Take the baseline first, keep
+the errors, and check that the file has lines before relying on it.
+
+## 2026-12-03, 15:57 UTC: a hash that matches the 170-bit floor, half done
+
+Branch `level-hashes`, stacked on `level-170` (PR #23, a draft: the third security floor at
+170 bits, with two later commits that name it a floor and make the model's `FLOORS` all three).
+Two stages of three are committed here. The model passes, the book builds, and the frontier
+page's self-check agrees with the model.
+
+**What the change is** (the user's design). The page's hashes control gets a third option,
+"conventional hashes matching selected level only", which is to be the default. At the two
+lower floors it is BLAKE3 as before. At the 170-bit floor it requires a hash whose digest and
+state match the floor, for the transcript and for the application alike: BLAKE2b-384, or
+SHA3-384 if a checkbox "SHA3-384 as 192-bit hash" is ticked. That checkbox replaces the
+BLAKE3 or SHA3-384 toggle for the transcript; it is greyed unless the 170-bit floor is
+selected, and off by default. "Conventional hashes only" keeps BLAKE3 throughout, at every
+floor.
+
+**Why BLAKE2b.** A tree's binding and a provable transcript at the 170-bit floor need 340
+bits of digest and state. BLAKE2b has 512 bits of chaining value, and in Kishu a
+compression is 3.4 times a BLAKE3 one, where a Keccak permutation is 12.6 times. KT256 would
+be half of Keccak's. The reason is this study's own and not an advisory's suite (the user: we
+make our own cryptographic choices), so SHA-384 is not offered.
+
+**Done, stage 1** (commit "BLAKE2b-384 as a hash for the 170-bit floor's transcripts"): a
+third policy at that floor, `LEVEL3_BLAKE2B`, whose transcript is hashed by BLAKE2b as
+specified, one compression for each 128 bytes. The keyed Merkle–Damgård chain is BLAKE3's
+arrangement alone. BLAKE2b's count in gates over a prime field is an estimate scaled from
+BLAKE3's.
+
+**Done, stage 2** (commit "applications under the 170-bit floor's own hash"): under a policy
+whose hash matches the floor (`LEVEL3_MATCHING`), the hashes that this study chose are that
+hash (`STUDY_HASH`): the rehashed commitment tree and its static cap, everything in Zoodles,
+the migrations' trees, and the hash that stands in for Tachyon's Poseidon. Inherited hashes
+stay: ZIP 2005's quantum key hash, Ironwood's seven BLAKE2b calls and Sinsemilla, the
+device's statement, and a signature scheme's own. Trees stay binary.
+
+Each hashed message has a layout (`MESSAGES`), so its calls are counted at the hash's block.
+The user's rulings: a digest is 32 bytes under BLAKE3 and 48 under a 384-bit hash; a key is
+32 bytes at every floor, a note's randomness included; a note's rho is 32 bytes, quantum
+Faerie gold attacks being outside the threat model; an epoch nullifier's epoch is outside
+the message under BLAKE3 and inside it under a 384-bit hash. So a note's commitment, the
+payment key, the value, rho, and the randomness, is 104 bytes and two BLAKE3 compressions,
+and 120 bytes and one BLAKE2b call. The static cap's entries are six limbs at 48 bytes, and
+its depth is chosen for each hash (`kishu_cap_levels`). A tachygram is 384 bits under such a
+policy. Applications, Kishu's constraint work, and the window sizings are keyed by the
+policy that the application is costed under (`STATEMENT_POLICIES`), in the model and in the
+page's data. Under BLAKE3 every figure equals the baseline.
+
+**TO DO, stage 3: the page.**
+
+1. The hashes control: the third option, as the default, with the Poseidon option disabled
+   at the 170-bit floor in place of the whole control being greyed.
+2. The checkbox in place of the transcript toggle, and the script's filter: under
+   "matching" at 170 bits show the BLAKE2b policy's configurations, or the SHA3-384 one's
+   with the box ticked; under "conventional only" the BLAKE3 one's.
+3. THE PROSE CONSIDERS TWO OPTIONS EVERYWHERE (the user): 147 bits with BLAKE3, and 170 bits
+   with BLAKE2b-384. Other comparisons are made against those two. The section on the
+   170-bit floor compares BLAKE3 and SHA3-384 transcripts and needs rewriting around that,
+   with its figures and guards (`level3_sha3_384_*`, `sigtx_*_level3_*`).
+4. The made-of page's paragraph on the transcript's chain: it is BLAKE3's, and at the
+   170-bit floor the transcript is hashed by BLAKE2b-384 or SHA3-384 as specified.
+5. A page should give the message layouts and the ruling on rho. They are the first draft of
+   the Zoodles statements.
+6. Figures for the new policy, and a guard that BLAKE3's applications are unchanged by it.
+
+**Known looseness, to tell the user.** The cost of folding an opening's claim in a prime
+field is one gate at every floor, though the checking field at 170 bits is an extension. A
+hash-based family's Merkle trees at that floor are SHA3-384 under every policy, which no
+configuration uses. The model's comments still say "the level" in about fifty places, and
+the names of figures and guards keep "level3".
+
+**Open from the entries above**, unchanged: the first-merge correction for the other
+post-quantum families; a merge of two steps priced, so that the model can pack a comb; the
+possible two-bit shortfall in the unmasked fold bound; the identifier pass; the Pallas
+modulus's width table at 170 bits, which is extrapolated; Kishu's and BitZ's ideas on the
+Flock schemes; the model running the page's script under Node (the user: not now). Then the
+migration statements with a send within Ironwood, Ragu's stage sizes, the six Tachyon
+statements, and TransactionMerge.
+
+## 2026-12-04, 04:47 UTC: the page and the prose for the floor's own hash
+
+Branch `level-hashes`, stacked on `level-170`. The third stage of the entry above is done. The
+model passes, the book builds, and the frontier page's self-check agrees with the model.
+
+**The page's controls.** "Allowed changes" has three options: conventional hashes matching
+the selected floor (the default), conventional hashes only (BLAKE3), and arithmetic hashes
+allowed. A box, "SHA3-384 as 192-bit hash", takes the place of the transcript's toggle. It
+applies only at the 170-bit floor under the matching option. Selecting that floor while the
+arithmetic option is chosen moves the choice to the matching option (the user), and that
+option alone is greyed there. "PCD header" and "Pedersen-IPA's fixed circuits" are in the two
+stacks of controls, and "Step rank" is just above the grinding (the user).
+
+**The family's name.** Kishu's family under conventional hashes is named for that, with the
+identifier `kishu_fp64_conventional` (the user): its configurations at the 170-bit floor are
+under BLAKE2b-384 or SHA3-384, and each configuration's label names its hash.
+
+**The prose considers two options**: 147 bits with BLAKE3, and 170 bits with BLAKE2b-384. The
+section on the 170-bit floor, the SLH-DSA page's table, and the hashes section compare those,
+with BLAKE3 and SHA3-384 at 170 bits set against the second. Kishu's merge with zero
+knowledge is 2.7 million digits at 170 bits against 1.2 million at 147, and its commitments
+3.5 times as dear. The made-of page says that the keyed chain is BLAKE3's alone.
+
+**BLAKE2b's count of prime-field gates is an estimate**, scaled from BLAKE3's, and the section
+says so with its derivation. Akita's configurations at that floor rest on it: its accumulation
+prover is 7.4 times the 147-bit one. The recovery circuit's own estimate of the compression is
+within 1.6%, which a guard holds. Kishu's count is in digits and is not an estimate.
+
+**A new page, "What Zoodles Hashes"**, gives each hashed message's layout and calls under the
+three hashes, from the model's `MESSAGES`. The ruling on the threat model (the user): classical
+attacks taking more than 2^128 work, and exponential quantum attacks such as Grover's and
+Brassard, Høyer, and Tapp's, are outside it. So a note's rho stays at 32 bytes. The page is a
+first draft of the Zoodles statements.
+
+**Left as it was.** The hash-based families' paragraph still argues from SHA3-384 trees (the
+user: they drop out at that floor, so their hash is moot). The paragraph on which of an
+application's hashes switch has no guard. The names of figures and guards keep "level3".
+
+**Next, in a new pull request** (the user): circuits for Bonsai and BLINCS, two other SPHINCS
+variants, beside leanSPHINCS. The open list of the entry above is unchanged otherwise.
+
+**The floors' detail has a page of its own**, "The Security Floors" (the user: the 147-bit
+floor was discussed mostly under "A margin" and the 170-bit one under "Security floor", far
+apart). It holds the accumulation matrix's sizing at a floor, the 147-bit floor with its
+hash-based configurations, and the 170-bit floor. The frontier page's "Security floor" section
+says what the control selects, with a short paragraph for each floor. After the no-break-space
+pass the prose wrapper may need a second run, or the build rejects a line over the width.
+
+**The threat-model ruling is scoped** (the user): those attacks are outside the threat model
+for Faerie gold attacks, not in general. Pull request #24 is open as a draft, stacked on #23;
+the user reordered its table's columns after it was posted.
+
+**The hash-based paragraph argues from BLAKE2b-384 trees** for the families over prime
+fields: WHIR over Pasta at rate 1/8 and step rank 16 would need 4.3 times the slices of the
+147-bit floor, where SHA3-384 trees gave 7.9 times. The binary-field family's merge is still
+costed with SHA3-384, for want of a count of BLAKE2b in Flock's blocks.
+
+**An epoch nullifier is a PRF keyed by the nullifier key** (the user), on rho and the epoch,
+however it is instantiated: BLAKE3's keyed mode at the lower floors, and the key in the
+message under a 384-bit hash. The epoch is 4 bytes (the user), the width of Tachyon's index,
+which uses 20 bits. Protocol design decisions, such as a field's width, are raised with the
+user before they go into the model. OPEN: domain separation between Zoodles's hashed
+messages, which only their lengths separate now.
+
+**Domain separators** (the user): each of Zoodles's five hashed functions has one, given
+symbolically as the superscript on its name, with no value fixed. BLAKE3 and BLAKE2b take
+one at the application's level at no cost. Under SHA3-384 each message is prefixed with 4
+bytes, which adds no Keccak permutation to any message (a guard); had it added one, that was
+to be raised with the user.

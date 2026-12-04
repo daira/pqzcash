@@ -4,6 +4,7 @@
 - [Proof Systems](proof-systems.md)
   - [Commitment Schemes for Ragu](proof-systems/ragu-commitments.md)
   - [The PCS Frontier](proof-systems/pcs-frontier.md)
+  - [The Security Floors](proof-systems/security-floors.md)
   - [Kishu](proof-systems/kishu.md)
     - [Kishu's Arithmetization](proof-systems/kishu/arithmetization.md)
     - [What Kishu Is Made Of](proof-systems/kishu/made-of.md)
@@ -16,6 +17,7 @@
   - [Regenerating the Study's Numbers](proof-systems/regenerating.md)
   - [Names for the Structures of a Proof System](proof-systems/naming-survey.md)
 - [Zoodles](zoodles.md) <!-- todo -->
+  - [What Zoodles Hashes](zoodles/messages.md) <!-- todo -->
   - [The Epoch's Tachygram Set](zoodles/epoch-set.md) <!-- todo -->
   - [Spend Authorization](zoodles/spend-authorization.md)
     - [Hash Preimage](zoodles/spend-authorization/hash-preimage.md)
