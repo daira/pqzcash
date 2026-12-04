@@ -7145,3 +7145,10 @@ application's hashes switch has no guard. The names of figures and guards keep "
 
 **Next, in a new pull request** (the user): circuits for Bonsai and BLINCS, two other SPHINCS
 variants, beside leanSPHINCS. The open list of the entry above is unchanged otherwise.
+
+**The floors' detail has a page of its own**, "The Security Floors" (the user: the 147-bit
+floor was discussed mostly under "A margin" and the 170-bit one under "Security floor", far
+apart). It holds the accumulation matrix's sizing at a floor, the 147-bit floor with its
+hash-based configurations, and the 170-bit floor. The frontier page's "Security floor" section
+says what the control selects, with a short paragraph for each floor. After the no-break-space
+pass the prose wrapper may need a second run, or the build rejects a line over the width.
