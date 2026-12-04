@@ -896,9 +896,15 @@ SUMCHECK_ATOMS = 120  # two range/norm sum-checks of about 20 rounds and 3 eleme
 HASH_POLICIES = (HashPolicy.BLAKE3, HashPolicy.POSEIDON)
 BLAKE3_GATES = 14900
 # A BLAKE2b compression in the same R1CS, an estimate scaled from BLAKE3's count and not a
-# circuit's: its 96 G functions on 64-bit words at twice a quarter-round's 262 gates, and
-# twice the output XORs.
-BLAKE2B_GATES = 12 * 8 * 2 * 262 + 2 * (BLAKE3_GATES - 56 * 262)
+# circuit's: its 96 G functions on 64-bit words at twice a quarter-round's 262 gates, and its
+# finalization. That XORs three words into each output word, which is two gates a bit, one
+# for each two-input XOR. A compression within a message outputs all eight words, its
+# chaining value. One that ends a message outputs the digest's words alone, six at 384 bits.
+BLAKE2B_OUTPUT_WORDS = 8
+BLAKE2B_384_OUTPUT_WORDS = 6
+BLAKE2B_G_GATES = 12 * 8 * 2 * 262
+BLAKE2B_GATES = BLAKE2B_G_GATES + 2 * 64 * BLAKE2B_OUTPUT_WORDS
+BLAKE2B_384_GATES = BLAKE2B_G_GATES + 2 * 64 * BLAKE2B_384_OUTPUT_WORDS
 BLAKE3_BLOCK = 64
 # BLAKE3 as specified: a message is split into chunks of BLAKE3_CHUNK bytes, each a chain of
 # compressions over its blocks, and the chunks' outputs are joined by a binary tree of parent
@@ -1146,7 +1152,9 @@ def conventional_hash_gates(bytes_, hp):
     c = 256 the lost term is above that beyond 2^91 work."""
     return {
         TranscriptHash.BLAKE3: lambda: transcript_compressions(bytes_) * BLAKE3_GATES,
-        TranscriptHash.BLAKE2B_384: lambda: blake2b_compressions(bytes_) * BLAKE2B_GATES,
+        TranscriptHash.BLAKE2B_384: lambda: (
+            (blake2b_compressions(bytes_) - 1) * BLAKE2B_GATES + BLAKE2B_384_GATES
+        ),
         TranscriptHash.SHA3_384: lambda: (
             sha3_384_permutations(bytes_) * HASH_UNITS[ApplicationHash.KECCAK][HashUnit.GATES]
         ),
@@ -1536,6 +1544,9 @@ BLAKE3_CHAINED_BITS = blake2or3_bits(7, 32, 33, 34, BLAKE3_CHAIN_WORDS)  # or a 
 # As BLAKE2B_BITS, each 64-bit addition in two halves with a carry each, since a 64-bit sum
 # can wrap modulo q.
 BLAKE2B_BITS_KISHU = blake2or3_bits(12, 64, 66, 68, BLAKE2_CHAIN_WORDS)
+# A compression that ends a message of BLAKE2b-384 outputs six of the eight words, so the
+# other two are neither committed nor certified.
+BLAKE2B_384_BITS_KISHU = blake2or3_bits(12, 64, 66, 68, BLAKE2B_384_OUTPUT_WORDS)
 # Constraint counts for Kishu's PIOP, a sum-check over a constraint system on the committed
 # table (Zinc+'s UCS, R1CS or CCS alike), beside the digit counts, as (product terms, nonzeros
 # of small constants, nonzeros of field constants). A product term costs the prover the
@@ -1660,6 +1671,7 @@ def blake2or3_piop(rounds, word_bits, output):
         ),
         "blake3": ((BLAKE2OR3_OUTPUT_WORDS * word_bits, XOR_BIT_PIOP),),
         "blake2": ((BLAKE2_CHAIN_WORDS * word_bits, XOR_RELATION_PIOP),),
+        "blake2b-384": ((BLAKE2B_384_OUTPUT_WORDS * word_bits, XOR_RELATION_PIOP),),
     }[output]
     return piop_sum(
         (2 * g, add),
@@ -1672,6 +1684,7 @@ def blake2or3_piop(rounds, word_bits, output):
 BLAKE3_PIOP = blake2or3_piop(7, 32, "blake3")
 BLAKE3_CHAINED_PIOP = blake2or3_piop(7, 32, "blake3-chained")
 BLAKE2B_PIOP = blake2or3_piop(12, 64, "blake2")
+BLAKE2B_384_PIOP = blake2or3_piop(12, 64, "blake2b-384")
 # Selecting one of 2^w fixed points of the Pasta curve by w committed bits. A coordinate of
 # the selected point is a 255-bit value, which one constraint in the 64-bit field cannot pin:
 # it is committed as tribits and checked limb by limb, each limb an exact integer, since
@@ -2268,9 +2281,9 @@ HASH_UNITS = {
         HashUnit.BITS: BLAKE3_BITS,
     },
     ApplicationHash.BLAKE2B: {
-        HashUnit.GATES: BLAKE2B_GATES,
+        HashUnit.GATES: BLAKE2B_384_GATES,
         HashUnit.BOOLEAN: BLAKE2B_ANDS,
-        HashUnit.BITS: BLAKE2B_BITS_KISHU,
+        HashUnit.BITS: BLAKE2B_384_BITS_KISHU,
     },
     ApplicationHash.BLAKE2S: {
         HashUnit.GATES: BLAKE2S_BITS,
@@ -2285,9 +2298,29 @@ HASH_UNITS = {
 }
 HASH_PIOPS = {
     ApplicationHash.BLAKE3: BLAKE3_PIOP,
-    ApplicationHash.BLAKE2B: BLAKE2B_PIOP,
+    ApplicationHash.BLAKE2B: BLAKE2B_384_PIOP,
     ApplicationHash.BLAKE2S: BLAKE2S_PIOP,
     ApplicationHash.KECCAK: KECCAK_PIOP,
+}
+# HASH_UNITS and HASH_PIOPS give a call that ends a message, whose output is data: BLAKE3's
+# eight output words committed, and BLAKE2b's digest of 384 bits, the hash that this study
+# uses it at. A compression that does not end its message outputs a chaining value instead.
+# These are what such a compression costs beyond a final one, by unit, and in Kishu's PIOP as
+# parts to add. BLAKE3's is less than a final one: four of the chaining value's words enter
+# the next compression as expressions. BLAKE2b's is more: all eight words are output. An AND
+# count does not move, since the outputs' XORs are free there, and neither does BLAKE3's
+# count of gates, which has one figure for a compression. A Keccak permutation's output is
+# its state, and BLAKE2s's digest is its whole chaining value.
+NONFINAL_EXTRA = {
+    ApplicationHash.BLAKE3: {HashUnit.BITS: BLAKE3_CHAINED_BITS - BLAKE3_BITS},
+    ApplicationHash.BLAKE2B: {
+        HashUnit.GATES: BLAKE2B_GATES - BLAKE2B_384_GATES,
+        HashUnit.BITS: BLAKE2B_BITS_KISHU - BLAKE2B_384_BITS_KISHU,
+    },
+}
+NONFINAL_PIOP = {
+    ApplicationHash.BLAKE3: ((1, BLAKE3_CHAINED_PIOP), (-1, BLAKE3_PIOP)),
+    ApplicationHash.BLAKE2B: ((1, BLAKE2B_PIOP), (-1, BLAKE2B_384_PIOP)),
 }
 # The wallet's own share of the device statement when the host proves the handoff. The
 # handoff merge's witness is simulatable: the hiding commitment, the mask's commitment, the
@@ -2532,6 +2565,23 @@ def hash_app_cost(field, hash_, calls, input_bytes=0):
     return calls * HASH_UNITS[hash_][kind] + inputs
 
 
+def messages_cost(field, hash_, calls, messages):
+    """`calls` of `hash_` over `messages` messages in the unit of `field`'s arithmetization:
+    each message's last call at the hash's unit, and the calls before it at what a compression
+    within a message costs."""
+    kind = HASH_UNIT.get(logic_unit(field), HashUnit.GATES)
+    extra = NONFINAL_EXTRA.get(hash_, {}).get(kind, 0)
+    return hash_app_cost(field, hash_, calls) + (calls - messages) * extra
+
+
+def messages_piop(hash_, calls, messages):
+    """The same in Kishu's PIOP."""
+    return piop_sum(
+        (calls, HASH_PIOPS[hash_]),
+        *((count * (calls - messages), part) for count, part in NONFINAL_PIOP.get(hash_, ())),
+    )
+
+
 def hash_app_piop(hash_, calls, input_bytes=0):
     """The constraint counts of `calls` of `hash_` in Kishu's PIOP, with the input words' range
     checks beyond one product a digit."""
@@ -2617,12 +2667,13 @@ def study_calls(hp, *names):
 
 def study_cost(field, hp, *names):
     """The study's hash over the named messages, in the unit of `field`'s arithmetization."""
-    return hash_app_cost(field, STUDY_HASH[hp], study_calls(hp, *names))
+    return messages_cost(field, STUDY_HASH[hp], study_calls(hp, *names), len(names))
 
 
 def study_piop(hp, *names, times=1):
     """The same in Kishu's PIOP, `times` over, as a part for piop_sum."""
-    return (times * study_calls(hp, *names), HASH_PIOPS[STUDY_HASH[hp]])
+    calls = times * study_calls(hp, *names)
+    return (1, messages_piop(STUDY_HASH[hp], calls, times * len(names)))
 
 
 assert [study_calls(HashPolicy.BLAKE3, name) for name in MESSAGES] == [1, 1, 1, 1, 2]
@@ -2735,7 +2786,8 @@ def absorb_digits(bytes_, hp, whole=False):
     hashing = {
         TranscriptHash.BLAKE3: blake3,
         TranscriptHash.BLAKE2B_384: lambda: (
-            blake2b_compressions(bytes_, whole) * BLAKE2B_BITS_KISHU
+            (blake2b_compressions(bytes_, whole) - whole) * BLAKE2B_BITS_KISHU
+            + whole * BLAKE2B_384_BITS_KISHU
         ),
         TranscriptHash.SHA3_384: lambda: sha3_384_permutations(bytes_, whole) * KECCAK_BITS,
     }[TRANSCRIPT_HASH[hp]]()
@@ -2752,7 +2804,10 @@ def absorb_piop(bytes_, hp, whole=False):
 
     hashing = {
         TranscriptHash.BLAKE3: blake3,
-        TranscriptHash.BLAKE2B_384: lambda: ((blake2b_compressions(bytes_, whole), BLAKE2B_PIOP),),
+        TranscriptHash.BLAKE2B_384: lambda: (
+            (blake2b_compressions(bytes_, whole) - whole, BLAKE2B_PIOP),
+            (whole, BLAKE2B_384_PIOP),
+        ),
         TranscriptHash.SHA3_384: lambda: ((sha3_384_permutations(bytes_, whole), KECCAK_PIOP),),
     }[TRANSCRIPT_HASH[hp]]()
     return piop_sum(*hashing)
@@ -3374,17 +3429,20 @@ def zoodles_node_cost(field, hp, node, auth):
     compression, or the signature's verifier, with the transaction digest in the fee step."""
     _, roots, openings, widths = ZOODLES_NODES[node]
     calls = study_calls(hp, *ZOODLES_NODE_MESSAGES[node])
+    messages = len(ZOODLES_NODE_MESSAGES[node])
     verifier = 0
     if auth == "preimage" and node == "SpendAuth":
         # qk = H^qk(qsk); the spend opens its payment key to (nk, qk)
         calls += study_calls(hp, "quantum_key")
+        messages += 1
     if auth in SIGNATURE_AUTHS:
         if node == "SpendAuth":
             verifier = hash_app_cost(field, *SIGNATURE_AUTHS[auth])
         if node == "FeeFuse":
             calls += zoodles_sighash_calls(hp)
+            messages += 1
     return (
-        hash_app_cost(field, STUDY_HASH[hp], calls)
+        messages_cost(field, STUDY_HASH[hp], calls, messages)
         + roots * zoodles_root_cost(field, hp)
         + openings * zoodles_opening_cost(field, hp)
         + sum(range_digits(field, bits) for bits in widths)
@@ -3395,17 +3453,20 @@ def zoodles_node_cost(field, hp, node, auth):
 def zoodles_node_piop(node, auth, hp=HashPolicy.BLAKE3):
     _, roots, openings, widths = ZOODLES_NODES[node]
     calls = study_calls(hp, *ZOODLES_NODE_MESSAGES[node])
+    messages = len(ZOODLES_NODE_MESSAGES[node])
     parts = []
     if auth == "preimage" and node == "SpendAuth":
         calls += study_calls(hp, "quantum_key")
+        messages += 1
     if auth in SIGNATURE_AUTHS:
         if node == "SpendAuth":
             parts.append((1, hash_app_piop(*SIGNATURE_AUTHS[auth])))
         if node == "FeeFuse":
             calls += zoodles_sighash_calls(hp)
+            messages += 1
     return piop_sum(
         *parts,
-        (calls, HASH_PIOPS[STUDY_HASH[hp]]),
+        (1, messages_piop(STUDY_HASH[hp], calls, messages)),
         *zoodles_join_piop(roots, openings, hp),
         *((1, range_check_piop(bits)) for bits in widths),
     )
@@ -3427,7 +3488,7 @@ def zoodles_merkle_cost(field, hp, auth):
     authorization = study_cost(field, hp, "quantum_key") if auth == "preimage" else 0
     if auth in SIGNATURE_AUTHS:
         authorization = hash_app_cost(field, *SIGNATURE_AUTHS[auth])
-        sighash = hash_app_cost(field, STUDY_HASH[hp], zoodles_sighash_calls(hp, True))
+        sighash = messages_cost(field, STUDY_HASH[hp], zoodles_sighash_calls(hp, True), 1)
     output = study_cost(field, hp, "note") + amount
     fee = study_cost(field, hp, "note") + 3 * amount + total
     sums = (ZOODLES_INPUTS + ZOODLES_OUTPUTS - 1) * total
@@ -3447,15 +3508,19 @@ def zoodles_merkle_piop(auth, hp=HashPolicy.BLAKE3):
         + ZOODLES_SIGNING_KEYS * (auth == "preimage") * study_calls(hp, "quantum_key")
         + (ZOODLES_OUTPUTS + 1) * study_calls(hp, "note")
     )
+    messages = (
+        ZOODLES_INPUTS * 3 + ZOODLES_SIGNING_KEYS * (auth == "preimage") + ZOODLES_OUTPUTS + 1
+    )
     parts = [
         (ZOODLES_INPUTS, path_piop(hp)),
-        (calls, HASH_PIOPS[STUDY_HASH[hp]]),
+        (1, messages_piop(STUDY_HASH[hp], calls, messages)),
         (ZOODLES_INPUTS + ZOODLES_OUTPUTS + 3, range_check_piop(ZOODLES_AMOUNT_BITS)),
         (ZOODLES_INPUTS + ZOODLES_OUTPUTS, range_check_piop(ZOODLES_SUM_BITS)),
     ]
     if auth in SIGNATURE_AUTHS:
         parts.append((ZOODLES_SIGNING_KEYS, hash_app_piop(*SIGNATURE_AUTHS[auth])))
-        parts.append((zoodles_sighash_calls(hp, True), HASH_PIOPS[STUDY_HASH[hp]]))
+        sighash = zoodles_sighash_calls(hp, True)
+        parts.append((1, messages_piop(STUDY_HASH[hp], sighash, 1)))
     return piop_sum(*parts)
 
 
@@ -4590,7 +4655,7 @@ def hv(variant, hp):
         # BLAKE2b-384 trees: a node's two digests of 48 bytes are one compression, and the
         # leaf's bytes are in 128-byte blocks. A tree's binding at that floor needs the wider
         # digest whatever the transcript's hash.
-        return dict(v, gates=BLAKE2B_GATES, leaf_perms=v["leaf_bytes"] / BLAKE2B_BLOCK)
+        return dict(v, gates=BLAKE2B_384_GATES, leaf_perms=v["leaf_bytes"] / BLAKE2B_BLOCK)
     return dict(
         v, gates=BLAKE3_GATES, native=BLAKE3_NATIVE, leaf_perms=v["leaf_bytes"] / BLAKE3_BLOCK
     )
@@ -9845,13 +9910,14 @@ def define_figures():
     blake3_doodads = doodads(BLAKE3_BITS, BLAKE3_PIOP)
     fig(
         "blake2b_over_blake3_kishu",
-        sig(doodads(BLAKE2B_BITS_KISHU, BLAKE2B_PIOP) / blake3_doodads),
+        sig(doodads(BLAKE2B_384_BITS_KISHU, BLAKE2B_384_PIOP) / blake3_doodads),
     )
     fig("keccak_over_blake3_kishu", sig(doodads(KECCAK_BITS, KECCAK_PIOP) / blake3_doodads))
     # BLAKE2b's count of prime-field gates is an estimate, which Akita's configurations at the
     # 170-bit floor rest on; the recovery circuit's estimate of the same compression is near it.
-    fig("blake2b_gates", fmt(BLAKE2B_GATES))
-    fig("blake2b_over_blake3_gates", sig(BLAKE2B_GATES / BLAKE3_GATES))
+    fig("blake2b_gates", fmt(BLAKE2B_384_GATES))
+    fig("blake2b_gates_chained", fmt(BLAKE2B_GATES))
+    fig("blake2b_over_blake3_gates", sig(BLAKE2B_384_GATES / BLAKE3_GATES))
     fig("blake2b_gates_recovery_estimate", fmt(ESTIMATE_BLAKE2B_GATES))
     fig(
         "blake2b_gates_estimate_gap_pct",

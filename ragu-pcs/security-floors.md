@@ -222,11 +222,13 @@ the 147-bit configurations, and not re-examined.<!--/guard-->
 - A <!--guard:blake2b_gates_near_recovery_estimate:eb4553-->BLAKE2b compression's count of
   prime-field gates is an estimate, scaled from BLAKE3's count and not taken from a circuit. Its 96
   mixing functions on 64-bit words are each taken at twice the 262 gates of BLAKE3's on 32-bit
-  words, and the output's XORs at twice BLAKE3's. That
-  is <!--fig:blake2b_gates-->50,760<!--/fig--> gates, <!--fig:blake2b_over_blake3_gates-->3.4<!--/fig-->
-  times a BLAKE3 compression. The recovery circuit's estimate of the same compression
-  is <!--fig:blake2b_gates_recovery_estimate-->51,600<!--/fig--> gates,
-  within <!--fig:blake2b_gates_estimate_gap_pct-->1.6<!--/fig-->%.<!--/guard--> Akita's
+  words. Its finalization XORs three words into each output word, which is taken at two gates for
+  each bit that is output. A compression that ends a message at 384 bits outputs six words, and
+  is <!--fig:blake2b_gates-->51,072<!--/fig--> gates, <!--fig:blake2b_over_blake3_gates-->3.4<!--/fig-->
+  times a BLAKE3 compression. One within a message outputs all eight, and
+  is <!--fig:blake2b_gates_chained-->51,328<!--/fig--> gates. The recovery circuit's estimate of a
+  compression is <!--fig:blake2b_gates_recovery_estimate-->51,600<!--/fig--> gates,
+  within <!--fig:blake2b_gates_estimate_gap_pct-->0.53<!--/fig-->% of that.<!--/guard--> Akita's
   configurations at this floor rest on this estimate, since their merges hash the transcript in
   gates. Kishu's do not: its BLAKE2b compression is counted in digits, as its BLAKE3 one is.
 - Not re-examined for this floor: the errors of Akita's own sum-checks; and a Keccak permutation's
@@ -234,9 +236,9 @@ the 147-bit configurations, and not re-examined.<!--/guard-->
 
 With <!--guard:level3_lattice_configurations_dearer:2fa57a-->BLAKE2b-384 and zero knowledge, Akita
 over its 64-bit field in slices of $2^{16}$ gates takes a merge
-of <!--fig:level3_fp64_16_step-->$1.88 \times 2^{23}$<!--/fig--> gates
+of <!--fig:level3_fp64_16_step-->$1.92 \times 2^{23}$<!--/fig--> gates
 against <!--fig:fp64_16_zk_step-->$1.78 \times 2^{21}$<!--/fig--> at 147 bits with
-BLAKE3, <!--fig:level3_fp64_16_accumulation_x-->7.4<!--/fig--> times the accumulation prover,
+BLAKE3, <!--fig:level3_fp64_16_accumulation_x-->7.5<!--/fig--> times the accumulation prover,
 and <!--fig:level3_fp64_16_bytes_pct-->25<!--/fig-->% more bytes. Kishu's merge with zero knowledge
 is <!--fig:level3_kishu_merge_digits_m-->2.7<!--/fig--> million digits,
 against <!--fig:kishu_merge_digits_m-->1.2<!--/fig--> million at 147 bits, so its shortest step
@@ -269,7 +271,7 @@ hash with BLAKE2b-384; BLAKE3's longer outputs have 256-bit bottlenecks
 inside. <!--guard:level3_hash_based_impractical:8ced92-->A tree node under BLAKE2b-384 is one
 compression, <!--fig:blake2b_over_blake3_gates-->3.4<!--/fig--> times BLAKE3's gates in a prime
 field by the estimate above, and the openings grow with this floor. So WHIR over Pasta at rate 1/8
-and step rank 16 would need <!--fig:level3_whir_16_circuits-->21,310<!--/fig--> slices
+and step rank 16 would need <!--fig:level3_whir_16_circuits-->21,447<!--/fig--> slices
 against <!--fig:whir_16_blake3_circuits-->5,011<!--/fig--> with BLAKE3 at
 147 bits, <!--fig:level3_whir_circuits_x-->4.3<!--/fig--> times as many. The $\mathbb{F}_2$ family's
 merge is costed with SHA3-384, since Flock has a block for a Keccak permutation, of $2^{16}$ bits,

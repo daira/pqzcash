@@ -7174,3 +7174,29 @@ symbolically as the superscript on its name, with no value fixed. BLAKE3 and BLA
 one at the application's level at no cost. Under SHA3-384 each message is prefixed with 4
 bytes, which adds no Keccak permutation to any message (a guard); had it added one, that was
 to be raised with the user.
+
+## 2026-12-04, later: a message's last compression costed apart
+
+Branch `sphincs-variants`, from main after #23 and #24 merged.
+
+**A compression that ends a message and one within it cost differently**, and the model
+charged every call of a multi-block message as the last (the user asked for the BLAKE2b
+counts to be checked at 384 bits, and for BLAKE3's to be fixed with them). `HASH_UNITS` and
+`HASH_PIOPS` give a call that ends a message; `NONFINAL_EXTRA` and `NONFINAL_PIOP` give
+what a compression within one costs beyond that, and `messages_cost` and `messages_piop`
+apply them. BLAKE2b-384's last compression outputs six words of eight, so it is 128 digits
+less in Kishu than one within a message. BLAKE3's within a message is 128 digits less than
+its last, since four words of a chaining value are not committed. BLAKE2b's count of
+prime-field gates takes its finalization as a three-input XOR, two gates a bit, where it
+had twice BLAKE3's output XORs: 51,072 gates at 384 bits, where it had 50,760. Kishu's
+applications fall by up to 0.3%. Akita's configurations at the 170-bit floor under
+BLAKE2b-384 rise by up to 5.6% in gates and prover and 0.9% in bytes. Ironwood's seven
+BLAKE2b calls keep all eight output words: six are PRF outputs of 512 bits, and the
+seventh's width was not looked up.
+
+**In progress, set aside in a stash**: BLINCS as a signature authorization, at its largest
+verification of 7,301 BLAKE3 compressions (the user). Decided with it: Bonsai and BLINCS
+each get a page under Spend Authorization, Bonsai first, before SLH-DSA; the signed message
+is the transaction digest; a scheme is not left out for a security level below the floor's;
+SHA-256 and SHA-512 are to be priced in every arithmetization for Bonsai; the user will ask
+for BLINCS to use WOTS+C.
