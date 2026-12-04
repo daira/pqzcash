@@ -264,15 +264,16 @@ variants.
 
 The hash-based families have no configuration at this floor. A Merkle tree's binding needs a digest
 of twice this floor's bits, as a transcript needs a state: a collision search of work $T$ succeeds
-with about $T^2/2^n$ for $n$ bits of output. So their trees would hash with SHA3-384, whose output
-is 384 bits; BLAKE3's longer outputs have 256-bit bottlenecks
-inside. <!--guard:level3_hash_based_impractical:da2f06-->A tree node under SHA3-384 is a Keccak
-permutation, <!--fig:keccak_over_blake3_gates-->6.2<!--/fig--> times BLAKE3's gates in a prime
-field, and the openings grow with this floor. So WHIR over Pasta at rate 1/8 and step rank 16 would
-need <!--fig:level3_whir_16_circuits-->39,732<!--/fig--> slices
+with about $T^2/2^n$ for $n$ bits of output. So the trees of the families over prime fields would
+hash with BLAKE2b-384; BLAKE3's longer outputs have 256-bit bottlenecks
+inside. <!--guard:level3_hash_based_impractical:8ced92-->A tree node under BLAKE2b-384 is one
+compression, <!--fig:blake2b_over_blake3_gates-->3.4<!--/fig--> times BLAKE3's gates in a prime
+field by the estimate above, and the openings grow with this floor. So WHIR over Pasta at rate 1/8
+and step rank 16 would need <!--fig:level3_whir_16_circuits-->21,310<!--/fig--> slices
 against <!--fig:whir_16_blake3_circuits-->5,011<!--/fig--> with BLAKE3 at
-147 bits, <!--fig:level3_whir_circuits_x-->7.9<!--/fig--> times as many. The $\mathbb{F}_2$ family's
-merge, with Flock's block of $2^{16}$ bits for a Keccak permutation, would
+147 bits, <!--fig:level3_whir_circuits_x-->4.3<!--/fig--> times as many. The $\mathbb{F}_2$ family's
+merge is costed with SHA3-384, since Flock has a block for a Keccak permutation, of $2^{16}$ bits,
+and this study has no count of one for BLAKE2b. It would
 be <!--fig:level3_f2_merge_mbits-->334<!--/fig--> million bits
 against <!--fig:f2_256_merge_mbits-->68<!--/fig--> million in its 256-bit
 design, <!--fig:level3_f2_merge_x-->4.9<!--/fig--> times.<!--/guard--> The Goldilocks variants would

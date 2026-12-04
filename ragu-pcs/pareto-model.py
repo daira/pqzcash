@@ -4571,13 +4571,18 @@ def hv(variant, hp):
     v = HASH_VARIANTS[variant]
     if hp == HashPolicy.POSEIDON:
         return v
-    if level3(hp):
+    if hp == LEVEL3_SHA3_384:
         # SHA3-384 trees: a Keccak permutation a node, and the leaf's bytes at the sponge's rate.
         return dict(
             v,
             gates=HASH_UNITS[ApplicationHash.KECCAK][HashUnit.GATES],
             leaf_perms=v["leaf_bytes"] / SHA3_384_RATE,
         )
+    if level3(hp):
+        # BLAKE2b-384 trees: a node's two digests of 48 bytes are one compression, and the
+        # leaf's bytes are in 128-byte blocks. A tree's binding at that floor needs the wider
+        # digest whatever the transcript's hash.
+        return dict(v, gates=BLAKE2B_GATES, leaf_perms=v["leaf_bytes"] / BLAKE2B_BLOCK)
     return dict(
         v, gates=BLAKE3_GATES, native=BLAKE3_NATIVE, leaf_perms=v["leaf_bytes"] / BLAKE3_BLOCK
     )
@@ -9959,7 +9964,7 @@ def define_figures():
     w147 = arc_circuits(
         HashVariant.WHIR, "1/8", 16, DEFAULT_FLOOR, GRIND_DEFAULT, HashPolicy.BLAKE3
     )
-    w170 = arc_circuits(HashVariant.WHIR, "1/8", 16, LEVEL3_FLOOR, GRIND_DEFAULT, LEVEL3_BLAKE3)
+    w170 = arc_circuits(HashVariant.WHIR, "1/8", 16, LEVEL3_FLOOR, GRIND_DEFAULT, LEVEL3_BLAKE2B)
     fig("whir_16_blake3_circuits", fmt(w147))
     fig("level3_whir_16_circuits", fmt(w170))
     fig("level3_whir_circuits_x", sig(w170 / w147))
@@ -9974,8 +9979,8 @@ def define_figures():
     fig("level3_f2_merge_x", sig(f2_170 / f2_147))
     guard(
         "level3_hash_based_impractical",
-        "at the 170-bit floor WHIR over Pasta would need over five times the circuits at step rank 16 and the binary-field family's merge would be over four times the bits",
-        w170 > 5 * w147 and f2_170 > 4 * f2_147,
+        "at the 170-bit floor WHIR over Pasta with BLAKE2b-384 trees would need over four times the circuits at step rank 16, and the binary-field family's merge with SHA3-384 would be over four times the bits",
+        w170 > 4 * w147 and f2_170 > 4 * f2_147,
     )
     fig("whir_hashes_147_pct", round(100 * (WHIR_HASHES_SCALE[147] - 1)))
     fig("arc_floor_pct", ARC_FLOOR_PCT)

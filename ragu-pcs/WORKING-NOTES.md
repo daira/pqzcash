@@ -7156,3 +7156,8 @@ pass the prose wrapper may need a second run, or the build rejects a line over t
 **The threat-model ruling is scoped** (the user): those attacks are outside the threat model
 for Faerie gold attacks, not in general. Pull request #24 is open as a draft, stacked on #23;
 the user reordered its table's columns after it was posted.
+
+**The hash-based paragraph argues from BLAKE2b-384 trees** for the families over prime
+fields: WHIR over Pasta at rate 1/8 and step rank 16 would need 4.3 times the slices of the
+147-bit floor, where SHA3-384 trees gave 7.9 times. The binary-field family's merge is still
+costed with SHA3-384, for want of a count of BLAKE2b in Flock's blocks.
