@@ -115,7 +115,10 @@ counts are obtained.
 | a Poseidon permutation over $\mathbb{F}_q$ | <!--fig:fp64_poseidon_mults-->276<!--/fig--> × <!--fig:fp64_digits-->22<!--/fig--> | <!--fig:fp64_poseidon_mults-->276<!--/fig--> | <!--fig:poseidon_fp64_doodads-->42,918<!--/fig--> | <!--fig:poseidon_fp64_doodads_zk-->45,954<!--/fig--> |
 | a BLAKE3 compression | <!--fig:blake3_bits-->11,344<!--/fig--> | <!--fig:blake3_piop_terms-->11,120<!--/fig--> | <!--fig:blake3_doodads-->95,416<!--/fig--> | <!--fig:blake3_doodads_zk-->101,088<!--/fig--> |
 | a BLAKE2s compression | <!--fig:blake2s_bits-->16,096<!--/fig--> | <!--fig:blake2s_piop_terms-->16,032<!--/fig--> | <!--fig:blake2s_doodads-->136,528<!--/fig--> | <!--fig:blake2s_doodads_zk-->144,576<!--/fig--> |
-| a BLAKE2b compression | <!--fig:blake2b_bits_kishu-->38,528<!--/fig--> | <!--fig:blake2b_piop_terms-->38,272<!--/fig--> | <!--fig:blake2b_doodads-->326,336<!--/fig--> | <!--fig:blake2b_doodads_zk-->345,600<!--/fig--> |
+| a SHA-256 compression | <!--fig:sha256_bits-->15,592<!--/fig--> | <!--fig:sha256_piop_terms-->24,632<!--/fig--> | <!--fig:sha256_doodads-->173,212<!--/fig--> | <!--fig:sha256_doodads_zk-->181,008<!--/fig--> |
+| a BLAKE2b-384 compression that ends a message | <!--fig:blake2b_384_bits_kishu-->38,400<!--/fig--> | <!--fig:blake2b_384_piop_terms-->38,016<!--/fig--> | <!--fig:blake2b_384_doodads-->324,672<!--/fig--> | <!--fig:blake2b_384_doodads_zk-->343,872<!--/fig--> |
+| a BLAKE2b compression with all eight words output, as BLAKE2b-512's | <!--fig:blake2b_bits_kishu-->38,528<!--/fig--> | <!--fig:blake2b_piop_terms-->38,272<!--/fig--> | <!--fig:blake2b_doodads-->326,336<!--/fig--> | <!--fig:blake2b_doodads_zk-->345,600<!--/fig--> |
+| a SHA-512 compression | <!--fig:sha512_bits-->39,632<!--/fig--> | <!--fig:sha512_piop_terms-->62,608<!--/fig--> | <!--fig:sha512_doodads-->440,264<!--/fig--> | <!--fig:sha512_doodads_zk-->460,080<!--/fig--> |
 | a Keccak-f[1600] permutation, as in SHA-3 | <!--fig:keccak_bits-->92,160<!--/fig--> | <!--fig:keccak_piop_terms-->184,320<!--/fig--> | <!--fig:keccak_doodads-->1,198,080<!--/fig--> | <!--fig:keccak_doodads_zk-->1,244,160<!--/fig--> |
 | the recovery circuit by the fingerprint route | <!--fig:app_recovery_kishu_fingerprint-->2.3 million<!--/fig--> | | <!--fig:app_recovery_kishu_fingerprint_doodads-->19.3 million<!--/fig--> | <!--fig:app_recovery_kishu_fingerprint_doodads_zk-->20.4 million<!--/fig--> |
 | the recovery circuit by the limb route | <!--fig:app_recovery_kishu_limbs-->4.3 million<!--/fig--> | | <!--fig:app_recovery_kishu_limbs_doodads-->37.7 million<!--/fig--> | <!--fig:app_recovery_kishu_limbs_doodads_zk-->39.9 million<!--/fig--> |
@@ -220,11 +223,46 @@ with <!--fig:blake3_piop_nonzeros-->37,760<!--/fig--> nonzeros where the output 
 
 BLAKE2b has the same G function at 64 bits, each addition in two halves since a 64-bit sum can wrap
 modulo $q$. Its finalisation differs: it XORs the old chaining word in with the two state words, a
-chain of two XORs. So all eight output words are committed, each bit certified at two terms. That
-gives BLAKE2b <!--fig:blake2b_bits_kishu-->38,528<!--/fig--> digits
+chain of two XORs. So where all eight output words are wanted, as from BLAKE2b-512 or from a
+compression within a message, all eight are committed, each bit certified at two terms. That gives
+BLAKE2b <!--fig:blake2b_bits_kishu-->38,528<!--/fig--> digits
 and <!--fig:blake2b_piop_terms-->38,272<!--/fig-->
 constraints: <!--fig:blake2b_doodads-->326,336<!--/fig--> doodads,
-or <!--fig:blake2b_doodads_zk-->345,600<!--/fig--> with zero knowledge.
+or <!--fig:blake2b_doodads_zk-->345,600<!--/fig--> with zero knowledge. A compression that ends a
+message of BLAKE2b-384 outputs six of the eight words, and
+is <!--fig:blake2b_384_bits_kishu-->38,400<!--/fig--> digits. The Ironwood recovery circuit's
+BLAKE2b calls are BLAKE2b-512, and this study's own at the 170-bit floor are BLAKE2b-384.
+
+SHA-256 and SHA-512 are one design at two word sizes: 64 rounds on 32-bit words, and 80 rounds on
+64-bit words. A round computes two new state words, one a sum of six terms and the other of seven:
+
+- the two sums are committed with three bits of carry each, since their words are factors in later
+  rounds;
+- the functions $\Sigma_0$ and $\Sigma_1$ each XOR three rotations of a state word, so each is a
+  committed word, certified a bit at two terms as the second word of a chain of two XORs is;
+- the choice function, $\mathrm{Ch}(e, f, g) = g + e(f - g)$, is one term a bit, left uncommitted
+  inside each of the two sums that take it; and
+- the majority function is $ab + c(a \oplus b)$ a bit: the word $a \oplus b$ is committed at one
+  term a bit, and the majority is two terms a bit inside the sum that takes it.
+
+The message schedule computes a word for each round after the sixteenth, a sum of four terms with
+two bits of carry. Two of the terms are XORs of two rotations and a shift of an earlier word, each
+committed and certified as $\Sigma_0$ is. The compression ends by adding the eight state words to
+the chaining value. That gives SHA-256 <!--fig:sha256_bits-->15,592<!--/fig--> digits
+and <!--fig:sha256_piop_terms-->24,632<!--/fig-->
+constraints: <!--fig:sha256_doodads-->173,212<!--/fig-->
+doodads, <!--fig:sha256_over_blake3_doodads-->1.8<!--/fig--> times a BLAKE3 compression's. SHA-512's
+additions are in two halves, as BLAKE2b's are. It is <!--fig:sha512_bits-->39,632<!--/fig--> digits
+and <!--fig:sha512_piop_terms-->62,608<!--/fig-->
+constraints: <!--fig:sha512_doodads-->440,264<!--/fig-->
+doodads, <!--fig:sha512_over_blake2b_doodads-->1.3<!--/fig--> times a BLAKE2b compression's. So
+in <!--guard:sha2_among_the_hashes:770f27-->doodads SHA-256 falls between BLAKE2s and BLAKE2b, and
+SHA-512 between BLAKE2b and Keccak.<!--/guard--> None of these counts is taken from a circuit.
+
+With XOR free, in a Boolean circuit, SHA-256 is <!--fig:sha256_ands-->22,696<!--/fig--> AND gates
+and SHA-512 <!--fig:sha512_ands-->58,120<!--/fig-->. In a lookup-free R1CS over a large prime field
+they are estimated at <!--fig:sha256_gates-->26,856<!--/fig-->
+and <!--fig:sha512_gates-->67,688<!--/fig--> gates.
 
 SHA-3's permutation, Keccak-f[1600], has no additions: it is XORs, rotations, and one AND a bit in
 each round. Each of its <!--fig:keccak_rounds-->24<!--/fig--> rounds

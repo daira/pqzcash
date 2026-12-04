@@ -164,8 +164,12 @@ class ApplicationHash(enum.Enum):
     """A hash that an application circuit computes (HASH_UNITS, HASH_PIOPS)."""
 
     BLAKE3 = "blake3"
-    BLAKE2B = "blake2b"
+    BLAKE2B_384 = (
+        "blake2b_384"  # the study's hash at the 170-bit floor; Ironwood's calls are BLAKE2b-512
+    )
     BLAKE2S = "blake2s"
+    SHA256 = "sha256"
+    SHA512 = "sha512"
     KECCAK = "keccak"
 
 
@@ -1685,6 +1689,91 @@ BLAKE3_PIOP = blake2or3_piop(7, 32, "blake3")
 BLAKE3_CHAINED_PIOP = blake2or3_piop(7, 32, "blake3-chained")
 BLAKE2B_PIOP = blake2or3_piop(12, 64, "blake2")
 BLAKE2B_384_PIOP = blake2or3_piop(12, 64, "blake2b-384")
+# SHA-256 and SHA-512 (FIPS 180-4) are one design at two word sizes: 64 rounds on 32-bit words
+# and 80 on 64-bit words. None of these counts is taken from a circuit.
+#
+# A round computes two new state words. With T1 = h + Sigma1(e) + Ch(e, f, g) + K + W, they
+# are e' = d + T1, a sum of six terms, and a' = T1 + Sigma0(a) + Maj(a, b, c), a sum of seven.
+# In a degree-two arithmetization over bits:
+# - e' and a' are committed with three bits of carry each, since a carry is at most six, and
+#   they are factors in later rounds. T1 is not committed: it is linear in the other terms.
+# - Sigma0 and Sigma1 each XOR three rotations of a state word, which is degree three, so
+#   each is a committed word, certified a bit against its three inputs as a chain of two XORs
+#   is (XOR_RELATION_PIOP).
+# - Ch(e, f, g) = g + e (f - g) is one product a bit, left uncommitted inside each of the two
+#   sums that take it.
+# - Maj(a, b, c) = a b + c (a xor b), whose two terms are never both one. The word a xor b is
+#   committed at one product a bit (XOR_BIT_PIOP), and Maj is two products a bit inside a'.
+# - K is a constant, and rotations are wiring.
+# The message schedule computes a word for each round after the sixteenth: a sum of four
+# terms with two bits of carry, two of the terms being XORs of two rotations and a shift of
+# an earlier word, each a committed word certified as Sigma0 is. The shift leaves a few bits
+# as XORs of two inputs, which are charged as the others are. The compression ends by adding
+# the state words to the chaining value, one addition for each word that is output.
+# In Kishu a 64-bit addition is two halves with a carry each, since a 64-bit sum can wrap
+# modulo q.
+SHA2_ROUND_CARRY_BITS = 3
+SHA2_SCHEDULE_CARRY_BITS = 2
+SHA2_STATE_WORDS = 8
+
+
+def sha2_bits(rounds, word_bits, halves, output_words=SHA2_STATE_WORDS):
+    """A SHA-256 or SHA-512 compression's committed digits: per round the two sums with their
+    carries and the three committed words; per schedule word its sum and two committed words;
+    and the additions into the chaining value."""
+    round_ = 2 * (word_bits + halves * SHA2_ROUND_CARRY_BITS) + 3 * word_bits
+    schedule = word_bits + halves * SHA2_SCHEDULE_CARRY_BITS + 2 * word_bits
+    return rounds * round_ + (rounds - 16) * schedule + output_words * (word_bits + halves)
+
+
+def sha2_piop(rounds, word_bits, halves, output_words=SHA2_STATE_WORDS):
+    """The same compression's constraint counts in Kishu's PIOP. A sum that takes an
+    uncommitted word has that word's products as its terms, with a nonzero for each factor
+    entry and six word entries a half; a sum of committed words is one term a half."""
+    words = 6 * halves
+    return piop_sum(
+        # e': Ch's product a bit, with its three entries
+        (rounds, (word_bits, 3 * word_bits + words, 0)),
+        # a': Ch's product and Maj's two a bit, with their seven entries
+        (rounds, (3 * word_bits, 7 * word_bits + words, 0)),
+        (rounds * 2 * word_bits, XOR_RELATION_PIOP),  # Sigma0 and Sigma1
+        (rounds * word_bits, XOR_BIT_PIOP),  # a xor b
+        ((rounds - 16) * 2 * word_bits, XOR_RELATION_PIOP),  # the schedule's two XOR words
+        (rounds - 16, (halves, words, 0)),  # the schedule's sum
+        (output_words, (halves, 4 * halves, 0)),  # into the chaining value
+    )
+
+
+def sha2_ands(rounds, word_bits, output_words=SHA2_STATE_WORDS):
+    """The same compression's AND gates with XOR free: an AND a bit for Ch and for Maj, seven
+    additions of two words a round, three a schedule word, and one for each output word, each
+    of a carry for every bit but the top."""
+    return (
+        rounds * (2 * word_bits + 7 * (word_bits - 1))
+        + (rounds - 16) * 3 * (word_bits - 1)
+        + output_words * (word_bits - 1)
+    )
+
+
+def sha2_gates(rounds, word_bits, output_words=SHA2_STATE_WORDS):
+    """The same compression in a lookup-free R1CS over a large prime field, an estimate: two
+    gates a bit for each three-input XOR and for Maj, one for Ch, and one for each committed
+    bit of a sum and its carry, which is that bit's Booleanity."""
+    round_ = 4 * word_bits + word_bits + 2 * word_bits + 2 * (word_bits + SHA2_ROUND_CARRY_BITS)
+    schedule = 4 * word_bits + word_bits + SHA2_SCHEDULE_CARRY_BITS
+    return rounds * round_ + (rounds - 16) * schedule + output_words * (word_bits + 1)
+
+
+SHA256_BITS = sha2_bits(64, 32, 1)
+SHA256_PIOP = sha2_piop(64, 32, 1)
+SHA256_ANDS = sha2_ands(64, 32)
+SHA256_GATES = sha2_gates(64, 32)
+SHA512_BITS_KISHU = sha2_bits(80, 64, 2)
+SHA512_PIOP = sha2_piop(80, 64, 2)
+SHA512_ANDS = sha2_ands(80, 64)
+SHA512_GATES = sha2_gates(80, 64)
+SHA256_BLOCK, SHA512_BLOCK = 64, 128  # bytes a compression absorbs
+SHA256_PADDING, SHA512_PADDING = 9, 17  # the least bytes of padding in a message's last block
 # Selecting one of 2^w fixed points of the Pasta curve by w committed bits. A coordinate of
 # the selected point is a 255-bit value, which one constraint in the 64-bit field cannot pin:
 # it is committed as tribits and checked limb by limb, each limb an exact integer, since
@@ -2280,7 +2369,7 @@ HASH_UNITS = {
         HashUnit.BOOLEAN: BLAKE3_ANDS,
         HashUnit.BITS: BLAKE3_BITS,
     },
-    ApplicationHash.BLAKE2B: {
+    ApplicationHash.BLAKE2B_384: {
         HashUnit.GATES: BLAKE2B_384_GATES,
         HashUnit.BOOLEAN: BLAKE2B_ANDS,
         HashUnit.BITS: BLAKE2B_384_BITS_KISHU,
@@ -2290,6 +2379,16 @@ HASH_UNITS = {
         HashUnit.BOOLEAN: BLAKE2S_ANDS,
         HashUnit.BITS: BLAKE2S_BITS,
     },
+    ApplicationHash.SHA256: {
+        HashUnit.GATES: SHA256_GATES,
+        HashUnit.BOOLEAN: SHA256_ANDS,
+        HashUnit.BITS: SHA256_BITS,
+    },
+    ApplicationHash.SHA512: {
+        HashUnit.GATES: SHA512_GATES,
+        HashUnit.BOOLEAN: SHA512_ANDS,
+        HashUnit.BITS: SHA512_BITS_KISHU,
+    },
     ApplicationHash.KECCAK: {
         HashUnit.GATES: KECCAK_BITS,
         HashUnit.BOOLEAN: KECCAK_ANDS,
@@ -2298,8 +2397,10 @@ HASH_UNITS = {
 }
 HASH_PIOPS = {
     ApplicationHash.BLAKE3: BLAKE3_PIOP,
-    ApplicationHash.BLAKE2B: BLAKE2B_384_PIOP,
+    ApplicationHash.BLAKE2B_384: BLAKE2B_384_PIOP,
     ApplicationHash.BLAKE2S: BLAKE2S_PIOP,
+    ApplicationHash.SHA256: SHA256_PIOP,
+    ApplicationHash.SHA512: SHA512_PIOP,
     ApplicationHash.KECCAK: KECCAK_PIOP,
 }
 # HASH_UNITS and HASH_PIOPS give a call that ends a message, whose output is data: BLAKE3's
@@ -2313,14 +2414,14 @@ HASH_PIOPS = {
 # its state, and BLAKE2s's digest is its whole chaining value.
 NONFINAL_EXTRA = {
     ApplicationHash.BLAKE3: {HashUnit.BITS: BLAKE3_CHAINED_BITS - BLAKE3_BITS},
-    ApplicationHash.BLAKE2B: {
+    ApplicationHash.BLAKE2B_384: {
         HashUnit.GATES: BLAKE2B_GATES - BLAKE2B_384_GATES,
         HashUnit.BITS: BLAKE2B_BITS_KISHU - BLAKE2B_384_BITS_KISHU,
     },
 }
 NONFINAL_PIOP = {
     ApplicationHash.BLAKE3: ((1, BLAKE3_CHAINED_PIOP), (-1, BLAKE3_PIOP)),
-    ApplicationHash.BLAKE2B: ((1, BLAKE2B_PIOP), (-1, BLAKE2B_384_PIOP)),
+    ApplicationHash.BLAKE2B_384: ((1, BLAKE2B_PIOP), (-1, BLAKE2B_384_PIOP)),
 }
 # The wallet's own share of the device statement when the host proves the handoff. The
 # handoff merge's witness is simulatable: the hiding commitment, the mask's commitment, the
@@ -2598,7 +2699,7 @@ STUDY_HASH = {
     HashPolicy.BLAKE3: ApplicationHash.BLAKE3,
     HashPolicy.POSEIDON: ApplicationHash.BLAKE3,
     LEVEL3_BLAKE3: ApplicationHash.BLAKE3,
-    LEVEL3_BLAKE2B: ApplicationHash.BLAKE2B,
+    LEVEL3_BLAKE2B: ApplicationHash.BLAKE2B_384,
     LEVEL3_SHA3_384: ApplicationHash.KECCAK,
 }
 STATEMENT_POLICIES = (
@@ -2647,7 +2748,7 @@ def message_bytes(name, hp):
 # The bytes that one call absorbs of a long message: a block, or SHA3-384's rate.
 HASH_BLOCK = {
     ApplicationHash.BLAKE3: BLAKE3_BLOCK,
-    ApplicationHash.BLAKE2B: BLAKE2B_BLOCK,
+    ApplicationHash.BLAKE2B_384: BLAKE2B_BLOCK,
     ApplicationHash.KECCAK: SHA3_384_RATE,
 }
 
@@ -2656,7 +2757,7 @@ def hash_calls(hash_, bytes_):
     """Calls of a hash's compression or permutation to hash `bytes_` as the hash specifies."""
     return {
         ApplicationHash.BLAKE3: blake3_compressions,
-        ApplicationHash.BLAKE2B: blake2b_compressions,
+        ApplicationHash.BLAKE2B_384: blake2b_compressions,
         ApplicationHash.KECCAK: sha3_384_permutations,
     }[hash_](bytes_)
 
@@ -7390,7 +7491,10 @@ def define_figures():
         for name, digits, piop in (
             ("blake3_chained", BLAKE3_CHAINED_BITS, BLAKE3_CHAINED_PIOP),
             ("blake2b", BLAKE2B_BITS_KISHU, BLAKE2B_PIOP),
+            ("blake2b_384", BLAKE2B_384_BITS_KISHU, BLAKE2B_384_PIOP),
             ("blake2s", BLAKE2S_BITS, BLAKE2S_PIOP),
+            ("sha256", SHA256_BITS, SHA256_PIOP),
+            ("sha512", SHA512_BITS_KISHU, SHA512_PIOP),
             ("keccak", KECCAK_BITS, KECCAK_PIOP),
             ("poseidon_fp64", FP64_POSEIDON_MULTS * FP64_DIGITS, POSEIDON_FP64_PIOP),
             ("sinsemilla_chunk", SINSEMILLA_CHUNK_DIGITS_KISHU, SINSEMILLA_CHUNK_PIOP),
@@ -7530,6 +7634,34 @@ def define_figures():
     fig("fingerprint_instances", FINGERPRINT_INSTANCES)
     fig("column_sum_bits", COLUMN_SUM_BITS)
     fig("blake2b_bits_kishu", fmt(BLAKE2B_BITS_KISHU))
+    fig("blake2b_384_bits_kishu", fmt(BLAKE2B_384_BITS_KISHU))
+    fig("blake2b_384_piop_terms", fmt(BLAKE2B_384_PIOP[0]))
+    for name, bits, piop, ands, gates in (
+        ("sha256", SHA256_BITS, SHA256_PIOP, SHA256_ANDS, SHA256_GATES),
+        ("sha512", SHA512_BITS_KISHU, SHA512_PIOP, SHA512_ANDS, SHA512_GATES),
+    ):
+        fig(f"{name}_bits", fmt(bits))
+        fig(f"{name}_piop_terms", fmt(piop[0]))
+        fig(f"{name}_ands", fmt(ands))
+        fig(f"{name}_gates", fmt(gates))
+    sha256_doodads, sha512_doodads = (
+        doodads(SHA256_BITS, SHA256_PIOP),
+        doodads(SHA512_BITS_KISHU, SHA512_PIOP),
+    )
+    fig("sha256_over_blake3_doodads", sig(sha256_doodads / doodads(BLAKE3_BITS, BLAKE3_PIOP)))
+    fig(
+        "sha512_over_blake2b_doodads",
+        sig(sha512_doodads / doodads(BLAKE2B_BITS_KISHU, BLAKE2B_PIOP)),
+    )
+    guard(
+        "sha2_among_the_hashes",
+        "in Kishu's doodads a SHA-256 compression costs more than a BLAKE2s one and less than a BLAKE2b one, and a SHA-512 compression more than a BLAKE2b one and less than a Keccak permutation",
+        doodads(BLAKE2S_BITS, BLAKE2S_PIOP)
+        < sha256_doodads
+        < doodads(BLAKE2B_BITS_KISHU, BLAKE2B_PIOP)
+        < sha512_doodads
+        < doodads(KECCAK_BITS, KECCAK_PIOP),
+    )
     fig("blake2b_piop_terms", fmt(BLAKE2B_PIOP[0]))
     fig("constraint_term_mults", sig(CONSTRAINT_TERM_WORD_MULTS))
     fig("nonzero_small_mults", NONZERO_SMALL_WORD_MULTS)
