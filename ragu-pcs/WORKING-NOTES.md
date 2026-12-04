@@ -7240,3 +7240,14 @@ of a block's sixteen message words; the table of signature authorizations takes 
 signature and Bonsai has two. Its verifier, tallied from Bonsai's own specification, is 441
 SHA-256 and 247 SHA-512 compressions with the two fixed first blocks precomputed, 688 in
 all.
+
+**Bonsai is in** (`bonsai_cost`, `bonsai_piop`, its page before BLINCS's). Its verifier is 442
+SHA-256 and 248 SHA-512 compressions with the two first blocks of the public seed, which a
+circuit computes since the seed is a witness. A call's last compression outputs the words
+of its truncated digest, five of SHA-256's or three of SHA-512's. The signature's bytes are
+bits. Assigning a layer's 139 steps to its chains is not charged, as for leanSPHINCS. The
+Zoodles transaction by Bonsai is 16.5 million digits, 0.381 s with zero knowledge at the
+147-bit floor in two steps of 1.125 x 2^23 digits: 3.8 times leanSPHINCS over BLAKE3, and
+a quarter of BLINCS at its largest count. It did not move the mask-width figure, so it is
+not in `LARGE_SIGNATURE_AUTHS`. The citation of WOTS+C is Kudinov, Hülsing, Ronen, and Yogev,
+ePrint 2022/778, with Kudinov first (the user).

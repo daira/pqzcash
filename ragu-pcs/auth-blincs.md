@@ -42,7 +42,7 @@ count takes each layer as provisioned for its largest sum of steps, with each st
 whichever chain needs it. The cost of that assignment is not counted. Provisioning every chain for
 all 63 steps would be 1,512 steps a layer.
 
-A one-time signature with a fixed sum of digits, as leanSPHINCS's and Bonsai's
+A one-time signature with a fixed sum of digits, as leanSPHINCS's and [Bonsai](auth-bonsai.md)'s
 have, takes the same steps for every signature: the checksum chains go, and the verifier's work is a
 constant that a circuit can use as it is.
 

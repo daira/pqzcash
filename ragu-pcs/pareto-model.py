@@ -3444,12 +3444,119 @@ BLINCS_VERIFY_MAX = BLINCS_VERIFY_FIXED + 1 + BLINCS_LAYERS * BLINCS_LAYER_STEPS
 BLINCS_VERIFY_MEAN = BLINCS_VERIFY_FIXED + 1 + BLINCS_LAYERS * BLINCS_LAYER_STEPS_MEAN
 BLINCS_SIG_BYTES = 5760
 assert BLINCS_VERIFY_MAX == 7301 and round(BLINCS_VERIFY_MEAN, 1) == 3897.5  # its table
-# The signature authorizations, as (hash, calls to verify, signature bytes).
+# Bonsai (ZPQ-SHA2-160), from its specification at valargroup/bonsai, revision
+# BONSAI_REVISION: a stateless hash-based signature with nodes of 160 bits, a FORS of 18 trees
+# of height 10, and a hypertree of three layers, 32 levels in all, whose one-time signatures
+# are 53 chains of seven steps with a fixed sum of digits (WOTS+C). Its hashes are SHA-256,
+# for a chain step, a FORS leaf, and a layer's digit hash, and SHA-512, for a tree's parent,
+# the hash of the FORS roots, a one-time public key, and the message digest's two stages,
+# each truncated to 20 bytes but for the digest. The fixed sum makes the verifier's work the
+# same for every signature: 53 x 7 - 232 chain steps a layer. Which chain each step is in
+# depends on the digits; assigning the steps is not charged, as it is not for leanSPHINCS.
+#
+# A chain step or a tree parent begins with the public seed padded to a whole block, so that
+# block's compression is done once for each hash, and each call after it is the blocks of an
+# address of 22 bytes and its nodes. The seed is a witness in a circuit, so the two first
+# blocks are compressions there. A call's last compression outputs the words that its
+# truncated digest takes: five of SHA-256's eight, and three of SHA-512's. The message is a
+# transaction's digest, 32 bytes, after a label, the randomizer, and the public key, 80 bytes.
+BONSAI_REVISION = "1459046"
+BONSAI_SIG_BYTES = 7812
+BONSAI_NODE, BONSAI_ADDRESS = 20, 22
+BONSAI_LAYERS, BONSAI_TREE_LEVELS = 3, 32
+BONSAI_CHAINS, BONSAI_CHAIN_STEPS, BONSAI_DIGIT_SUM = 53, 7, 232
+BONSAI_LAYER_STEPS = BONSAI_CHAINS * BONSAI_CHAIN_STEPS - BONSAI_DIGIT_SUM
+BONSAI_FORS_TREES, BONSAI_FORS_HEIGHT = 18, 10
+BONSAI_DIGIT_HASH_BYTES = 86  # a label, the seed, an address, the signed node, and a counter
+BONSAI_DIGEST_PREFIX_BYTES = 80  # a label, the randomizer, and the public key
+BONSAI_DIGEST_SECOND_BYTES = 128  # a label, the randomizer, the seed, the first stage, zeros
+BONSAI_DIGEST_WORDS = 4  # of the second stage's eight: 18 indices of 10 bits and a position of 32
+
+
+def sha2_blocks(bytes_, block, padding):
+    """The compressions of a SHA-2 message of `bytes_`, with its padding."""
+    return ceil_div(bytes_ + padding, block)
+
+
+def bonsai_sha256():
+    """Bonsai's SHA-256 compressions in one verification, by the words output: a call's last
+    compression at its digest's five, and a compression within a message at all eight."""
+    steps = BONSAI_LAYERS * BONSAI_LAYER_STEPS + BONSAI_FORS_TREES  # each after the seed's block
+    assert sha2_blocks(BONSAI_ADDRESS + BONSAI_NODE, SHA256_BLOCK, SHA256_PADDING) == 1
+    digit = sha2_blocks(BONSAI_DIGIT_HASH_BYTES, SHA256_BLOCK, SHA256_PADDING)
+    return {5: steps + BONSAI_LAYERS, SHA2_STATE_WORDS: 1 + BONSAI_LAYERS * (digit - 1)}
+
+
+def bonsai_sha512():
+    """Bonsai's SHA-512 compressions in one verification, by the words output."""
+
+    def after_seed(nodes):
+        size = BONSAI_ADDRESS + nodes * BONSAI_NODE
+        return sha2_blocks(size, SHA512_BLOCK, SHA512_PADDING)
+
+    parents = BONSAI_FORS_TREES * BONSAI_FORS_HEIGHT + BONSAI_TREE_LEVELS
+    assert after_seed(2) == 1
+    roots, key = after_seed(BONSAI_FORS_TREES), after_seed(BONSAI_CHAINS)
+    first = sha2_blocks(BONSAI_DIGEST_PREFIX_BYTES + 32, SHA512_BLOCK, SHA512_PADDING)
+    second = sha2_blocks(BONSAI_DIGEST_SECOND_BYTES, SHA512_BLOCK, SHA512_PADDING)
+    within = 1 + (roots - 1) + BONSAI_LAYERS * (key - 1) + (first - 1) + (second - 1)
+    return {
+        3: parents + 1 + BONSAI_LAYERS,  # a parent, the FORS roots' hash, a one-time key
+        SHA2_STATE_WORDS: within + 1,  # within a message, and the digest's first stage
+        BONSAI_DIGEST_WORDS: 1,  # the digest's second stage
+    }
+
+
+BONSAI_SHA256, BONSAI_SHA512 = bonsai_sha256(), bonsai_sha512()
+assert sum(BONSAI_SHA256.values()) == 442 and sum(BONSAI_SHA512.values()) == 248
+
+
+def bonsai_cost(field):
+    """Bonsai's verifier and its signature in the unit of `field`'s arithmetization. The
+    signature's bytes are bits in Kishu, and not tribits as a BLAKE3 call's inputs are:
+    SHA-2's message schedule XORs its message words."""
+    kind = HASH_UNIT.get(logic_unit(field), HashUnit.GATES)
+    one = {
+        HashUnit.BITS: lambda rounds, bits, halves, words: sha2_bits(rounds, bits, halves, words),
+        HashUnit.BOOLEAN: lambda rounds, bits, halves, words: sha2_ands(rounds, bits, words),
+        HashUnit.GATES: lambda rounds, bits, halves, words: sha2_gates(rounds, bits, words),
+    }[kind]
+    inputs = 0 if field == Arithmetization.BOOLEAN else 8 * BONSAI_SIG_BYTES
+    return (
+        sum(calls * one(64, 32, 1, words) for words, calls in BONSAI_SHA256.items())
+        + sum(calls * one(80, 64, 2, words) for words, calls in BONSAI_SHA512.items())
+        + inputs
+    )
+
+
+def bonsai_piop():
+    """Bonsai's verifier in Kishu's PIOP."""
+    return piop_sum(
+        *((calls, sha2_piop(64, 32, 1, words)) for words, calls in BONSAI_SHA256.items()),
+        *((calls, sha2_piop(80, 64, 2, words)) for words, calls in BONSAI_SHA512.items()),
+    )
+
+
+def signature_cost(field, auth):
+    """A signature authorization's verifier in the unit of `field`'s arithmetization."""
+    if auth == "bonsai":
+        return bonsai_cost(field)
+    return hash_app_cost(field, *SIGNATURE_AUTHS[auth])
+
+
+def signature_piop(auth):
+    """The same in Kishu's PIOP."""
+    return bonsai_piop() if auth == "bonsai" else hash_app_piop(*SIGNATURE_AUTHS[auth])
+
+
+# The signature authorizations, as (hash, calls to verify, signature bytes); Bonsai has two
+# hashes and is costed by bonsai_cost.
 SIGNATURE_AUTHS = (
     {
         f"leansphincs_{h.value}": (h, calls, LEANSPHINCS_SIG_BYTES)
         for h, calls in LEANSPHINCS_VERIFY.items()
     }
+    | {"bonsai": None}
     | {"blincs": (ApplicationHash.BLAKE3, BLINCS_VERIFY_MAX, BLINCS_SIG_BYTES)}
     | {"slhdsa192s": (ApplicationHash.KECCAK, SLHDSA_192S_VERIFY, SLHDSA_192S_SIG_BYTES)}
 )
@@ -3618,7 +3725,7 @@ def zoodles_node_cost(field, hp, node, auth):
         messages += 1
     if auth in SIGNATURE_AUTHS:
         if node == "SpendAuth":
-            verifier = hash_app_cost(field, *SIGNATURE_AUTHS[auth])
+            verifier = signature_cost(field, auth)
         if node == "FeeFuse":
             calls += zoodles_sighash_calls(hp)
             messages += 1
@@ -3641,7 +3748,7 @@ def zoodles_node_piop(node, auth, hp=HashPolicy.BLAKE3):
         messages += 1
     if auth in SIGNATURE_AUTHS:
         if node == "SpendAuth":
-            parts.append((1, hash_app_piop(*SIGNATURE_AUTHS[auth])))
+            parts.append((1, signature_piop(auth)))
         if node == "FeeFuse":
             calls += zoodles_sighash_calls(hp)
             messages += 1
@@ -3668,7 +3775,7 @@ def zoodles_merkle_cost(field, hp, auth):
     sighash = 0
     authorization = study_cost(field, hp, "quantum_key") if auth == "preimage" else 0
     if auth in SIGNATURE_AUTHS:
-        authorization = hash_app_cost(field, *SIGNATURE_AUTHS[auth])
+        authorization = signature_cost(field, auth)
         sighash = messages_cost(field, STUDY_HASH[hp], zoodles_sighash_calls(hp, True), 1)
     output = study_cost(field, hp, "note") + amount
     fee = study_cost(field, hp, "note") + 3 * amount + total
@@ -3699,7 +3806,7 @@ def zoodles_merkle_piop(auth, hp=HashPolicy.BLAKE3):
         (ZOODLES_INPUTS + ZOODLES_OUTPUTS, range_check_piop(ZOODLES_SUM_BITS)),
     ]
     if auth in SIGNATURE_AUTHS:
-        parts.append((ZOODLES_SIGNING_KEYS, hash_app_piop(*SIGNATURE_AUTHS[auth])))
+        parts.append((ZOODLES_SIGNING_KEYS, signature_piop(auth)))
         sighash = zoodles_sighash_calls(hp, True)
         parts.append((1, messages_piop(STUDY_HASH[hp], sighash, 1)))
     return piop_sum(*parts)
@@ -7819,6 +7926,22 @@ def define_figures():
     fig("leansphincs_blake2s_calls", LEANSPHINCS_VERIFY[ApplicationHash.BLAKE2S])
     fig("leansphincs_blake3_calls", LEANSPHINCS_VERIFY[ApplicationHash.BLAKE3])
     fig("leansphincs_sig_bytes", fmt(LEANSPHINCS_SIG_BYTES))
+    fig("bonsai_rev", BONSAI_REVISION)
+    fig("bonsai_sig_bytes", fmt(BONSAI_SIG_BYTES))
+    fig("bonsai_layer_steps", BONSAI_LAYER_STEPS)
+    fig("bonsai_chain_steps", BONSAI_LAYERS * BONSAI_LAYER_STEPS)
+    fig("bonsai_tree_parents", BONSAI_FORS_TREES * BONSAI_FORS_HEIGHT + BONSAI_TREE_LEVELS)
+    fig("bonsai_sha256_compressions", sum(BONSAI_SHA256.values()))
+    fig("bonsai_sha512_compressions", sum(BONSAI_SHA512.values()))
+    fig(
+        "bonsai_sha256_digits",
+        millions(sum(n * sha2_bits(64, 32, 1, w) for w, n in BONSAI_SHA256.items())),
+    )
+    fig(
+        "bonsai_sha512_digits",
+        millions(sum(n * sha2_bits(80, 64, 2, w) for w, n in BONSAI_SHA512.items())),
+    )
+    fig("bonsai_signature_bits", fmt(8 * BONSAI_SIG_BYTES))
     fig("blincs_rev", BLINCS_REVISION)
     fig("blincs_sig_bytes", fmt(BLINCS_SIG_BYTES))
     fig("blincs_verify_fixed", BLINCS_VERIFY_FIXED)
@@ -8364,6 +8487,13 @@ def define_figures():
         fig(f"tx_{app}_flock_s", secs(zoodles_flock[app]))
         p, w = best_for(Family.AKITA_FP64, app, HashPolicy.POSEIDON)
         fig(f"tx_{app}_fp64_s", secs(w))
+    guard(
+        "bonsai_between",
+        "in Kishu with zero knowledge the Zoodles transaction by Bonsai costs more than the one by leanSPHINCS with BLAKE3 and less than the one by BLINCS",
+        zoodles_zk["zoodles_leansphincs_blake3"]
+        < zoodles_zk["zoodles_bonsai"]
+        < zoodles_zk["zoodles_blincs"],
+    )
     guard(
         "zoodles_preimage_quarter",
         "in Kishu with zero knowledge the Zoodles transaction by preimage costs about a third of the one by leanSPHINCS signature with BLAKE3, between 30% and 36%",
@@ -11573,6 +11703,7 @@ PROSE_FILES = (
     "auth-preimage.md",
     "auth-leansphincs.md",
     "auth-capss.md",
+    "auth-bonsai.md",
     "auth-blincs.md",
     "auth-slhdsa.md",
     "recovery-ironwood.md",
@@ -11883,6 +12014,7 @@ def write_book_files(page, data_json):
         "spend-authorization": ("spend-authorization.md", "../zoodles/spend-authorization.html"),
         "auth-slhdsa": ("auth-slhdsa.md", "../zoodles/spend-authorization/slh-dsa.html"),
         "kishu-soundness": ("kishu-soundness.md", "kishu/kishu-soundness.html"),
+        "auth-bonsai": ("auth-bonsai.md", "../zoodles/spend-authorization/bonsai.html"),
         "auth-blincs": ("auth-blincs.md", "../zoodles/spend-authorization/blincs.html"),
         "security-floors": ("security-floors.md", "security-floors.html"),
     }
