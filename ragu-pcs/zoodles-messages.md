@@ -45,13 +45,13 @@ output gets a unique $\rho$ is [open](zoodles.md#status).
 Each row gives a message's bytes and, in brackets, the calls of the hash's compression or
 permutation that it takes.
 
-| Message | Contents | BLAKE3 | BLAKE2b-384 | SHA3-384 |
+| Message and its function | Input | BLAKE3 | BLAKE2b-384 | SHA3-384 |
 |---|---|---|---|---|
-| a tree's node | two children, each a digest | <!--fig:message_node_blake3_bytes-->64<!--/fig--> bytes (<!--fig:message_node_blake3_calls-->1<!--/fig-->) | <!--fig:message_node_blake2b_bytes-->96<!--/fig--> bytes (<!--fig:message_node_blake2b_calls-->1<!--/fig-->) | <!--fig:message_node_sha3_384_bytes-->96<!--/fig--> bytes (<!--fig:message_node_sha3_384_calls-->1<!--/fig-->) |
-| the quantum key $\mathsf{qk}$ | $\mathsf{qsk}$ | <!--fig:message_quantum_key_blake3_bytes-->32<!--/fig--> bytes (<!--fig:message_quantum_key_blake3_calls-->1<!--/fig-->) | <!--fig:message_quantum_key_blake2b_bytes-->32<!--/fig--> bytes (<!--fig:message_quantum_key_blake2b_calls-->1<!--/fig-->) | <!--fig:message_quantum_key_sha3_384_bytes-->32<!--/fig--> bytes (<!--fig:message_quantum_key_sha3_384_calls-->1<!--/fig-->) |
-| the payment key $\mathsf{pk}$ | $\mathsf{nk} \,\|\, \mathsf{qk}$ | <!--fig:message_payment_key_blake3_bytes-->64<!--/fig--> bytes (<!--fig:message_payment_key_blake3_calls-->1<!--/fig-->) | <!--fig:message_payment_key_blake2b_bytes-->80<!--/fig--> bytes (<!--fig:message_payment_key_blake2b_calls-->1<!--/fig-->) | <!--fig:message_payment_key_sha3_384_bytes-->80<!--/fig--> bytes (<!--fig:message_payment_key_sha3_384_calls-->1<!--/fig-->) |
-| an epoch nullifier | $\rho \,\|\, \mathsf{epoch}$, keyed by $\mathsf{nk}$ | <!--fig:message_nullifier_blake3_bytes-->36<!--/fig--> bytes (<!--fig:message_nullifier_blake3_calls-->1<!--/fig-->) | <!--fig:message_nullifier_blake2b_bytes-->68<!--/fig--> bytes (<!--fig:message_nullifier_blake2b_calls-->1<!--/fig-->) | <!--fig:message_nullifier_sha3_384_bytes-->68<!--/fig--> bytes (<!--fig:message_nullifier_sha3_384_calls-->1<!--/fig-->) |
-| a note commitment | $\mathsf{pk} \,\|\, \mathsf{v} \,\|\, \rho \,\|\, \mathsf{rcm}$ | <!--fig:message_note_blake3_bytes-->104<!--/fig--> bytes (<!--fig:message_note_blake3_calls-->2<!--/fig-->) | <!--fig:message_note_blake2b_bytes-->120<!--/fig--> bytes (<!--fig:message_note_blake2b_calls-->1<!--/fig-->) | <!--fig:message_note_sha3_384_bytes-->120<!--/fig--> bytes (<!--fig:message_note_sha3_384_calls-->2<!--/fig-->) |
+| a tree's node, $\mathsf{H^{node}}$ | two children, each a digest | <!--fig:message_node_blake3_bytes-->64<!--/fig--> bytes (<!--fig:message_node_blake3_calls-->1<!--/fig-->) | <!--fig:message_node_blake2b_bytes-->96<!--/fig--> bytes (<!--fig:message_node_blake2b_calls-->1<!--/fig-->) | <!--fig:message_node_sha3_384_bytes-->100<!--/fig--> bytes (<!--fig:message_node_sha3_384_calls-->1<!--/fig-->) |
+| the quantum key $\mathsf{qk}$, $\mathsf{H^{qk}}$ | $\mathsf{qsk}$ | <!--fig:message_quantum_key_blake3_bytes-->32<!--/fig--> bytes (<!--fig:message_quantum_key_blake3_calls-->1<!--/fig-->) | <!--fig:message_quantum_key_blake2b_bytes-->32<!--/fig--> bytes (<!--fig:message_quantum_key_blake2b_calls-->1<!--/fig-->) | <!--fig:message_quantum_key_sha3_384_bytes-->36<!--/fig--> bytes (<!--fig:message_quantum_key_sha3_384_calls-->1<!--/fig-->) |
+| the payment key $\mathsf{pk}$, $\mathsf{H^{pk}}$ | $\mathsf{nk} \,\|\, \mathsf{qk}$ | <!--fig:message_payment_key_blake3_bytes-->64<!--/fig--> bytes (<!--fig:message_payment_key_blake3_calls-->1<!--/fig-->) | <!--fig:message_payment_key_blake2b_bytes-->80<!--/fig--> bytes (<!--fig:message_payment_key_blake2b_calls-->1<!--/fig-->) | <!--fig:message_payment_key_sha3_384_bytes-->84<!--/fig--> bytes (<!--fig:message_payment_key_sha3_384_calls-->1<!--/fig-->) |
+| an epoch nullifier, $\mathsf{PRF^{nf}_{nk}}$ | $\rho \,\|\, \mathsf{epoch}$, keyed by $\mathsf{nk}$ | <!--fig:message_nullifier_blake3_bytes-->36<!--/fig--> bytes (<!--fig:message_nullifier_blake3_calls-->1<!--/fig-->) | <!--fig:message_nullifier_blake2b_bytes-->68<!--/fig--> bytes (<!--fig:message_nullifier_blake2b_calls-->1<!--/fig-->) | <!--fig:message_nullifier_sha3_384_bytes-->72<!--/fig--> bytes (<!--fig:message_nullifier_sha3_384_calls-->1<!--/fig-->) |
+| a note commitment, $\mathsf{H^{cm}}$ | $\mathsf{pk} \,\|\, \mathsf{v} \,\|\, \rho \,\|\, \mathsf{rcm}$ | <!--fig:message_note_blake3_bytes-->104<!--/fig--> bytes (<!--fig:message_note_blake3_calls-->2<!--/fig-->) | <!--fig:message_note_blake2b_bytes-->120<!--/fig--> bytes (<!--fig:message_note_blake2b_calls-->1<!--/fig-->) | <!--fig:message_note_sha3_384_bytes-->124<!--/fig--> bytes (<!--fig:message_note_sha3_384_calls-->2<!--/fig-->) |
 
 In the table, <!--guard:messages_calls:95dea8-->every message is one call of BLAKE2b-384. Under
 BLAKE3 and under SHA3-384 every message is one call but a note commitment, which is
@@ -63,6 +63,19 @@ as the key: the key takes the place of the chaining value, so the message is $\r
 alone. Under a 384-bit hash the key is in the message,
 $\mathsf{nk} \,\|\, \rho \,\|\, \mathsf{epoch}$, since BLAKE2b's keyed mode would spend a whole
 block on the key. The epoch's width is that of Tachyon's index, which uses 20 bits of it.
+
+## Domain separation
+
+Each of the five functions has a domain separator of its own, written here as the superscript on its
+name: $\mathsf{node}$, $\mathsf{qk}$, $\mathsf{pk}$, $\mathsf{nf}$, and $\mathsf{cm}$. So no input
+to one function is an input to another, whatever the fields' widths. The separators are symbolic:
+their values are not fixed here.
+
+BLAKE3 and BLAKE2b take a domain separator at the application's level, outside the message, at no
+cost. SHA3-384 does not. So under SHA3-384 each message is prefixed with a separator
+of <!--fig:sha3_separator_bytes-->4<!--/fig--> bytes, which the table's bytes for it include. In
+no message does <!--guard:sha3_separator_adds_no_permutation:d4bd9a-->the prefix add a Keccak
+permutation.<!--/guard-->
 
 ## Hashes that Zoodles inherits
 

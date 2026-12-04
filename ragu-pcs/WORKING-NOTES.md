@@ -7168,3 +7168,9 @@ message under a 384-bit hash. The epoch is 4 bytes (the user), the width of Tach
 which uses 20 bits. Protocol design decisions, such as a field's width, are raised with the
 user before they go into the model. OPEN: domain separation between Zoodles's hashed
 messages, which only their lengths separate now.
+
+**Domain separators** (the user): each of Zoodles's five hashed functions has one, given
+symbolically as the superscript on its name, with no value fixed. BLAKE3 and BLAKE2b take
+one at the application's level at no cost. Under SHA3-384 each message is prefixed with 4
+bytes, which adds no Keccak permutation to any message (a guard); had it added one, that was
+to be raised with the user.

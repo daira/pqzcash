@@ -2558,6 +2558,10 @@ STATEMENT_POLICIES = (
 BLAKE3_DIGEST = 32
 KEY_BYTES = 32
 EPOCH_BYTES = 4  # Tachyon holds an epoch's index as a u32, of which it uses 20 bits
+# Each of the study's hashed messages has a domain separator. BLAKE3 and BLAKE2b take one at
+# the application's level outside the message, at no cost. SHA3-384 does not, so under it a
+# message is prefixed with a separator of this many bytes.
+SHA3_SEPARATOR_BYTES = 4
 # What each of the study's hashes absorbs: its digests, its key-sized fields, its other bytes,
 # and the bytes more that it holds under a 384-bit hash. A key is 32 bytes at every floor,
 # which includes a note's commitment randomness: a search for one is at least as hard as the
@@ -2586,7 +2590,8 @@ def digest_bytes(hp):
 def message_bytes(name, hp):
     digests, keys, other, more = MESSAGES[name]
     wide = hp in LEVEL3_MATCHING
-    return digests * digest_bytes(hp) + keys * KEY_BYTES + other + (more if wide else 0)
+    separator = SHA3_SEPARATOR_BYTES if STUDY_HASH[hp] == ApplicationHash.KECCAK else 0
+    return separator + digests * digest_bytes(hp) + keys * KEY_BYTES + other + (more if wide else 0)
 
 
 # The bytes that one call absorbs of a long message: a block, or SHA3-384's rate.
@@ -9865,6 +9870,16 @@ def define_figures():
         "sha3_384": LEVEL3_SHA3_384,
     }
     fig("epoch_bytes", EPOCH_BYTES)
+    fig("sha3_separator_bytes", SHA3_SEPARATOR_BYTES)
+    guard(
+        "sha3_separator_adds_no_permutation",
+        "under SHA3-384 the domain separator prefixed to each of Zoodles's hashed messages adds no Keccak permutation to any of them",
+        all(
+            sha3_384_permutations(message_bytes(name, LEVEL3_SHA3_384))
+            == sha3_384_permutations(message_bytes(name, LEVEL3_SHA3_384) - SHA3_SEPARATOR_BYTES)
+            for name in MESSAGES
+        ),
+    )
     for name in MESSAGES:
         for hash_, hp in message_policies.items():
             fig(f"message_{name}_{hash_}_bytes", message_bytes(name, hp))
