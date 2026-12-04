@@ -901,14 +901,14 @@ HASH_POLICIES = (HashPolicy.BLAKE3, HashPolicy.POSEIDON)
 BLAKE3_GATES = 14900
 # A BLAKE2b compression in the same R1CS, an estimate scaled from BLAKE3's count and not a
 # circuit's: its 96 G functions on 64-bit words at twice a quarter-round's 262 gates, and its
-# finalization. That XORs three words into each output word, which is two gates a bit, one
-# for each two-input XOR. A compression within a message outputs all eight words, its
+# finalization. That XORs three words into each output word, which is one gate a bit: for
+# the three bits' sum S and the output bit z, (S - z)(S - z - 2) = 0. A compression within a message outputs all eight words, its
 # chaining value. One that ends a message outputs the digest's words alone, six at 384 bits.
 BLAKE2B_OUTPUT_WORDS = 8
 BLAKE2B_384_OUTPUT_WORDS = 6
 BLAKE2B_G_GATES = 12 * 8 * 2 * 262
-BLAKE2B_GATES = BLAKE2B_G_GATES + 2 * 64 * BLAKE2B_OUTPUT_WORDS
-BLAKE2B_384_GATES = BLAKE2B_G_GATES + 2 * 64 * BLAKE2B_384_OUTPUT_WORDS
+BLAKE2B_GATES = BLAKE2B_G_GATES + 64 * BLAKE2B_OUTPUT_WORDS
+BLAKE2B_384_GATES = BLAKE2B_G_GATES + 64 * BLAKE2B_384_OUTPUT_WORDS
 BLAKE3_BLOCK = 64
 # BLAKE3 as specified: a message is split into chunks of BLAKE3_CHUNK bytes, each a chain of
 # compressions over its blocks, and the chunks' outputs are joined by a binary tree of parent
@@ -1514,7 +1514,7 @@ BLAKE2B_ANDS = (
 # Every word of G is used once as a factor, in an XOR, and once linearly, in an adder. A word
 # needs committing only to be a factor, and an uncommitted XOR word enters its adder as the
 # exact expressions x + y - 2xy of its bits. So of each chain of two XORs only the second's
-# word is committed, certified against both XORs' inputs at once (XOR_RELATION_PIOP); a third
+# word is committed, certified against both XORs' inputs at once (XOR3_PIOP); a third
 # XOR in the chain would need degree three. Rotations are wiring. The G function is the same
 # in BLAKE2 and BLAKE3; the finalisation is not. BLAKE3's XORs two state words into each output
 # word, which is an expression too. Where the output is the next compression's chaining value,
@@ -1576,6 +1576,14 @@ XOR_RELATION_PIOP = (
     8,
     0,
 )  # a committed XOR word's bit against both XORs' inputs: two products, four factors and four linear entries
+# A three-input XOR z of bits x, y, and w, with z committed: for S = x + y + w, the one product
+# (S - z)(S - z - 2) = 0. Since z is a bit, S - z is then 0 or 2, so z is S's parity. Its two
+# factors have four entries each, eight nonzeros, which are counted, since that is more than
+# the few that a term's rule of thumb allows. The same product certifies a committed majority
+# bit m of three bits: (S - 2m)(S - 2m - 1) = 0, so that S - 2m is 0 or 1. Where a chain of
+# two XORs ends in a committed word, that word is the three-input XOR of the chain's inputs.
+XOR3_PIOP = (0, 0, 0, 0, 1, 8)
+TRIBIT_RANGE_PIOP = (0, 0, 0, RANGE_PRODUCTS[3] - 1)  # a tribit's range check beyond a bit's
 ADD32_PIOP = (1, 4, 0)
 ADD32_XOR_PIOP = (
     32,
@@ -1600,6 +1608,11 @@ def piop_sum(*parts):
         sum(count * (part[i] if i < len(part) else 0) for count, part in parts)
         for i in range(PIOP_PARTS)
     )
+
+
+def piop_terms(piop):
+    """A constraint count's product terms, those whose coefficients are counted included."""
+    return piop[0] + (piop[4] if len(piop) > 4 else 0)
 
 
 def piop_word_mults(piop):
@@ -1661,11 +1674,11 @@ def mask_doodads(step_digits):
 def blake2or3_piop(rounds, word_bits, output):
     """A BLAKE2 or BLAKE3 compression's constraint counts in Kishu's PIOP: per G function two
     plain additions, two additions taking an uncommitted XOR word, and two committed XOR words
-    certified by XOR_RELATION_PIOP; then the output words, by `output`. A BLAKE3 chaining
+    certified by XOR3_PIOP; then the output words, by `output`. A BLAKE3 chaining
     value ("blake3-chained") is four words committed by XOR_BIT_PIOP and four entering the
     next compression's first additions as expressions; a BLAKE3 output that is data
     ("blake3") is eight committed by XOR_BIT_PIOP; BLAKE2's ("blake2") are eight committed
-    and certified by XOR_RELATION_PIOP."""
+    and certified by XOR3_PIOP."""
     add, add_xor = (ADD32_PIOP, ADD32_XOR_PIOP) if word_bits == 32 else (ADD64_PIOP, ADD64_XOR_PIOP)
     g = rounds * 8
     chain = {
@@ -1674,13 +1687,13 @@ def blake2or3_piop(rounds, word_bits, output):
             (BLAKE2OR3_OUTPUT_WORDS - BLAKE3_CHAIN_WORDS, (word_bits, 2 * word_bits, 0)),
         ),
         "blake3": ((BLAKE2OR3_OUTPUT_WORDS * word_bits, XOR_BIT_PIOP),),
-        "blake2": ((BLAKE2_CHAIN_WORDS * word_bits, XOR_RELATION_PIOP),),
-        "blake2b-384": ((BLAKE2B_384_OUTPUT_WORDS * word_bits, XOR_RELATION_PIOP),),
+        "blake2": ((BLAKE2_CHAIN_WORDS * word_bits, XOR3_PIOP),),
+        "blake2b-384": ((BLAKE2B_384_OUTPUT_WORDS * word_bits, XOR3_PIOP),),
     }[output]
     return piop_sum(
         (2 * g, add),
         (2 * g, add_xor),
-        (BLAKE2OR3_G_COMMITTED_XORS * g * word_bits, XOR_RELATION_PIOP),
+        (BLAKE2OR3_G_COMMITTED_XORS * g * word_bits, XOR3_PIOP),
         *chain,
     )
 
@@ -1695,52 +1708,76 @@ BLAKE2B_384_PIOP = blake2or3_piop(12, 64, "blake2b-384")
 # A round computes two new state words. With T1 = h + Sigma1(e) + Ch(e, f, g) + K + W, they
 # are e' = d + T1, a sum of six terms, and a' = T1 + Sigma0(a) + Maj(a, b, c), a sum of seven.
 # In a degree-two arithmetization over bits:
-# - e' and a' are committed with three bits of carry each, since a carry is at most six, and
-#   they are factors in later rounds. T1 is not committed: it is linear in the other terms.
-# - Sigma0 and Sigma1 each XOR three rotations of a state word, which is degree three, so
-#   each is a committed word, certified a bit against its three inputs as a chain of two XORs
-#   is (XOR_RELATION_PIOP).
+# - e' and a' are committed, since they are factors in later rounds, each with its carry. A
+#   carry is at most six and is an addend only, so it is one tribit. T1 is not committed: it
+#   is linear in the other terms.
+# - Sigma0 and Sigma1 each XOR three rotations of a state word, and are addends only. Each is
+#   a committed word, certified by one product a bit (XOR3_PIOP).
+# - Maj(a, b, c) is the majority of three bits, a committed word certified by the same one
+#   product a bit.
 # - Ch(e, f, g) = g + e (f - g) is one product a bit, left uncommitted inside each of the two
 #   sums that take it.
-# - Maj(a, b, c) = a b + c (a xor b), whose two terms are never both one. The word a xor b is
-#   committed at one product a bit (XOR_BIT_PIOP), and Maj is two products a bit inside a'.
 # - K is a constant, and rotations are wiring.
 # The message schedule computes a word for each round after the sixteenth: a sum of four
-# terms with two bits of carry, two of the terms being XORs of two rotations and a shift of
+# terms with a tribit of carry, two of the terms being XORs of two rotations and a shift of
 # an earlier word, each a committed word certified as Sigma0 is. The shift leaves a few bits
 # as XORs of two inputs, which are charged as the others are. The compression ends by adding
 # the state words to the chaining value, one addition for each word that is output.
+#
+# Some words are addends only, and are folded into the sums that take them and not
+# committed. The last two schedule words are inputs to no later XOR. Each enters its round's
+# two sums as its four terms, so those sums' carries can pass seven: a bit more for each of
+# the round before the last's two. The last round's two state words are factors in nothing,
+# and enter the two output words that take them, whose carries are a tribit and a bit. Where
+# the digest is truncated so that the word taking the last round's e' is not output, that
+# sum is not computed.
+#
 # In Kishu a 64-bit addition is two halves with a carry each, since a 64-bit sum can wrap
 # modulo q.
-SHA2_ROUND_CARRY_BITS = 3
-SHA2_SCHEDULE_CARRY_BITS = 2
 SHA2_STATE_WORDS = 8
+SHA2_E_OUTPUT = 4  # the index of the output word that takes the last round's e'
+
+
+def sha2_shape(rounds, word_bits, halves, output_words):
+    """A SHA-256 or SHA-512 compression's committed sums and tribits: the rounds' committed
+    sums, the committed schedule words, the output words that take a folded state word, and
+    the tribits among the carries."""
+    sums = 2 * (rounds - 1)
+    schedule = rounds - 16 - 2
+    folded = 1 + (output_words > SHA2_E_OUTPUT)
+    return sums, schedule, folded, halves * (sums + schedule + folded)
 
 
 def sha2_bits(rounds, word_bits, halves, output_words=SHA2_STATE_WORDS):
-    """A SHA-256 or SHA-512 compression's committed digits: per round the two sums with their
-    carries and the three committed words; per schedule word its sum and two committed words;
-    and the additions into the chaining value."""
-    round_ = 2 * (word_bits + halves * SHA2_ROUND_CARRY_BITS) + 3 * word_bits
-    schedule = word_bits + halves * SHA2_SCHEDULE_CARRY_BITS + 2 * word_bits
-    return rounds * round_ + (rounds - 16) * schedule + output_words * (word_bits + halves)
+    """A SHA-256 or SHA-512 compression's committed digits: the rounds' sums with their
+    carries, and the three committed words of every round; the committed schedule words with
+    their carries, and every schedule word's two XOR words; and the output words."""
+    sums, schedule, folded, _ = sha2_shape(rounds, word_bits, halves, output_words)
+    return (
+        sums * (word_bits + halves)
+        + 2 * halves  # the round before the last takes an uncommitted schedule word
+        + rounds * 3 * word_bits
+        + schedule * (word_bits + halves)
+        + (rounds - 16) * 2 * word_bits
+        + output_words * word_bits
+        + (output_words - folded) * halves
+        + folded * 2 * halves
+    )
 
 
 def sha2_piop(rounds, word_bits, halves, output_words=SHA2_STATE_WORDS):
-    """The same compression's constraint counts in Kishu's PIOP. A sum that takes an
-    uncommitted word has that word's products as its terms, with a nonzero for each factor
-    entry and six word entries a half; a sum of committed words is one term a half."""
-    words = 6 * halves
+    """The same compression's constraint counts in Kishu's PIOP. A sum that takes Ch has its
+    product a bit as its terms, with a nonzero for each of its three entries and seven word
+    entries a half; a sum of committed words is one term a half."""
+    sums, schedule, folded, tribits = sha2_shape(rounds, word_bits, halves, output_words)
+    ch_sums = 2 * rounds - (output_words <= SHA2_E_OUTPUT)
     return piop_sum(
-        # e': Ch's product a bit, with its three entries
-        (rounds, (word_bits, 3 * word_bits + words, 0)),
-        # a': Ch's product and Maj's two a bit, with their seven entries
-        (rounds, (3 * word_bits, 7 * word_bits + words, 0)),
-        (rounds * 2 * word_bits, XOR_RELATION_PIOP),  # Sigma0 and Sigma1
-        (rounds * word_bits, XOR_BIT_PIOP),  # a xor b
-        ((rounds - 16) * 2 * word_bits, XOR_RELATION_PIOP),  # the schedule's two XOR words
-        (rounds - 16, (halves, words, 0)),  # the schedule's sum
-        (output_words, (halves, 4 * halves, 0)),  # into the chaining value
+        (ch_sums, (word_bits, 3 * word_bits + 7 * halves, 0)),
+        (rounds * 3 * word_bits, XOR3_PIOP),  # Sigma0, Sigma1, and Maj
+        ((rounds - 16) * 2 * word_bits, XOR3_PIOP),  # the schedule's two XOR words
+        (schedule, (halves, 6 * halves, 0)),  # a committed schedule word's sum
+        (output_words - folded, (halves, 4 * halves, 0)),  # into the chaining value
+        (tribits, TRIBIT_RANGE_PIOP),
     )
 
 
@@ -1756,11 +1793,11 @@ def sha2_ands(rounds, word_bits, output_words=SHA2_STATE_WORDS):
 
 
 def sha2_gates(rounds, word_bits, output_words=SHA2_STATE_WORDS):
-    """The same compression in a lookup-free R1CS over a large prime field, an estimate: two
-    gates a bit for each three-input XOR and for Maj, one for Ch, and one for each committed
-    bit of a sum and its carry, which is that bit's Booleanity."""
-    round_ = 4 * word_bits + word_bits + 2 * word_bits + 2 * (word_bits + SHA2_ROUND_CARRY_BITS)
-    schedule = 4 * word_bits + word_bits + SHA2_SCHEDULE_CARRY_BITS
+    """The same compression in a lookup-free R1CS over a large prime field, an estimate: one
+    gate a bit for each three-input XOR and for Maj, by the product above, one for Ch, and
+    one for each committed bit of a sum and its carry, which is that bit's Booleanity."""
+    round_ = 4 * word_bits + 2 * (word_bits + 3)
+    schedule = 2 * word_bits + word_bits + 2
     return rounds * round_ + (rounds - 16) * schedule + output_words * (word_bits + 1)
 
 
@@ -2277,11 +2314,9 @@ def path_cost(field, hp):
 #     408 or 462 with a 6,332-byte signature, and Ethereum's provisional set, with FORS of 24
 #     trees of height 10 in place of the forest, in 515 with 7,740 bytes.
 # XOR is not free in a digit arithmetization or over a prime field. Keccak-f costs its 24
-# rounds of committed lanes, each lane's bits certified against three inputs at two products a
-# bit (XOR_RELATION_PIOP): in theta two parity lanes a column, the first over three of the
-# column's lanes and the second over it and the other two, then the 25 lanes after theta, each
-# against its lane and two parities; and chi's 25 output lanes, each bit certified by
-# a'' ⊕ b0 = (1 - b1) b2 with no AND digit. Beside it a BLAKE2s compression is ten rounds of
+# rounds of committed lanes: in theta a parity lane and a carry lane a column, then the 25
+# lanes after theta, each the XOR of its lane and two parities; and chi's 25 output lanes,
+# each bit certified by a'' ⊕ b0 = (1 - b1) b2 with no AND digit (KECCAK_PIOP below). Beside it a BLAKE2s compression is ten rounds of
 # BLAKE3's G function. In a Boolean circuit with XOR free Keccak-f is chi's 38,400 ANDs and
 # BLAKE2s its additions.
 BLAKE2S_ROUNDS = 10
@@ -2289,12 +2324,30 @@ BLAKE2S_BITS = blake2or3_bits(BLAKE2S_ROUNDS, 32, 33, 34, BLAKE2_CHAIN_WORDS)
 BLAKE2S_ANDS = BLAKE2S_ROUNDS * 8 * BLAKE2OR3_G_ADDITIONS * 31
 BLAKE2S_PIOP = blake2or3_piop(BLAKE2S_ROUNDS, 32, "blake2")
 KECCAK_ROUNDS = 24
-# Theta's two parity lanes a column and its 25 lanes after it; chi's 25 lanes.
-KECCAK_ROUND_LANES = 2 * 5 + 25 + 25
+# Theta's parity lane and carry lane for each column, and its 25 lanes after it; chi's 25
+# lanes. A column's parity is over its five lanes. Their sum is the parity bit and twice a
+# carry of at most two, which is an addend only and so a tribit: one linear constraint a bit
+# with seven nonzeros, which are counted. A lane after theta is the three-input XOR of its
+# lane and two parities, one product a bit (XOR3_PIOP). Chi's output bit is certified by
+# a'' xor b0 = (1 - b1) b2, two products (XOR_RELATION_PIOP).
+KECCAK_COLUMNS = 5
+KECCAK_ROUND_LANES = 2 * KECCAK_COLUMNS + 25 + 25
 KECCAK_ROUND_BITS = KECCAK_ROUND_LANES * 64
 KECCAK_BITS = KECCAK_ROUNDS * KECCAK_ROUND_BITS
 KECCAK_ANDS = KECCAK_ROUNDS * 1600
-KECCAK_PIOP = piop_sum((KECCAK_BITS, XOR_RELATION_PIOP))
+KECCAK_PARITY_PIOP = (
+    0,
+    0,
+    0,
+    RANGE_PRODUCTS[3] - 1,
+    1,
+    7,
+)  # the constraint, and the carry's tribit
+KECCAK_PIOP = piop_sum(
+    (KECCAK_ROUNDS * 64 * KECCAK_COLUMNS, KECCAK_PARITY_PIOP),
+    (KECCAK_ROUNDS * 64 * 25, XOR3_PIOP),
+    (KECCAK_ROUNDS * 64 * 25, XOR_RELATION_PIOP),
+)
 # Hash calls of one verification of the pruned key, its signature bytes, its grinding digests
 # per signature and its proved lifetime; the layered forest key's calls and bytes; Ethereum's
 # provisional FORS set's; and the hash rates of a Ledger Nano S+ from sphincs.art's
@@ -7527,7 +7580,7 @@ def define_figures():
             ("sinsemilla_chunk", SINSEMILLA_CHUNK_DIGITS_KISHU, SINSEMILLA_CHUNK_PIOP),
             ("value", VALUE_DIGITS, word_range_piop(BITS_PER_VALUE)),
             ("xor32_committed", 32, (32, 0, 0)),
-            ("xor32_committed_chain", 32, (64, 0, 0)),
+            ("xor32_committed_chain", 32, piop_sum((32, XOR3_PIOP))),
             ("xor32_uncommitted", 0, (32, 0, 0)),
             ("add32", 33, (1, 0, 0)),
             ("add32_three", 34, (1, 0, 0)),
@@ -7662,13 +7715,13 @@ def define_figures():
     fig("column_sum_bits", COLUMN_SUM_BITS)
     fig("blake2b_bits_kishu", fmt(BLAKE2B_BITS_KISHU))
     fig("blake2b_384_bits_kishu", fmt(BLAKE2B_384_BITS_KISHU))
-    fig("blake2b_384_piop_terms", fmt(BLAKE2B_384_PIOP[0]))
+    fig("blake2b_384_piop_terms", fmt(piop_terms(BLAKE2B_384_PIOP)))
     for name, bits, piop, ands, gates in (
         ("sha256", SHA256_BITS, SHA256_PIOP, SHA256_ANDS, SHA256_GATES),
         ("sha512", SHA512_BITS_KISHU, SHA512_PIOP, SHA512_ANDS, SHA512_GATES),
     ):
         fig(f"{name}_bits", fmt(bits))
-        fig(f"{name}_piop_terms", fmt(piop[0]))
+        fig(f"{name}_piop_terms", fmt(piop_terms(piop)))
         fig(f"{name}_ands", fmt(ands))
         fig(f"{name}_gates", fmt(gates))
     sha256_doodads, sha512_doodads = (
@@ -7689,7 +7742,7 @@ def define_figures():
         < sha512_doodads
         < doodads(KECCAK_BITS, KECCAK_PIOP),
     )
-    fig("blake2b_piop_terms", fmt(BLAKE2B_PIOP[0]))
+    fig("blake2b_piop_terms", fmt(piop_terms(BLAKE2B_PIOP)))
     fig("constraint_term_mults", sig(CONSTRAINT_TERM_WORD_MULTS))
     fig("nonzero_small_mults", NONZERO_SMALL_WORD_MULTS)
     fig("nonzero_field_mults", NONZERO_FIELD_WORD_MULTS)
@@ -7714,8 +7767,8 @@ def define_figures():
         "with commitments and constraints charged, BLAKE3 costs more than Poseidon over the 64-bit field per 64 bytes absorbed in Kishu's merge, and less than twice as much",
         0 < blake3_64b / poseidon_64b - 1 < 1,
     )
-    fig("blake3_piop_terms", fmt(BLAKE3_PIOP[0]))
-    fig("blake3_piop_nonzeros", fmt(BLAKE3_PIOP[1]))
+    fig("blake3_piop_terms", fmt(piop_terms(BLAKE3_PIOP)))
+    fig("blake3_piop_nonzeros", fmt(BLAKE3_PIOP[1] + BLAKE3_PIOP[5]))
     fig("poseidon_fp64_piop_nonzeros", fmt(POSEIDON_FP64_PIOP[2]))
     fig("app_path_pasta_poseidon", sig(APP["path"][Arithmetization.PASTA][HashPolicy.POSEIDON]))
     fig(
@@ -7821,11 +7874,11 @@ def define_figures():
     CAPSS_TREE_LEAVES_LOG, CAPSS_LEAF_BYTES = 12, 32
     fig("capss_tree_kbytes", kb(2**CAPSS_TREE_LEAVES_LOG * CAPSS_LEAF_BYTES))
     fig("keccak_bits", fmt(KECCAK_BITS))
-    fig("keccak_piop_terms", fmt(KECCAK_PIOP[0]))
+    fig("keccak_piop_terms", fmt(piop_terms(KECCAK_PIOP)))
     fig("keccak_round_lanes", KECCAK_ROUND_LANES)
     fig("keccak_rounds", KECCAK_ROUNDS)
     fig("blake2s_bits", fmt(BLAKE2S_BITS))
-    fig("blake2s_piop_terms", fmt(BLAKE2S_PIOP[0]))
+    fig("blake2s_piop_terms", fmt(piop_terms(BLAKE2S_PIOP)))
     keccak_kishu = APP["leansphincs_keccak"][KISHU_ARITHS[0]][HashPolicy.BLAKE3]
     blake2s_kishu = APP["leansphincs_blake2s"][KISHU_ARITHS[0]][HashPolicy.BLAKE3]
     blake3_kishu = APP["leansphincs_blake3"][KISHU_ARITHS[0]][HashPolicy.BLAKE3]
@@ -8313,8 +8366,8 @@ def define_figures():
         fig(f"tx_{app}_fp64_s", secs(w))
     guard(
         "zoodles_preimage_quarter",
-        "in Kishu with zero knowledge the Zoodles transaction by preimage costs under a third of the one by leanSPHINCS signature with BLAKE3",
-        zoodles_zk["zoodles_preimage"] < zoodles_zk["zoodles_leansphincs_blake3"] / 3,
+        "in Kishu with zero knowledge the Zoodles transaction by preimage costs about a third of the one by leanSPHINCS signature with BLAKE3, between 30% and 36%",
+        0.30 < zoodles_zk["zoodles_preimage"] / zoodles_zk["zoodles_leansphincs_blake3"] < 0.36,
     )
     guard(
         "zoodles_merkle_paths_most",
@@ -8677,7 +8730,7 @@ def define_figures():
     def bit_circuit_fit(bits, piop):
         """The model's cost of a circuit of bits over the rule's, without zero knowledge."""
         actual = (bits * digit_cost(1, False) * rule_unit + piop_word_mults(piop)) / rule_unit
-        return actual / (bit_doodads * bits + DOODADS_PER_TERM * piop[0])
+        return actual / doodads(bits, piop)
 
     def digit_rule(bits, masked):
         check = {1: DOODADS_PER_BIT, 3: DOODADS_PER_TRIBIT}[bits]
@@ -9050,8 +9103,10 @@ def define_figures():
     )
     guard(
         "kishu_zk_fold_over_step",
-        "Kishu's zero-knowledge recovery spends more in the fold than in the step itself, which alone is dearer than the whole transaction without zero knowledge; the plain configuration uses the projection, and the zero-knowledge transaction is one step",
-        p["fold"] > zk_step_part > plain_w and plain["check"] == "projection" and zk_steps == 1,
+        "Kishu's zero-knowledge recovery spends between 45% and 55% of its work in the fold, and the rest alone is dearer than the whole transaction without zero knowledge; the plain configuration uses the projection",
+        0.45 < p["fold"] / (p["fold"] + zk_step_part) < 0.55
+        and zk_step_part > plain_w
+        and plain["check"] == "projection",
     )
     guard(
         "kishu_zk_rank_below_plain",
@@ -11049,7 +11104,7 @@ def define_figures():
     guard(
         "blake3_output_same_constraints",
         "a BLAKE3 compression has the same number of constraints whether its output is a chaining value or data",
-        BLAKE3_CHAINED_PIOP[0] == BLAKE3_PIOP[0],
+        piop_terms(BLAKE3_CHAINED_PIOP) == piop_terms(BLAKE3_PIOP),
     )
     fig("blake3_data_more_digits", BLAKE3_BITS - BLAKE3_CHAINED_BITS)
     fig("fp64_digits", FP64_DIGITS)

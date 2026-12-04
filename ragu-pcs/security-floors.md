@@ -36,7 +36,7 @@ at the [170-bit floor](#the-170-bit-floor).
 
 The <!--guard:matrix_moves_147_blake3_wide,kishu_masked_matrix_same_at_150,matrix_moves_150_unmasked:18b24c-->accumulation
 matrix agrees about where the floor's cost begins. Of
-the <!--fig:matrix_configurations_both_floors-->572<!--/fig--> lattice configurations shown at both
+the <!--fig:matrix_configurations_both_floors-->574<!--/fig--> lattice configurations shown at both
 floors, <!--fig:matrix_moves_147-->154<!--/fig--> take a larger matrix at 147 bits than at 128:
 BLAKE3 configurations of the Akita variants, whose merges' many slices make wide accumulators,
 and <!--fig:matrix_moves_147_kishu-->144<!--/fig--> Kishu configurations of $2^{23}$ digits or more
@@ -176,7 +176,7 @@ statement, and a signature scheme's own hash.
 The frontier page's [choice of hashes](pareto-template.html#hashes-in-circuits) gives two other
 readings of this floor, for comparison with that one. With the box "SHA3-384 as 192-bit hash"
 ticked, the hash is SHA3-384. Its capacity is 768 bits, and in Kishu its permutation
-costs <!--fig:keccak_over_blake3_kishu-->13<!--/fig--> times a BLAKE3 compression. Under
+costs <!--fig:keccak_over_blake3_kishu-->12<!--/fig--> times a BLAKE3 compression. Under
 "conventional hashes only (BLAKE3)" the hash is BLAKE3 at this floor too: the lattice parameters are
 this floor's, and the hashing has a proof only up to the work above.
 
@@ -222,13 +222,15 @@ the 147-bit configurations, and not re-examined.<!--/guard-->
 - A <!--guard:blake2b_gates_near_recovery_estimate:eb4553-->BLAKE2b compression's count of
   prime-field gates is an estimate, scaled from BLAKE3's count and not taken from a circuit. Its 96
   mixing functions on 64-bit words are each taken at twice the 262 gates of BLAKE3's on 32-bit
-  words. Its finalization XORs three words into each output word, which is taken at two gates for
-  each bit that is output. A compression that ends a message at 384 bits outputs six words, and
-  is <!--fig:blake2b_gates-->51,072<!--/fig--> gates, <!--fig:blake2b_over_blake3_gates-->3.4<!--/fig-->
+  words. Its finalization XORs three words into each output word, which is taken at one gate for
+  each bit that is output, by [the product that certifies a three-input
+  XOR](kishu-circuits.md#bit-operations). A compression that ends a message at 384 bits outputs six
+  words, and
+  is <!--fig:blake2b_gates-->50,688<!--/fig--> gates, <!--fig:blake2b_over_blake3_gates-->3.4<!--/fig-->
   times a BLAKE3 compression. One within a message outputs all eight, and
-  is <!--fig:blake2b_gates_chained-->51,328<!--/fig--> gates. The recovery circuit's estimate of a
+  is <!--fig:blake2b_gates_chained-->50,816<!--/fig--> gates. The recovery circuit's estimate of a
   compression is <!--fig:blake2b_gates_recovery_estimate-->51,600<!--/fig--> gates,
-  within <!--fig:blake2b_gates_estimate_gap_pct-->0.53<!--/fig-->% of that.<!--/guard--> Akita's
+  within <!--fig:blake2b_gates_estimate_gap_pct-->1.5<!--/fig-->% of that.<!--/guard--> Akita's
   configurations at this floor rest on this estimate, since their merges hash the transcript in
   gates. Kishu's do not: its BLAKE2b compression is counted in digits, as its BLAKE3 one is.
 - Not re-examined for this floor: the errors of Akita's own sum-checks; and a Keccak permutation's
@@ -236,9 +238,9 @@ the 147-bit configurations, and not re-examined.<!--/guard-->
 
 With <!--guard:level3_lattice_configurations_dearer:2fa57a-->BLAKE2b-384 and zero knowledge, Akita
 over its 64-bit field in slices of $2^{16}$ gates takes a merge
-of <!--fig:level3_fp64_16_step-->$1.92 \times 2^{23}$<!--/fig--> gates
+of <!--fig:level3_fp64_16_step-->$1.88 \times 2^{23}$<!--/fig--> gates
 against <!--fig:fp64_16_zk_step-->$1.78 \times 2^{21}$<!--/fig--> at 147 bits with
-BLAKE3, <!--fig:level3_fp64_16_accumulation_x-->7.5<!--/fig--> times the accumulation prover,
+BLAKE3, <!--fig:level3_fp64_16_accumulation_x-->7.4<!--/fig--> times the accumulation prover,
 and <!--fig:level3_fp64_16_bytes_pct-->25<!--/fig-->% more bytes. Kishu's merge with zero knowledge
 is <!--fig:level3_kishu_merge_digits_m-->2.7<!--/fig--> million digits,
 against <!--fig:kishu_merge_digits_m-->1.2<!--/fig--> million at 147 bits, so its shortest step
@@ -271,9 +273,9 @@ hash with BLAKE2b-384; BLAKE3's longer outputs have 256-bit bottlenecks
 inside. <!--guard:level3_hash_based_impractical:8ced92-->A tree node under BLAKE2b-384 is one
 compression, <!--fig:blake2b_over_blake3_gates-->3.4<!--/fig--> times BLAKE3's gates in a prime
 field by the estimate above, and the openings grow with this floor. So WHIR over Pasta at rate 1/8
-and step rank 16 would need <!--fig:level3_whir_16_circuits-->21,447<!--/fig--> slices
+and step rank 16 would need <!--fig:level3_whir_16_circuits-->21,279<!--/fig--> slices
 against <!--fig:whir_16_blake3_circuits-->5,011<!--/fig--> with BLAKE3 at
-147 bits, <!--fig:level3_whir_circuits_x-->4.3<!--/fig--> times as many. The $\mathbb{F}_2$ family's
+147 bits, <!--fig:level3_whir_circuits_x-->4.2<!--/fig--> times as many. The $\mathbb{F}_2$ family's
 merge is costed with SHA3-384, since Flock has a block for a Keccak permutation, of $2^{16}$ bits,
 and this study has no count of one for BLAKE2b. It would
 be <!--fig:level3_f2_merge_mbits-->334<!--/fig--> million bits
@@ -287,8 +289,8 @@ A signature scheme at the 192-bit level compounds its cost with the proof system
 only, the frontier page's transaction list has a Zoodles transaction whose two spends are authorized
 by one SLH-DSA-SHAKE-192s signature, which the [SLH-DSA page](auth-slhdsa.md)
 describes: <!--fig:app_zoodles_slhdsa192s_kishu-->283 million<!--/fig--> of Kishu's digits, which
-Kishu proves with zero knowledge in <!--fig:sigtx_slhdsa_147_s-->7.37<!--/fig--> s on one core at
-the default floor with BLAKE3, and in <!--fig:sigtx_slhdsa_level3_blake2b_s-->10.3<!--/fig--> s at
+Kishu proves with zero knowledge in <!--fig:sigtx_slhdsa_147_s-->6.70<!--/fig--> s on one core at
+the default floor with BLAKE3, and in <!--fig:sigtx_slhdsa_level3_blake2b_s-->9.66<!--/fig--> s at
 this floor with BLAKE2b-384. With leanSPHINCS over BLAKE3 as the signature those
-are <!--fig:sigtx_leansphincs_147_s-->0.104<!--/fig--> s
-and <!--fig:sigtx_leansphincs_level3_blake2b_s-->0.163<!--/fig--> s.
+are <!--fig:sigtx_leansphincs_147_s-->0.0990<!--/fig--> s
+and <!--fig:sigtx_leansphincs_level3_blake2b_s-->0.158<!--/fig--> s.
