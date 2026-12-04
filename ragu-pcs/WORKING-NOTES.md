@@ -7104,3 +7104,44 @@ modulus's width table at 170 bits, which is extrapolated; Kishu's and BitZ's ide
 Flock schemes; the model running the page's script under Node (the user: not now). Then the
 migration statements with a send within Ironwood, Ragu's stage sizes, the six Tachyon
 statements, and TransactionMerge.
+
+## 2026-12-04, 04:47 UTC: the page and the prose for the floor's own hash
+
+Branch `level-hashes`, stacked on `level-170`. The third stage of the entry above is done. The
+model passes, the book builds, and the frontier page's self-check agrees with the model.
+
+**The page's controls.** "Allowed changes" has three options: conventional hashes matching
+the selected floor (the default), conventional hashes only (BLAKE3), and arithmetic hashes
+allowed. A box, "SHA3-384 as 192-bit hash", takes the place of the transcript's toggle. It
+applies only at the 170-bit floor under the matching option. Selecting that floor while the
+arithmetic option is chosen moves the choice to the matching option (the user), and that
+option alone is greyed there. "PCD header" and "Pedersen-IPA's fixed circuits" are in the two
+stacks of controls, and "Step rank" is just above the grinding (the user).
+
+**The family's name.** Kishu's family under conventional hashes is named for that, with the
+identifier `kishu_fp64_conventional` (the user): its configurations at the 170-bit floor are
+under BLAKE2b-384 or SHA3-384, and each configuration's label names its hash.
+
+**The prose considers two options**: 147 bits with BLAKE3, and 170 bits with BLAKE2b-384. The
+section on the 170-bit floor, the SLH-DSA page's table, and the hashes section compare those,
+with BLAKE3 and SHA3-384 at 170 bits set against the second. Kishu's merge with zero
+knowledge is 2.7 million digits at 170 bits against 1.2 million at 147, and its commitments
+3.5 times as dear. The made-of page says that the keyed chain is BLAKE3's alone.
+
+**BLAKE2b's count of prime-field gates is an estimate**, scaled from BLAKE3's, and the section
+says so with its derivation. Akita's configurations at that floor rest on it: its accumulation
+prover is 7.4 times the 147-bit one. The recovery circuit's own estimate of the compression is
+within 1.6%, which a guard holds. Kishu's count is in digits and is not an estimate.
+
+**A new page, "What Zoodles Hashes"**, gives each hashed message's layout and calls under the
+three hashes, from the model's `MESSAGES`. The ruling on the threat model (the user): classical
+attacks taking more than 2^128 work, and exponential quantum attacks such as Grover's and
+Brassard, Høyer, and Tapp's, are outside it. So a note's rho stays at 32 bytes. The page is a
+first draft of the Zoodles statements.
+
+**Left as it was.** The hash-based families' paragraph still argues from SHA3-384 trees (the
+user: they drop out at that floor, so their hash is moot). The paragraph on which of an
+application's hashes switch has no guard. The names of figures and guards keep "level3".
+
+**Next, in a new pull request** (the user): circuits for Bonsai and BLINCS, two other SPHINCS
+variants, beside leanSPHINCS. The open list of the entry above is unchanged otherwise.
