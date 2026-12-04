@@ -7152,3 +7152,7 @@ apart). It holds the accumulation matrix's sizing at a floor, the 147-bit floor 
 hash-based configurations, and the 170-bit floor. The frontier page's "Security floor" section
 says what the control selects, with a short paragraph for each floor. After the no-break-space
 pass the prose wrapper may need a second run, or the build rejects a line over the width.
+
+**The threat-model ruling is scoped** (the user): those attacks are outside the threat model
+for Faerie gold attacks, not in general. Pull request #24 is open as a draft, stacked on #23;
+the user reordered its table's columns after it was posted.

@@ -36,8 +36,8 @@ A key is found only by search, so its 32 bytes do not grow with the floor.
 A collision in $\rho$ would let two notes share a nullifier, which is the Faerie gold attack.
 Classical attacks taking more than $2^{128}$ work, and exponential quantum attacks such as Grover's
 [\[Gro96\]](#ref-gro96) and that of Brassard, Høyer, and Tapp [\[BHT98\]](#ref-bht98), are outside
-the threat model. So $\rho$ stays at 32 bytes at the 170-bit floor. How an output gets a unique
-$\rho$ is [open](zoodles.md#status).
+the threat model for Faerie gold attacks. So $\rho$ stays at 32 bytes at the 170-bit floor. How an
+output gets a unique $\rho$ is [open](zoodles.md#status).
 
 ## The messages
 

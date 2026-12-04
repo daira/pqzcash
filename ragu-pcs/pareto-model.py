@@ -2563,8 +2563,8 @@ KEY_BYTES = 32
 # floor asks. A note's rho is 32 bytes too. A collision in it would let two notes share a
 # nullifier, the Faerie gold attack. Classical attacks taking more than 2^128 work, and
 # exponential quantum attacks (Grover, Brassard–Høyer–Tapp, and the like), are outside the
-# threat model. An epoch nullifier's epoch enters outside the message under
-# BLAKE3, whose block a key and rho fill, and inside it under a 384-bit hash. A note's
+# threat model for Faerie gold attacks. An epoch nullifier's epoch enters outside the message
+# under BLAKE3, whose block a key and rho fill, and inside it under a 384-bit hash. A note's
 # commitment is its payment key, a digest, its value, rho, and the randomness: 104 bytes and
 # two compressions of BLAKE3, and 120 bytes and one of BLAKE2b.
 MESSAGES = {
