@@ -7251,3 +7251,48 @@ Zoodles transaction by Bonsai is 16.5 million digits, 0.381 s with zero knowledg
 a quarter of BLINCS at its largest count. It did not move the mask-width figure, so it is
 not in `LARGE_SIGNATURE_AUTHS`. The citation of WOTS+C is Kudinov, Hülsing, Ronen, and Yogev,
 ePrint 2022/778, with Kudinov first (the user).
+
+## 2026-12-05: soundness under recursion
+
+Branch `recursion-soundness`, from main after #26 merged. A new page under Zoodles, "Soundness
+under Recursion" (`recursion-soundness.md`), written from a discussion with the user of
+recursive proof systems in the quantum random oracle model. It has no proofs.
+
+**What it records.** Three separate gaps: the base argument against a quantum attacker, the
+recursion step's heuristic, and the depth of rewinding. Akita's theorem is in the classical
+random oracle model. The zero-knowledge note said that Akita had a QROM proof, which was
+wrong, and is corrected. Akita's proof is round-by-round sound in the stages that test a fixed
+witness and rewinds in those that recover it (its Theorems 10.17, 10.45, and 10.46; the user
+pointed to the passage). The Don–Fehr–Majenz loss for many rounds is tight in general, so a
+QROM theorem must use that structure. An Ajtai commitment cannot have a straight-line
+extractor: it makes no oracle query on its witness, and is a linear map that cannot be
+modelled as an oracle.
+
+**The design choices** (the user's, worked through together): two depth counters in the
+headers, private and public, the private one checked and erased at the zero-knowledge fold;
+published intermediate proofs, so that full nodes need depth one and only light clients rely
+on the recursion; a FlyClient argument as a second line for those; a programmable predicate
+as a proof that a fixed step checks, not a circuit in a step; and pinning the values that a
+security argument needs, by a tag for a key (Bellare and Goldwasser), by a second commitment
+of the encryption kind for a note's short secret, a header, and the inner proof's messages,
+or in the random oracle model by the transcript's own hash chain.
+
+**Corrections of mine along the way.** A trapdoor for an Ajtai matrix does not extract.
+Computational unambiguity does not make plain soundness compose. A hash pins nothing as a
+bare existence statement, even in the random oracle model. Each is on the page as corrected.
+An ePrint number given from memory was a different paper: check every reference against its
+own page.
+
+**Open**, as the page lists: the quantum lift of Akita's round-by-round part and the error a
+challenge then needs, since a quantum search gains a square; the lemma that an accepted proof
+implies its hash gates' inputs were queried; the cost in Kishu of the second commitment;
+whether a note's lineage can be argued from pinned values; the last condition on a
+programmable predicate; and the frontier page does not show which families extract in a
+straight line.
+
+**Deferred for the foreseeable future** (the user: other work matters more). The branch
+`plot-mobile` has no commits. Four reports on the plot in mobile browsers are unaddressed: the
+axes' text does not follow a touch rotation, a change of drag mode resets the view, the
+orthographic projection looks closer than the perspective one on a narrow screen, and the tick
+labels can turn dark. The first two look like one cause, the camera not being saved or reported
+after a touch drag.
