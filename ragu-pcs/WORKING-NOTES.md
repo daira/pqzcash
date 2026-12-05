@@ -7296,3 +7296,48 @@ axes' text does not follow a touch rotation, a change of drag mode resets the vi
 orthographic projection looks closer than the perspective one on a narrow screen, and the tick
 labels can turn dark. The first two look like one cause, the camera not being saved or reported
 after a touch drag.
+
+## 2026-12-05, later: the IronwoodJoinSplit circuit
+
+Branch `ironwood-transfer`, from main. PR #40, the page on soundness under recursion, is a
+draft on its own branch and is not merged into this one.
+
+**What changed around the study** (the user). The plan is in issues #27 to #39 of the
+repository: three network upgrades, of which the third wants a post-quantum shielded pool
+with the protocol and the proof system chosen as a pair. Urgency has risen. The emerging view
+is that a first deployment needs no recursion, and that a proof of tens of seconds or about
+200 kbytes is tolerable. Block capacity matters: a 2 Mbyte block at a proof of 90 kbytes
+holds about 21 transactions, and at 200 kbytes about 10. Block times are 25 seconds, and a
+larger block is possible. After the recursion page the user leans toward hash-based systems,
+which have a proof in the quantum random oracle model where Akita has none.
+
+**The short-term protocol** (the user): transfers within Ironwood by ZIP 2005's Recovery
+Statement, as a circuit named IronwoodJoinSplit, with the shape of Sprout's JoinSplit: two
+notes in with shared authentication up to ivk, two notes out. Beside it, circuits for
+Sapling to Ironwood and Orchard to Ironwood that work by decrypting note ciphertexts, which
+need security analysis that the user will explain.
+
+**Modelled** (`ironwood_joinsplit`): the shared recovery of two notes, two output note
+commitments (109 Sinsemilla chunks and one fixed-base multiplication each), and a balance
+check charged as one range check. Decided by the user: an output's rho is an input's
+nullifier; balance is in the proof with a public value in and out, so no value commitments
+or binding signature; psi and rcm are witnesses; one Merkle path an input, to a shared
+anchor. The user expects Kishu to be used at the 170-bit floor, since people are wary of
+lattices, so those figures lead: in Kishu by the fingerprint route with zero knowledge, at
+170 bits with BLAKE2b-384 it is 5.57 million digits and one step of 1.75 x 2^22 digits takes
+0.224 s, with a proof of 88 kbytes; at 147 bits with BLAKE3 it is 4.84 million digits and one
+step of 1.375 x 2^22 takes 0.162 s, with a proof of 75 kbytes, or 0.140 s in two steps.
+
+**Next: the statements** (the user). A section 3 of the book will document every modelled
+statement and circuit, starting with IronwoodJoinSplit. Four points were put to the user
+before writing it: sharing at ivk forces both inputs to one scope, external or internal, so
+whether to share at (ak, nk, rivk_ext) instead; dummy notes for fewer than two inputs or
+outputs; whether rk and alpha are kept, and one or two; and what an output proves about its
+address. TO CHECK when writing the circuit: that the frontier page's proof bytes for a
+configuration are a full opening, as a proof with no recursion needs.
+
+**Also wanted**: a comparison without recursion for issue #35, with single-step Kishu, a
+single WHIR or FRI proof, and a Plonkish FRI whose details the user will ask Tal Derei for,
+each figure marked as measured or modelled. The model has no hash-based prover time for a
+whole transaction outside accumulation. Epoch, a proof system of Shielded Labs, is not public
+and is a row with no evidence.
