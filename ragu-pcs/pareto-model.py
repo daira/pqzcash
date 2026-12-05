@@ -11699,6 +11699,7 @@ PROSE_FILES = (
     "zoodles.md",
     "zoodles-epoch-set.md",
     "zoodles-messages.md",
+    "recursion-soundness.md",
     "spend-authorization.md",
     "auth-preimage.md",
     "auth-leansphincs.md",

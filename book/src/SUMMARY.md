@@ -29,3 +29,4 @@
     - [Recovery from Ironwood](zoodles/spend-authorization/recovery-ironwood.md)
     - [Recovery from Tachyon](zoodles/spend-authorization/recovery-tachyon.md) <!-- todo -->
     - [Hardware Wallets](zoodles/spend-authorization/hardware-wallets.md)
+  - [Soundness under Recursion](zoodles/recursion-soundness.md) <!-- todo -->
