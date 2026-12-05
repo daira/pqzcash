@@ -813,8 +813,9 @@ both.
   practical consequences: cap the number of attempts, accepting a negligible completeness error, and
   never publish anything from an aborted attempt.
 - The QROM treatment of Fiat–Shamir with aborts for signatures is
-  [Kiltz–Lyubashevsky–Schaffner](#ref-kls18) (EUROCRYPT 2018), the natural starting point here, and
-  separate from Akita's own QROM proof, which covers the opening protocol.
+  [Kiltz–Lyubashevsky–Schaffner](#ref-kls18) (EUROCRYPT 2018), the natural starting point here.
+  Akita's own proof, of its opening protocol, is in the classical random oracle model; its authors
+  leave a QROM proof to future work ([Soundness under recursion](recursion-soundness.md)).
 - The number of aborts is not in the transcript but is visible to anyone timing the user's device.
   Minor for a wallet, but to be noted.
 - The relaxed openings of [§5.2](#52-the-module-sis-bound) are a soundness matter, not a
