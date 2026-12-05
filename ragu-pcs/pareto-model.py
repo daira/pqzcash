@@ -3282,6 +3282,94 @@ def recovery_shared_cost(field, hp, notes):
     return key + notes * (whole - key)
 
 
+# The IronwoodJoinSplit circuit: a transfer within the Ironwood pool by the Recovery Statement,
+# shaped as Sprout's JoinSplit is, two notes in and two notes out (the user, 2026-12-05). The
+# two inputs are recovered under one incoming viewing key, the key's part proved once, each
+# with its Merkle path to a shared anchor. Each output is a new Ironwood note's commitment:
+# NoteCommit's Sinsemilla chunks with their additions, and the fixed-base multiplication
+# [rcm] R. An output's rho is an input's nullifier, which the circuit has already; its psi
+# and rcm are witnesses, not derived in the circuit. Balance is checked in the proof, with a
+# public value in and a public value out as Sprout has, so that there are no value
+# commitments and no binding signature: the four values' bits are committed for their note
+# commitments already, and the check is charged as one range check of a value's width, for
+# the carries of a sum that passes the field's size.
+IRONWOOD_OUTPUT_CHUNKS = 160 - RECOVERY_KEY_CHUNKS  # NoteCommit's
+IRONWOOD_OUTPUT_FIXED_BASE = 1  # [rcm] R
+IRONWOOD_VALUE_BITS = 64
+IRONWOOD_JOINSPLIT_INPUTS, IRONWOOD_JOINSPLIT_OUTPUTS = 2, 2
+assert IRONWOOD_OUTPUT_CHUNKS == 109
+
+
+def ironwood_output_part(route):
+    """An Ironwood output note's commitment in Kishu: its digits and constraint counts."""
+    widths = curve_counts("fixed_base_full", route)[1]
+    mults = (
+        IRONWOOD_OUTPUT_FIXED_BASE * sum(widths.values()) + IRONWOOD_OUTPUT_CHUNKS
+    ) * COMPLETE_ADDITION_MULTS
+    mult_digits, mult_piop = MULT_ROUTES[route]
+    selections = [(IRONWOOD_OUTPUT_FIXED_BASE * n, selection(w)) for w, n in widths.items()]
+    return (
+        IRONWOOD_OUTPUT_CHUNKS * SINSEMILLA_CHUNK_DIGITS_KISHU
+        + mults * mult_digits
+        + sum(n * part[0] for n, part in selections),
+        piop_sum(
+            (IRONWOOD_OUTPUT_CHUNKS, SINSEMILLA_CHUNK_PIOP),
+            (mults, mult_piop),
+            *((n, part[1]) for n, part in selections),
+        ),
+    )
+
+
+def ironwood_output_units(field):
+    """An Ironwood output note's commitment in the unit of `field`'s arithmetization, by the
+    same parts as the recovery circuit's key part."""
+    if field in KISHU_ARITHS:
+        return ironwood_output_part(kishu_route(field))[0]
+    if field in AND_LOGIC_ARITHS:
+        per_mult = {
+            w: n // RECOVERY_FIXED_BASE_MULTIPLICATIONS for w, n in and_logic_windows(field).items()
+        }
+        mults = (
+            IRONWOOD_OUTPUT_FIXED_BASE * sum(per_mult.values()) + IRONWOOD_OUTPUT_CHUNKS
+        ) * COMPLETE_ADDITION_MULTS
+        return (
+            IRONWOOD_OUTPUT_CHUNKS * 162_000 / 160
+            + mults * recovery_mult(field)
+            + IRONWOOD_OUTPUT_FIXED_BASE * sum(n * and_selection(w) for w, n in per_mult.items())
+        )
+    whole = (
+        7 * ESTIMATE_BLAKE2B_GATES
+        + ESTIMATE_BLAKE3_GATES
+        + 160 * ESTIMATE_CHUNK_GATES
+        + RECOVERY_REDUCTIONS_DIGITS
+    )
+    mults = (
+        IRONWOOD_OUTPUT_FIXED_BASE * ceil_div(BITS_PER_VALUE, ESTIMATE_WINDOW_BITS)
+        + IRONWOOD_OUTPUT_CHUNKS
+    ) * COMPLETE_ADDITION_MULTS
+    chunks = IRONWOOD_OUTPUT_CHUNKS * ESTIMATE_CHUNK_GATES
+    return chunks / whole * RECOVERY_BITS[logic_unit(field)] + mults * recovery_mult(field)
+
+
+def ironwood_joinsplit_cost(field, hp):
+    """The IronwoodJoinSplit circuit in the unit of `field`'s arithmetization."""
+    return (
+        recovery_shared_cost(field, hp, IRONWOOD_JOINSPLIT_INPUTS)
+        + IRONWOOD_JOINSPLIT_OUTPUTS * ironwood_output_units(field)
+        + range_digits(field, IRONWOOD_VALUE_BITS)
+    )
+
+
+def ironwood_joinsplit_piop(route, hp=HashPolicy.BLAKE3):
+    """The IronwoodJoinSplit circuit's constraint counts in Kishu."""
+    return piop_sum(
+        (1, recovery_key_part(route)[1]),
+        (IRONWOOD_JOINSPLIT_INPUTS, recovery_note_piop(route, hp)),
+        (IRONWOOD_JOINSPLIT_OUTPUTS, ironwood_output_part(route)[1]),
+        (1, range_check_piop(IRONWOOD_VALUE_BITS)),
+    )
+
+
 def recovery_note_piop(route, hp=HashPolicy.BLAKE3):
     """A note's part of the recovery circuit's constraint counts in Kishu."""
     return piop_sum((1, recovery_piop(route, hp)), (-1, recovery_key_part(route)[1]))
@@ -4204,6 +4292,11 @@ for _notes in RECOVERY_SHARED_NOTES:
         )
     )
     APPLICATION_MULTS[f"recovery_shared{_notes}"] = True
+APPLICATIONS["ironwood_joinsplit"] = {
+    a: {hp: round(ironwood_joinsplit_cost(a, hp)) for hp in statement_policies(a)} for a in ARITHS
+}
+PIOP_WORK["ironwood_joinsplit"] = by_statement(ironwood_joinsplit_piop)
+APPLICATION_MULTS["ironwood_joinsplit"] = True
 # The applications whose user hands over a bare leaf without a fuse of their own, so that the
 # masking fold covers the leaf's 2^(step rank) digits rather than a chain's accumulator, and the merge
 # that folds the leaf is the host's (DATA.leaf_handoff; the hardware-wallets chapter). Every
@@ -4239,6 +4332,8 @@ def sized_application(app, a, hp):
                 piop_sum((1, recovery_key_part(route)[1]), (notes, recovery_note_piop(route, hp)))
             ),
         )
+    if app == "ironwood_joinsplit":
+        return round(ironwood_joinsplit_cost(a, hp)), work(ironwood_joinsplit_piop(route, hp))
     if app in MIGRATIONS:
         nodes = migration_nodes(*MIGRATIONS[app])
         return (
@@ -7438,6 +7533,7 @@ def kishu_zk_best(app, alpha=MASK_ALPHA, sample=MASK_SAMPLE_WORD_MULTS, count=1)
 PAGE_APPLICATIONS = (
     ("recovery", 1),
     ("recovery", 4),
+    ("ironwood_joinsplit", 1),
     *((app, 1) for app in MIGRATIONS),
     ("qk", 1),
     *((f"leansphincs_{h.value}", 1) for h in LEANSPHINCS_VERIFY),
@@ -9332,6 +9428,69 @@ def define_figures():
     # (the applications recovery_shared2 and recovery_shared4).
     assert RECOVERY_REDUCTIONS_DIGITS == 4_000 and REDUCTIONS_PIOP == (4000, 12000, 0)
     shared = {n: kishu_best(f"recovery_shared{n}", zk=True) for n in RECOVERY_SHARED_NOTES}
+    # The IronwoodJoinSplit: its best configuration, and the best that proves it in one step,
+    # which is what a deployment without recursion uses.
+    js = "ironwood_joinsplit"
+    js_p, js_w = kishu_best(js, zk=True)
+    js_route = kishu_route(js_p["arith"])
+    fig("app_ironwood_joinsplit_kishu", millions(APP[js][js_p["arith"]][HashPolicy.BLAKE3], 3))
+    fig("ironwood_output_digits", fmt(round(ironwood_output_part(js_route)[0])))
+    fig("tx_ironwood_joinsplit_kishu_zk_s", secs(js_w))
+    fig("tx_ironwood_joinsplit_kishu_zk_rank", tex_step(step_rank_text(js_p)))
+    fig("tx_ironwood_joinsplit_kishu_zk_steps", tx_steps(js_p, js, HashPolicy.BLAKE3))
+    fig("tx_ironwood_joinsplit_kishu_zk_kb", kb(js_p["bytes"]))
+    one_p = min(
+        (
+            p
+            for p in shown(Family.KISHU_FP64_CONVENTIONAL, HashPolicy.BLAKE3, zk=True)
+            if p["step_prover"] is not None and tx_steps(p, js, HashPolicy.BLAKE3) == 1
+        ),
+        key=lambda p: tx_work(p, js, HashPolicy.BLAKE3, 1),
+    )
+    one_w = tx_work(one_p, js, HashPolicy.BLAKE3, 1)
+    fig("tx_ironwood_joinsplit_one_step_s", secs(one_w))
+    fig("tx_ironwood_joinsplit_one_step_rank", tex_step(step_rank_text(one_p)))
+    fig("tx_ironwood_joinsplit_one_step_kb", kb(one_p["bytes"]))
+    fig("tx_ironwood_joinsplit_one_step_pct", round(100 * (one_w / js_w - 1)))
+    # The same at the 170-bit floor with BLAKE2b-384, in one step.
+    level3 = dict(floor=LEVEL3_FLOOR, hashes=LEVEL3_BLAKE2B)
+    one170_p = min(
+        (
+            p
+            for p in shown(Family.KISHU_FP64_CONVENTIONAL, HashPolicy.BLAKE3, zk=True, **level3)
+            if p["step_prover"] is not None and tx_steps(p, js, HashPolicy.BLAKE3) == 1
+        ),
+        key=lambda p: tx_work(p, js, HashPolicy.BLAKE3, 1),
+    )
+    one170_w = tx_work(one170_p, js, HashPolicy.BLAKE3, 1)
+    fig("tx_ironwood_joinsplit_level3_one_step_s", secs(one170_w))
+    fig("tx_ironwood_joinsplit_level3_one_step_rank", tex_step(step_rank_text(one170_p)))
+    fig("tx_ironwood_joinsplit_level3_one_step_kb", kb(one170_p["bytes"]))
+    fig("tx_ironwood_joinsplit_level3_one_step_x", sig(one170_w / one_w))
+    guard(
+        "ironwood_joinsplit_level3_dearer",
+        "in one step the IronwoodJoinSplit costs more in Kishu at the 170-bit floor with BLAKE2b-384 than at the 147-bit floor with BLAKE3, and its proof is larger",
+        one170_w > one_w and one170_p["bytes"] > one_p["bytes"],
+    )
+    js_outputs = IRONWOOD_JOINSPLIT_OUTPUTS * ironwood_output_part(js_route)[0]
+    fig(
+        "ironwood_joinsplit_outputs_pct",
+        round(100 * js_outputs / APP[js][js_p["arith"]][HashPolicy.BLAKE3]),
+    )
+    fig(
+        "app_ironwood_joinsplit_level3_kishu",
+        millions(APP[js][one170_p["arith"]][LEVEL3_BLAKE2B], 3),
+    )
+    guard(
+        "ironwood_joinsplit_outputs_small",
+        "in Kishu the IronwoodJoinSplit's two outputs are under a fifth of its digits",
+        js_outputs < APP[js][js_p["arith"]][HashPolicy.BLAKE3] / 5,
+    )
+    guard(
+        "ironwood_joinsplit_one_step",
+        "at the 147-bit floor, proving the IronwoodJoinSplit in one step costs Kishu under a quarter more than its best configuration, which takes two steps",
+        one_w < 1.25 * js_w and tx_steps(js_p, js, HashPolicy.BLAKE3) == 2,
+    )
     shared_others = {
         "flock": best_for(Family.FLOCK_ARC, "recovery_shared4")[1],
         "bitz": best_for(Family.BITZ_ARC, "recovery_shared4", zk=True)[1],

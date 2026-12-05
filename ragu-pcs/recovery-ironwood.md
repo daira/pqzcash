@@ -127,6 +127,43 @@ under one key:
 | Flock with ARC | <!--fig:tx_recovery4_separate_flock_s-->351<!--/fig--> s | <!--fig:tx_recovery4_shared_flock_s-->314<!--/fig--> s | <!--fig:tx_recovery4_shared_flock_saving_pct-->11<!--/fig-->% |
 | BitZ with ARC, zero knowledge | <!--fig:tx_recovery4_separate_bitz_s-->1.25<!--/fig--> s | <!--fig:tx_recovery4_shared_bitz_s-->1.25<!--/fig--> s | <!--fig:tx_recovery4_shared_bitz_saving_pct-->0<!--/fig-->% |
 
+## The IronwoodJoinSplit
+
+A transfer within the Ironwood pool can use the same statement. The IronwoodJoinSplit circuit has
+the shape of Sprout's JoinSplit: two notes in and two notes out.
+
+- The two inputs are recovered under one incoming viewing key, with the key's part proved once, as
+  above. Each has its Merkle path, to a shared anchor.
+- Each output is a new Ironwood note's commitment. Its $\rho$ is an input's nullifier, and its
+  $\psi$ and $\mathsf{rcm}$ are witnesses.
+- Balance is checked in the proof, with a public value in and a public value out as a JoinSplit
+  has. So there are no value commitments and no binding signature.
+
+In Kishu by the fingerprint route the circuit
+is <!--fig:app_ironwood_joinsplit_level3_kishu-->5.57 million<!--/fig--> digits at the 170-bit floor
+with BLAKE2b-384, and <!--fig:app_ironwood_joinsplit_kishu-->4.84 million<!--/fig--> at the 147-bit
+floor with BLAKE3. The difference is the hash of the Merkle paths. An output
+is <!--fig:ironwood_output_digits-->382,011<!--/fig--> digits at either floor,
+and <!--guard:ironwood_joinsplit_outputs_small:859468-->the two outputs
+are <!--fig:ironwood_joinsplit_outputs_pct-->16<!--/fig-->% of the circuit at the lower
+floor.<!--/guard-->
+
+A deployment without recursion proves the circuit in one step. With zero knowledge, on one core:
+
+| Floor and hash | Step | Time | Proof |
+|---|---|---|---|
+| 170 bits, BLAKE2b-384 | <!--fig:tx_ironwood_joinsplit_level3_one_step_rank-->$1.75 \times 2^{22}$<!--/fig--> digits | <!--fig:tx_ironwood_joinsplit_level3_one_step_s-->0.224<!--/fig--> s | <!--fig:tx_ironwood_joinsplit_level3_one_step_kb-->88 kbytes<!--/fig--> |
+| 147 bits, BLAKE3 | <!--fig:tx_ironwood_joinsplit_one_step_rank-->$1.375 \times 2^{22}$<!--/fig--> digits | <!--fig:tx_ironwood_joinsplit_one_step_s-->0.162<!--/fig--> s | <!--fig:tx_ironwood_joinsplit_one_step_kb-->75 kbytes<!--/fig--> |
+
+The proof's size is the frontier page's for that configuration. At the 170-bit floor the
+step <!--guard:ironwood_joinsplit_level3_dearer:3adc97-->takes <!--fig:tx_ironwood_joinsplit_level3_one_step_x-->1.4<!--/fig-->
+times as long as at the 147-bit floor, and its proof is larger.<!--/guard--> Where recursion is
+allowed, the best configuration at the 147-bit floor
+is <!--guard:ironwood_joinsplit_one_step:69c901--><!--fig:tx_ironwood_joinsplit_kishu_zk_steps-->2<!--/fig-->
+steps of <!--fig:tx_ironwood_joinsplit_kishu_zk_rank-->$1.75 \times 2^{21}$<!--/fig--> digits, which
+take <!--fig:tx_ironwood_joinsplit_kishu_zk_s-->0.140<!--/fig--> s. One step
+costs <!--fig:tx_ironwood_joinsplit_one_step_pct-->16<!--/fig-->% more than that.<!--/guard-->
+
 ## References
 
 - <a id="ref-zip2005"></a>[ZIP-2005] Daira-Emma Hopwood, Jack Grigg. ZIP 2005: Ironwood Quantum
