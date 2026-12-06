@@ -129,44 +129,9 @@ under one key:
 
 ## The IronwoodJoinSplit
 
-A transfer within the Ironwood pool can use the same statement. The IronwoodJoinSplit circuit has
-the shape of Sprout's JoinSplit: two notes in and two notes out.
-
-- The two inputs share their keys up to $(\mathsf{ak}, \mathsf{nk}, \mathsf{rivk\_ext})$, and that
-  part is proved once, as above. The circuit commits to both incoming viewing keys, the external and
-  the internal, and each input takes one. So a received note and the wallet's own change can be
-  spent together, at the cost of one more fixed-base multiplication: the two commitments hash the
-  same message and differ only in their randomness. Each input has its Merkle path, to a shared
-  anchor.
-- Each output is a new Ironwood note's commitment. Its $\rho$ is an input's nullifier, and its
-  $\psi$ and $\mathsf{rcm}$ are witnesses.
-- Balance is checked in the proof, with a public value in and a public value out as a JoinSplit
-  has. So there are no value commitments and no binding signature.
-
-In Kishu by the fingerprint route the circuit
-is <!--fig:app_ironwood_joinsplit_level3_kishu-->5.65 million<!--/fig--> digits at the 170-bit floor
-with BLAKE2b-384, and <!--fig:app_ironwood_joinsplit_kishu-->4.92 million<!--/fig--> at the 147-bit
-floor with BLAKE3. The difference is the hash of the Merkle paths. An output
-is <!--fig:ironwood_output_digits-->382,011<!--/fig--> digits at either floor,
-and <!--guard:ironwood_joinsplit_outputs_small:859468-->the two outputs
-are <!--fig:ironwood_joinsplit_outputs_pct-->16<!--/fig-->% of the circuit at the lower
-floor.<!--/guard-->
-
-A deployment without recursion proves the circuit in one step. With zero knowledge, on one core:
-
-| Floor and hash | Step | Time | Proof |
-|---|---|---|---|
-| 170 bits, BLAKE2b-384 | <!--fig:tx_ironwood_joinsplit_level3_one_step_rank-->$1.75 \times 2^{22}$<!--/fig--> digits | <!--fig:tx_ironwood_joinsplit_level3_one_step_s-->0.225<!--/fig--> s | <!--fig:tx_ironwood_joinsplit_level3_one_step_kb-->88 kbytes<!--/fig--> |
-| 147 bits, BLAKE3 | <!--fig:tx_ironwood_joinsplit_one_step_rank-->$1.375 \times 2^{22}$<!--/fig--> digits | <!--fig:tx_ironwood_joinsplit_one_step_s-->0.163<!--/fig--> s | <!--fig:tx_ironwood_joinsplit_one_step_kb-->75 kbytes<!--/fig--> |
-
-The proof's size is the frontier page's for that configuration. At the 170-bit floor the
-step <!--guard:ironwood_joinsplit_level3_dearer:3adc97-->takes <!--fig:tx_ironwood_joinsplit_level3_one_step_x-->1.4<!--/fig-->
-times as long as at the 147-bit floor, and its proof is larger.<!--/guard--> Where recursion is
-allowed, the best configuration at the 147-bit floor
-is <!--guard:ironwood_joinsplit_one_step:69c901--><!--fig:tx_ironwood_joinsplit_kishu_zk_steps-->2<!--/fig-->
-steps of <!--fig:tx_ironwood_joinsplit_kishu_zk_rank-->$1.75 \times 2^{21}$<!--/fig--> digits, which
-take <!--fig:tx_ironwood_joinsplit_kishu_zk_s-->0.141<!--/fig--> s. One step
-costs <!--fig:tx_ironwood_joinsplit_one_step_pct-->16<!--/fig-->% more than that.<!--/guard-->
+A transfer within the Ironwood pool can use the same statement. [The
+IronwoodJoinSplit](statement-ironwood-joinsplit.md) has the shape of Sprout's JoinSplit: two notes
+in under one set of keys, and two notes out. Its page gives the statement and its costs.
 
 ## References
 

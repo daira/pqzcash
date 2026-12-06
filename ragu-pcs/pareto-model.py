@@ -3301,6 +3301,17 @@ def recovery_shared_cost(field, hp, notes):
 # commitments and no binding signature: the four values' bits are committed for their note
 # commitments already, and the check is charged as one range check of a value's width, for
 # the carries of a sum that passes the field's size.
+#
+# Only use_qsk = false is supported (the user, 2026-12-06). RedDSA rests on discrete
+# logarithms, so the circuit has no rk and no alpha: knowledge of sk, with SigHash a public
+# input, authorizes the spend. Against the recovery circuit the key's part loses the BLAKE3
+# compression of H^qk, and each input loses [alpha] G. An input or an output may be a dummy
+# note of value zero, as in Sprout: an input's Merkle path is checked only if its value is
+# not zero, at one field multiplication an input. An output proves nothing about its address
+# but that g_d and pk_d are points of the curve, g_d not the identity (the user, 2026-12-06),
+# as an input's g_d is: three field multiplications a point, for y^2 = x^3 + 5.
+POINT_CHECK_MULTS = 3
+IRONWOOD_JOINSPLIT_CHECK_MULTS = 2 * (1 + POINT_CHECK_MULTS) + 2 * 2 * POINT_CHECK_MULTS
 IRONWOOD_OUTPUT_CHUNKS = 160 - RECOVERY_KEY_CHUNKS  # NoteCommit's
 IRONWOOD_OUTPUT_FIXED_BASE = 1  # [rcm] R
 IRONWOOD_VALUE_BITS = 64
@@ -3366,10 +3377,29 @@ def ironwood_output_units(field):
     return sinsemilla_commit_units(field, IRONWOOD_OUTPUT_CHUNKS)
 
 
+def recovery_qk_units(field):
+    """The BLAKE3 compression of H^qk in the recovery circuit, in the unit of `field`'s
+    arithmetization, by the same parts as the key's part."""
+    if field in KISHU_ARITHS:
+        return BLAKE3_BITS
+    if field in AND_LOGIC_ARITHS:
+        return BLAKE3_ANDS
+    whole = (
+        7 * ESTIMATE_BLAKE2B_GATES
+        + ESTIMATE_BLAKE3_GATES
+        + 160 * ESTIMATE_CHUNK_GATES
+        + RECOVERY_REDUCTIONS_DIGITS
+    )
+    return ESTIMATE_BLAKE3_GATES / whole * RECOVERY_BITS[logic_unit(field)]
+
+
 def ironwood_joinsplit_cost(field, hp):
     """The IronwoodJoinSplit circuit in the unit of `field`'s arithmetization."""
     return (
         recovery_shared_cost(field, hp, IRONWOOD_JOINSPLIT_INPUTS)
+        - recovery_qk_units(field)
+        - IRONWOOD_JOINSPLIT_INPUTS * sinsemilla_commit_units(field, 0)  # [alpha] G
+        + IRONWOOD_JOINSPLIT_CHECK_MULTS * recovery_mult(field)  # dummy inputs, and points
         + sinsemilla_commit_units(field, 0)  # the second Commit^ivk: [rivk] R alone
         + IRONWOOD_JOINSPLIT_OUTPUTS * ironwood_output_units(field)
         + range_digits(field, IRONWOOD_VALUE_BITS)
@@ -3381,6 +3411,9 @@ def ironwood_joinsplit_piop(route, hp=HashPolicy.BLAKE3):
     return piop_sum(
         (1, recovery_key_part(route)[1]),
         (IRONWOOD_JOINSPLIT_INPUTS, recovery_note_piop(route, hp)),
+        (-1, BLAKE3_PIOP),
+        (-IRONWOOD_JOINSPLIT_INPUTS, sinsemilla_commit_part(route, 0)[1]),
+        (IRONWOOD_JOINSPLIT_CHECK_MULTS, MULT_ROUTES[route][1]),
         (1, sinsemilla_commit_part(route, 0)[1]),
         (IRONWOOD_JOINSPLIT_OUTPUTS, ironwood_output_part(route)[1]),
         (1, range_check_piop(IRONWOOD_VALUE_BITS)),
@@ -9601,6 +9634,37 @@ def define_figures():
         "at the 147-bit floor, proving the IronwoodJoinSplit in one step costs Kishu under a quarter more than its best configuration, which takes two steps",
         one_w < 1.25 * js_w and tx_steps(js_p, js, HashPolicy.BLAKE3) == 2,
     )
+    # The IronwoodJoinSplit by part, in Kishu's digits by its best configuration's route.
+    js_a = js_p["arith"]
+    assert one170_p["arith"] == js_a
+    js_fixed = sinsemilla_commit_units(js_a, 0)
+    js_keys = recovery_key_part(js_route)[0] - recovery_qk_units(js_a)
+    js_balance = range_digits(js_a, IRONWOOD_VALUE_BITS)
+    js_checks = IRONWOOD_JOINSPLIT_CHECK_MULTS * recovery_mult(js_a)
+    js_rest = set()
+    for tag, hp in (("", HashPolicy.BLAKE3), ("level3_", LEVEL3_BLAKE2B)):
+        js_path = recovery_path(js_a, hp)
+        js_input = recovery_cost(js_a, hp) - recovery_key_part(js_route)[0] - js_fixed
+        js_total = (
+            js_keys
+            + js_fixed
+            + IRONWOOD_JOINSPLIT_INPUTS * js_input
+            + js_outputs
+            + js_balance
+            + js_checks
+        )
+        assert round(js_total) == APP[js][js_a][hp]
+        fig(f"ijs_{tag}total_digits", fmt(APP[js][js_a][hp]))
+        fig(f"ijs_{tag}path_digits", fmt(round(js_path)))
+        fig(f"ijs_{tag}input_digits", fmt(round(js_input)))
+        js_rest.add(round(js_input - js_path))
+    assert len(js_rest) == 1  # an input differs between the floors by its path alone
+    fig("ijs_input_rest_digits", fmt(js_rest.pop()))
+    fig("ijs_keys_digits", fmt(round(js_keys)))
+    fig("ijs_second_ivk_digits", fmt(round(js_fixed)))
+    fig("ijs_balance_digits", fmt(round(js_balance)))
+    fig("ijs_check_mults", IRONWOOD_JOINSPLIT_CHECK_MULTS)
+    fig("ijs_checks_digits", fmt(round(js_checks)))
     shared_others = {
         "flock": best_for(Family.FLOCK_ARC, "recovery_shared4")[1],
         "bitz": best_for(Family.BITZ_ARC, "recovery_shared4", zk=True)[1],
@@ -11978,6 +12042,7 @@ PROSE_FILES = (
     "auth-slhdsa.md",
     "recovery-ironwood.md",
     "recovery-tachyon.md",
+    "statement-ironwood-joinsplit.md",
 )
 # Tracked files that cite revisions and carry no figures.
 REVISION_FILES = ("../book/src/proof-systems/regenerating.md",)

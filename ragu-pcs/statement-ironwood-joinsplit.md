@@ -1,0 +1,161 @@
+# The IronwoodJoinSplit
+
+The IronwoodJoinSplit is a transfer within the Ironwood pool that does not rely for its security on
+the hardness of finding discrete logarithms. It has the shape of Sprout's JoinSplit: two notes in,
+two notes out, and a public value on each side. Its inputs are spent as ZIP 2005's Recovery
+Statement spends a note [\[ZIP-2005\]](#ref-zip2005), and its outputs are Ironwood notes as they are
+today. So it needs no new pool, and a wallet's addresses and keys stay as they are. It is meant to
+be proved in one step, without recursion.
+
+This page gives the statement that the model prices, and what the model charges for each of its
+conditions. It is not a specification. [What is not
+settled](#what-is-not-settled) lists the points that are open.
+
+## The statement
+
+The notation is ZIP 2005's and the protocol specification's. Inputs are indexed by
+$i \in \{1, 2\}$ and outputs by $j \in \{1, 2\}$.
+
+The primary input is:
+
+- $\mathsf{rt}$, an anchor of the rehashed commitment tree;
+- $\mathsf{nf}_i$, the nullifier of each input;
+- $\mathsf{cm}_{x,j}$, the extracted commitment of each output;
+- $\mathsf{v^{old}_{pub}}$ and $\mathsf{v^{new}_{pub}}$, the public values in and out; and
+- $\mathsf{SigHash}$, the transaction's digest.
+
+The auxiliary input is:
+
+- $\mathsf{sk}$, the spending key;
+- for each input, $\mathsf{path}_i$ and $\mathsf{pos}_i$, a bit $\mathsf{internal}_i$,
+  $\mathsf{rseed}_i$, $\mathsf{g_d}_{,i}$, $\mathsf{v}_i$, and $\text{ρ}_i$; and
+- for each output, $\mathsf{g_d}'_{,j}$, $\mathsf{pk_d}'_{,j}$, $\mathsf{v}'_j$, $\text{ψ}'_j$, and
+  $\mathsf{rcm}'_j$.
+
+The conditions on the keys hold once, for both inputs:
+
+- $\mathsf{ak}^{\mathbb{P}} = [\mathsf{H^{ask}}(\mathsf{sk})]\, \mathcal{G}^{\mathsf{Orchard}}$ and
+  $\mathsf{ak} = \mathsf{Extract}_{\mathbb{P}}(\mathsf{ak}^{\mathbb{P}})$;
+- $\mathsf{nk} = \mathsf{H^{nk}}(\mathsf{sk})$;
+- $\mathsf{rivk\_ext} = \mathsf{H^{rivk\_legacy}}(\mathsf{sk})$ and
+  $\mathsf{rivk\_int} = \mathsf{H^{rivk\_int}_{rivk\_ext}}(\mathsf{ak}, \mathsf{nk})$;
+- $\mathsf{ivk\_ext} = \mathsf{Commit^{ivk}_{rivk\_ext}}(\mathsf{ak}, \mathsf{nk})$ and
+  $\mathsf{ivk\_int} = \mathsf{Commit^{ivk}_{rivk\_int}}(\mathsf{ak}, \mathsf{nk})$, neither of them
+  $0$.
+
+For each input $i$:
+
+- $\mathsf{ivk}_i$ is $\mathsf{ivk\_int}$ if $\mathsf{internal}_i$ is set, and $\mathsf{ivk\_ext}$
+  otherwise;
+- $\mathsf{g_d}_{,i}$ is a point of the curve other than the identity, and
+  $\mathsf{pk_d}_{,i} = [\mathsf{ivk}_i]\, \mathsf{g_d}_{,i}$;
+- $\text{ψ}_i = \mathsf{H^{\text{ψ},Orchard}_{rseed_\mathit{i}}}(\underline{\text{ρ}}_i)$;
+- $\mathsf{noterepr}_i = \big(\mathsf{repr}_{\mathbb{P}}(\mathsf{g_d}_{,i}), \mathsf{repr}_{\mathbb{P}}(\mathsf{pk_d}_{,i}), \mathsf{v}_i, \underline{\text{ρ}}_i, \text{ψ}_i\big)$;
+- $\mathsf{rcm}_i = \mathsf{H^{rcm,Orchard}_{rseed_\mathit{i}}}(\mathtt{0x03}, \mathsf{noterepr}_i)$;
+- $\mathsf{cm}_i = \mathsf{NoteCommit^{Orchard}_{rcm_\mathit{i}}}(\mathsf{noterepr}_i)$;
+- $\mathsf{v}_i = 0$, or $\mathsf{path}_i$ is a path from
+  $\mathsf{MerkleCRH}(\mathsf{Extract}_{\mathbb{P}}(\mathsf{cm}_i), \text{ρ}_i)$ at position
+  $\mathsf{pos}_i$ to $\mathsf{rt}$ in the rehashed commitment tree; and
+- $\mathsf{nf}_i = \mathsf{DeriveNullifier_{nk}}(\text{ρ}_i, \text{ψ}_i, \mathsf{cm}_i)$.
+
+For each output $j$:
+
+- $\mathsf{g_d}'_{,j}$ is a point of the curve other than the identity, and $\mathsf{pk_d}'_{,j}$
+  is a point of the curve;
+- $\text{ρ}'_j = \mathsf{nf}_j$; and
+- $\mathsf{cm}_{x,j} = \mathsf{Extract}_{\mathbb{P}}\big(\mathsf{NoteCommit^{Orchard}_{rcm'_\mathit{j}}}(\mathsf{repr}_{\mathbb{P}}(\mathsf{g_d}'_{,j}), \mathsf{repr}_{\mathbb{P}}(\mathsf{pk_d}'_{,j}), \mathsf{v}'_j, \underline{\text{ρ}}'_j, \text{ψ}'_j)\big)$.
+
+For balance, over the integers:
+
+- $\mathsf{v^{old}_{pub}} + \mathsf{v}_1 + \mathsf{v}_2 = \mathsf{v^{new}_{pub}} + \mathsf{v}'_1 + \mathsf{v}'_2$,
+  each value in $\{0\,..\,2^{\ell_{\mathsf{value}}}-1\}$.
+
+$\mathsf{SigHash}$ is not used in any condition. The proof is a signature of knowledge of the
+auxiliary input on it.
+
+Every curve operation in the circuit uses complete additions. Therefore $\mathsf{ivk\_ext}$ and
+$\mathsf{ivk\_int}$ cannot be $\bot$, and neither can a note commitment.
+
+## What changes from the Recovery Statement
+
+- **Only $\mathsf{use\_qsk} = \mathsf{false}$.** For the time being, we only model
+  $\mathsf{use\_qsk} = \mathsf{false}$. The statement proves the key derivations from $\mathsf{sk}$,
+  which is ZIP 2005's $\mathsf{BindKeys^{sk}}$ taken into the statement. It has no $\mathsf{qk}$ and
+  no $\mathsf{SoK^{qsk}}$.
+- **No spend authorization signature.** RedDSA rests on discrete logarithms. So there is no
+  $\mathsf{rk}$ and no $\alpha$, and knowledge of $\mathsf{sk}$ authorizes the spend.
+- **Two inputs under one set of keys.** The inputs share $\mathsf{ak}$, $\mathsf{nk}$, and
+  $\mathsf{rivk\_ext}$, and the statement derives both incoming viewing keys. Sharing one incoming
+  viewing key instead would force both inputs to one scope, so that a received note could not be
+  spent with the wallet's own change.
+- **Dummy notes.** An input of value zero needs no path, as in Sprout and Orchard. An output of
+  value zero is an output like any other.
+- **Outputs.** Each output is a new note's commitment. Its $\text{ρ}$ is an input's nullifier, as an
+  Orchard action's is. Nothing restricts its address.
+- **Balance in the statement.** With the values public to the statement there are no value
+  commitments and no binding signature.
+
+## What the model charges
+
+The counts below are for Kishu by the fingerprint route, in digits. The circuit
+is <!--fig:app_ironwood_joinsplit_level3_kishu-->5.48 million<!--/fig--> digits at the 170-bit
+[security floor](security-floors.md) with BLAKE2b-384,
+and <!--fig:app_ironwood_joinsplit_kishu-->4.75 million<!--/fig--> at the 147-bit floor with BLAKE3.
+The floors differ in the hash of the rehashed tree alone.
+
+| Part | Operations | Digits, 170 bits | Digits, 147 bits |
+|---|---|---|---|
+| The keys, once | four BLAKE2b compressions ($\mathsf{H^{ask}}$, $\mathsf{H^{nk}}$, $\mathsf{H^{rivk\_legacy}}$, $\mathsf{H^{rivk\_int}}$); two fixed-base multiplications ($[\mathsf{ask}]\, \mathcal{G}$ and $\mathsf{Commit^{ivk}}$'s randomness); 51 Sinsemilla chunks; four reductions of hash outputs | <!--fig:ijs_keys_digits-->457,877<!--/fig--> | the same |
+| The second incoming viewing key | one fixed-base multiplication | <!--fig:ijs_second_ivk_digits-->79,863<!--/fig--> | the same |
+| An input, but for its path (each of two) | three BLAKE2b compressions ($\text{ψ}$, and two for $\mathsf{rcm}$); 109 Sinsemilla chunks; two fixed-base multiplications ($\mathsf{NoteCommit}$'s randomness and the nullifier's); the variable-base multiplication $[\mathsf{ivk}]\, \mathsf{g_d}$; the nullifier's Poseidon; two reductions | <!--fig:ijs_input_rest_digits-->1,552,041<!--/fig--> | the same |
+| An input's path (each of two) | the leaf and <!--fig:recovery_tree_height-->27<!--/fig--> levels, the highest of them selected from a static cap | <!--fig:ijs_level3_path_digits-->537,840<!--/fig--> | <!--fig:ijs_path_digits-->170,337<!--/fig--> |
+| An output (each of two) | 109 Sinsemilla chunks; one fixed-base multiplication | <!--fig:ironwood_output_digits-->382,011<!--/fig--> | the same |
+| Balance | the carries of the sum, as one range check of a value's width | <!--fig:ijs_balance_digits-->22<!--/fig--> | the same |
+| Dummy inputs and points of the curve | <!--fig:ijs_check_mults-->20<!--/fig--> field multiplications: one for each input's path, and three for each of six points | <!--fig:ijs_checks_digits-->3,400<!--/fig--> | the same |
+| **Total** | | <!--fig:ijs_level3_total_digits-->5,484,946<!--/fig--> | <!--fig:ijs_total_digits-->4,749,940<!--/fig--> |
+
+The two instances of $\mathsf{Commit^{ivk}}$ hash the same message, $\mathsf{ak}$ and $\mathsf{nk}$,
+and differ only in their randomness. So the second shares the first's Sinsemilla hash and costs its
+fixed-base multiplication alone. An input's two
+parts, <!--fig:ijs_level3_input_digits-->2,089,881<!--/fig--> digits together at the 170-bit floor
+and <!--fig:ijs_input_digits-->1,722,378<!--/fig--> at the 147-bit floor, are the recovery circuit's
+part for a note without the multiplication $[\alpha]\, \mathcal{G}$.
+
+The two outputs <!--guard:ironwood_joinsplit_outputs_small:859468-->are under a fifth of the
+circuit: <!--fig:ironwood_joinsplit_outputs_pct-->16<!--/fig-->% at the 147-bit floor.<!--/guard-->
+
+The model charges nothing for the selection of an input's incoming viewing key, which is one
+multiplexer of a field element, or for the condition that an incoming viewing key is not $0$.
+
+## Proving it in one step
+
+A deployment without recursion proves the circuit in one step. With zero knowledge, on one core:
+
+| Floor and hash | Step | Time | Proof |
+|---|---|---|---|
+| 170 bits, BLAKE2b-384 | <!--fig:tx_ironwood_joinsplit_level3_one_step_rank-->$1.75 \times 2^{22}$<!--/fig--> digits | <!--fig:tx_ironwood_joinsplit_level3_one_step_s-->0.222<!--/fig--> s | <!--fig:tx_ironwood_joinsplit_level3_one_step_kb-->88 kbytes<!--/fig--> |
+| 147 bits, BLAKE3 | <!--fig:tx_ironwood_joinsplit_one_step_rank-->$1.375 \times 2^{22}$<!--/fig--> digits | <!--fig:tx_ironwood_joinsplit_one_step_s-->0.161<!--/fig--> s | <!--fig:tx_ironwood_joinsplit_one_step_kb-->75 kbytes<!--/fig--> |
+
+The proof's size is the frontier page's for that configuration. At the 170-bit floor the
+step <!--guard:ironwood_joinsplit_level3_dearer:3adc97-->takes <!--fig:tx_ironwood_joinsplit_level3_one_step_x-->1.4<!--/fig-->
+times as long as at the 147-bit floor, and its proof is larger.<!--/guard--> Where more steps are
+allowed, the best configuration at the 147-bit floor
+is <!--guard:ironwood_joinsplit_one_step:69c901--><!--fig:tx_ironwood_joinsplit_kishu_zk_steps-->2<!--/fig-->
+steps of <!--fig:tx_ironwood_joinsplit_kishu_zk_rank-->$1.75 \times 2^{21}$<!--/fig--> digits, which
+take <!--fig:tx_ironwood_joinsplit_kishu_zk_s-->0.139<!--/fig--> s. One step
+costs <!--fig:tx_ironwood_joinsplit_one_step_pct-->16<!--/fig-->% more than that.<!--/guard-->
+
+## What is not settled
+
+- **Hardware wallets.** Proving this statement needs $\mathsf{sk}$ where the proof is made. A route
+  by which a device authorizes a spend with a hash-based signature, which the host's proof verifies,
+  is under discussion and is not modelled. The frontier page prices a [Bonsai](auth-bonsai.md)
+  verifier alone as an application.
+- **The hash of the rehashed tree**, which this study takes as BLAKE2b-384 at the 170-bit floor and
+  BLAKE3 at the 147-bit floor.
+- **What an output's memo and ciphertext need.** The statement says nothing about note encryption.
+
+## References
+
+- <a id="ref-zip2005"></a>[ZIP-2005] Daira-Emma Hopwood, Jack Grigg. ZIP 2005: Ironwood Quantum
+  Recoverability. <https://zips.z.cash/zip-2005>

@@ -30,3 +30,5 @@
     - [Recovery from Tachyon](zoodles/spend-authorization/recovery-tachyon.md) <!-- todo -->
     - [Hardware Wallets](zoodles/spend-authorization/hardware-wallets.md)
   - [Soundness under Recursion](zoodles/recursion-soundness.md) <!-- todo -->
+- [Statements and Circuits](statements.md)
+  - [The IronwoodJoinSplit](statements/ironwood-joinsplit.md)
