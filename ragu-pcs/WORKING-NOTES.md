@@ -7604,3 +7604,43 @@ gives the simpler argument. Before proving anything, more attempts to break it.
 **Open.** Whether Orchard takes the ciphertext check. Which lead bytes are accepted where.
 What the freeze must be in consensus terms for each pool. Whether a wallet that holds an
 account's extended spending key without its parent can be served at all.
+
+## 2026-12-06, night: a first reading of the PLONK–FRI prototype
+
+Three public pull requests by Tal Derei were read: zcash/halo2#1016 (the backend),
+zcash/halo2#1019 (the gadgets), and zcash/orchard#605 (the IronwoodJoinSplit as a circuit).
+The reading was done from their diffs, mostly by delegated readers, with the points below
+checked against the diffs. Row counts are derived from the code and were not measured. No
+comment has been posted on any of them.
+
+**The backend.** PLONK over the Pallas base field with no extension field; one binary Merkle
+tree a round, with salted BLAKE3 leaves and 32-byte digests; batched FRI with eight-way folds
+and the final polynomial in the clear; masking polynomials for zero knowledge, which the code
+says is still to be argued. Its defaults have no grinding. The pinned IronwoodJoinSplit proof
+has a blow-up of 2^6, 37 queries, 20 grinding bits, and three folds, and is 220,111 bytes. No
+derivation of a security level is in the diffs. At the Johnson bound those parameters give
+about 111 bits from the queries and 131 with the grinding counted.
+
+**The gadgets.** A complete addition is 2 rows on 9 columns. Scalar multiplication has no
+windows: about 6 rows a bit for a variable base and 4 for a fixed one. Sinsemilla is 8 rows a
+chunk. BLAKE2b works on 4-bit nibbles with a 256-row XOR table, about 12,544 rows a
+compression on 8 columns a lane. Range checks are one-bit running sums. Bits and nibbles
+passed into the curve and BLAKE2b gadgets are the caller's to constrain.
+
+**The circuit** is k = 16 with two BLAKE2b lanes, whose ten compressions set its height. It
+follows the statement's page, including the shared hash of the two Commit^ivk. It differs in:
+the tree, which is Poseidon with 32 levels, no cap, and domain tags, and which its author
+calls a placeholder; a check that ak is not the identity, which ZIP 2005 has and the page does
+not; a remark that a deployment must bind an output's psi and rcm to their derivations, where
+the page leaves them free; a check that rho is canonical; and six range checks of values where
+the page charges one. The bit that selects an input's incoming viewing key is constrained to
+be a bit, by the conditional-swap gate: checked in the source at the gadgets' revision.
+
+**Measured**, on a 12-core M3 Pro, by a reference prover that starts from a synthesized
+circuit: 38.0 s, 2.89 GiB, for the IronwoodJoinSplit; 357.5 ms and 96.9 KiB for an Ironwood
+Action at k = 11.
+
+**For the model**: a Plonkish FRI family from these measurements, entered as measured at its
+own parameters; and what of this study's circuit ideas carries over, which on a first look is
+windows for the fixed-base multiplications, a wider XOR table or spread form for BLAKE2b, a
+static cap and 27 levels for the tree, and lookups for range checks.
