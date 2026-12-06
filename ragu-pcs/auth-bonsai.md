@@ -105,7 +105,7 @@ configuration at the 170-bit floor. Kishu in one step at each floor:
 | 147 bits | <!--fig:tx_bonsai_one_step_rank-->$2^{24}$<!--/fig--> digits | <!--fig:tx_bonsai_one_step_s-->0.457<!--/fig--> s | <!--fig:tx_bonsai_one_step_kb-->76 kbytes<!--/fig--> |
 
 At the 170-bit floor that
-is <!--guard:bonsai_over_ironwood_joinsplit:02e4fc--><!--fig:bonsai_over_ironwood_joinsplit_x-->2.5<!--/fig-->
+is <!--guard:bonsai_over_ironwood_joinsplit:02e4fc--><!--fig:bonsai_over_ironwood_joinsplit_x-->2.4<!--/fig-->
 times Kishu's one step of [the IronwoodJoinSplit](statement-ironwood-joinsplit.md).<!--/guard-->
 
 ## Other hashes

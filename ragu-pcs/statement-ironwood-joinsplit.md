@@ -2,10 +2,10 @@
 
 The IronwoodJoinSplit is a transfer within the Ironwood pool that does not rely for its security on
 the hardness of finding discrete logarithms. It has the shape of Sprout's JoinSplit: two notes in,
-two notes out, and a public value on each side. Its inputs are spent as ZIP 2005's Recovery
-Statement spends a note [\[ZIP-2005\]](#ref-zip2005), and its outputs are Ironwood notes as they are
-today. So it needs no new pool, and a wallet's addresses and keys stay as they are. It is meant to
-be proved in one step, without recursion.
+two notes out, and one public value, the net value that leaves the pool. Its inputs are spent as ZIP
+2005's Recovery Statement spends a note [\[ZIP-2005\]](#ref-zip2005), and its outputs are Ironwood
+notes as they are today. So it needs no new pool, and a wallet's addresses and keys stay as they
+are. It is meant to be proved in one step, without recursion.
 
 This page gives the statement that the model prices, and what the model charges for each of its
 conditions. It is not a specification. [What is not
@@ -13,68 +13,123 @@ settled](#what-is-not-settled) lists the points that are open.
 
 ## The statement
 
-The notation is ZIP 2005's and the protocol specification's. Inputs are indexed by
-$i \in \{1, 2\}$ and outputs by $j \in \{1, 2\}$.
+The notation and the types are the protocol specification's, and the functions
+$\mathsf{H^{ask}}$, $\mathsf{H^{nk}}$, $\mathsf{H^{rivk\_legacy}}$,
+$\mathsf{H^{rivk\_int}_{rivk\_ext}}$, $\mathsf{H^{\text{ψ},Orchard}_{rseed}}$, and
+$\mathsf{H^{rcm,Orchard}_{rseed}}$ are those that ZIP 2005 defines or imports. Inputs are indexed
+by $i \in \{1, 2\}$ and outputs by $j \in \{1, 2\}$. $\mathsf{MerkleRehashDepth}$ is the
+depth of the rehashed commitment tree and $\mathsf{MerkleRehash}$ the type of its hashes.
 
-The primary input is:
+A valid instance of an IronwoodJoinSplit statement assures that given a primary input:
 
-- $\mathsf{rt}$, an anchor of the rehashed commitment tree;
-- $\mathsf{nf}_i$, the nullifier of each input;
-- $\mathsf{cm}_{x,j}$, the extracted commitment of each output;
-- $\mathsf{v^{old}_{pub}}$ and $\mathsf{v^{new}_{pub}}$, the public values in and out; and
-- $\mathsf{SigHash}$, the transaction's digest.
+$$
+\begin{array}{rl}
+  ( \mathsf{rt^{rehashed}} \!\!\!\!&{\small ⦂}\; \mathsf{MerkleRehash}, \\
+    \mathsf{nf}^{\mathsf{old}}_{1..2} \!\!\!\!&{\small ⦂}\; \mathbb{F}_{q_{\mathbb{P}}}^{[2]}, \\
+    \mathsf{cm}^{\mathsf{new}}_{x,1..2} \!\!\!\!&{\small ⦂}\; \{ 0\,..\,q_{\mathbb{P}}-1 \}^{[2]}, \\
+    \mathsf{v^{net}} \!\!\!\!&{\small ⦂}\; \{ -2^{63}\,..\,2^{63}-1 \}, \\
+    \mathsf{SigHash} \!\!\!\!&{\small ⦂}\; \mathsf{MessageHash} )
+\end{array}
+$$
 
-The auxiliary input is:
+the prover knows an auxiliary input:
 
-- $\mathsf{sk}$, the spending key;
-- for each input, $\mathsf{path}_i$ and $\mathsf{pos}_i$, a bit $\mathsf{internal}_i$,
-  $\mathsf{rseed}_i$, $\mathsf{g_d}_{,i}$, $\mathsf{v}_i$, and $\text{ρ}_i$; and
-- for each output, $\mathsf{g_d}'_{,j}$, $\mathsf{pk_d}'_{,j}$, $\mathsf{v}'_j$, $\text{ψ}'_j$, and
-  $\mathsf{rcm}'_j$.
+$$
+\begin{array}{rl}
+  ( \mathsf{sk} \!\!\!\!&{\small ⦂}\; \mathbb{B}^{[\ell_{\mathsf{sk}}]}, \\
+    \mathsf{path}_{1..2} \!\!\!\!&{\small ⦂}\; \big(\mathsf{MerkleRehash}^{[\mathsf{MerkleRehashDepth}]}\big)^{[2]}, \\
+    \mathsf{pos}_{1..2} \!\!\!\!&{\small ⦂}\; \{ 0\,..\,2^{\mathsf{MerkleRehashDepth}}-1 \}^{[2]}, \\
+    \mathsf{internal}_{1..2} \!\!\!\!&{\small ⦂}\; \mathbb{B}^{[2]}, \\
+    \mathsf{rseed}^{\mathsf{old}}_{1..2} \!\!\!\!&{\small ⦂}\; \big(\mathbb{B}^{{\kern-0.1em\tiny\mathbb{Y}}[32]}\big)^{[2]}, \\
+    \mathsf{g_d}^{\mathsf{old}}_{1..2} \!\!\!\!&{\small ⦂}\; {\mathbb{P}^*}^{[2]}, \\
+    \mathsf{v}^{\mathsf{old}}_{1..2} \!\!\!\!&{\small ⦂}\; \{ 0\,..\,2^{\ell_{\mathsf{value}}}-1 \}^{[2]}, \\
+    \text{ρ}^{\mathsf{old}}_{1..2} \!\!\!\!&{\small ⦂}\; \mathbb{F}_{q_{\mathbb{P}}}^{[2]}, \\
+    \mathsf{g_d}^{\mathsf{new}}_{1..2} \!\!\!\!&{\small ⦂}\; {\mathbb{P}^*}^{[2]}, \\
+    \mathsf{pk_d}^{\mathsf{new}}_{1..2} \!\!\!\!&{\small ⦂}\; \mathbb{P}^{[2]}, \\
+    \mathsf{v}^{\mathsf{new}}_{1..2} \!\!\!\!&{\small ⦂}\; \{ 0\,..\,2^{\ell_{\mathsf{value}}}-1 \}^{[2]}, \\
+    \mathsf{rseed}^{\mathsf{new}}_{1..2} \!\!\!\!&{\small ⦂}\; \big(\mathbb{B}^{{\kern-0.1em\tiny\mathbb{Y}}[32]}\big)^{[2]} )
+\end{array}
+$$
 
-The conditions on the keys hold once, for both inputs:
+such that the following conditions hold.
 
-- $\mathsf{ak}^{\mathbb{P}} = [\mathsf{H^{ask}}(\mathsf{sk})]\, \mathcal{G}^{\mathsf{Orchard}}$ and
-  $\mathsf{ak} = \mathsf{Extract}_{\mathbb{P}}(\mathsf{ak}^{\mathbb{P}})$;
-- $\mathsf{nk} = \mathsf{H^{nk}}(\mathsf{sk})$;
-- $\mathsf{rivk\_ext} = \mathsf{H^{rivk\_legacy}}(\mathsf{sk})$ and
-  $\mathsf{rivk\_int} = \mathsf{H^{rivk\_int}_{rivk\_ext}}(\mathsf{ak}, \mathsf{nk})$;
-- $\mathsf{ivk\_ext} = \mathsf{Commit^{ivk}_{rivk\_ext}}(\mathsf{ak}, \mathsf{nk})$ and
-  $\mathsf{ivk\_int} = \mathsf{Commit^{ivk}_{rivk\_int}}(\mathsf{ak}, \mathsf{nk})$, neither of them
-  $0$.
+For the keys, once:
 
-For each input $i$:
+$$
+\begin{array}{l}
+\{\;\,   \text{let } \mathsf{ak}^{\mathbb{P}} = [\mathsf{H^{ask}}(\mathsf{sk})]\, \mathcal{G}^{\mathsf{Orchard}} \\
+\wedge\; \mathsf{ak}^{\mathbb{P}} \neq \mathcal{O}_{\mathbb{P}} \\
+\wedge\; \text{let } \mathsf{ak} = \mathsf{Extract}_{\mathbb{P}}(\mathsf{ak}^{\mathbb{P}}) \\
+\wedge\; \text{let } \mathsf{nk} = \mathsf{H^{nk}}(\mathsf{sk}) \\
+\wedge\; \text{let } \mathsf{rivk\_ext} = \mathsf{H^{rivk\_legacy}}(\mathsf{sk}) \\
+\wedge\; \text{let } \mathsf{rivk\_int} = \mathsf{H^{rivk\_int}_{rivk\_ext}}(\mathsf{ak}, \mathsf{nk}) \\
+\wedge\; \text{let } \mathsf{ivk\_ext} = \mathsf{Commit^{ivk}_{rivk\_ext}}(\mathsf{ak}, \mathsf{nk}) \\
+\wedge\; \text{let } \mathsf{ivk\_int} = \mathsf{Commit^{ivk}_{rivk\_int}}(\mathsf{ak}, \mathsf{nk}) \\
+\wedge\; \mathsf{ivk\_ext} \neq 0 \\
+\wedge\; \mathsf{ivk\_int} \neq 0
+\;\}
+\end{array}
+$$
 
-- $\mathsf{ivk}_i$ is $\mathsf{ivk\_int}$ if $\mathsf{internal}_i$ is set, and $\mathsf{ivk\_ext}$
-  otherwise;
-- $\mathsf{g_d}_{,i}$ is a point of the curve other than the identity, and
-  $\mathsf{pk_d}_{,i} = [\mathsf{ivk}_i]\, \mathsf{g_d}_{,i}$;
-- $\text{ψ}_i = \mathsf{H^{\text{ψ},Orchard}_{rseed_\mathit{i}}}(\underline{\text{ρ}}_i)$;
-- $\mathsf{noterepr}_i = \big(\mathsf{repr}_{\mathbb{P}}(\mathsf{g_d}_{,i}), \mathsf{repr}_{\mathbb{P}}(\mathsf{pk_d}_{,i}), \mathsf{v}_i, \underline{\text{ρ}}_i, \text{ψ}_i\big)$;
-- $\mathsf{rcm}_i = \mathsf{H^{rcm,Orchard}_{rseed_\mathit{i}}}(\mathtt{0x03}, \mathsf{noterepr}_i)$;
-- $\mathsf{cm}_i = \mathsf{NoteCommit^{Orchard}_{rcm_\mathit{i}}}(\mathsf{noterepr}_i)$;
-- $\mathsf{v}_i = 0$, or $\mathsf{path}_i$ is a path from
-  $\mathsf{MerkleCRH}(\mathsf{Extract}_{\mathbb{P}}(\mathsf{cm}_i), \text{ρ}_i)$ at position
-  $\mathsf{pos}_i$ to $\mathsf{rt}$ in the rehashed commitment tree; and
-- $\mathsf{nf}_i = \mathsf{DeriveNullifier_{nk}}(\text{ρ}_i, \text{ψ}_i, \mathsf{cm}_i)$.
+For each input $i \in \{1, 2\}$:
 
-For each output $j$:
+$$
+\begin{array}{l}
+\{\;\,   \text{let } \mathsf{ivk}_i = \mathsf{ivk\_int} \text{ if } \mathsf{internal}_i = 1, \text{ otherwise } \mathsf{ivk\_ext} \\
+\wedge\; \text{let } \underline{\text{ρ}}^{\mathsf{old}}_i = \mathsf{I2LEOSP}_{256}(\text{ρ}^{\mathsf{old}}_i) \\
+\wedge\; \text{let } \mathsf{pk_d}^{\mathsf{old}}_i = [\mathsf{ivk}_i]\, \mathsf{g_d}^{\mathsf{old}}_i \\
+\wedge\; \text{let } \text{ψ}^{\mathsf{old}}_i = \mathsf{H^{\text{ψ},Orchard}_{rseed^{old}_\mathit{i}}}(\underline{\text{ρ}}^{\mathsf{old}}_i) \\
+\wedge\; \text{let } \mathsf{noterepr}^{\mathsf{old}}_i = \big(\mathsf{repr}_{\mathbb{P}}(\mathsf{g_d}^{\mathsf{old}}_i), \mathsf{repr}_{\mathbb{P}}(\mathsf{pk_d}^{\mathsf{old}}_i), \mathsf{v}^{\mathsf{old}}_i, \underline{\text{ρ}}^{\mathsf{old}}_i, \text{ψ}^{\mathsf{old}}_i\big) \\
+\wedge\; \text{let } \mathsf{rcm}^{\mathsf{old}}_i = \mathsf{H^{rcm,Orchard}_{rseed^{old}_\mathit{i}}}(\mathtt{0x03}, \mathsf{noterepr}^{\mathsf{old}}_i) \\
+\wedge\; \text{let } \mathsf{cm}^{\mathsf{old}}_i = \mathsf{NoteCommit^{Orchard}_{rcm^{old}_\mathit{i}}}(\mathsf{noterepr}^{\mathsf{old}}_i) \\
+\wedge\; \big(\, \mathsf{v}^{\mathsf{old}}_i = 0 \;\vee\; \mathsf{path}_i \textsf{ is a path from the leaf of } (\mathsf{Extract}_{\mathbb{P}}(\mathsf{cm}^{\mathsf{old}}_i), \text{ρ}^{\mathsf{old}}_i) \textsf{ at position } \mathsf{pos}_i \textsf{ to } \mathsf{rt^{rehashed}} \,\big) \\
+\wedge\; \mathsf{nf}^{\mathsf{old}}_i = \mathsf{DeriveNullifier_{nk}}(\text{ρ}^{\mathsf{old}}_i, \text{ψ}^{\mathsf{old}}_i, \mathsf{cm}^{\mathsf{old}}_i)
+\;\}
+\end{array}
+$$
 
-- $\mathsf{g_d}'_{,j}$ is a point of the curve other than the identity, and $\mathsf{pk_d}'_{,j}$
-  is a point of the curve;
-- $\text{ρ}'_j = \mathsf{nf}_j$; and
-- $\mathsf{cm}_{x,j} = \mathsf{Extract}_{\mathbb{P}}\big(\mathsf{NoteCommit^{Orchard}_{rcm'_\mathit{j}}}(\mathsf{repr}_{\mathbb{P}}(\mathsf{g_d}'_{,j}), \mathsf{repr}_{\mathbb{P}}(\mathsf{pk_d}'_{,j}), \mathsf{v}'_j, \underline{\text{ρ}}'_j, \text{ψ}'_j)\big)$.
+For each output $j \in \{1, 2\}$:
+
+$$
+\begin{array}{l}
+\{\;\,   \text{let } \text{ρ}^{\mathsf{new}}_j = \mathsf{nf}^{\mathsf{old}}_j \\
+\wedge\; \text{let } \underline{\text{ρ}}^{\mathsf{new}}_j = \mathsf{I2LEOSP}_{256}(\text{ρ}^{\mathsf{new}}_j) \\
+\wedge\; \text{let } \text{ψ}^{\mathsf{new}}_j = \mathsf{H^{\text{ψ},Orchard}_{rseed^{new}_\mathit{j}}}(\underline{\text{ρ}}^{\mathsf{new}}_j) \\
+\wedge\; \text{let } \mathsf{noterepr}^{\mathsf{new}}_j = \big(\mathsf{repr}_{\mathbb{P}}(\mathsf{g_d}^{\mathsf{new}}_j), \mathsf{repr}_{\mathbb{P}}(\mathsf{pk_d}^{\mathsf{new}}_j), \mathsf{v}^{\mathsf{new}}_j, \underline{\text{ρ}}^{\mathsf{new}}_j, \text{ψ}^{\mathsf{new}}_j\big) \\
+\wedge\; \text{let } \mathsf{rcm}^{\mathsf{new}}_j = \mathsf{H^{rcm,Orchard}_{rseed^{new}_\mathit{j}}}(\mathtt{0x03}, \mathsf{noterepr}^{\mathsf{new}}_j) \\
+\wedge\; \mathsf{cm}^{\mathsf{new}}_{x,j} = \mathsf{Extract}_{\mathbb{P}}\big(\mathsf{NoteCommit^{Orchard}_{rcm^{new}_\mathit{j}}}(\mathsf{noterepr}^{\mathsf{new}}_j)\big)
+\;\}
+\end{array}
+$$
 
 For balance, over the integers:
 
-- $\mathsf{v^{old}_{pub}} + \mathsf{v}_1 + \mathsf{v}_2 = \mathsf{v^{new}_{pub}} + \mathsf{v}'_1 + \mathsf{v}'_2$,
-  each value in $\{0\,..\,2^{\ell_{\mathsf{value}}}-1\}$.
+$$
+\mathsf{v}^{\mathsf{old}}_1 + \mathsf{v}^{\mathsf{old}}_2 = \mathsf{v^{net}} + \mathsf{v}^{\mathsf{new}}_1 + \mathsf{v}^{\mathsf{new}}_2
+$$
+
+The types carry three of the conditions. Each $\mathsf{g_d}$ is in $\mathbb{P}^*$, so it is a point
+of the curve other than the identity, and each $\mathsf{pk_d}^{\mathsf{new}}$ is a point of the
+curve. Each $\text{ρ}^{\mathsf{old}}$ is a field element, so its encoding is the canonical one.
+Each value is in its range.
 
 $\mathsf{SigHash}$ is not used in any condition. The proof is a signature of knowledge of the
 auxiliary input on it.
 
+The rehashed commitment tree has <!--fig:recovery_tree_height-->27<!--/fig--> levels. Its hashes
+carry domain separators: one for the leaf of a note, which hashes the note's
+$\mathsf{cm}_x$ and $\text{ρ}$; one for an empty leaf; and one for the nodes of each level, which
+hash their two children. So a leaf cannot be taken for a node, nor a node of one level for a node
+of another. The separators cost nothing under BLAKE3 or BLAKE2b, which take them outside the
+message.
+
 Every curve operation in the circuit uses complete additions. Therefore $\mathsf{ivk\_ext}$ and
-$\mathsf{ivk\_int}$ cannot be $\bot$, and neither can a note commitment.
+$\mathsf{ivk\_int}$ cannot be $\bot$, and neither can a note commitment: where the protocol
+specification's Sinsemilla gives $\bot$, the statement's gives a point. That is intentional. The
+specification's incomplete additions are safe only because an exceptional case yields a discrete
+logarithm relation. An adversary who can find discrete logarithms can find such cases, and could
+exploit them in a circuit that left them unconstrained. Completeness is not affected, since an
+honestly generated hash has a negligible chance of meeting one.
 
 ## What changes from the Recovery Statement
 
@@ -87,24 +142,33 @@ $\mathsf{ivk\_int}$ cannot be $\bot$, and neither can a note commitment.
 - **Two inputs under one set of keys.** The inputs share $\mathsf{ak}$, $\mathsf{nk}$, and
   $\mathsf{rivk\_ext}$, and the statement derives both incoming viewing keys. Sharing one incoming
   viewing key instead would force both inputs to one scope, so that a received note could not be
-  spent with the wallet's own change.
-- **Dummy notes.** An input of value zero needs no path, as in Sprout and Orchard. An output of
-  value zero is an output like any other.
+  spent with the wallet's own change. Two inputs and two outputs let one proof make a payment
+  with its change, and leak less about the values of notes than one input and one output would.
+  A large part of the circuit is shared between inputs under the same spending key.
+- **Dummy notes.** An input of value zero needs no path, as in Sprout and Orchard. Without that a
+  wallet might be unable to spend its last note. An output of value zero is an output like any
+  other.
 - **Outputs.** Each output is a new note's commitment. Its $\text{ρ}$ is an input's nullifier, as an
-  Orchard action's is. Nothing restricts its address.
-- **Balance in the statement.** With the values public to the statement there are no value
-  commitments and no binding signature.
+  Orchard action's is. Nothing restricts its address. Its $\text{ψ}$ and $\mathsf{rcm}$ are derived
+  from its $\mathsf{rseed}$ in the statement, as an input's are. ZIP 2005 has no statement for
+  outputs: it takes notes to be made while discrete logarithms are hard, by a circuit that leaves
+  $\mathsf{rcm}$ free. This statement makes notes at a time when discrete logarithms may no longer
+  be hard. A commitment whose $\mathsf{rcm}$ is free could then be made for one note and opened
+  later, by these derivations, to another of greater value.
+- **Balance in the statement.** The statement has the notes' values and one public value, the
+  signed net value that leaves the pool, so there are no value commitments and no binding
+  signature.
 
 ## What the model charges
 
 The model charges each part in every arithmetization. In BitZ the circuit
-is <!--fig:app_ironwood_joinsplit_bitz-->12.8 million<!--/fig--> bits, and in
+is <!--fig:app_ironwood_joinsplit_bitz-->13.0 million<!--/fig--> bits, and in
 Flock <!--fig:app_ironwood_joinsplit_flock-->2,550 million<!--/fig--> AND gates. The table below
 takes one arithmetization as its example, Kishu's by the fingerprint route, and its counts are in
 digits. In Kishu the circuit
-is <!--fig:app_ironwood_joinsplit_level3_kishu-->5.48 million<!--/fig--> digits at the 170-bit
+is <!--fig:app_ironwood_joinsplit_level3_kishu-->5.72 million<!--/fig--> digits at the 170-bit
 [security floor](security-floors.md) with BLAKE2b-384,
-and <!--fig:app_ironwood_joinsplit_kishu-->4.75 million<!--/fig--> at the 147-bit floor with BLAKE3.
+and <!--fig:app_ironwood_joinsplit_kishu-->4.98 million<!--/fig--> at the 147-bit floor with BLAKE3.
 The floors differ in the hash of the rehashed tree alone.
 
 | Part | Operations | Digits, 170 bits | Digits, 147 bits |
@@ -113,10 +177,10 @@ The floors differ in the hash of the rehashed tree alone.
 | The second incoming viewing key | one fixed-base multiplication | <!--fig:ijs_second_ivk_digits-->79,863<!--/fig--> | the same |
 | An input, but for its path (each of two) | three BLAKE2b compressions ($\text{ψ}$, and two for $\mathsf{rcm}$); 109 Sinsemilla chunks; two fixed-base multiplications ($\mathsf{NoteCommit}$'s randomness and the nullifier's); the variable-base multiplication $[\mathsf{ivk}]\, \mathsf{g_d}$; the nullifier's Poseidon; two reductions | <!--fig:ijs_input_rest_digits-->1,552,041<!--/fig--> | the same |
 | An input's path (each of two) | the leaf and <!--fig:recovery_tree_height-->27<!--/fig--> levels, the highest of them selected from a static cap | <!--fig:ijs_level3_path_digits-->537,840<!--/fig--> | <!--fig:ijs_path_digits-->170,337<!--/fig--> |
-| An output (each of two) | 109 Sinsemilla chunks; one fixed-base multiplication | <!--fig:ironwood_output_digits-->382,011<!--/fig--> | the same |
-| Balance | the carries of the sum, as one range check of a value's width | <!--fig:ijs_balance_digits-->22<!--/fig--> | the same |
-| Dummy inputs and points of the curve | <!--fig:ijs_check_mults-->20<!--/fig--> field multiplications: one for each input's path, and three for each of six points | <!--fig:ijs_checks_digits-->3,400<!--/fig--> | the same |
-| **Total** | | <!--fig:ijs_level3_total_digits-->5,484,946<!--/fig--> | <!--fig:ijs_total_digits-->4,749,940<!--/fig--> |
+| An output (each of two) | three BLAKE2b compressions ($\text{ψ}$, and two for $\mathsf{rcm}$); 109 Sinsemilla chunks; one fixed-base multiplication; two reductions | <!--fig:ironwood_output_digits-->498,928<!--/fig--> | the same |
+| Balance | a range check of each of the five values | <!--fig:ijs_balance_digits-->110<!--/fig--> | the same |
+| Dummy inputs, points of the curve, and canonical $\text{ρ}$ | <!--fig:ijs_check_mults-->21<!--/fig--> field multiplications: one for $\mathsf{ak}$, one for each input's path, and three for each of six points; and a range check of each input's $\text{ρ}$ | <!--fig:ijs_checks_digits-->3,740<!--/fig--> | the same |
+| **Total** | | <!--fig:ijs_level3_total_digits-->5,719,209<!--/fig--> | <!--fig:ijs_total_digits-->4,984,203<!--/fig--> |
 
 The two instances of $\mathsf{Commit^{ivk}}$ hash the same message, $\mathsf{ak}$ and $\mathsf{nk}$,
 and differ only in their randomness. So the second shares the first's Sinsemilla hash and costs its
@@ -125,8 +189,8 @@ parts, <!--fig:ijs_level3_input_digits-->2,089,881<!--/fig--> digits together a
 and <!--fig:ijs_input_digits-->1,722,378<!--/fig--> at the 147-bit floor, are the recovery circuit's
 part for a note without the multiplication $[\alpha]\, \mathcal{G}$.
 
-The two outputs <!--guard:ironwood_joinsplit_outputs_small:859468-->are under a fifth of the
-circuit: <!--fig:ironwood_joinsplit_outputs_pct-->16<!--/fig-->% at the 147-bit floor.<!--/guard-->
+The two outputs <!--guard:ironwood_joinsplit_outputs_small:f062eb-->are under a quarter of the
+circuit: <!--fig:ironwood_joinsplit_outputs_pct-->20<!--/fig-->% at the 147-bit floor.<!--/guard-->
 
 The model charges nothing for the selection of an input's incoming viewing key, which is one
 multiplexer of a field element, or for the condition that an incoming viewing key is not $0$.
@@ -140,8 +204,8 @@ with zero knowledge, on one core:
 
 | Proof system | Circuit | Steps | Time | Proof |
 |---|---|---|---|---|
-| Kishu, in one step | <!--fig:app_ironwood_joinsplit_kishu-->4.75 million<!--/fig--> digits | 1 | <!--fig:tx_ironwood_joinsplit_one_step_s-->0.161<!--/fig--> s | <!--fig:tx_ironwood_joinsplit_one_step_kb-->75 kbytes<!--/fig--> |
-| BitZ with ARC | <!--fig:app_ironwood_joinsplit_bitz-->12.8 million<!--/fig--> bits | <!--fig:tx_ironwood_joinsplit_bitz_zk_steps-->1<!--/fig--> | <!--fig:tx_ironwood_joinsplit_bitz_zk_s-->0.625<!--/fig--> s | <!--fig:tx_ironwood_joinsplit_bitz_zk_kb-->572 kbytes<!--/fig--> |
+| Kishu, in one step | <!--fig:app_ironwood_joinsplit_kishu-->4.98 million<!--/fig--> digits | 1 | <!--fig:tx_ironwood_joinsplit_one_step_s-->0.164<!--/fig--> s | <!--fig:tx_ironwood_joinsplit_one_step_kb-->75 kbytes<!--/fig--> |
+| BitZ with ARC | <!--fig:app_ironwood_joinsplit_bitz-->13.0 million<!--/fig--> bits | <!--fig:tx_ironwood_joinsplit_bitz_zk_steps-->1<!--/fig--> | <!--fig:tx_ironwood_joinsplit_bitz_zk_s-->0.625<!--/fig--> s | <!--fig:tx_ironwood_joinsplit_bitz_zk_kb-->572 kbytes<!--/fig--> |
 | Flock with ARC | <!--fig:app_ironwood_joinsplit_flock-->2,550 million<!--/fig--> AND gates | <!--fig:tx_ironwood_joinsplit_flock_zk_steps-->610<!--/fig--> | <!--fig:tx_ironwood_joinsplit_flock_zk_s-->196<!--/fig--> s | <!--fig:tx_ironwood_joinsplit_flock_zk_kb-->378 kbytes<!--/fig--> |
 
 So <!--guard:ironwood_joinsplit_families:c56ca7-->Kishu takes the least time and has the smallest
@@ -157,8 +221,8 @@ one step. Kishu in one step at each floor, with zero knowledge, on one core:
 
 | Floor and hash | Step | Time | Proof |
 |---|---|---|---|
-| 170 bits, BLAKE2b-384 | <!--fig:tx_ironwood_joinsplit_level3_one_step_rank-->$1.75 \times 2^{22}$<!--/fig--> digits | <!--fig:tx_ironwood_joinsplit_level3_one_step_s-->0.222<!--/fig--> s | <!--fig:tx_ironwood_joinsplit_level3_one_step_kb-->88 kbytes<!--/fig--> |
-| 147 bits, BLAKE3 | <!--fig:tx_ironwood_joinsplit_one_step_rank-->$1.375 \times 2^{22}$<!--/fig--> digits | <!--fig:tx_ironwood_joinsplit_one_step_s-->0.161<!--/fig--> s | <!--fig:tx_ironwood_joinsplit_one_step_kb-->75 kbytes<!--/fig--> |
+| 170 bits, BLAKE2b-384 | <!--fig:tx_ironwood_joinsplit_level3_one_step_rank-->$1.75 \times 2^{22}$<!--/fig--> digits | <!--fig:tx_ironwood_joinsplit_level3_one_step_s-->0.225<!--/fig--> s | <!--fig:tx_ironwood_joinsplit_level3_one_step_kb-->88 kbytes<!--/fig--> |
+| 147 bits, BLAKE3 | <!--fig:tx_ironwood_joinsplit_one_step_rank-->$1.375 \times 2^{22}$<!--/fig--> digits | <!--fig:tx_ironwood_joinsplit_one_step_s-->0.164<!--/fig--> s | <!--fig:tx_ironwood_joinsplit_one_step_kb-->75 kbytes<!--/fig--> |
 
 The proof's size is the frontier page's for that configuration. At the 170-bit floor the
 step <!--guard:ironwood_joinsplit_level3_dearer:3adc97-->takes <!--fig:tx_ironwood_joinsplit_level3_one_step_x-->1.4<!--/fig-->
@@ -166,7 +230,7 @@ times as long as at the 147-bit floor, and its proof is larger.<!--/guard--> Whe
 allowed, Kishu's best configuration at the 147-bit floor
 is <!--guard:ironwood_joinsplit_one_step:69c901--><!--fig:tx_ironwood_joinsplit_kishu_zk_steps-->2<!--/fig-->
 steps of <!--fig:tx_ironwood_joinsplit_kishu_zk_rank-->$1.75 \times 2^{21}$<!--/fig--> digits, which
-take <!--fig:tx_ironwood_joinsplit_kishu_zk_s-->0.139<!--/fig--> s. One step
+take <!--fig:tx_ironwood_joinsplit_kishu_zk_s-->0.142<!--/fig--> s. One step
 costs <!--fig:tx_ironwood_joinsplit_one_step_pct-->16<!--/fig-->% more than that.<!--/guard-->
 
 ## What is not settled
