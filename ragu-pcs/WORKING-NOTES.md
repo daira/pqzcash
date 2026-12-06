@@ -7375,3 +7375,45 @@ hash-based options also like arithmetizations in BitZ's style. The study has Bit
 hash-based commitments as a family, and Kishu is that style over Akita. The Sapling and
 Orchard circuits that decrypt note ciphertexts, and a Plonkish FRI from Tal Derei, await the
 user's details.
+
+## 2026-12-06: the IronwoodJoinSplit's statement page, and Bonsai alone
+
+Branch `ironwood-transfer`, draft pull request #42. Its description gives the figures from
+before this entry's changes.
+
+**The statement** is on a page of its own, `statement-ironwood-joinsplit.md`, the first page of
+a third section of the book, "Statements and Circuits" (`statements.md`). The user's rulings
+that it follows:
+
+- For the time being only use_qsk = false is modelled. RedDSA rests on discrete logarithms, so
+  there is no rk and no alpha; knowledge of sk authorizes the spend, and SigHash is not used in
+  any condition.
+- Dummy notes, as Sprout had: an input of value zero needs no path.
+- No restriction on an output's address. g_d is checked to be a point other than the identity.
+  That an output's pk_d is a point of the curve is this study's addition, to confirm.
+- Every curve operation uses complete additions, so no Sinsemilla commitment is ⊥.
+- The rehashed tree has 27 levels.
+
+The circuit in Kishu by the fingerprint route: 5,484,946 digits at the 170-bit floor with
+BLAKE2b-384 and 4,749,940 at the 147-bit floor with BLAKE3; in one step with zero knowledge,
+0.222 s and 88 kbytes, and 0.161 s and 75 kbytes. The page's table gives it by part, and the
+model asserts that the parts sum to the whole.
+
+**A Bonsai verifier alone** is an application (`bonsai`), with two variants that keep every
+message: BLAKE2s (`bonsai_blake2`) or BLAKE3 (`bonsai_blake3`) in place of SHA-256, each with
+BLAKE2b-512 in place of SHA-512. In Kishu with zero knowledge, in one step, at the 170-bit and
+147-bit floors: 0.585 s and 0.493 s as specified; 0.550 s and 0.457 s with BLAKE2s; 0.468 s
+and 0.400 s with BLAKE3. The wide hash dominates, and BLAKE2b saves three compressions of 248.
+Their figures are generated and not yet used on a page.
+
+**A route for hardware wallets, under discussion and not modelled** (the user): the device
+generates a Bonsai key whose public key takes the place of qsk, and exports it with nk and a
+dummy ak to the host, which can then prove the IronwoodJoinSplit. The device signs SigHash, and
+the host proves in zero knowledge that the signature verifies, beside the IronwoodJoinSplit's
+proof and without proof-carrying data. It works only for new keys: funds at an old address
+after the pre-quantum protocol is disabled are recovered from sk, by use_qsk = false.
+Undecided: how the public key enters the key derivations; one proof or two, and what links
+two; and which hashes the variant of Bonsai has.
+
+**Next**: a section on the Bonsai page for the verifier alone and its variants; the route for
+hardware wallets once its points are decided; the comparison without recursion.
