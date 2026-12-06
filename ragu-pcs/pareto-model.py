@@ -9594,6 +9594,7 @@ def define_figures():
     fig("tx_ironwood_joinsplit_level3_one_step_kb", kb(one170_p["bytes"]))
     fig("tx_ironwood_joinsplit_level3_one_step_x", sig(one170_w / one_w))
     # A Bonsai verifier alone, as specified and in its variants, in one step at each floor.
+    bonsai_w = {}
     for app in BONSAI_VARIANTS:
         for tag, level in (("level3_", level3), ("", {})):
             b_p = min(
@@ -9606,10 +9607,34 @@ def define_figures():
                 ),
                 key=lambda p: tx_work(p, app, HashPolicy.BLAKE3, 1),
             )
-            fig(f"tx_{app}_{tag}one_step_s", secs(tx_work(b_p, app, HashPolicy.BLAKE3, 1)))
+            bonsai_w[app, tag] = tx_work(b_p, app, HashPolicy.BLAKE3, 1)
+            fig(f"tx_{app}_{tag}one_step_s", secs(bonsai_w[app, tag]))
             fig(f"tx_{app}_{tag}one_step_rank", tex_step(step_rank_text(b_p)))
             fig(f"tx_{app}_{tag}one_step_kb", kb(b_p["bytes"]))
         fig(f"app_{app}_kishu", millions(APP[app][KISHU_ARITHS[0]][HashPolicy.BLAKE3], 3))
+    for app in ("bonsai_blake2", "bonsai_blake3"):
+        for tag in ("level3_", ""):
+            fig(
+                f"tx_{app}_{tag}saving_pct",
+                round(100 * (1 - bonsai_w[app, tag] / bonsai_w["bonsai", tag])),
+            )
+    fig("bonsai_blake2b_compressions", sum(BONSAI_BLAKE2B.values()))
+    fig("bonsai_over_ironwood_joinsplit_x", sig(bonsai_w["bonsai", "level3_"] / one170_w))
+    guard(
+        "bonsai_variants_cheaper",
+        "in Kishu with zero knowledge, in one step at either floor, a Bonsai verifier costs less with BLAKE2s and BLAKE2b-512 than as specified, and less again with BLAKE3 and BLAKE2b-512",
+        all(
+            bonsai_w["bonsai_blake3", tag]
+            < bonsai_w["bonsai_blake2", tag]
+            < bonsai_w["bonsai", tag]
+            for tag in ("level3_", "")
+        ),
+    )
+    guard(
+        "bonsai_over_ironwood_joinsplit",
+        "in one step at the 170-bit floor a Bonsai verifier costs Kishu more than twice the IronwoodJoinSplit",
+        bonsai_w["bonsai", "level3_"] > 2 * one170_w,
+    )
     guard(
         "ironwood_joinsplit_level3_dearer",
         "in one step the IronwoodJoinSplit costs more in Kishu at the 170-bit floor with BLAKE2b-384 than at the 147-bit floor with BLAKE3, and its proof is larger",

@@ -74,6 +74,48 @@ any family and floor.
 
 Bonsai's own hashes do not change with the proof system's security floor.
 
+## The verifier alone
+
+A signature may be verified in a proof of its own, beside the proof of the statement that it
+authorizes. The verifier is then a circuit by itself, and the frontier page's transaction list has
+it. In Kishu it is <!--fig:app_bonsai_kishu-->16.2 million<!--/fig--> digits. With zero knowledge,
+in one step on one core:
+
+| Floor | Step | Time | Proof |
+|---|---|---|---|
+| 170 bits | <!--fig:tx_bonsai_level3_one_step_rank-->$1.125 \times 2^{24}$<!--/fig--> digits | <!--fig:tx_bonsai_level3_one_step_s-->0.585<!--/fig--> s | <!--fig:tx_bonsai_level3_one_step_kb-->89 kbytes<!--/fig--> |
+| 147 bits | <!--fig:tx_bonsai_one_step_rank-->$2^{24}$<!--/fig--> digits | <!--fig:tx_bonsai_one_step_s-->0.493<!--/fig--> s | <!--fig:tx_bonsai_one_step_kb-->76 kbytes<!--/fig--> |
+
+At the 170-bit floor that
+is <!--guard:bonsai_over_ironwood_joinsplit:02e4fc--><!--fig:bonsai_over_ironwood_joinsplit_x-->2.6<!--/fig-->
+times the one step of [the IronwoodJoinSplit](statement-ironwood-joinsplit.md).<!--/guard-->
+
+## Other hashes
+
+Two variants of Bonsai give what other hashes would cost: BLAKE2s or BLAKE3 in place of SHA-256,
+each with BLAKE2b-512 in place of SHA-512. They are this study's, for costing only, and have no
+specification and no analysis. Each keeps every message as it is, the public seed's padded block
+included, and truncates a digest as Bonsai does.
+
+None of the three hashes pads a length into a message. So the hash of the FORS roots and each of the
+message digest's two stages take a compression fewer, and a verification
+is <!--fig:bonsai_blake2b_compressions-->245<!--/fig--> compressions of BLAKE2b where it
+is <!--fig:bonsai_sha512_compressions-->248<!--/fig--> of SHA-512. The signature's bytes are
+tribits, since these hashes only add their message words.
+
+With zero knowledge, in one step on one core:
+
+| Hashes | Digits | Time, 170 bits | Time, 147 bits |
+|---|---|---|---|
+| SHA-256 and SHA-512, as specified | <!--fig:app_bonsai_kishu-->16.2 million<!--/fig--> | <!--fig:tx_bonsai_level3_one_step_s-->0.585<!--/fig--> s | <!--fig:tx_bonsai_one_step_s-->0.493<!--/fig--> s |
+| BLAKE2s and BLAKE2b-512 | <!--fig:app_bonsai_blake2_kishu-->16.5 million<!--/fig--> | <!--fig:tx_bonsai_blake2_level3_one_step_s-->0.550<!--/fig--> s, <!--fig:tx_bonsai_blake2_level3_saving_pct-->6<!--/fig-->% less | <!--fig:tx_bonsai_blake2_one_step_s-->0.457<!--/fig--> s, <!--fig:tx_bonsai_blake2_saving_pct-->7<!--/fig-->% less |
+| BLAKE3 and BLAKE2b-512 | <!--fig:app_bonsai_blake3_kishu-->14.4 million<!--/fig--> | <!--fig:tx_bonsai_blake3_level3_one_step_s-->0.468<!--/fig--> s, <!--fig:tx_bonsai_blake3_level3_saving_pct-->20<!--/fig-->% less | <!--fig:tx_bonsai_blake3_one_step_s-->0.400<!--/fig--> s, <!--fig:tx_bonsai_blake3_saving_pct-->19<!--/fig-->% less |
+
+Each
+variant <!--guard:bonsai_variants_cheaper:eeaebd-->costs less than Bonsai as specified, and the one
+with BLAKE3 less than the one with BLAKE2s.<!--/guard--> The proofs are the same sizes as those of
+Bonsai as specified.
+
 ## References
 
 - <a id="ref-bonsai"></a>[Bonsai] Valar Group. Bonsai (ZPQ-SHA2-160): experimental hash-based
