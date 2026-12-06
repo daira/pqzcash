@@ -7417,3 +7417,33 @@ two; and which hashes the variant of Bonsai has.
 
 **Next**: a section on the Bonsai page for the verifier alone and its variants; the route for
 hardware wallets once its points are decided; the comparison without recursion.
+
+## 2026-12-06, later: no proof system assumed, the preferred Bonsai, and one step
+
+Branch `bonsai-alone`, draft pull request #44, whose head is on the user's fork.
+
+**No proof system has been selected** (the user). Hash-based schemes are in the running, the more so
+if they can adopt ideas from Kishu. Outside a scheme's own context, a page that gives performance
+gives it for the schemes that compete, now Kishu, BitZ, and Flock, and no others. The
+IronwoodJoinSplit's page, the Bonsai page, and the cost paragraphs of the BLINCS, SLH-DSA,
+leanSPHINCS, and Ironwood recovery pages do. BitZ and Flock have no configuration at the 170-bit
+floor, so every figure there is Kishu's. For the IronwoodJoinSplit and the Bonsai verifier, Kishu's
+times and sizes are quoted in one step. Left as they are: the Zoodles pages, whose first page says
+that some of them assume Kishu; the hardware wallet's Kishu leaf; the CAPSS instance for Kishu; and
+the Tachyon migration, for which the model has no BitZ or Flock figure.
+
+**The preferred candidate for Bonsai has BLAKE2s and BLAKE2b-512** (the user), and the model
+costs it as `bonsai`. Variants are discussed against it: `bonsai_sha2`, the specification's
+SHA-256 and SHA-512; `bonsai_blake3`; and `bonsai_blake2b`, with BLAKE2b-256 as the narrow
+hash. The model takes the candidate's messages and truncation to be the specification's, which
+is an assumption. In Kishu in one step with zero knowledge the verifier takes 0.550 s at the
+170-bit floor and 0.457 s at the 147-bit floor; SHA-2 costs 6% and 8% more, BLAKE3 15% and 13%
+less, and BLAKE2b-256 50% and 61% more. BitZ proves the candidate in one step, in 0.625 s,
+which it cannot with SHA-2.
+
+**One step on the frontier page** (the user). Where a chosen measure is a transaction prover,
+the dominance test has one more requirement, not plotted: 1 for a configuration that proves
+that transaction in one step and 2 for any other, so that taking more steps never beats
+taking one. A box keeps only the configurations that prove the chosen transactions in one
+step, which is what a deployment without proof-carrying data can use. The model's own frontier
+has no transaction measure and does not change.

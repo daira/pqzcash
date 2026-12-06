@@ -28,7 +28,9 @@ wallets](hardware-wallets.md) sets out that model. The frontier page prices the 
 an application: in Kishu with zero knowledge it
 takes <!--fig:tx_recovery_kishu_zk_s-->0.0853<!--/fig--> s on one core
 in <!--fig:tx_recovery_kishu_zk_steps-->2<!--/fig--> steps
-of <!--fig:tx_recovery_kishu_zk_rank-->$1.125 \times 2^{21}$<!--/fig--> digits.
+of <!--fig:tx_recovery_kishu_zk_rank-->$1.125 \times 2^{21}$<!--/fig--> digits. BitZ with zero
+knowledge takes <!--fig:tx_recovery_bitz_zk_s-->0.505<!--/fig--> s, and
+Flock <!--fig:tx_recovery_flock_zk_s-->87.8<!--/fig--> s.
 
 ## The signature method as an arm of the Recovery Statement
 
