@@ -55,9 +55,9 @@ For each input $i$:
 - $\mathsf{noterepr}_i = \big(\mathsf{repr}_{\mathbb{P}}(\mathsf{g_d}_{,i}), \mathsf{repr}_{\mathbb{P}}(\mathsf{pk_d}_{,i}), \mathsf{v}_i, \underline{\text{ρ}}_i, \text{ψ}_i\big)$;
 - $\mathsf{rcm}_i = \mathsf{H^{rcm,Orchard}_{rseed_\mathit{i}}}(\mathtt{0x03}, \mathsf{noterepr}_i)$;
 - $\mathsf{cm}_i = \mathsf{NoteCommit^{Orchard}_{rcm_\mathit{i}}}(\mathsf{noterepr}_i)$;
-- $\mathsf{v}_i = 0$, or $\mathsf{path}_i$ is a path from
-  $\mathsf{MerkleCRH}(\mathsf{Extract}_{\mathbb{P}}(\mathsf{cm}_i), \text{ρ}_i)$ at position
-  $\mathsf{pos}_i$ to $\mathsf{rt}$ in the rehashed commitment tree; and
+- $\mathsf{v}_i = 0$, or $\mathsf{path}_i$ is a path from the leaf of
+  $(\mathsf{Extract}_{\mathbb{P}}(\mathsf{cm}_i), \text{ρ}_i)$ at position $\mathsf{pos}_i$ to
+  $\mathsf{rt}$ in the rehashed commitment tree; and
 - $\mathsf{nf}_i = \mathsf{DeriveNullifier_{nk}}(\text{ρ}_i, \text{ψ}_i, \mathsf{cm}_i)$.
 
 For each output $j$:
@@ -80,8 +80,20 @@ For balance, over the integers:
 $\mathsf{SigHash}$ is not used in any condition. The proof is a signature of knowledge of the
 auxiliary input on it.
 
+The rehashed commitment tree has <!--fig:recovery_tree_height-->27<!--/fig--> levels. Its hashes
+carry domain separators: one for the leaf of a note, which hashes the note's
+$\mathsf{cm}_x$ and $\text{ρ}$; one for an empty leaf; and one for the nodes of each level, which
+hash their two children. So a leaf cannot be taken for a node, nor a node of one level for a node
+of another. The separators cost nothing under BLAKE3 or BLAKE2b, which take them outside the
+message.
+
 Every curve operation in the circuit uses complete additions. Therefore $\mathsf{ivk\_ext}$ and
-$\mathsf{ivk\_int}$ cannot be $\bot$, and neither can a note commitment.
+$\mathsf{ivk\_int}$ cannot be $\bot$, and neither can a note commitment: where the protocol
+specification's Sinsemilla gives $\bot$, the statement's gives a point. That is intentional. The
+specification's incomplete additions are safe only because an exceptional case yields a discrete
+logarithm relation. An adversary who can find discrete logarithms can find such cases, and could
+exploit them in a circuit that left them unconstrained. Completeness is not affected, since an
+honestly generated hash has a negligible chance of meeting one.
 
 ## What changes from the Recovery Statement
 
