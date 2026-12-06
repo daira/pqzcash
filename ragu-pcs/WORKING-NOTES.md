@@ -7447,3 +7447,87 @@ that transaction in one step and 2 for any other, so that taking more steps neve
 taking one. A box keeps only the configurations that prove the chosen transactions in one
 step, which is what a deployment without proof-carrying data can use. The model's own frontier
 has no transaction measure and does not change.
+
+## 2026-12-06, evening: recovering Sapling and Orchard notes, a first analysis
+
+Branch `pool-recovery`, from `bonsai-alone`. Nothing here is proved, and the figures are
+estimates from the model's unit costs, not modelled circuits. The descriptions of Sapling and
+Orchard below were written from memory of the specifications, except ZIP 32's Sapling
+derivation and ZIP 2005's security analysis, which were read.
+
+**The question** (the user): can the Sapling and Orchard pools have an approximation of
+quantum recoverability, on the assumption that the adversary had no attack on discrete
+logarithms while notes could still be created in the pool?
+
+**The freeze**, as these notes use the word, is the point after which no note commitment is
+added to the pool's tree. Closing a pool to new deposits is not that (the user): the Orchard
+pool is closed to deposits now and still allows payments to the same address, which create
+notes, and a rule that the pool's value balance be nonnegative does not stop outputs either,
+for Sapling or for Orchard. What the analysis uses is that every commitment in the tree, with
+its ciphertext, was made under a sound proof by a party without discrete logarithms. Spends
+by the old protocol must also be off before discrete logarithms can be found, since its
+proofs and signatures could then be forged.
+
+The user's requirements: balance must not
+depend on an adversary not knowing their own notes; for spend authority that is only
+desirable; an adversary with discrete logarithms who knows an address knows its notes.
+
+**The mechanism** (the user's): a Merkle tree whose leaves hold a note commitment with its
+note ciphertext; the statement witnesses the incoming viewing key, decrypts with it, and
+checks what can be checked.
+
+**Why it binds the note.** A key is K' = KDF([ivk'] epk, epk), and the bytes on chain then fix
+the plaintext. The statement accepts only if that plaintext opens the commitment. After the
+freeze each ivk' is one trial, a one-sided search. Before the freeze the circuits never
+checked a ciphertext, so anything could be planted, but a planted second decryption with
+another value needs a second opening of the commitment, which needed discrete logarithms. So
+the commitment does the committing, and no binding property of the AEAD is needed. The
+statement should not rest on the tag: key-partitioning attacks make one ciphertext verify
+under several keys. The user agrees that the tag need not be checked. What is needed is that
+K' to its ChaCha20 block behaves as a random function of K', which is about the ChaCha
+permutation in an ideal-permutation model, since the adversary knows K'; the key schedule is
+opened up, as the user put it. Only the first 52 bytes of plaintext matter, one ChaCha20
+block, and the leaf can hash the rest of the ciphertext to a digest.
+
+**Without the ciphertext**, a note whose rcm is derived from rseed is still bound, but only to
+a claw-finding bound of about 2^126: the old derivations leave the address and value out of
+rcm, so a(rseed') + b(g_d', v') = t has independent inputs on its two sides. ZIP 2005's lead
+byte 0x03 puts the whole note in the hash and has no such split. Sapling notes from before
+Canopy carry rcm in the plaintext and are bound by the ciphertext alone.
+
+**To make it ZIP 2005's argument**, g_d must be pinned too, since for a fixed ivk' a free g_d'
+changes the commitment without changing rcm'. Two ways: g_d = DiversifyHash(d) with d from
+the plaintext, or epk = [esk] g_d with esk from rseed. Computing the shared secret as
+[esk] pk_d without checking it against epk fails: the shared secret becomes free. For Orchard,
+DiversifyHash needs of iso-Pallas only its equation's constants and the isogeny's
+coefficients, if each mapped point is taken through the isogeny and added on Pallas.
+
+**Gaps found.** Orchard's Commit^ivk is not binding with discrete logarithms, so a witnessed
+ivk gives a note as many nullifiers as wanted: balance needs ZIP 2005's BindKeys from sk.
+Sapling's ivk is a BLAKE2s hash of (ak, nk), so balance holds, but a holder of the full
+viewing key gets ask by a discrete logarithm. ZIP 32 Sapling keys are not derived as the
+protocol specification's section 4.2.2 has it: a child's ask is its parent's plus a hash
+output. So Sapling's key binding is a proof of a ZIP 32 step. A check stricter than
+recipients' wallets made would let a sender, before the freeze, pay with a note that recovery
+rejects.
+
+**The user's decisions.** Sapling covers notes from before Canopy. Orchard is undecided,
+leaning to the ciphertext check unless an argument like Ironwood's can be made without a
+further heuristic. Both ways of pinning g_d in Orchard are to be costed. Sapling's key binding
+is one ZIP 32 step from the parent key.
+
+**Estimates**, two notes in and two Ironwood notes out, in Kishu in one step: with the
+ciphertext, about 6.7 million digits and 0.27 s for Sapling and 7.4 to 7.7 million and about
+0.3 s for Orchard, at the 170-bit floor; without it, about the IronwoodJoinSplit's cost. The
+ciphertext check is about a million digits an input, of which the shared secret's
+variable-base multiplication is 910,350. Jubjub's arithmetic was priced as Pallas's.
+
+**Tal Derei's prototype is public**: a PLONK–FRI backend for Halo 2 (zcash/halo2#1016), the
+gadgets of the recovery circuit (zcash/halo2#1019), and the IronwoodJoinSplit as a recovery
+circuit (zcash/orchard#605). Their descriptions give measurements on a 12-core M3 Pro: an
+Ironwood Action at k = 11 in 357.5 ms with a proof of 96.9 KiB, at a rate of about 1/108 and
+33 queries; and the IronwoodJoinSplit at k = 16 in 38.0 s with 2.89 GiB of memory and a proof
+of 216.0 KiB, at a rate of about 1/64 and 37 queries.
+
+**Next**: the two statements as applications in the model, with Orchard's two ways of pinning
+g_d; and a Plonkish FRI family in the model from the prototype's measurements.
