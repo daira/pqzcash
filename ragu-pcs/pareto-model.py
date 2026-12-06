@@ -1678,7 +1678,7 @@ def blake2or3_piop(rounds, word_bits, output):
     value ("blake3-chained") is four words committed by XOR_BIT_PIOP and four entering the
     next compression's first additions as expressions; a BLAKE3 output that is data
     ("blake3") is eight committed by XOR_BIT_PIOP; BLAKE2's ("blake2") are eight committed
-    and certified by XOR3_PIOP."""
+    and certified by XOR3_PIOP. A truncated digest is ("blake2", words) or ("blake3", words)."""
     add, add_xor = (ADD32_PIOP, ADD32_XOR_PIOP) if word_bits == 32 else (ADD64_PIOP, ADD64_XOR_PIOP)
     g = rounds * 8
     chain = {
@@ -1689,7 +1689,9 @@ def blake2or3_piop(rounds, word_bits, output):
         "blake3": ((BLAKE2OR3_OUTPUT_WORDS * word_bits, XOR_BIT_PIOP),),
         "blake2": ((BLAKE2_CHAIN_WORDS * word_bits, XOR3_PIOP),),
         "blake2b-384": ((BLAKE2B_384_OUTPUT_WORDS * word_bits, XOR3_PIOP),),
-    }[output]
+    }.get(output) or (
+        (output[1] * word_bits, XOR_BIT_PIOP if output[0] == "blake3" else XOR3_PIOP),
+    )
     return piop_sum(
         (2 * g, add),
         (2 * g, add_xor),
@@ -3302,7 +3304,6 @@ def recovery_shared_cost(field, hp, notes):
 IRONWOOD_OUTPUT_CHUNKS = 160 - RECOVERY_KEY_CHUNKS  # NoteCommit's
 IRONWOOD_OUTPUT_FIXED_BASE = 1  # [rcm] R
 IRONWOOD_VALUE_BITS = 64
-IRONWOOD_SECOND_IVK_CHUNKS = 0  # the second Commit^ivk shares the first's hash
 IRONWOOD_JOINSPLIT_INPUTS, IRONWOOD_JOINSPLIT_OUTPUTS = 2, 2
 assert IRONWOOD_OUTPUT_CHUNKS == 109
 
@@ -3369,7 +3370,7 @@ def ironwood_joinsplit_cost(field, hp):
     """The IronwoodJoinSplit circuit in the unit of `field`'s arithmetization."""
     return (
         recovery_shared_cost(field, hp, IRONWOOD_JOINSPLIT_INPUTS)
-        + sinsemilla_commit_units(field, IRONWOOD_SECOND_IVK_CHUNKS)
+        + sinsemilla_commit_units(field, 0)  # the second Commit^ivk: [rivk] R alone
         + IRONWOOD_JOINSPLIT_OUTPUTS * ironwood_output_units(field)
         + range_digits(field, IRONWOOD_VALUE_BITS)
     )
@@ -3380,7 +3381,7 @@ def ironwood_joinsplit_piop(route, hp=HashPolicy.BLAKE3):
     return piop_sum(
         (1, recovery_key_part(route)[1]),
         (IRONWOOD_JOINSPLIT_INPUTS, recovery_note_piop(route, hp)),
-        (1, sinsemilla_commit_part(route, IRONWOOD_SECOND_IVK_CHUNKS)[1]),
+        (1, sinsemilla_commit_part(route, 0)[1]),
         (IRONWOOD_JOINSPLIT_OUTPUTS, ironwood_output_part(route)[1]),
         (1, range_check_piop(IRONWOOD_VALUE_BITS)),
     )
@@ -3582,27 +3583,33 @@ def sha2_blocks(bytes_, block, padding):
     return ceil_div(bytes_ + padding, block)
 
 
-def bonsai_sha256():
+def blake2_blocks(bytes_, block):
+    """The compressions of a BLAKE2 message of `bytes_`, which has no padding of its own."""
+    return max(1, ceil_div(bytes_, block))
+
+
+def bonsai_sha256(blocks=lambda n: sha2_blocks(n, SHA256_BLOCK, SHA256_PADDING)):
     """Bonsai's SHA-256 compressions in one verification, by the words output: a call's last
-    compression at its digest's five, and a compression within a message at all eight."""
+    compression at its digest's five, and a compression within a message at all eight.
+    `blocks` gives a message's compressions, for another hash of 32-bit words in its place."""
     steps = BONSAI_LAYERS * BONSAI_LAYER_STEPS + BONSAI_FORS_TREES  # each after the seed's block
-    assert sha2_blocks(BONSAI_ADDRESS + BONSAI_NODE, SHA256_BLOCK, SHA256_PADDING) == 1
-    digit = sha2_blocks(BONSAI_DIGIT_HASH_BYTES, SHA256_BLOCK, SHA256_PADDING)
+    assert blocks(BONSAI_ADDRESS + BONSAI_NODE) == 1
+    digit = blocks(BONSAI_DIGIT_HASH_BYTES)
     return {5: steps + BONSAI_LAYERS, SHA2_STATE_WORDS: 1 + BONSAI_LAYERS * (digit - 1)}
 
 
-def bonsai_sha512():
-    """Bonsai's SHA-512 compressions in one verification, by the words output."""
+def bonsai_sha512(blocks=lambda n: sha2_blocks(n, SHA512_BLOCK, SHA512_PADDING)):
+    """Bonsai's SHA-512 compressions in one verification, by the words output; `blocks` as
+    for bonsai_sha256, for another hash of 64-bit words."""
 
     def after_seed(nodes):
-        size = BONSAI_ADDRESS + nodes * BONSAI_NODE
-        return sha2_blocks(size, SHA512_BLOCK, SHA512_PADDING)
+        return blocks(BONSAI_ADDRESS + nodes * BONSAI_NODE)
 
     parents = BONSAI_FORS_TREES * BONSAI_FORS_HEIGHT + BONSAI_TREE_LEVELS
     assert after_seed(2) == 1
     roots, key = after_seed(BONSAI_FORS_TREES), after_seed(BONSAI_CHAINS)
-    first = sha2_blocks(BONSAI_DIGEST_PREFIX_BYTES + 32, SHA512_BLOCK, SHA512_PADDING)
-    second = sha2_blocks(BONSAI_DIGEST_SECOND_BYTES, SHA512_BLOCK, SHA512_PADDING)
+    first = blocks(BONSAI_DIGEST_PREFIX_BYTES + 32)
+    second = blocks(BONSAI_DIGEST_SECOND_BYTES)
     within = 1 + (roots - 1) + BONSAI_LAYERS * (key - 1) + (first - 1) + (second - 1)
     return {
         3: parents + 1 + BONSAI_LAYERS,  # a parent, the FORS roots' hash, a one-time key
@@ -3613,13 +3620,68 @@ def bonsai_sha512():
 
 BONSAI_SHA256, BONSAI_SHA512 = bonsai_sha256(), bonsai_sha512()
 assert sum(BONSAI_SHA256.values()) == 442 and sum(BONSAI_SHA512.values()) == 248
+# Two variants of Bonsai, with BLAKE2s or BLAKE3 in place of SHA-256, and BLAKE2b-512 in
+# place of SHA-512 (the user, 2026-12-06), every message as it is. None of the three pads a
+# length into a message, so the digest's two stages and the hash of the FORS roots take a
+# compression fewer each. BLAKE3's compressions are counted as BLAKE2s's are: no message
+# here passes one chunk.
+BONSAI_VARIANTS = {"bonsai": "sha2", "bonsai_blake2": "blake2s", "bonsai_blake3": "blake3"}
+BLAKE2S_BLOCK = 64
+BONSAI_BLAKE2S = bonsai_sha256(lambda n: blake2_blocks(n, BLAKE2S_BLOCK))
+BONSAI_BLAKE2B = bonsai_sha512(lambda n: blake2_blocks(n, BLAKE2B_BLOCK))
+assert sum(BONSAI_BLAKE2S.values()) == 442 and sum(BONSAI_BLAKE2B.values()) == 245
 
 
-def bonsai_cost(field):
+def blake_units(kind, hash_, words):
+    """A compression of "blake2b", "blake2s", or "blake3" that outputs `words` words, in a
+    hash unit, as HASH_UNITS has them at their whole outputs. All eight words are a
+    compression within a message, which for BLAKE3 is a chaining value."""
+    if hash_ == "blake3":
+        if kind != HashUnit.BITS:
+            return BLAKE3_ANDS if kind == HashUnit.BOOLEAN else BLAKE3_GATES
+        if words == BLAKE2OR3_OUTPUT_WORDS:
+            return BLAKE3_CHAINED_BITS
+        return blake2or3_bits(7, 32, 33, 34, words)
+    if kind == HashUnit.BOOLEAN:
+        return BLAKE2B_ANDS if hash_ == "blake2b" else BLAKE2S_ANDS
+    if hash_ == "blake2s":
+        return blake2or3_bits(BLAKE2S_ROUNDS, 32, 33, 34, words)
+    if kind == HashUnit.GATES:
+        return BLAKE2B_G_GATES + 64 * words
+    return blake2or3_bits(12, 64, 66, 68, words)
+
+
+def blake_piop(hash_, words):
+    """The same compression's constraint counts in Kishu's PIOP."""
+    if hash_ == "blake3":
+        if words == BLAKE2OR3_OUTPUT_WORDS:
+            return BLAKE3_CHAINED_PIOP
+        return blake2or3_piop(7, 32, ("blake3", words))
+    if hash_ == "blake2s":
+        return blake2or3_piop(BLAKE2S_ROUNDS, 32, ("blake2", words))
+    return blake2or3_piop(12, 64, ("blake2", words))
+
+
+def bonsai_cost(field, narrow="sha2"):
     """Bonsai's verifier and its signature in the unit of `field`'s arithmetization. The
     signature's bytes are bits in Kishu, and not tribits as a BLAKE3 call's inputs are:
-    SHA-2's message schedule XORs its message words."""
+    SHA-2's message schedule XORs its message words. In a variant whose 32-bit hash is
+    `narrow` they are tribits, since BLAKE2's and BLAKE3's message words are addends."""
     kind = HASH_UNIT.get(logic_unit(field), HashUnit.GATES)
+    if narrow != "sha2":
+        bits = 8 * BONSAI_SIG_BYTES
+        inputs = (
+            0
+            if field == Arithmetization.BOOLEAN
+            else word_digits(bits)
+            if field in KISHU_ARITHS
+            else bits
+        )
+        return (
+            sum(n * blake_units(kind, narrow, words) for words, n in BONSAI_BLAKE2S.items())
+            + sum(n * blake_units(kind, "blake2b", words) for words, n in BONSAI_BLAKE2B.items())
+            + inputs
+        )
     one = {
         HashUnit.BITS: lambda rounds, bits, halves, words: sha2_bits(rounds, bits, halves, words),
         HashUnit.BOOLEAN: lambda rounds, bits, halves, words: sha2_ands(rounds, bits, words),
@@ -3633,8 +3695,14 @@ def bonsai_cost(field):
     )
 
 
-def bonsai_piop():
+def bonsai_piop(narrow="sha2"):
     """Bonsai's verifier in Kishu's PIOP."""
+    if narrow != "sha2":
+        return piop_sum(
+            *((n, blake_piop(narrow, w)) for w, n in BONSAI_BLAKE2S.items()),
+            *((n, blake_piop("blake2b", w)) for w, n in BONSAI_BLAKE2B.items()),
+            (1, word_range_piop(8 * BONSAI_SIG_BYTES)),
+        )
     return piop_sum(
         *((calls, sha2_piop(64, 32, 1, words)) for words, calls in BONSAI_SHA256.items()),
         *((calls, sha2_piop(80, 64, 2, words)) for words, calls in BONSAI_SHA512.items()),
@@ -4313,6 +4381,14 @@ APPLICATIONS["ironwood_joinsplit"] = {
 }
 PIOP_WORK["ironwood_joinsplit"] = by_statement(ironwood_joinsplit_piop)
 APPLICATION_MULTS["ironwood_joinsplit"] = True
+# A Bonsai verifier alone, as specified and in its variants: its hashes are the scheme's
+# under every policy.
+for _app, _narrow in BONSAI_VARIANTS.items():
+    APPLICATIONS[_app] = {
+        a: {hp: round(bonsai_cost(a, _narrow)) for hp in statement_policies(a)} for a in ARITHS
+    }
+    PIOP_WORK[_app] = by_statement(lambda route, hp, _narrow=_narrow: bonsai_piop(_narrow))
+    APPLICATION_MULTS[_app] = False
 # The applications whose user hands over a bare leaf without a fuse of their own, so that the
 # masking fold covers the leaf's 2^(step rank) digits rather than a chain's accumulator, and the merge
 # that folds the leaf is the host's (DATA.leaf_handoff; the hardware-wallets chapter). Every
@@ -7553,6 +7629,7 @@ PAGE_APPLICATIONS = (
     *((app, 1) for app in MIGRATIONS),
     ("qk", 1),
     *((f"leansphincs_{h.value}", 1) for h in LEANSPHINCS_VERIFY),
+    *((app, 1) for app in BONSAI_VARIANTS),
     *((f"zoodles_{auth}", 1) for auth in ZOODLES_AUTHS),
     *((f"zoodles_merkle_{auth}", 1) for auth in ZOODLES_AUTHS),
     ("zoodles_epoch", 1),
@@ -9483,6 +9560,23 @@ def define_figures():
     fig("tx_ironwood_joinsplit_level3_one_step_rank", tex_step(step_rank_text(one170_p)))
     fig("tx_ironwood_joinsplit_level3_one_step_kb", kb(one170_p["bytes"]))
     fig("tx_ironwood_joinsplit_level3_one_step_x", sig(one170_w / one_w))
+    # A Bonsai verifier alone, as specified and in its variants, in one step at each floor.
+    for app in BONSAI_VARIANTS:
+        for tag, level in (("level3_", level3), ("", {})):
+            b_p = min(
+                (
+                    p
+                    for p in shown(
+                        Family.KISHU_FP64_CONVENTIONAL, HashPolicy.BLAKE3, zk=True, **level
+                    )
+                    if p["step_prover"] is not None and tx_steps(p, app, HashPolicy.BLAKE3) == 1
+                ),
+                key=lambda p: tx_work(p, app, HashPolicy.BLAKE3, 1),
+            )
+            fig(f"tx_{app}_{tag}one_step_s", secs(tx_work(b_p, app, HashPolicy.BLAKE3, 1)))
+            fig(f"tx_{app}_{tag}one_step_rank", tex_step(step_rank_text(b_p)))
+            fig(f"tx_{app}_{tag}one_step_kb", kb(b_p["bytes"]))
+        fig(f"app_{app}_kishu", millions(APP[app][KISHU_ARITHS[0]][HashPolicy.BLAKE3], 3))
     guard(
         "ironwood_joinsplit_level3_dearer",
         "in one step the IronwoodJoinSplit costs more in Kishu at the 170-bit floor with BLAKE2b-384 than at the 147-bit floor with BLAKE3, and its proof is larger",
