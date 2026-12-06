@@ -3300,9 +3300,10 @@ def recovery_shared_cost(field, hp, notes):
 # compressions and two reductions. ZIP 2005 has no statement for outputs, since it takes
 # notes to be made while discrete logarithms are hard. This circuit makes notes when they
 # may not be, and a commitment whose randomness is free could then be opened to another
-# note (the user, 2026-12-06). Balance is checked in the proof, with a public value in and a
-# public value out as Sprout has, so that there are no value commitments and no binding
-# signature. Each of the six values is charged a range check of its width.
+# note (the user, 2026-12-06). Balance is checked in the proof against one public value, the
+# signed net value that leaves the pool (the user, 2026-12-06), so that there are no value
+# commitments and no binding signature. Each of the five values is charged a range check of
+# its width.
 #
 # Only use_qsk = false is supported (the user, 2026-12-06). RedDSA rests on discrete
 # logarithms, so the circuit has no rk and no alpha: knowledge of sk, with SigHash a public
@@ -3318,7 +3319,7 @@ POINT_CHECK_MULTS = 3
 IRONWOOD_JOINSPLIT_CHECK_MULTS = 1 + 2 * (1 + POINT_CHECK_MULTS) + 2 * 2 * POINT_CHECK_MULTS
 IRONWOOD_OUTPUT_BLAKE2B = 3  # psi, and rcm's two
 IRONWOOD_OUTPUT_REDUCTIONS = 2 / 6  # of the recovery circuit's six
-IRONWOOD_RANGED_VALUES = 6  # two inputs', two outputs', and the two public values
+IRONWOOD_RANGED_VALUES = 5  # two inputs', two outputs', and the public net value
 IRONWOOD_OUTPUT_CHUNKS = 160 - RECOVERY_KEY_CHUNKS  # NoteCommit's
 IRONWOOD_OUTPUT_FIXED_BASE = 1  # [rcm] R
 IRONWOOD_VALUE_BITS = 64

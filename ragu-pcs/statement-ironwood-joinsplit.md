@@ -2,10 +2,10 @@
 
 The IronwoodJoinSplit is a transfer within the Ironwood pool that does not rely for its security on
 the hardness of finding discrete logarithms. It has the shape of Sprout's JoinSplit: two notes in,
-two notes out, and a public value on each side. Its inputs are spent as ZIP 2005's Recovery
-Statement spends a note [\[ZIP-2005\]](#ref-zip2005), and its outputs are Ironwood notes as they are
-today. So it needs no new pool, and a wallet's addresses and keys stay as they are. It is meant to
-be proved in one step, without recursion.
+two notes out, and one public value, the net value that leaves the pool. Its inputs are spent as ZIP
+2005's Recovery Statement spends a note [\[ZIP-2005\]](#ref-zip2005), and its outputs are Ironwood
+notes as they are today. So it needs no new pool, and a wallet's addresses and keys stay as they
+are. It is meant to be proved in one step, without recursion.
 
 This page gives the statement that the model prices, and what the model charges for each of its
 conditions. It is not a specification. [What is not
@@ -21,7 +21,7 @@ The primary input is:
 - $\mathsf{rt}$, an anchor of the rehashed commitment tree;
 - $\mathsf{nf}_i$, the nullifier of each input;
 - $\mathsf{cm}_{x,j}$, the extracted commitment of each output;
-- $\mathsf{v^{old}_{pub}}$ and $\mathsf{v^{new}_{pub}}$, the public values in and out; and
+- $\mathsf{v^{net}}$, the net value that leaves the pool, which is signed; and
 - $\mathsf{SigHash}$, the transaction's digest.
 
 The auxiliary input is:
@@ -73,8 +73,9 @@ For each output $j$:
 
 For balance, over the integers:
 
-- $\mathsf{v^{old}_{pub}} + \mathsf{v}_1 + \mathsf{v}_2 = \mathsf{v^{new}_{pub}} + \mathsf{v}'_1 + \mathsf{v}'_2$,
-  each value in $\{0\,..\,2^{\ell_{\mathsf{value}}}-1\}$.
+- $\mathsf{v}_1 + \mathsf{v}_2 = \mathsf{v^{net}} + \mathsf{v}'_1 + \mathsf{v}'_2$,
+  each note's value in $\{0\,..\,2^{\ell_{\mathsf{value}}}-1\}$ and $\mathsf{v^{net}}$ in
+  $\{-2^{63}\,..\,2^{63}-1\}$.
 
 $\mathsf{SigHash}$ is not used in any condition. The proof is a signature of knowledge of the
 auxiliary input on it.
@@ -93,9 +94,12 @@ $\mathsf{ivk\_int}$ cannot be $\bot$, and neither can a note commitment.
 - **Two inputs under one set of keys.** The inputs share $\mathsf{ak}$, $\mathsf{nk}$, and
   $\mathsf{rivk\_ext}$, and the statement derives both incoming viewing keys. Sharing one incoming
   viewing key instead would force both inputs to one scope, so that a received note could not be
-  spent with the wallet's own change.
-- **Dummy notes.** An input of value zero needs no path, as in Sprout and Orchard. An output of
-  value zero is an output like any other.
+  spent with the wallet's own change. Two inputs and two outputs let one proof make a payment
+  with its change, and leak less about the values of notes than one input and one output would.
+  A large part of the circuit is shared between inputs under the same spending key.
+- **Dummy notes.** An input of value zero needs no path, as in Sprout and Orchard. Without that a
+  wallet might be unable to spend its last note. An output of value zero is an output like any
+  other.
 - **Outputs.** Each output is a new note's commitment. Its $\text{ρ}$ is an input's nullifier, as an
   Orchard action's is. Nothing restricts its address. Its $\text{ψ}$ and $\mathsf{rcm}$ are derived
   from its $\mathsf{rseed}$ in the statement, as an input's are. ZIP 2005 has no statement for
@@ -103,8 +107,9 @@ $\mathsf{ivk\_int}$ cannot be $\bot$, and neither can a note commitment.
   $\mathsf{rcm}$ free. This statement makes notes when they may not be hard. A commitment whose
   $\mathsf{rcm}$ is free could then be made for one note and opened later, by these derivations,
   to another of greater value.
-- **Balance in the statement.** With the values public to the statement there are no value
-  commitments and no binding signature.
+- **Balance in the statement.** The statement has the notes' values and one public value, the
+  signed net value that leaves the pool, so there are no value commitments and no binding
+  signature.
 
 ## What the model charges
 
@@ -125,9 +130,9 @@ The floors differ in the hash of the rehashed tree alone.
 | An input, but for its path (each of two) | three BLAKE2b compressions ($\text{ψ}$, and two for $\mathsf{rcm}$); 109 Sinsemilla chunks; two fixed-base multiplications ($\mathsf{NoteCommit}$'s randomness and the nullifier's); the variable-base multiplication $[\mathsf{ivk}]\, \mathsf{g_d}$; the nullifier's Poseidon; two reductions | <!--fig:ijs_input_rest_digits-->1,552,041<!--/fig--> | the same |
 | An input's path (each of two) | the leaf and <!--fig:recovery_tree_height-->27<!--/fig--> levels, the highest of them selected from a static cap | <!--fig:ijs_level3_path_digits-->537,840<!--/fig--> | <!--fig:ijs_path_digits-->170,337<!--/fig--> |
 | An output (each of two) | three BLAKE2b compressions ($\text{ψ}$, and two for $\mathsf{rcm}$); 109 Sinsemilla chunks; one fixed-base multiplication; two reductions | <!--fig:ironwood_output_digits-->498,928<!--/fig--> | the same |
-| Balance | a range check of each of the six values | <!--fig:ijs_balance_digits-->132<!--/fig--> | the same |
+| Balance | a range check of each of the five values | <!--fig:ijs_balance_digits-->110<!--/fig--> | the same |
 | Dummy inputs, points of the curve, and canonical $\text{ρ}$ | <!--fig:ijs_check_mults-->21<!--/fig--> field multiplications: one for $\mathsf{ak}$, one for each input's path, and three for each of six points; and a range check of each input's $\text{ρ}$ | <!--fig:ijs_checks_digits-->3,740<!--/fig--> | the same |
-| **Total** | | <!--fig:ijs_level3_total_digits-->5,719,231<!--/fig--> | <!--fig:ijs_total_digits-->4,984,225<!--/fig--> |
+| **Total** | | <!--fig:ijs_level3_total_digits-->5,719,209<!--/fig--> | <!--fig:ijs_total_digits-->4,984,203<!--/fig--> |
 
 The two instances of $\mathsf{Commit^{ivk}}$ hash the same message, $\mathsf{ak}$ and $\mathsf{nk}$,
 and differ only in their randomness. So the second shares the first's Sinsemilla hash and costs its
