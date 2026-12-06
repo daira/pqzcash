@@ -97,7 +97,11 @@ $\mathsf{ivk\_int}$ cannot be $\bot$, and neither can a note commitment.
 
 ## What the model charges
 
-The counts below are for Kishu by the fingerprint route, in digits. The circuit
+The model charges each part in every arithmetization. In BitZ the circuit
+is <!--fig:app_ironwood_joinsplit_bitz-->12.8 million<!--/fig--> bits, and in
+Flock <!--fig:app_ironwood_joinsplit_flock-->2,550 million<!--/fig--> AND gates. The table below
+takes one arithmetization as its example, Kishu's by the fingerprint route, and its counts are in
+digits. In Kishu the circuit
 is <!--fig:app_ironwood_joinsplit_level3_kishu-->5.48 million<!--/fig--> digits at the 170-bit
 [security floor](security-floors.md) with BLAKE2b-384,
 and <!--fig:app_ironwood_joinsplit_kishu-->4.75 million<!--/fig--> at the 147-bit floor with BLAKE3.
@@ -127,9 +131,29 @@ circuit: <!--fig:ironwood_joinsplit_outputs_pct-->16<!--/fig-->% at the 147-bit 
 The model charges nothing for the selection of an input's incoming viewing key, which is one
 multiplexer of a field element, or for the condition that an incoming viewing key is not $0$.
 
-## Proving it in one step
+## What it costs to prove
 
-A deployment without recursion proves the circuit in one step. With zero knowledge, on one core:
+No proof system has been selected for this circuit. The frontier page's transaction list has it, so
+that its cost can be seen under any family and floor. Three families compete. Kishu is given here in
+one step, and BitZ and Flock each at its best configuration, at the 147-bit floor with BLAKE3 and
+with zero knowledge, on one core:
+
+| Proof system | Circuit | Steps | Time | Proof |
+|---|---|---|---|---|
+| Kishu, in one step | <!--fig:app_ironwood_joinsplit_kishu-->4.75 million<!--/fig--> digits | 1 | <!--fig:tx_ironwood_joinsplit_one_step_s-->0.161<!--/fig--> s | <!--fig:tx_ironwood_joinsplit_one_step_kb-->75 kbytes<!--/fig--> |
+| BitZ with ARC | <!--fig:app_ironwood_joinsplit_bitz-->12.8 million<!--/fig--> bits | <!--fig:tx_ironwood_joinsplit_bitz_zk_steps-->1<!--/fig--> | <!--fig:tx_ironwood_joinsplit_bitz_zk_s-->0.625<!--/fig--> s | <!--fig:tx_ironwood_joinsplit_bitz_zk_kb-->572 kbytes<!--/fig--> |
+| Flock with ARC | <!--fig:app_ironwood_joinsplit_flock-->2,550 million<!--/fig--> AND gates | <!--fig:tx_ironwood_joinsplit_flock_zk_steps-->610<!--/fig--> | <!--fig:tx_ironwood_joinsplit_flock_zk_s-->196<!--/fig--> s | <!--fig:tx_ironwood_joinsplit_flock_zk_kb-->378 kbytes<!--/fig--> |
+
+So <!--guard:ironwood_joinsplit_families:c56ca7-->Kishu takes the least time and has the smallest
+proof, BitZ is next, in one step too, and Flock takes over a hundred times as long as
+BitZ.<!--/guard--> Most of the circuit is arithmetic on the Pallas curve, for Ironwood's keys and
+commitments, and a Boolean circuit pays for that arithmetic gate by gate. BitZ and Flock have no
+configuration at the 170-bit floor.
+
+### In one step
+
+A deployment without recursion proves the circuit in one step, which is why Kishu's row above is its
+one step. Kishu in one step at each floor, with zero knowledge, on one core:
 
 | Floor and hash | Step | Time | Proof |
 |---|---|---|---|
@@ -139,7 +163,7 @@ A deployment without recursion proves the circuit in one step. With zero knowled
 The proof's size is the frontier page's for that configuration. At the 170-bit floor the
 step <!--guard:ironwood_joinsplit_level3_dearer:3adc97-->takes <!--fig:tx_ironwood_joinsplit_level3_one_step_x-->1.4<!--/fig-->
 times as long as at the 147-bit floor, and its proof is larger.<!--/guard--> Where more steps are
-allowed, the best configuration at the 147-bit floor
+allowed, Kishu's best configuration at the 147-bit floor
 is <!--guard:ironwood_joinsplit_one_step:69c901--><!--fig:tx_ironwood_joinsplit_kishu_zk_steps-->2<!--/fig-->
 steps of <!--fig:tx_ironwood_joinsplit_kishu_zk_rank-->$1.75 \times 2^{21}$<!--/fig--> digits, which
 take <!--fig:tx_ironwood_joinsplit_kishu_zk_s-->0.139<!--/fig--> s. One step

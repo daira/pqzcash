@@ -197,9 +197,10 @@ code { font-family: var(--mono); font-size: 0.92em; }
         <option value="leansphincs_blake3">a leanSPHINCS verifier with BLAKE3 (pruned key, <!--fig:leansphincs_blake3_calls-->298<!--/fig--> compressions)</option>
         <option value="leansphincs_blake2s">a leanSPHINCS verifier with BLAKE2s (pruned key, <!--fig:leansphincs_blake2s_calls-->298<!--/fig--> compressions)</option>
         <option value="leansphincs_keccak">a leanSPHINCS verifier with Keccak-256 (pruned key, <!--fig:leansphincs_keccak_calls-->262<!--/fig--> permutations)</option>
-        <option value="bonsai">a Bonsai verifier (<!--fig:bonsai_sha256_compressions-->442<!--/fig--> SHA-256 and <!--fig:bonsai_sha512_compressions-->248<!--/fig--> SHA-512 compressions)</option>
-        <option value="bonsai_blake2">a Bonsai verifier with BLAKE2s and BLAKE2b in place of SHA-256 and SHA-512</option>
-        <option value="bonsai_blake3">a Bonsai verifier with BLAKE3 and BLAKE2b in place of SHA-256 and SHA-512</option>
+        <option value="bonsai">a Bonsai verifier (<!--fig:bonsai_blake2s_compressions-->442<!--/fig--> BLAKE2s and <!--fig:bonsai_blake2b_compressions-->245<!--/fig--> BLAKE2b compressions)</option>
+        <option value="bonsai_sha2">a Bonsai verifier with SHA-256 and SHA-512 in place of BLAKE2s and BLAKE2b</option>
+        <option value="bonsai_blake3">a Bonsai verifier with BLAKE3 in place of BLAKE2s</option>
+        <option value="bonsai_blake2b">a Bonsai verifier with BLAKE2b in place of BLAKE2s</option>
         <option value="zoodles_preimage">Zoodles: 2 inputs by BLAKE3 preimage, 2 outputs</option>
         <option value="zoodles_leansphincs_blake3">Zoodles: 2 inputs by leanSPHINCS (BLAKE3), 2 outputs</option>
         <option value="zoodles_leansphincs_blake2s">Zoodles: 2 inputs by leanSPHINCS (BLAKE2s), 2 outputs</option>

@@ -3653,16 +3653,34 @@ def bonsai_sha512(blocks=lambda n: sha2_blocks(n, SHA512_BLOCK, SHA512_PADDING))
 
 BONSAI_SHA256, BONSAI_SHA512 = bonsai_sha256(), bonsai_sha512()
 assert sum(BONSAI_SHA256.values()) == 442 and sum(BONSAI_SHA512.values()) == 248
-# Two variants of Bonsai, with BLAKE2s or BLAKE3 in place of SHA-256, and BLAKE2b-512 in
-# place of SHA-512 (the user, 2026-12-06), every message as it is. None of the three pads a
-# length into a message, so the digest's two stages and the hash of the FORS roots take a
-# compression fewer each. BLAKE3's compressions are counted as BLAKE2s's are: no message
-# here passes one chunk.
-BONSAI_VARIANTS = {"bonsai": "sha2", "bonsai_blake2": "blake2s", "bonsai_blake3": "blake3"}
+# The preferred candidate for Bonsai has BLAKE2s in place of SHA-256 and BLAKE2b-512 in place
+# of SHA-512 (the user, 2026-12-06), and is what the model costs as Bonsai. The model takes
+# every message as the specification has it. BLAKE2 pads no length into a message, so the
+# digest's two stages and the hash of the FORS roots take a compression fewer each than with
+# SHA-512. Three variants are costed against it: the specification's SHA-256 and SHA-512;
+# BLAKE3 as the narrow hash, whose compressions are counted as BLAKE2s's are, since no
+# message here passes one chunk; and BLAKE2b as the narrow hash too, its digest three 64-bit
+# words, with which a layer's digit hash fits one block.
+BONSAI_VARIANTS = {
+    "bonsai": "blake2s",
+    "bonsai_sha2": "sha2",
+    "bonsai_blake3": "blake3",
+    "bonsai_blake2b": "blake2b",
+}
 BLAKE2S_BLOCK = 64
 BONSAI_BLAKE2S = bonsai_sha256(lambda n: blake2_blocks(n, BLAKE2S_BLOCK))
 BONSAI_BLAKE2B = bonsai_sha512(lambda n: blake2_blocks(n, BLAKE2B_BLOCK))
 assert sum(BONSAI_BLAKE2S.values()) == 442 and sum(BONSAI_BLAKE2B.values()) == 245
+BONSAI_BLAKE2B_NARROW = {
+    (3 if words == 5 else words): n
+    for words, n in bonsai_sha256(lambda n: blake2_blocks(n, BLAKE2B_BLOCK)).items()
+}
+assert sum(BONSAI_BLAKE2B_NARROW.values()) == 439
+
+
+def bonsai_narrow_calls(narrow):
+    """A variant's compressions of its narrow hash, by the words output."""
+    return BONSAI_BLAKE2B_NARROW if narrow == "blake2b" else BONSAI_BLAKE2S
 
 
 def blake_units(kind, hash_, words):
@@ -3695,11 +3713,11 @@ def blake_piop(hash_, words):
     return blake2or3_piop(12, 64, ("blake2", words))
 
 
-def bonsai_cost(field, narrow="sha2"):
-    """Bonsai's verifier and its signature in the unit of `field`'s arithmetization. The
-    signature's bytes are bits in Kishu, and not tribits as a BLAKE3 call's inputs are:
-    SHA-2's message schedule XORs its message words. In a variant whose 32-bit hash is
-    `narrow` they are tribits, since BLAKE2's and BLAKE3's message words are addends."""
+def bonsai_cost(field, narrow="blake2s"):
+    """Bonsai's verifier and its signature in the unit of `field`'s arithmetization, with
+    `narrow` as its narrow hash. The signature's bytes are tribits in Kishu, since BLAKE2's
+    and BLAKE3's message words are addends. With SHA-2 they are bits: its message schedule
+    XORs its message words."""
     kind = HASH_UNIT.get(logic_unit(field), HashUnit.GATES)
     if narrow != "sha2":
         bits = 8 * BONSAI_SIG_BYTES
@@ -3711,7 +3729,10 @@ def bonsai_cost(field, narrow="sha2"):
             else bits
         )
         return (
-            sum(n * blake_units(kind, narrow, words) for words, n in BONSAI_BLAKE2S.items())
+            sum(
+                n * blake_units(kind, narrow, words)
+                for words, n in bonsai_narrow_calls(narrow).items()
+            )
             + sum(n * blake_units(kind, "blake2b", words) for words, n in BONSAI_BLAKE2B.items())
             + inputs
         )
@@ -3728,11 +3749,11 @@ def bonsai_cost(field, narrow="sha2"):
     )
 
 
-def bonsai_piop(narrow="sha2"):
+def bonsai_piop(narrow="blake2s"):
     """Bonsai's verifier in Kishu's PIOP."""
     if narrow != "sha2":
         return piop_sum(
-            *((n, blake_piop(narrow, w)) for w, n in BONSAI_BLAKE2S.items()),
+            *((n, blake_piop(narrow, w)) for w, n in bonsai_narrow_calls(narrow).items()),
             *((n, blake_piop("blake2b", w)) for w, n in BONSAI_BLAKE2B.items()),
             (1, word_range_piop(8 * BONSAI_SIG_BYTES)),
         )
@@ -8164,6 +8185,21 @@ def define_figures():
         millions(sum(n * sha2_bits(80, 64, 2, w) for w, n in BONSAI_SHA512.items())),
     )
     fig("bonsai_signature_bits", fmt(8 * BONSAI_SIG_BYTES))
+    fig("bonsai_signature_tribits", fmt(word_digits(8 * BONSAI_SIG_BYTES)))
+    fig("bonsai_blake2s_compressions", sum(BONSAI_BLAKE2S.values()))
+    fig("bonsai_blake2b_compressions", sum(BONSAI_BLAKE2B.values()))
+    fig(
+        "bonsai_blake2s_digits",
+        millions(
+            sum(n * blake_units(HashUnit.BITS, "blake2s", w) for w, n in BONSAI_BLAKE2S.items())
+        ),
+    )
+    fig(
+        "bonsai_blake2b_digits",
+        millions(
+            sum(n * blake_units(HashUnit.BITS, "blake2b", w) for w, n in BONSAI_BLAKE2B.items())
+        ),
+    )
     fig("blincs_rev", BLINCS_REVISION)
     fig("blincs_sig_bytes", fmt(BLINCS_SIG_BYTES))
     fig("blincs_verify_fixed", BLINCS_VERIFY_FIXED)
@@ -9612,22 +9648,77 @@ def define_figures():
             fig(f"tx_{app}_{tag}one_step_rank", tex_step(step_rank_text(b_p)))
             fig(f"tx_{app}_{tag}one_step_kb", kb(b_p["bytes"]))
         fig(f"app_{app}_kishu", millions(APP[app][KISHU_ARITHS[0]][HashPolicy.BLAKE3], 3))
-    for app in ("bonsai_blake2", "bonsai_blake3"):
-        for tag in ("level3_", ""):
+    # The same applications in the other families that compete, BitZ and Flock, each at its
+    # best configuration with zero knowledge. Neither has a configuration at the 170-bit floor.
+    others = {}
+    for name, family in (("bitz", Family.BITZ_ARC), ("flock", Family.FLOCK_ARC)):
+        assert not shown(family, zk=True, **level3)
+        others[name] = {}
+        for app in (js, *BONSAI_VARIANTS, "leansphincs_blake3"):
+            o_p, o_w = best_for(family, app, zk=True)
+            others[name][app] = (o_p, o_w)
+            units = APP[app][o_p["arith"]][HashPolicy.BLAKE3]
+            fig(f"app_{app}_{name}", millions(units, 3))
+            fig(f"tx_{app}_{name}_zk_s", secs(o_w))
+            fig(f"tx_{app}_{name}_zk_steps", tx_steps(o_p, app, HashPolicy.BLAKE3))
+            fig(f"tx_{app}_{name}_zk_kb", kb(o_p["bytes"]))
+    fig("tx_recovery_flock_zk_s", secs(best_for(Family.FLOCK_ARC, "recovery", zk=True)[1]))
+    bitz_js, flock_js = others["bitz"][js], others["flock"][js]
+    guard(
+        "ironwood_joinsplit_families",
+        "at the 147-bit floor with zero knowledge the IronwoodJoinSplit takes least time in Kishu in one step, then BitZ, in one step too, then Flock at over a hundred times BitZ's time, and Kishu's proof is the smallest of the three",
+        one_w < bitz_js[1] < flock_js[1] / 100
+        and tx_steps(bitz_js[0], js, HashPolicy.BLAKE3) == 1
+        and one_p["bytes"] < min(bitz_js[0]["bytes"], flock_js[0]["bytes"]),
+    )
+    guard(
+        "bonsai_one_step",
+        "at the 147-bit floor with zero knowledge BitZ's best configuration proves a Bonsai verifier in one step, Flock has no configuration that does, and Kishu in one step takes less time than either's best configuration",
+        tx_steps(others["bitz"]["bonsai"][0], "bonsai", HashPolicy.BLAKE3) == 1
+        and not any(
+            tx_steps(q, "bonsai", HashPolicy.BLAKE3) == 1
+            for q in shown(Family.FLOCK_ARC, zk=True)
+            if q["step_prover"] is not None
+        )
+        and bonsai_w["bonsai", ""] < min(others[name]["bonsai"][1] for name in others),
+    )
+    for app in BONSAI_VARIANTS:
+        b_p, b_w = kishu_best(app, zk=True)
+        fig(f"tx_{app}_kishu_zk_s", secs(b_w))
+        fig(f"tx_{app}_kishu_zk_steps", tx_steps(b_p, app, HashPolicy.BLAKE3))
+        fig(f"tx_{app}_kishu_zk_kb", kb(b_p["bytes"]))
+    # The variants against the preferred candidate.
+    for tag in ("level3_", ""):
+        for app in ("bonsai_sha2", "bonsai_blake2b"):
             fig(
-                f"tx_{app}_{tag}saving_pct",
-                round(100 * (1 - bonsai_w[app, tag] / bonsai_w["bonsai", tag])),
+                f"tx_{app}_{tag}more_pct",
+                round(100 * (bonsai_w[app, tag] / bonsai_w["bonsai", tag] - 1)),
             )
-    fig("bonsai_blake2b_compressions", sum(BONSAI_BLAKE2B.values()))
+        fig(
+            f"tx_bonsai_blake3_{tag}saving_pct",
+            round(100 * (1 - bonsai_w["bonsai_blake3", tag] / bonsai_w["bonsai", tag])),
+        )
+    fig("bonsai_blake2b_narrow_compressions", sum(BONSAI_BLAKE2B_NARROW.values()))
     fig("bonsai_over_ironwood_joinsplit_x", sig(bonsai_w["bonsai", "level3_"] / one170_w))
     guard(
-        "bonsai_variants_cheaper",
-        "in Kishu with zero knowledge, in one step at either floor, a Bonsai verifier costs less with BLAKE2s and BLAKE2b-512 than as specified, and less again with BLAKE3 and BLAKE2b-512",
+        "bonsai_variants_kishu",
+        "in Kishu with zero knowledge, in one step at either floor, a Bonsai verifier with BLAKE3 as its narrow hash costs less than the preferred candidate, one with SHA-256 and SHA-512 costs more, and one with BLAKE2b as its narrow hash costs more again",
         all(
             bonsai_w["bonsai_blake3", tag]
-            < bonsai_w["bonsai_blake2", tag]
             < bonsai_w["bonsai", tag]
+            < bonsai_w["bonsai_sha2", tag]
+            < bonsai_w["bonsai_blake2b", tag]
             for tag in ("level3_", "")
+        ),
+    )
+    guard(
+        "bonsai_variants_others",
+        "at the 147-bit floor with zero knowledge, in BitZ and in Flock, a Bonsai verifier with BLAKE3 as its narrow hash costs the same as the preferred candidate, and one with SHA-256 and SHA-512 or with BLAKE2b as its narrow hash costs more",
+        all(
+            others[n]["bonsai_blake3"][1] == others[n]["bonsai"][1]
+            and others[n]["bonsai_sha2"][1] > others[n]["bonsai"][1]
+            and others[n]["bonsai_blake2b"][1] > others[n]["bonsai"][1]
+            for n in others
         ),
     )
     guard(

@@ -43,10 +43,12 @@ is <!--fig:app_zoodles_slhdsa192s_kishu-->283 million<!--/fig--> of Kishu's dig
 page's default floor, with zero knowledge and a BLAKE3 transcript, Kishu proves it
 in <!--fig:sigtx_slhdsa_147_s-->6.70<!--/fig--> s on one core,
 in <!--fig:sigtx_slhdsa_147_steps-->7<!--/fig--> steps of a step
-of <!--fig:sigtx_slhdsa_147_rank-->$1.25 \times 2^{25}$<!--/fig--> digits. The same transaction
-with leanSPHINCS over BLAKE3 takes <!--fig:sigtx_leansphincs_147_s-->0.0990<!--/fig--> s. The
-frontier page's transaction list has the SLH-DSA transaction, so that its cost can be seen under any
-family and floor.
+of <!--fig:sigtx_slhdsa_147_rank-->$1.25 \times 2^{25}$<!--/fig--> digits. The same transaction with
+leanSPHINCS over BLAKE3 takes <!--fig:sigtx_leansphincs_147_s-->0.0990<!--/fig--> s. BitZ with zero
+knowledge proves the SLH-DSA transaction
+in <!--fig:tx_zoodles_slhdsa192s_bitz_zk_s-->4.99<!--/fig--> s, and Flock
+in <!--fig:tx_zoodles_slhdsa192s_flock_s-->9.33<!--/fig--> s. The frontier page's transaction list
+has it, so that its cost can be seen under any family and floor.
 
 ## With the proof system at NIST Level 3
 

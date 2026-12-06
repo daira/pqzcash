@@ -56,12 +56,15 @@ one in <!--fig:tx_leansphincs_blake2s_kishu_zk_s-->0.115<!--/fig--> s in a step
 of <!--fig:tx_leansphincs_blake2s_kishu_zk_rank-->$1.5 \times 2^{21}$<!--/fig--> digits, and the
 Keccak one in <!--fig:tx_leansphincs_keccak_kishu_zk_s-->0.617<!--/fig--> s in a step
 of <!--fig:tx_leansphincs_keccak_kishu_zk_rank-->$1.625 \times 2^{23}$<!--/fig--> digits,
-beside <!--fig:tx_recovery_kishu_zk_s-->0.0853<!--/fig--> s for the recovery circuit itself.
-Ethereum's draft fixes Keccak-256 as the scheme's only primitive, and the circuit and the device
-both argue against it. If Ethereum keeps Keccak, there is no compatibility to gain from BLAKE2s
-either, and the choice is between Keccak and BLAKE3, Zoodles' own hash and the cheapest of the three
-in the circuit. On the device BLAKE3's compression has fewer rounds than BLAKE2s's, though
-[\[Wam26\]](#ref-wam26)'s benchmark did not measure it.
+beside <!--fig:tx_recovery_kishu_zk_s-->0.0853<!--/fig--> s for the recovery circuit itself. BitZ
+with zero knowledge proves the BLAKE3 verifier
+in <!--fig:tx_leansphincs_blake3_bitz_zk_s-->0.443<!--/fig--> s, and Flock
+in <!--fig:tx_leansphincs_blake3_flock_zk_s-->0.324<!--/fig--> s. Ethereum's draft fixes Keccak-256
+as the scheme's only primitive, and the circuit and the device both argue against it. If Ethereum
+keeps Keccak, there is no compatibility to gain from BLAKE2s either, and the choice is between
+Keccak and BLAKE3, Zoodles' own hash and the cheapest of the three in the circuit. On the device
+BLAKE3's compression has fewer rounds than BLAKE2s's, though [\[Wam26\]](#ref-wam26)'s benchmark did
+not measure it.
 
 ## References
 
