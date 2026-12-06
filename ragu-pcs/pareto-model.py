@@ -3284,8 +3284,14 @@ def recovery_shared_cost(field, hp, notes):
 
 # The IronwoodJoinSplit circuit: a transfer within the Ironwood pool by the Recovery Statement,
 # shaped as Sprout's JoinSplit is, two notes in and two notes out (the user, 2026-12-05). The
-# two inputs are recovered under one incoming viewing key, the key's part proved once, each
-# with its Merkle path to a shared anchor. Each output is a new Ironwood note's commitment:
+# two inputs share their keys up to (ak, nk, rivk_ext), and that part is proved once. Sharing an
+# incoming viewing key would force both inputs to one scope, external or internal, so that a
+# received note could not be spent with the wallet's own change. So the circuit commits to
+# both incoming viewing keys, once each, and each input takes one (the user, 2026-12-05).
+# The two commitments hash the same message, ak and nk, and differ only in their randomness,
+# rivk. So the second costs its fixed-base multiplication [rivk] R and no chunks, with no
+# further BLAKE2b compression, since the internal rivk is computed already. Each input has its
+# Merkle path to a shared anchor. Each output is a new Ironwood note's commitment:
 # NoteCommit's Sinsemilla chunks with their additions, and the fixed-base multiplication
 # [rcm] R. An output's rho is an input's nullifier, which the circuit has already; its psi
 # and rcm are witnesses, not derived in the circuit. Balance is checked in the proof, with a
@@ -3296,44 +3302,44 @@ def recovery_shared_cost(field, hp, notes):
 IRONWOOD_OUTPUT_CHUNKS = 160 - RECOVERY_KEY_CHUNKS  # NoteCommit's
 IRONWOOD_OUTPUT_FIXED_BASE = 1  # [rcm] R
 IRONWOOD_VALUE_BITS = 64
+IRONWOOD_SECOND_IVK_CHUNKS = 0  # the second Commit^ivk shares the first's hash
 IRONWOOD_JOINSPLIT_INPUTS, IRONWOOD_JOINSPLIT_OUTPUTS = 2, 2
 assert IRONWOOD_OUTPUT_CHUNKS == 109
 
 
-def ironwood_output_part(route):
-    """An Ironwood output note's commitment in Kishu: its digits and constraint counts."""
+def sinsemilla_commit_part(route, chunks):
+    """A Sinsemilla commitment of `chunks` chunks in Kishu, with its additions and the
+    fixed-base multiplication of its randomness: its digits and constraint counts."""
     widths = curve_counts("fixed_base_full", route)[1]
-    mults = (
-        IRONWOOD_OUTPUT_FIXED_BASE * sum(widths.values()) + IRONWOOD_OUTPUT_CHUNKS
-    ) * COMPLETE_ADDITION_MULTS
+    mults = (IRONWOOD_OUTPUT_FIXED_BASE * sum(widths.values()) + chunks) * COMPLETE_ADDITION_MULTS
     mult_digits, mult_piop = MULT_ROUTES[route]
     selections = [(IRONWOOD_OUTPUT_FIXED_BASE * n, selection(w)) for w, n in widths.items()]
     return (
-        IRONWOOD_OUTPUT_CHUNKS * SINSEMILLA_CHUNK_DIGITS_KISHU
+        chunks * SINSEMILLA_CHUNK_DIGITS_KISHU
         + mults * mult_digits
         + sum(n * part[0] for n, part in selections),
         piop_sum(
-            (IRONWOOD_OUTPUT_CHUNKS, SINSEMILLA_CHUNK_PIOP),
+            (chunks, SINSEMILLA_CHUNK_PIOP),
             (mults, mult_piop),
             *((n, part[1]) for n, part in selections),
         ),
     )
 
 
-def ironwood_output_units(field):
-    """An Ironwood output note's commitment in the unit of `field`'s arithmetization, by the
-    same parts as the recovery circuit's key part."""
+def sinsemilla_commit_units(field, chunks):
+    """The same commitment in the unit of `field`'s arithmetization, by the same parts as
+    the recovery circuit's key part."""
     if field in KISHU_ARITHS:
-        return ironwood_output_part(kishu_route(field))[0]
+        return sinsemilla_commit_part(kishu_route(field), chunks)[0]
     if field in AND_LOGIC_ARITHS:
         per_mult = {
             w: n // RECOVERY_FIXED_BASE_MULTIPLICATIONS for w, n in and_logic_windows(field).items()
         }
         mults = (
-            IRONWOOD_OUTPUT_FIXED_BASE * sum(per_mult.values()) + IRONWOOD_OUTPUT_CHUNKS
+            IRONWOOD_OUTPUT_FIXED_BASE * sum(per_mult.values()) + chunks
         ) * COMPLETE_ADDITION_MULTS
         return (
-            IRONWOOD_OUTPUT_CHUNKS * 162_000 / 160
+            chunks * 162_000 / 160
             + mults * recovery_mult(field)
             + IRONWOOD_OUTPUT_FIXED_BASE * sum(n * and_selection(w) for w, n in per_mult.items())
         )
@@ -3344,17 +3350,26 @@ def ironwood_output_units(field):
         + RECOVERY_REDUCTIONS_DIGITS
     )
     mults = (
-        IRONWOOD_OUTPUT_FIXED_BASE * ceil_div(BITS_PER_VALUE, ESTIMATE_WINDOW_BITS)
-        + IRONWOOD_OUTPUT_CHUNKS
+        IRONWOOD_OUTPUT_FIXED_BASE * ceil_div(BITS_PER_VALUE, ESTIMATE_WINDOW_BITS) + chunks
     ) * COMPLETE_ADDITION_MULTS
-    chunks = IRONWOOD_OUTPUT_CHUNKS * ESTIMATE_CHUNK_GATES
-    return chunks / whole * RECOVERY_BITS[logic_unit(field)] + mults * recovery_mult(field)
+    gates = chunks * ESTIMATE_CHUNK_GATES
+    return gates / whole * RECOVERY_BITS[logic_unit(field)] + mults * recovery_mult(field)
+
+
+def ironwood_output_part(route):
+    """An Ironwood output note's commitment in Kishu: NoteCommit."""
+    return sinsemilla_commit_part(route, IRONWOOD_OUTPUT_CHUNKS)
+
+
+def ironwood_output_units(field):
+    return sinsemilla_commit_units(field, IRONWOOD_OUTPUT_CHUNKS)
 
 
 def ironwood_joinsplit_cost(field, hp):
     """The IronwoodJoinSplit circuit in the unit of `field`'s arithmetization."""
     return (
         recovery_shared_cost(field, hp, IRONWOOD_JOINSPLIT_INPUTS)
+        + sinsemilla_commit_units(field, IRONWOOD_SECOND_IVK_CHUNKS)
         + IRONWOOD_JOINSPLIT_OUTPUTS * ironwood_output_units(field)
         + range_digits(field, IRONWOOD_VALUE_BITS)
     )
@@ -3365,6 +3380,7 @@ def ironwood_joinsplit_piop(route, hp=HashPolicy.BLAKE3):
     return piop_sum(
         (1, recovery_key_part(route)[1]),
         (IRONWOOD_JOINSPLIT_INPUTS, recovery_note_piop(route, hp)),
+        (1, sinsemilla_commit_part(route, IRONWOOD_SECOND_IVK_CHUNKS)[1]),
         (IRONWOOD_JOINSPLIT_OUTPUTS, ironwood_output_part(route)[1]),
         (1, range_check_piop(IRONWOOD_VALUE_BITS)),
     )
