@@ -1,12 +1,26 @@
 # Zoodles
 
 Zoodles is a post-quantum shielded protocol based on [Tachyon](https://tachyon.z.cash/), with its
-own shielded pool. It uses a new lattice-based proof system,
-[Kishu](../book/src/proof-systems/kishu.md). It is designed to be deployed as a follow-on to
-Tachyon. Zoodles is named after (pasta-free) zucchini noodles.
+own shielded pool. It is named after (pasta-free) zucchini noodles.
 
-Apart from using Kishu as the proof system, the changes from Tachyon to Zoodles are pretty
-straightforward. They just drop all uses of Pasta outside the Ironwood/Tachyon recovery circuit:
+Zoodles was co-designed with a new lattice-based proof system,
+[Kishu](../book/src/proof-systems/kishu.md), and some of the pages in this section implicitly
+assume Kishu. Zoodles itself only depends on a proof system that efficiently supports
+proof-carrying data over a directed acyclic graph of proof instances.
+
+As a result of developments concerning attacks against discrete-log-based cryptography, [Tachyon
+will no longer be deployed in its original, pre-quantum
+form](https://x.com/TachyonZcash/status/2128189434667634772). Which of its design elements make
+sense to carry forward into a post-quantum design is an open question; Zoodles is one possible
+answer.
+
+Note that as the situation currently stands, Zoodles will probably *not* be the shielded protocol
+deployed in the short term to secure Zcash's shielded pools. See
+[The IronwoodJoinSplit](../book/src/statements/ironwood-joinsplit.md) for the current leading
+candidate to secure Ironwood.
+
+The changes from Tachyon to Zoodles are pretty straightforward. They just drop all uses of Pasta
+outside the Ironwood recovery circuit:
 
 - The value commitments are replaced by a balance check in PCD. The binding signature is dropped; it
   is not needed for either non-malleability or balance.
