@@ -7296,3 +7296,124 @@ axes' text does not follow a touch rotation, a change of drag mode resets the vi
 orthographic projection looks closer than the perspective one on a narrow screen, and the tick
 labels can turn dark. The first two look like one cause, the camera not being saved or reported
 after a touch drag.
+
+## 2026-12-05, later: the IronwoodJoinSplit circuit
+
+Branch `ironwood-transfer`, from main. PR #40, the page on soundness under recursion, is a
+draft on its own branch and is not merged into this one.
+
+**What changed around the study** (the user). The plan is in issues #27 to #39 of the
+repository: three network upgrades, of which the third wants a post-quantum shielded pool
+with the protocol and the proof system chosen as a pair. Urgency has risen. The emerging view
+is that a first deployment needs no recursion, and that a proof of tens of seconds or about
+200 kbytes is tolerable. Block capacity matters: a 2 Mbyte block at a proof of 90 kbytes
+holds about 21 transactions, and at 200 kbytes about 10. Block times are 25 seconds, and a
+larger block is possible. After the recursion page the user leans toward hash-based systems,
+which have a proof in the quantum random oracle model where Akita has none.
+
+**The short-term protocol** (the user): transfers within Ironwood by ZIP 2005's Recovery
+Statement, as a circuit named IronwoodJoinSplit, with the shape of Sprout's JoinSplit: two
+notes in with shared authentication up to ivk, two notes out. Beside it, circuits for
+Sapling to Ironwood and Orchard to Ironwood that work by decrypting note ciphertexts, which
+need security analysis that the user will explain.
+
+**Modelled** (`ironwood_joinsplit`): the shared recovery of two notes, two output note
+commitments (109 Sinsemilla chunks and one fixed-base multiplication each), and a balance
+check charged as one range check. Decided by the user: an output's rho is an input's
+nullifier; balance is in the proof with a public value in and out, so no value commitments
+or binding signature; psi and rcm are witnesses; one Merkle path an input, to a shared
+anchor. The user expects Kishu to be used at the 170-bit floor, since people are wary of
+lattices, so those figures lead: in Kishu by the fingerprint route with zero knowledge, at
+170 bits with BLAKE2b-384 it is 5.57 million digits and one step of 1.75 x 2^22 digits takes
+0.224 s, with a proof of 88 kbytes; at 147 bits with BLAKE3 it is 4.84 million digits and one
+step of 1.375 x 2^22 takes 0.162 s, with a proof of 75 kbytes, or 0.140 s in two steps.
+
+**Next: the statements** (the user). A section 3 of the book will document every modelled
+statement and circuit, starting with IronwoodJoinSplit. Four points were put to the user
+before writing it: sharing at ivk forces both inputs to one scope, external or internal, so
+whether to share at (ak, nk, rivk_ext) instead; dummy notes for fewer than two inputs or
+outputs; whether rk and alpha are kept, and one or two; and what an output proves about its
+address. TO CHECK when writing the circuit: that the frontier page's proof bytes for a
+configuration are a full opening, as a proof with no recursion needs.
+
+**Also wanted**: a comparison without recursion for issue #35, with single-step Kishu, a
+single WHIR or FRI proof, and a Plonkish FRI whose details the user will ask Tal Derei for,
+each figure marked as measured or modelled. The model has no hash-based prover time for a
+whole transaction outside accumulation. Epoch, a proof system of Shielded Labs, is not public
+and is a row with no evidence.
+
+## 2026-12-05, end of session: where things stand
+
+Branch `ironwood-transfer`, from main, not pushed. The user has asked for a draft pull request
+for it: open it once the branch is on the remote.
+
+**The IronwoodJoinSplit shares its keys up to (ak, nk, rivk_ext)**, not up to ivk (the user,
+after its cost was put: about 5%). Sharing an incoming viewing key would force both inputs to
+one scope, so a received note could not be spent with the wallet's own change. The circuit
+commits to both incoming viewing keys once each, and each input takes one. The two
+commitments hash the same message and differ only in rivk (the user), so the second costs a
+fixed-base multiplication and no chunks: about 80,000 digits in Kishu by the fingerprint
+route, 1.5% of the circuit, and no further BLAKE2b compression. This supersedes the figures in
+the entry above. In Kishu with zero knowledge, in one step: at the 170-bit floor with
+BLAKE2b-384, 5.65 million digits, a step of 1.75 x 2^22 digits, 0.225 s, and a proof of
+88 kbytes; at the 147-bit floor with BLAKE3, 4.92 million digits, a step of 1.375 x 2^22,
+0.163 s, and 75 kbytes.
+
+**Still to settle before the statement is written** (put to the user, unanswered): dummy
+notes for fewer than two inputs or outputs, as Sprout had; whether rk and alpha are kept, and
+whether there is one rk or two; and what an output proves about its address, with whether
+Ironwood's restriction on outputs' addresses applies.
+
+**Then**: a section 3 of the book for every modelled statement and circuit, IronwoodJoinSplit
+first. Its page gives the statement in ZIP 2005's notation, what changes from the Recovery
+Statement, and each condition against the operations that the model charges for it, with
+generated figures. Check there that the frontier page's proof bytes for a configuration are a
+full opening and not a deferred one.
+
+**Heard from the user, for the comparison without recursion**: the people working on
+hash-based options also like arithmetizations in BitZ's style. The study has BitZ over
+hash-based commitments as a family, and Kishu is that style over Akita. The Sapling and
+Orchard circuits that decrypt note ciphertexts, and a Plonkish FRI from Tal Derei, await the
+user's details.
+
+## 2026-12-06: the IronwoodJoinSplit's statement page, and Bonsai alone
+
+Branch `ironwood-transfer`, draft pull request #42. Its description gives the figures from
+before this entry's changes.
+
+**The statement** is on a page of its own, `statement-ironwood-joinsplit.md`, the first page of
+a third section of the book, "Statements and Circuits" (`statements.md`). The user's rulings
+that it follows:
+
+- For the time being only use_qsk = false is modelled. RedDSA rests on discrete logarithms, so
+  there is no rk and no alpha; knowledge of sk authorizes the spend, and SigHash is not used in
+  any condition.
+- Dummy notes, as Sprout had: an input of value zero needs no path.
+- No restriction on an output's address. g_d is checked to be a point other than the identity.
+  That an output's pk_d is a point of the curve is this study's addition, to confirm.
+- Every curve operation uses complete additions, so no Sinsemilla commitment is ⊥.
+- The rehashed tree has 27 levels.
+
+The circuit in Kishu by the fingerprint route: 5,484,946 digits at the 170-bit floor with
+BLAKE2b-384 and 4,749,940 at the 147-bit floor with BLAKE3; in one step with zero knowledge,
+0.222 s and 88 kbytes, and 0.161 s and 75 kbytes. The page's table gives it by part, and the
+model asserts that the parts sum to the whole.
+
+**A Bonsai verifier alone** is an application (`bonsai`), with two variants that keep every
+message: BLAKE2s (`bonsai_blake2`) or BLAKE3 (`bonsai_blake3`) in place of SHA-256, each with
+BLAKE2b-512 in place of SHA-512. In Kishu with zero knowledge, in one step, at the 170-bit and
+147-bit floors: 0.585 s and 0.493 s as specified; 0.550 s and 0.457 s with BLAKE2s; 0.468 s
+and 0.400 s with BLAKE3. The wide hash dominates, and BLAKE2b saves three compressions of 248.
+Their figures are generated and not yet used on a page.
+
+**A route for hardware wallets, under discussion and not modelled** (the user): the device
+generates a Bonsai key whose public key takes the place of qsk, and exports it with nk and a
+dummy ak to the host, which can then prove the IronwoodJoinSplit. The device signs SigHash, and
+the host proves in zero knowledge that the signature verifies, beside the IronwoodJoinSplit's
+proof and without proof-carrying data. It works only for new keys: funds at an old address
+after the pre-quantum protocol is disabled are recovered from sk, by use_qsk = false.
+Undecided: how the public key enters the key derivations; one proof or two, and what links
+two; and which hashes the variant of Bonsai has.
+
+**Next**: a section on the Bonsai page for the verifier alone and its variants; the route for
+hardware wallets once its points are decided; the comparison without recursion.

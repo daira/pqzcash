@@ -127,6 +127,12 @@ under one key:
 | Flock with ARC | <!--fig:tx_recovery4_separate_flock_s-->351<!--/fig--> s | <!--fig:tx_recovery4_shared_flock_s-->314<!--/fig--> s | <!--fig:tx_recovery4_shared_flock_saving_pct-->11<!--/fig-->% |
 | BitZ with ARC, zero knowledge | <!--fig:tx_recovery4_separate_bitz_s-->1.25<!--/fig--> s | <!--fig:tx_recovery4_shared_bitz_s-->1.25<!--/fig--> s | <!--fig:tx_recovery4_shared_bitz_saving_pct-->0<!--/fig-->% |
 
+## The IronwoodJoinSplit
+
+A transfer within the Ironwood pool can use the same statement. [The
+IronwoodJoinSplit](statement-ironwood-joinsplit.md) has the shape of Sprout's JoinSplit: two notes
+in under one set of keys, and two notes out. Its page gives the statement and its costs.
+
 ## References
 
 - <a id="ref-zip2005"></a>[ZIP-2005] Daira-Emma Hopwood, Jack Grigg. ZIP 2005: Ironwood Quantum
