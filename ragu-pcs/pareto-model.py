@@ -3295,12 +3295,14 @@ def recovery_shared_cost(field, hp, notes):
 # further BLAKE2b compression, since the internal rivk is computed already. Each input has its
 # Merkle path to a shared anchor. Each output is a new Ironwood note's commitment:
 # NoteCommit's Sinsemilla chunks with their additions, and the fixed-base multiplication
-# [rcm] R. An output's rho is an input's nullifier, which the circuit has already; its psi
-# and rcm are witnesses, not derived in the circuit. Balance is checked in the proof, with a
-# public value in and a public value out as Sprout has, so that there are no value
-# commitments and no binding signature: the four values' bits are committed for their note
-# commitments already, and the check is charged as one range check of a value's width, for
-# the carries of a sum that passes the field's size.
+# [rcm] R. An output's rho is an input's nullifier, which the circuit has already. Its psi
+# and rcm are derived from its rseed in the circuit, as an input's are: three BLAKE2b
+# compressions and two reductions. ZIP 2005 has no statement for outputs, since it takes
+# notes to be made while discrete logarithms are hard. This circuit makes notes when they
+# may not be, and a commitment whose randomness is free could then be opened to another
+# note (the user, 2026-12-06). Balance is checked in the proof, with a public value in and a
+# public value out as Sprout has, so that there are no value commitments and no binding
+# signature. Each of the six values is charged a range check of its width.
 #
 # Only use_qsk = false is supported (the user, 2026-12-06). RedDSA rests on discrete
 # logarithms, so the circuit has no rk and no alpha: knowledge of sk, with SigHash a public
@@ -3309,9 +3311,14 @@ def recovery_shared_cost(field, hp, notes):
 # note of value zero, as in Sprout: an input's Merkle path is checked only if its value is
 # not zero, at one field multiplication an input. An output proves nothing about its address
 # but that g_d and pk_d are points of the curve, g_d not the identity (the user, 2026-12-06),
-# as an input's g_d is: three field multiplications a point, for y^2 = x^3 + 5.
+# as an input's g_d is: three field multiplications a point, for y^2 = x^3 + 5. As in ZIP
+# 2005, ak is not the identity, at one multiplication, and an input's rho is given by its
+# canonical encoding, at a range check of a field element's width.
 POINT_CHECK_MULTS = 3
-IRONWOOD_JOINSPLIT_CHECK_MULTS = 2 * (1 + POINT_CHECK_MULTS) + 2 * 2 * POINT_CHECK_MULTS
+IRONWOOD_JOINSPLIT_CHECK_MULTS = 1 + 2 * (1 + POINT_CHECK_MULTS) + 2 * 2 * POINT_CHECK_MULTS
+IRONWOOD_OUTPUT_BLAKE2B = 3  # psi, and rcm's two
+IRONWOOD_OUTPUT_REDUCTIONS = 2 / 6  # of the recovery circuit's six
+IRONWOOD_RANGED_VALUES = 6  # two inputs', two outputs', and the two public values
 IRONWOOD_OUTPUT_CHUNKS = 160 - RECOVERY_KEY_CHUNKS  # NoteCommit's
 IRONWOOD_OUTPUT_FIXED_BASE = 1  # [rcm] R
 IRONWOOD_VALUE_BITS = 64
@@ -3369,12 +3376,43 @@ def sinsemilla_commit_units(field, chunks):
 
 
 def ironwood_output_part(route):
-    """An Ironwood output note's commitment in Kishu: NoteCommit."""
-    return sinsemilla_commit_part(route, IRONWOOD_OUTPUT_CHUNKS)
+    """An Ironwood output note in Kishu: NoteCommit, and psi and rcm derived from rseed."""
+    digits, piop = sinsemilla_commit_part(route, IRONWOOD_OUTPUT_CHUNKS)
+    return (
+        digits
+        + IRONWOOD_OUTPUT_BLAKE2B * BLAKE2B_BITS_KISHU
+        + IRONWOOD_OUTPUT_REDUCTIONS * RECOVERY_REDUCTIONS_DIGITS,
+        piop_sum(
+            (1, piop),
+            (IRONWOOD_OUTPUT_BLAKE2B, BLAKE2B_PIOP),
+            (IRONWOOD_OUTPUT_REDUCTIONS, REDUCTIONS_PIOP),
+        ),
+    )
 
 
 def ironwood_output_units(field):
-    return sinsemilla_commit_units(field, IRONWOOD_OUTPUT_CHUNKS)
+    """The same in the unit of `field`'s arithmetization, its hashes and reductions by the
+    same parts as the recovery circuit's key part."""
+    if field in KISHU_ARITHS:
+        return ironwood_output_part(kishu_route(field))[0]
+    commitment = sinsemilla_commit_units(field, IRONWOOD_OUTPUT_CHUNKS)
+    if field in AND_LOGIC_ARITHS:
+        return (
+            commitment
+            + IRONWOOD_OUTPUT_BLAKE2B * BLAKE2B_ANDS
+            + IRONWOOD_OUTPUT_REDUCTIONS * RECOVERY_REDUCTIONS_DIGITS
+        )
+    whole = (
+        7 * ESTIMATE_BLAKE2B_GATES
+        + ESTIMATE_BLAKE3_GATES
+        + 160 * ESTIMATE_CHUNK_GATES
+        + RECOVERY_REDUCTIONS_DIGITS
+    )
+    derived = (
+        IRONWOOD_OUTPUT_BLAKE2B * ESTIMATE_BLAKE2B_GATES
+        + IRONWOOD_OUTPUT_REDUCTIONS * RECOVERY_REDUCTIONS_DIGITS
+    )
+    return commitment + derived / whole * RECOVERY_BITS[logic_unit(field)]
 
 
 def recovery_qk_units(field):
@@ -3399,10 +3437,11 @@ def ironwood_joinsplit_cost(field, hp):
         recovery_shared_cost(field, hp, IRONWOOD_JOINSPLIT_INPUTS)
         - recovery_qk_units(field)
         - IRONWOOD_JOINSPLIT_INPUTS * sinsemilla_commit_units(field, 0)  # [alpha] G
-        + IRONWOOD_JOINSPLIT_CHECK_MULTS * recovery_mult(field)  # dummy inputs, and points
+        + IRONWOOD_JOINSPLIT_CHECK_MULTS * recovery_mult(field)  # ak, dummy inputs, points
+        + IRONWOOD_JOINSPLIT_INPUTS * range_digits(field, BITS_PER_VALUE)  # canonical rho
         + sinsemilla_commit_units(field, 0)  # the second Commit^ivk: [rivk] R alone
         + IRONWOOD_JOINSPLIT_OUTPUTS * ironwood_output_units(field)
-        + range_digits(field, IRONWOOD_VALUE_BITS)
+        + IRONWOOD_RANGED_VALUES * range_digits(field, IRONWOOD_VALUE_BITS)
     )
 
 
@@ -3416,7 +3455,8 @@ def ironwood_joinsplit_piop(route, hp=HashPolicy.BLAKE3):
         (IRONWOOD_JOINSPLIT_CHECK_MULTS, MULT_ROUTES[route][1]),
         (1, sinsemilla_commit_part(route, 0)[1]),
         (IRONWOOD_JOINSPLIT_OUTPUTS, ironwood_output_part(route)[1]),
-        (1, range_check_piop(IRONWOOD_VALUE_BITS)),
+        (IRONWOOD_JOINSPLIT_INPUTS, range_check_piop(BITS_PER_VALUE)),
+        (IRONWOOD_RANGED_VALUES, range_check_piop(IRONWOOD_VALUE_BITS)),
     )
 
 
@@ -9742,8 +9782,8 @@ def define_figures():
     )
     guard(
         "ironwood_joinsplit_outputs_small",
-        "in Kishu the IronwoodJoinSplit's two outputs are under a fifth of its digits",
-        js_outputs < APP[js][js_p["arith"]][HashPolicy.BLAKE3] / 5,
+        "in Kishu the IronwoodJoinSplit's two outputs are under a quarter of its digits",
+        js_outputs < APP[js][js_p["arith"]][HashPolicy.BLAKE3] / 4,
     )
     guard(
         "ironwood_joinsplit_one_step",
@@ -9755,8 +9795,10 @@ def define_figures():
     assert one170_p["arith"] == js_a
     js_fixed = sinsemilla_commit_units(js_a, 0)
     js_keys = recovery_key_part(js_route)[0] - recovery_qk_units(js_a)
-    js_balance = range_digits(js_a, IRONWOOD_VALUE_BITS)
-    js_checks = IRONWOOD_JOINSPLIT_CHECK_MULTS * recovery_mult(js_a)
+    js_balance = IRONWOOD_RANGED_VALUES * range_digits(js_a, IRONWOOD_VALUE_BITS)
+    js_checks = IRONWOOD_JOINSPLIT_CHECK_MULTS * recovery_mult(
+        js_a
+    ) + IRONWOOD_JOINSPLIT_INPUTS * range_digits(js_a, BITS_PER_VALUE)
     js_rest = set()
     for tag, hp in (("", HashPolicy.BLAKE3), ("level3_", LEVEL3_BLAKE2B)):
         js_path = recovery_path(js_a, hp)
