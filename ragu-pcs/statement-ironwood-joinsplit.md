@@ -13,69 +13,105 @@ settled](#what-is-not-settled) lists the points that are open.
 
 ## The statement
 
-The notation is ZIP 2005's and the protocol specification's. Inputs are indexed by
-$i \in \{1, 2\}$ and outputs by $j \in \{1, 2\}$.
+The notation and the types are the protocol specification's, and the functions
+$\mathsf{H^{ask}}$, $\mathsf{H^{nk}}$, $\mathsf{H^{rivk\_legacy}}$,
+$\mathsf{H^{rivk\_int}_{rivk\_ext}}$, $\mathsf{H^{\text{ψ},Orchard}_{rseed}}$, and
+$\mathsf{H^{rcm,Orchard}_{rseed}}$ are those that ZIP 2005 defines or imports. Inputs are indexed
+by $i \in \{1, 2\}$ and outputs by $j \in \{1, 2\}$. $\mathsf{MerkleRehashDepth}$ is the
+depth of the rehashed commitment tree and $\mathsf{MerkleRehash}$ the type of its hashes.
 
-The primary input is:
+A valid instance of an IronwoodJoinSplit statement assures that given a primary input:
 
-- $\mathsf{rt}$, an anchor of the rehashed commitment tree;
-- $\mathsf{nf}_i$, the nullifier of each input;
-- $\mathsf{cm}_{x,j}$, the extracted commitment of each output;
-- $\mathsf{v^{net}}$, the net value that leaves the pool, which is signed; and
-- $\mathsf{SigHash}$, the transaction's digest.
+$$
+\begin{array}{rl}
+  ( \mathsf{rt^{rehashed}} \!\!\!\!&{\small ⦂}\; \mathsf{MerkleRehash}, \\
+    \mathsf{nf}^{\mathsf{old}}_{1..2} \!\!\!\!&{\small ⦂}\; \mathbb{F}_{q_{\mathbb{P}}}^{[2]}, \\
+    \mathsf{cm}^{\mathsf{new}}_{x,1..2} \!\!\!\!&{\small ⦂}\; \{ 0\,..\,q_{\mathbb{P}}-1 \}^{[2]}, \\
+    \mathsf{v^{net}} \!\!\!\!&{\small ⦂}\; \{ -2^{63}\,..\,2^{63}-1 \}, \\
+    \mathsf{SigHash} \!\!\!\!&{\small ⦂}\; \mathsf{MessageHash} )
+\end{array}
+$$
 
-The auxiliary input is:
+the prover knows an auxiliary input:
 
-- $\mathsf{sk}$, the spending key;
-- for each input, $\mathsf{path}_i$ and $\mathsf{pos}_i$, a bit $\mathsf{internal}_i$,
-  $\mathsf{rseed}_i$, $\mathsf{g_d}_{,i}$, $\mathsf{v}_i$, and $\text{ρ}_i$; and
-- for each output, $\mathsf{g_d}'_{,j}$, $\mathsf{pk_d}'_{,j}$, $\mathsf{v}'_j$, and
-  $\mathsf{rseed}'_j$.
+$$
+\begin{array}{rl}
+  ( \mathsf{sk} \!\!\!\!&{\small ⦂}\; \mathbb{B}^{[\ell_{\mathsf{sk}}]}, \\
+    \mathsf{path}_{1..2} \!\!\!\!&{\small ⦂}\; \big(\mathsf{MerkleRehash}^{[\mathsf{MerkleRehashDepth}]}\big)^{[2]}, \\
+    \mathsf{pos}_{1..2} \!\!\!\!&{\small ⦂}\; \{ 0\,..\,2^{\mathsf{MerkleRehashDepth}}-1 \}^{[2]}, \\
+    \mathsf{internal}_{1..2} \!\!\!\!&{\small ⦂}\; \mathbb{B}^{[2]}, \\
+    \mathsf{rseed}^{\mathsf{old}}_{1..2} \!\!\!\!&{\small ⦂}\; \big(\mathbb{B}^{{\kern-0.1em\tiny\mathbb{Y}}[32]}\big)^{[2]}, \\
+    \mathsf{g_d}^{\mathsf{old}}_{1..2} \!\!\!\!&{\small ⦂}\; {\mathbb{P}^*}^{[2]}, \\
+    \mathsf{v}^{\mathsf{old}}_{1..2} \!\!\!\!&{\small ⦂}\; \{ 0\,..\,2^{\ell_{\mathsf{value}}}-1 \}^{[2]}, \\
+    \text{ρ}^{\mathsf{old}}_{1..2} \!\!\!\!&{\small ⦂}\; \mathbb{F}_{q_{\mathbb{P}}}^{[2]}, \\
+    \mathsf{g_d}^{\mathsf{new}}_{1..2} \!\!\!\!&{\small ⦂}\; {\mathbb{P}^*}^{[2]}, \\
+    \mathsf{pk_d}^{\mathsf{new}}_{1..2} \!\!\!\!&{\small ⦂}\; \mathbb{P}^{[2]}, \\
+    \mathsf{v}^{\mathsf{new}}_{1..2} \!\!\!\!&{\small ⦂}\; \{ 0\,..\,2^{\ell_{\mathsf{value}}}-1 \}^{[2]}, \\
+    \mathsf{rseed}^{\mathsf{new}}_{1..2} \!\!\!\!&{\small ⦂}\; \big(\mathbb{B}^{{\kern-0.1em\tiny\mathbb{Y}}[32]}\big)^{[2]} )
+\end{array}
+$$
 
-The conditions on the keys hold once, for both inputs:
+such that the following conditions hold.
 
-- $\mathsf{ak}^{\mathbb{P}} = [\mathsf{H^{ask}}(\mathsf{sk})]\, \mathcal{G}^{\mathsf{Orchard}}$,
-  which is not the identity, and
-  $\mathsf{ak} = \mathsf{Extract}_{\mathbb{P}}(\mathsf{ak}^{\mathbb{P}})$;
-- $\mathsf{nk} = \mathsf{H^{nk}}(\mathsf{sk})$;
-- $\mathsf{rivk\_ext} = \mathsf{H^{rivk\_legacy}}(\mathsf{sk})$ and
-  $\mathsf{rivk\_int} = \mathsf{H^{rivk\_int}_{rivk\_ext}}(\mathsf{ak}, \mathsf{nk})$;
-- $\mathsf{ivk\_ext} = \mathsf{Commit^{ivk}_{rivk\_ext}}(\mathsf{ak}, \mathsf{nk})$ and
-  $\mathsf{ivk\_int} = \mathsf{Commit^{ivk}_{rivk\_int}}(\mathsf{ak}, \mathsf{nk})$, neither of them
-  $0$.
+For the keys, once:
 
-For each input $i$:
+$$
+\begin{array}{l}
+\{\;\,   \text{let } \mathsf{ak}^{\mathbb{P}} = [\mathsf{H^{ask}}(\mathsf{sk})]\, \mathcal{G}^{\mathsf{Orchard}} \\
+\wedge\; \mathsf{ak}^{\mathbb{P}} \neq \mathcal{O}_{\mathbb{P}} \\
+\wedge\; \text{let } \mathsf{ak} = \mathsf{Extract}_{\mathbb{P}}(\mathsf{ak}^{\mathbb{P}}) \\
+\wedge\; \text{let } \mathsf{nk} = \mathsf{H^{nk}}(\mathsf{sk}) \\
+\wedge\; \text{let } \mathsf{rivk\_ext} = \mathsf{H^{rivk\_legacy}}(\mathsf{sk}) \\
+\wedge\; \text{let } \mathsf{rivk\_int} = \mathsf{H^{rivk\_int}_{rivk\_ext}}(\mathsf{ak}, \mathsf{nk}) \\
+\wedge\; \text{let } \mathsf{ivk\_ext} = \mathsf{Commit^{ivk}_{rivk\_ext}}(\mathsf{ak}, \mathsf{nk}) \\
+\wedge\; \text{let } \mathsf{ivk\_int} = \mathsf{Commit^{ivk}_{rivk\_int}}(\mathsf{ak}, \mathsf{nk}) \\
+\wedge\; \mathsf{ivk\_ext} \neq 0 \\
+\wedge\; \mathsf{ivk\_int} \neq 0
+\;\}
+\end{array}
+$$
 
-- $\underline{\text{ρ}}_i$ is the canonical encoding of $\text{ρ}_i$;
-- $\mathsf{ivk}_i$ is $\mathsf{ivk\_int}$ if $\mathsf{internal}_i$ is set, and $\mathsf{ivk\_ext}$
-  otherwise;
-- $\mathsf{g_d}_{,i}$ is a point of the curve other than the identity, and
-  $\mathsf{pk_d}_{,i} = [\mathsf{ivk}_i]\, \mathsf{g_d}_{,i}$;
-- $\text{ψ}_i = \mathsf{H^{\text{ψ},Orchard}_{rseed_\mathit{i}}}(\underline{\text{ρ}}_i)$;
-- $\mathsf{noterepr}_i = \big(\mathsf{repr}_{\mathbb{P}}(\mathsf{g_d}_{,i}), \mathsf{repr}_{\mathbb{P}}(\mathsf{pk_d}_{,i}), \mathsf{v}_i, \underline{\text{ρ}}_i, \text{ψ}_i\big)$;
-- $\mathsf{rcm}_i = \mathsf{H^{rcm,Orchard}_{rseed_\mathit{i}}}(\mathtt{0x03}, \mathsf{noterepr}_i)$;
-- $\mathsf{cm}_i = \mathsf{NoteCommit^{Orchard}_{rcm_\mathit{i}}}(\mathsf{noterepr}_i)$;
-- $\mathsf{v}_i = 0$, or $\mathsf{path}_i$ is a path from the leaf of
-  $(\mathsf{Extract}_{\mathbb{P}}(\mathsf{cm}_i), \text{ρ}_i)$ at position $\mathsf{pos}_i$ to
-  $\mathsf{rt}$ in the rehashed commitment tree; and
-- $\mathsf{nf}_i = \mathsf{DeriveNullifier_{nk}}(\text{ρ}_i, \text{ψ}_i, \mathsf{cm}_i)$.
+For each input $i \in \{1, 2\}$:
 
-For each output $j$:
+$$
+\begin{array}{l}
+\{\;\,   \text{let } \mathsf{ivk}_i = \mathsf{ivk\_int} \text{ if } \mathsf{internal}_i = 1, \text{ otherwise } \mathsf{ivk\_ext} \\
+\wedge\; \text{let } \underline{\text{ρ}}^{\mathsf{old}}_i = \mathsf{I2LEOSP}_{256}(\text{ρ}^{\mathsf{old}}_i) \\
+\wedge\; \text{let } \mathsf{pk_d}^{\mathsf{old}}_i = [\mathsf{ivk}_i]\, \mathsf{g_d}^{\mathsf{old}}_i \\
+\wedge\; \text{let } \text{ψ}^{\mathsf{old}}_i = \mathsf{H^{\text{ψ},Orchard}_{rseed^{old}_\mathit{i}}}(\underline{\text{ρ}}^{\mathsf{old}}_i) \\
+\wedge\; \text{let } \mathsf{noterepr}^{\mathsf{old}}_i = \big(\mathsf{repr}_{\mathbb{P}}(\mathsf{g_d}^{\mathsf{old}}_i), \mathsf{repr}_{\mathbb{P}}(\mathsf{pk_d}^{\mathsf{old}}_i), \mathsf{v}^{\mathsf{old}}_i, \underline{\text{ρ}}^{\mathsf{old}}_i, \text{ψ}^{\mathsf{old}}_i\big) \\
+\wedge\; \text{let } \mathsf{rcm}^{\mathsf{old}}_i = \mathsf{H^{rcm,Orchard}_{rseed^{old}_\mathit{i}}}(\mathtt{0x03}, \mathsf{noterepr}^{\mathsf{old}}_i) \\
+\wedge\; \text{let } \mathsf{cm}^{\mathsf{old}}_i = \mathsf{NoteCommit^{Orchard}_{rcm^{old}_\mathit{i}}}(\mathsf{noterepr}^{\mathsf{old}}_i) \\
+\wedge\; \big(\, \mathsf{v}^{\mathsf{old}}_i = 0 \;\vee\; \mathsf{path}_i \textsf{ is a path from the leaf of } (\mathsf{Extract}_{\mathbb{P}}(\mathsf{cm}^{\mathsf{old}}_i), \text{ρ}^{\mathsf{old}}_i) \textsf{ at position } \mathsf{pos}_i \textsf{ to } \mathsf{rt^{rehashed}} \,\big) \\
+\wedge\; \mathsf{nf}^{\mathsf{old}}_i = \mathsf{DeriveNullifier_{nk}}(\text{ρ}^{\mathsf{old}}_i, \text{ψ}^{\mathsf{old}}_i, \mathsf{cm}^{\mathsf{old}}_i)
+\;\}
+\end{array}
+$$
 
-- $\mathsf{g_d}'_{,j}$ is a point of the curve other than the identity, and $\mathsf{pk_d}'_{,j}$
-  is a point of the curve;
-- $\text{ρ}'_j = \mathsf{nf}_j$;
-- $\text{ψ}'_j = \mathsf{H^{\text{ψ},Orchard}_{rseed'_\mathit{j}}}(\underline{\text{ρ}}'_j)$;
-- $\mathsf{noterepr}'_j = \big(\mathsf{repr}_{\mathbb{P}}(\mathsf{g_d}'_{,j}), \mathsf{repr}_{\mathbb{P}}(\mathsf{pk_d}'_{,j}), \mathsf{v}'_j, \underline{\text{ρ}}'_j, \text{ψ}'_j\big)$;
-- $\mathsf{rcm}'_j = \mathsf{H^{rcm,Orchard}_{rseed'_\mathit{j}}}(\mathtt{0x03}, \mathsf{noterepr}'_j)$;
-  and
-- $\mathsf{cm}_{x,j} = \mathsf{Extract}_{\mathbb{P}}\big(\mathsf{NoteCommit^{Orchard}_{rcm'_\mathit{j}}}(\mathsf{noterepr}'_j)\big)$.
+For each output $j \in \{1, 2\}$:
+
+$$
+\begin{array}{l}
+\{\;\,   \text{let } \text{ρ}^{\mathsf{new}}_j = \mathsf{nf}^{\mathsf{old}}_j \\
+\wedge\; \text{let } \underline{\text{ρ}}^{\mathsf{new}}_j = \mathsf{I2LEOSP}_{256}(\text{ρ}^{\mathsf{new}}_j) \\
+\wedge\; \text{let } \text{ψ}^{\mathsf{new}}_j = \mathsf{H^{\text{ψ},Orchard}_{rseed^{new}_\mathit{j}}}(\underline{\text{ρ}}^{\mathsf{new}}_j) \\
+\wedge\; \text{let } \mathsf{noterepr}^{\mathsf{new}}_j = \big(\mathsf{repr}_{\mathbb{P}}(\mathsf{g_d}^{\mathsf{new}}_j), \mathsf{repr}_{\mathbb{P}}(\mathsf{pk_d}^{\mathsf{new}}_j), \mathsf{v}^{\mathsf{new}}_j, \underline{\text{ρ}}^{\mathsf{new}}_j, \text{ψ}^{\mathsf{new}}_j\big) \\
+\wedge\; \text{let } \mathsf{rcm}^{\mathsf{new}}_j = \mathsf{H^{rcm,Orchard}_{rseed^{new}_\mathit{j}}}(\mathtt{0x03}, \mathsf{noterepr}^{\mathsf{new}}_j) \\
+\wedge\; \mathsf{cm}^{\mathsf{new}}_{x,j} = \mathsf{Extract}_{\mathbb{P}}\big(\mathsf{NoteCommit^{Orchard}_{rcm^{new}_\mathit{j}}}(\mathsf{noterepr}^{\mathsf{new}}_j)\big)
+\;\}
+\end{array}
+$$
 
 For balance, over the integers:
 
-- $\mathsf{v}_1 + \mathsf{v}_2 = \mathsf{v^{net}} + \mathsf{v}'_1 + \mathsf{v}'_2$,
-  each note's value in $\{0\,..\,2^{\ell_{\mathsf{value}}}-1\}$ and $\mathsf{v^{net}}$ in
-  $\{-2^{63}\,..\,2^{63}-1\}$.
+$$
+\mathsf{v}^{\mathsf{old}}_1 + \mathsf{v}^{\mathsf{old}}_2 = \mathsf{v^{net}} + \mathsf{v}^{\mathsf{new}}_1 + \mathsf{v}^{\mathsf{new}}_2
+$$
+
+The types carry three of the conditions. Each $\mathsf{g_d}$ is in $\mathbb{P}^*$, so it is a point
+of the curve other than the identity, and each $\mathsf{pk_d}^{\mathsf{new}}$ is a point of the
+curve. Each $\text{ρ}^{\mathsf{old}}$ is a field element, so its encoding is the canonical one.
+Each value is in its range.
 
 $\mathsf{SigHash}$ is not used in any condition. The proof is a signature of knowledge of the
 auxiliary input on it.
@@ -116,9 +152,9 @@ honestly generated hash has a negligible chance of meeting one.
   Orchard action's is. Nothing restricts its address. Its $\text{ψ}$ and $\mathsf{rcm}$ are derived
   from its $\mathsf{rseed}$ in the statement, as an input's are. ZIP 2005 has no statement for
   outputs: it takes notes to be made while discrete logarithms are hard, by a circuit that leaves
-  $\mathsf{rcm}$ free. This statement makes notes when they may not be hard. A commitment whose
-  $\mathsf{rcm}$ is free could then be made for one note and opened later, by these derivations,
-  to another of greater value.
+  $\mathsf{rcm}$ free. This statement makes notes at a time when discrete logarithms may no longer
+  be hard. A commitment whose $\mathsf{rcm}$ is free could then be made for one note and opened
+  later, by these derivations, to another of greater value.
 - **Balance in the statement.** The statement has the notes' values and one public value, the
   signed net value that leaves the pool, so there are no value commitments and no binding
   signature.

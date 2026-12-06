@@ -3298,8 +3298,8 @@ def recovery_shared_cost(field, hp, notes):
 # [rcm] R. An output's rho is an input's nullifier, which the circuit has already. Its psi
 # and rcm are derived from its rseed in the circuit, as an input's are: three BLAKE2b
 # compressions and two reductions. ZIP 2005 has no statement for outputs, since it takes
-# notes to be made while discrete logarithms are hard. This circuit makes notes when they
-# may not be, and a commitment whose randomness is free could then be opened to another
+# notes to be made while discrete logarithms are hard. This circuit makes notes at a time when
+# they may no longer be hard, and a commitment whose randomness is free could then be opened to another
 # note (the user, 2026-12-06). Balance is checked in the proof against one public value, the
 # signed net value that leaves the pool (the user, 2026-12-06), so that there are no value
 # commitments and no binding signature. Each of the five values is charged a range check of
