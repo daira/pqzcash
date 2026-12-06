@@ -7341,3 +7341,37 @@ single WHIR or FRI proof, and a Plonkish FRI whose details the user will ask Tal
 each figure marked as measured or modelled. The model has no hash-based prover time for a
 whole transaction outside accumulation. Epoch, a proof system of Shielded Labs, is not public
 and is a row with no evidence.
+
+## 2026-12-05, end of session: where things stand
+
+Branch `ironwood-transfer`, from main, not pushed. The user has asked for a draft pull request
+for it: open it once the branch is on the remote.
+
+**The IronwoodJoinSplit shares its keys up to (ak, nk, rivk_ext)**, not up to ivk (the user,
+after its cost was put: about 5%). Sharing an incoming viewing key would force both inputs to
+one scope, so a received note could not be spent with the wallet's own change. The circuit
+commits to both incoming viewing keys once each, and each input takes one. The two
+commitments hash the same message and differ only in rivk (the user), so the second costs a
+fixed-base multiplication and no chunks: about 80,000 digits in Kishu by the fingerprint
+route, 1.5% of the circuit, and no further BLAKE2b compression. This supersedes the figures in
+the entry above. In Kishu with zero knowledge, in one step: at the 170-bit floor with
+BLAKE2b-384, 5.65 million digits, a step of 1.75 x 2^22 digits, 0.225 s, and a proof of
+88 kbytes; at the 147-bit floor with BLAKE3, 4.92 million digits, a step of 1.375 x 2^22,
+0.163 s, and 75 kbytes.
+
+**Still to settle before the statement is written** (put to the user, unanswered): dummy
+notes for fewer than two inputs or outputs, as Sprout had; whether rk and alpha are kept, and
+whether there is one rk or two; and what an output proves about its address, with whether
+Ironwood's restriction on outputs' addresses applies.
+
+**Then**: a section 3 of the book for every modelled statement and circuit, IronwoodJoinSplit
+first. Its page gives the statement in ZIP 2005's notation, what changes from the Recovery
+Statement, and each condition against the operations that the model charges for it, with
+generated figures. Check there that the frontier page's proof bytes for a configuration are a
+full opening and not a deferred one.
+
+**Heard from the user, for the comparison without recursion**: the people working on
+hash-based options also like arithmetizations in BitZ's style. The study has BitZ over
+hash-based commitments as a family, and Kishu is that style over Akita. The Sapling and
+Orchard circuits that decrypt note ciphertexts, and a Plonkish FRI from Tal Derei, await the
+user's details.
