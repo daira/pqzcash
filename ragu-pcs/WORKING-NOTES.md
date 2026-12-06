@@ -7531,3 +7531,76 @@ of 216.0 KiB, at a rate of about 1/64 and 37 queries.
 
 **Next**: the two statements as applications in the model, with Orchard's two ways of pinning
 g_d; and a Plonkish FRI family in the model from the prototype's measurements.
+
+## 2026-12-06, evening: what the Sapling and Orchard statements need, to continue
+
+This entry holds what the entry above leaves out and the next session needs. Nothing of it is
+in the model yet. The probe that printed the unit costs is not tracked; the costs below are
+the model's own, in Kishu's digits by the fingerprint route.
+
+**Unit costs.** A field multiplication 170; a complete addition 15 multiplications; a
+fixed-base multiplication 79,863; a variable-base multiplication 910,350; a Sinsemilla chunk
+with its addition 2,772; a BLAKE2b compression 38,528, a BLAKE2s 16,096, a BLAKE3 11,344; the
+rehashed tree's path 537,840 at the 170-bit floor and 170,337 at the 147-bit floor.
+
+**A ChaCha20 block**, counted by hand and to be done properly: 80 quarter-rounds, each four
+additions of two words and four XOR words that are all committed, since each is a factor in a
+later XOR; then 16 additions of the state to the input, and the plaintext's XOR. About 21,700
+digits. It needs constraint counts as BLAKE2s has, and counts for the other arithmetizations.
+
+**The leaf** is H(cm, epk, the ciphertext's first 52 bytes, a digest of the rest), so that the
+statement hashes no memo. The tree is rehashed once at the freeze, as ZIP 2005's is.
+
+**The Sapling statement**, for each input unless marked:
+- once for a key: ak = [ask] G and nk = [nsk] H; ivk = CRH^ivk(ak, nk), one BLAKE2s
+  compression; one ZIP 32 step, I = PRF^expand(c_par, [0x11] || EncodeExtSKParts(the parent's
+  ask, nsk, ovk, dk) || i), I_ask = ToScalar(PRF^expand(I_L, [0x13])), ask = I_ask + the
+  parent's ask, and nsk likewise with [0x14]: four BLAKE2b compressions and two reductions. A
+  note at an internal address needs one more step of the kind;
+- the shared secret [8 ivk] epk, and K = KDF^Sapling of it with epk, one BLAKE2b compression;
+- one ChaCha20 block, giving the lead byte, d, v, and rseed or rcm;
+- g_d = DiversifyHash(d): one BLAKE2s compression in the circuit, since the URS fills the
+  first block, then a point's decompression, three doublings, and a check against the
+  identity;
+- pk_d = [ivk] g_d;
+- rcm = ToScalar(PRF^expand(rseed, [0x04])) where the lead byte is 0x02, and rcm from the
+  plaintext where it is 0x01. Which is allowed can follow the leaf's position, since Canopy's
+  activation is a position in the tree, or both can be allowed anywhere: to decide;
+- the note commitment, a windowed Pedersen commitment of 582 bits, which a new circuit may
+  compute as fixed-base multiplications, since its bases are fixed;
+- rho = cm + [pos] J, and nf = BLAKE2s(nk || rho), which must be the pool's own nullifier, in
+  the pool's own nullifier set, or a note spent before the freeze could be spent again;
+- the path.
+
+**The Orchard statement** is ZIP 2005's Recovery Statement by its sk branch, as the
+IronwoodJoinSplit has it, with the old derivations: rcm = ToScalar(PRF^expand(rseed, [0x05]
+|| rho)) and psi = ToBase(PRF^expand(rseed, [0x09] || rho)), a BLAKE2b compression each. The
+ciphertext check adds the shared secret [ivk] epk, the KDF's BLAKE2b compression, and the
+ChaCha20 block. Then g_d is pinned in one of two ways, both to be costed:
+- DiversifyHash: three BLAKE2b compressions for hash_to_field, the first block of the
+  expansion being a constant; two reductions of 512-bit values; two simplified SWU maps, each
+  a witnessed point with a check of iso-Pallas's equation and of the sign of y against u's;
+  the isogeny; and an addition. Roughly 130,000 to 170,000 digits, not built up from parts;
+- epk = [esk] g_d with esk = ToScalar(PRF^expand(rseed, [0x04] || rho)): a variable-base
+  multiplication and a BLAKE2b compression, about 950,000 digits, and no new gadget. It does
+  not serve Sapling notes from before Canopy, whose esk is derived from nothing.
+
+**Estimates to check against the model when it has them**, two notes in and two Ironwood notes
+out, digits at the 170-bit and 147-bit floors: Orchard by the derivations alone 5.4 and 4.7
+million; Orchard with the ciphertext 7.4 and 6.7 million before g_d is pinned; Sapling after
+Canopy by the derivations alone 4.7 and 3.9 million; Sapling with the ciphertext and
+DiversifyHash 6.7 and 6.0 million. Jubjub's arithmetic is priced as Pallas's, which is
+probably high, since an Edwards addition takes fewer multiplications than 15.
+
+**Rules for the statement.** Its checks are a subset of what recipients' wallets checked: the
+commitment, the derivations, DiversifyHash, and epk = [esk] g_d for notes under ZIP 212. The
+tag is not checked. Every curve operation uses complete additions.
+
+**For the argument on paper** (the user): the same shape as ZIP 2005's informal argument for
+the binding of note commitments, with decryption under a fresh key in the place of H^rcm;
+the ChaCha permutation modelled directly; and the two ways of pinning g_d compared for which
+gives the simpler argument. Before proving anything, more attempts to break it.
+
+**Open.** Whether Orchard takes the ciphertext check. Which lead bytes are accepted where.
+What the freeze must be in consensus terms for each pool. Whether a wallet that holds an
+account's extended spending key without its parent can be served at all.
