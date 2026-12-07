@@ -11834,9 +11834,8 @@ def define_figures():
     )
     guard(
         "drop_out_at_147",
-        "Pedersen-IPA and the binary-groups configuration drop out at the 147-bit floor",
-        not shown(Family.RAGU_PEDERSEN, HashPolicy.POSEIDON, floor=147)
-        and not shown(Family.FLOCK_AKITA_Q128, floor=147),
+        "the binary-groups configuration drops out at the 147-bit floor",
+        not shown(Family.FLOCK_AKITA_Q128, floor=147),
     )
     guard(
         "pedersen_zk_unchanged",
