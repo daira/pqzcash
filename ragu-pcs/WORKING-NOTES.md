@@ -7729,3 +7729,27 @@ are in these notes and not in the model, and nothing is proved; for this study's
 other proof systems, the prototype is measured and entered, its author's BitZ with BEEP
 prover is reported and not examined, and which circuit ideas carry over to a Plonkish layout
 is not worked out.
+
+## 2026-12-07, last: what the comparison with the prototype does and does not show
+
+**Conclusions** (the user's, on the FFT rate):
+
+- The model's rate for an FFT over a 255-bit field is not calibrated. It is a count: one
+  field multiplication a butterfly, 32 word multiplications a field multiplication, at the
+  page's conversion of work to time. No FFT was timed to set it. The families that it prices
+  have "modelled" as their time basis for that reason.
+- The prototype's measured FFT time cannot be trusted as a rate either. Its field arithmetic
+  is portable code that may not be well optimized, and the FFTs were not measured on their
+  own in a benchmark: their share came from a profile of one run, taken off mains.
+- So the difference between the two, about 2.8 times by the figures (114 s against 40 s), is
+  a difference between two numbers of which neither is reliable. It does not justify
+  recalibrating the model's rate from the prototype, nor calling the prototype slow.
+- What the comparison does support: the proof's size follows from the parameters, to 2.1%;
+  the hashing rate, which was calibrated, is consistent with the measurement; and the
+  prover's time is dominated by committing columns, not by the quotient or the openings.
+- An earlier figure of "about 2.6" for the FFTs was from a different column count and was
+  not regenerated. The page no longer gives a factor.
+
+**To settle it**: an FFT over the Pasta field timed by itself, in a benchmark, with field
+arithmetic that is known to be optimized; and the prototype's own criterion benchmark, which
+its author is adding.

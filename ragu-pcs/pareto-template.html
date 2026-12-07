@@ -1281,10 +1281,12 @@ code { font-family: var(--mono); font-size: 0.92em; }
   the prover they give <!--fig:plonk_fri_est_fft_s-->40<!--/fig--> s of FFTs and <!--fig:plonk_fri_est_hash_s-->16<!--/fig--> s of
   hashing, <!--fig:plonk_fri_est_s-->56<!--/fig--> s in
   all: <!--guard:plonk_fri_estimate_low:b31f3e-->the measured time is <!--fig:plonk_fri_measured_over_est-->2.4<!--/fig--> times that.<!--/guard--> A
-  profile puts about 85% of the prover in the FFTs and about 15% in hashing. So the rate for
-  hashing holds, and the rate for an FFT over a 255-bit field, half a field multiplication of 32
-  word multiplications for each point of each level, is low for this implementation by a factor
-  of about 2.6.</p>
+  profile puts about 85% of the prover in the FFTs and about 15% in hashing, which is consistent with
+  the hashing rate and puts the difference in the FFTs. Neither side of that difference is to be
+  relied on. The model's rate for an FFT over a 255-bit field is a count, half a field
+  multiplication of 32 word multiplications for each point of each level, that no measurement has
+  calibrated. The prototype's field arithmetic is portable code that may not be well optimized, and
+  its FFTs were not timed by themselves in a benchmark.</p>
   <h3 id="bitz">BitZ</h3>
   <p>BitZ <a href="#ref-bgk26">[BGK+26]</a> removes that price. It is a hash-based commitment for
   multilinears over any finitely generated ring. The witness is bit-decomposed and committed packed
