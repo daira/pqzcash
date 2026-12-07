@@ -1,0 +1,353 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Daira-Emma Hopwood <daira@jacaranda.org>
+Date: Mon, 7 Dec 2026 00:00:00 +0000
+Subject: [PATCH] bench: time the opening of a polynomial of bounded
+ coefficients
+
+Two presets for the 64-bit field whose coefficients are bounded, at a
+signed 27 bits and at 3, which commit nine balanced base-8 digits and
+one in place of the dense preset's twenty-two; their rows in the
+planner; and a benchmark that commits one such polynomial and opens it.
+The benchmark fills the polynomial uniformly over its range, and as a
+rounded Gaussian with a range of 14 standard deviations and of 7, to
+show whether the opening's time depends on how full the digit planes
+are. It reports the time to commit, to prove, and to verify, and the
+proof's bytes, for each fill.
+
+Co-Authored-By: Claude Mythos 5.2 <noreply@anthropic.com>
+---
+ .../akita-config/src/proof_optimized/fp64.rs  |  45 ++++
+ crates/akita-pcs/Cargo.toml                   |   4 +
+ crates/akita-pcs/benches/bounded_opening.rs   | 215 ++++++++++++++++++
+ .../akita-planner/src/generated_families.rs   |   8 +
+ 4 files changed, 272 insertions(+)
+ create mode 100644 crates/akita-pcs/benches/bounded_opening.rs
+
+diff --git a/crates/akita-config/src/proof_optimized/fp64.rs b/crates/akita-config/src/proof_optimized/fp64.rs
+index 139bc4c..eaca9e9 100644
+--- a/crates/akita-config/src/proof_optimized/fp64.rs
++++ b/crates/akita-config/src/proof_optimized/fp64.rs
+@@ -28,6 +28,29 @@ pub struct Dense;
+ #[derive(Clone, Copy, Debug, Default)]
+ pub struct OneHot;
+ 
++/// Dense preset for coefficients known to fit a signed 27-bit range, `[-2^26, 2^26 - 1]`:
++/// nine balanced base-8 digits in place of [`Dense`]'s twenty-two.
++///
++/// Like `fp128::DenseBounded`, this is a different commitment from [`Dense`], binding and
++/// complete only for coefficients inside the declared range.
++#[derive(Clone, Copy, Debug, Default)]
++pub struct Bounded27;
++
++impl Bounded27 {
++    /// Committed-source bound as a signed bit width.
++    pub const LOG_COMMIT_BOUND: u32 = 27;
++}
++
++/// Dense preset for coefficients known to fit a signed 3-bit range, `[-4, 3]`: one balanced
++/// base-8 digit. The same kind of commitment as [`Bounded27`].
++#[derive(Clone, Copy, Debug, Default)]
++pub struct Bounded3;
++
++impl Bounded3 {
++    /// Committed-source bound as a signed bit width.
++    pub const LOG_COMMIT_BOUND: u32 = 3;
++}
++
+ impl_proof_optimized_preset!(
+     Dense,
+     Field,
+@@ -39,6 +62,28 @@ impl_proof_optimized_preset!(
+     schedule_family = "fp64_dense",
+     ring_dimension_schedule = ADAPTIVE_RING_DIMENSION_SCHEDULE
+ );
++impl_proof_optimized_preset!(
++    Bounded27,
++    Field,
++    ExtensionField,
++    akita_params::SisModulusProfileId::Q64Offset59,
++    64,
++    Bounded27::LOG_COMMIT_BOUND,
++    source = balanced_digits,
++    schedule_family = "fp64_bounded27",
++    ring_dimension_schedule = ADAPTIVE_RING_DIMENSION_SCHEDULE
++);
++impl_proof_optimized_preset!(
++    Bounded3,
++    Field,
++    ExtensionField,
++    akita_params::SisModulusProfileId::Q64Offset59,
++    64,
++    Bounded3::LOG_COMMIT_BOUND,
++    source = balanced_digits,
++    schedule_family = "fp64_bounded3",
++    ring_dimension_schedule = ADAPTIVE_RING_DIMENSION_SCHEDULE
++);
+ impl_proof_optimized_preset!(
+     OneHot,
+     Field,
+diff --git a/crates/akita-pcs/Cargo.toml b/crates/akita-pcs/Cargo.toml
+index b0a1362..d41e46a 100644
+--- a/crates/akita-pcs/Cargo.toml
++++ b/crates/akita-pcs/Cargo.toml
+@@ -167,6 +167,10 @@ harness = false
+ name = "group_batch"
+ harness = false
+ 
++[[bench]]
++name = "bounded_opening"
++harness = false
++
+ [[bench]]
+ 
+ name = "fft_smooth"
+diff --git a/crates/akita-pcs/benches/bounded_opening.rs b/crates/akita-pcs/benches/bounded_opening.rs
+new file mode 100644
+index 0000000..8c4b850
+--- /dev/null
++++ b/crates/akita-pcs/benches/bounded_opening.rs
+@@ -0,0 +1,215 @@
++//! Times the opening of one polynomial of bounded coefficients, by how its range is filled.
++//!
++//! The polynomial has 2^`AKITA_BOUNDED_NV` evaluations (default 20) over the 64-bit field. Its
++//! coefficients are signed values of `AKITA_BOUNDED_BITS` bits: 27 (the default), committed
++//! under `fp64::Bounded27` as nine balanced base-8 digits each, or 3, under `fp64::Bounded3` as
++//! one digit. It is filled in each of the ways that `AKITA_BOUNDED_FILLS` names (default
++//! `uniform,gauss14,gauss7`):
++//!
++//! - `uniform`: uniformly over the whole range, so that every digit plane is full;
++//! - `gauss14`: a rounded Gaussian whose range is 14 standard deviations, as a masked
++//!   response stored with that allowance is, so that the top plane is mostly zeros;
++//! - `gauss7`: the same with a range of 7 standard deviations, clamped to the range.
++//!
++//! The schedule is read from `AKITA_GROUPS_DIR/b<nv>/fp64_bounded27.aks`, or from
++//! `t<nv>/fp64_bounded3.aks` for 3 bits, as `gen_schedule_artifacts` writes it with
++//! `--final-group fp64_bounded27:<nv>:1` or `fp64_bounded3:<nv>:1`. Each phase
++//! is run `AKITA_GROUPS_REPS` times (default 3) with the least time reported. Run on one
++//! thread with `RAYON_NUM_THREADS=1`.
++//!
++//! Prints one tab-separated line for each fill: the fill, the share of nonzero digits in the
++//! top plane, the milliseconds to commit, to prove, and to verify, and the proof's bytes.
++
++use akita_config::proof_optimized::fp64;
++use akita_config::TrustedScheduleCatalog;
++use akita_cpu_backend::{CommitOutput, CpuBackend, DensePoly, GroupContext};
++use akita_params::{lagrange_weights, BasisMode};
++use akita_pcs::AkitaCommitmentScheme;
++use akita_prover::SelectedProverOpeningData;
++use akita_types::{GroupBatchStatement, OpeningClaims, PolynomialGroupClaims};
++use jolt_field::{ExtField, Ring};
++use std::path::PathBuf;
++use std::time::Instant;
++
++type F = fp64::Field;
++type E = fp64::ExtensionField;
++
++const LABEL: &[u8] = b"bench/bounded_opening";
++
++/// SplitMix64, for reproducible values without a dependency.
++struct Rng(u64);
++
++impl Rng {
++    fn next(&mut self) -> u64 {
++        self.0 = self.0.wrapping_add(0x9e37_79b9_7f4a_7c15);
++        let mut z = self.0;
++        z = (z ^ (z >> 30)).wrapping_mul(0xbf58_476d_1ce4_e5b9);
++        z = (z ^ (z >> 27)).wrapping_mul(0x94d0_49bb_1331_11eb);
++        z ^ (z >> 31)
++    }
++
++    /// Uniform in (0, 1].
++    fn unit(&mut self) -> f64 {
++        ((self.next() >> 11) as f64 + 1.0) / (1u64 << 53) as f64
++    }
++
++    /// A standard Gaussian, by Box and Muller.
++    fn gaussian(&mut self) -> f64 {
++        let (u, v) = (self.unit(), self.unit());
++        (-2.0 * u.ln()).sqrt() * (2.0 * std::f64::consts::PI * v).cos()
++    }
++}
++
++/// Values of magnitude at most `bound`, the largest that the signed width holds on both sides.
++fn values(fill: &str, nv: usize, bound: i64) -> Vec<i64> {
++    let mut rng = Rng(0x243f_6a88_85a3_08d3);
++    (0..1usize << nv)
++        .map(|_| match fill {
++            "uniform" => (rng.next() % (2 * bound as u64 + 1)) as i64 - bound,
++            "gauss14" => (rng.gaussian() * bound as f64 / 14.0).round() as i64,
++            "gauss7" => (rng.gaussian() * bound as f64 / 7.0).round() as i64,
++            other => panic!("unknown fill {other}"),
++        })
++        .map(|v| v.clamp(-bound, bound))
++        .collect()
++}
++
++fn field(v: i64) -> F {
++    let magnitude = F::from_u64(v.unsigned_abs());
++    if v < 0 {
++        F::from_u64(0) - magnitude
++    } else {
++        magnitude
++    }
++}
++
++fn least_ms(reps: usize, mut run: impl FnMut()) -> f64 {
++    (0..reps)
++        .map(|_| {
++            let start = Instant::now();
++            run();
++            start.elapsed().as_secs_f64() * 1e3
++        })
++        .fold(f64::INFINITY, f64::min)
++}
++
++/// The benchmark for one preset: `$prefix` and `$file` name its schedule under `$dir`.
++macro_rules! bench {
++    ($cfg:ty, $dir:expr, $prefix:literal, $file:literal, $nv:expr, $fills:expr, $reps:expr) => {{
++    let bits = <$cfg>::LOG_COMMIT_BOUND;
++    let bound: i64 = (1 << (bits - 1)) - 1;
++    let (nv, fills, reps): (usize, String, usize) = ($nv, $fills, $reps);
++    let path = $dir.join(format!("{}{}", $prefix, nv)).join($file);
++    let bytes = std::fs::read(&path).unwrap_or_else(|e| panic!("{}: {e}", path.display()));
++    let catalog =
++        TrustedScheduleCatalog::<$cfg>::from_artifact_bytes(&bytes).expect("planned catalog");
++    let scheme = AkitaCommitmentScheme::<$cfg>::new(catalog);
++    let setup = scheme.setup_prover(nv, 1).expect("setup");
++    let stack = CpuBackend::new(setup.expanded.clone()).expect("backend");
++    let verifier_setup = scheme.setup_verifier(&setup).expect("verifier setup");
++    let point: Vec<E> = (0..nv)
++        .map(|i| E::from_u64((i as u64).wrapping_mul(3).wrapping_add(1)))
++        .collect();
++    let weights = lagrange_weights::<E>(&point).expect("weights");
++    // The top digit of a balanced base-8 expansion is nonzero from half of that digit's
++    // weight; with one digit, from 1.
++    let top = ((1i64 << (bits - 3)) / 2).max(1);
++
++    println!("fill\ttop_plane_nonzero\tcommit_ms\tprove_ms\tverify_ms\tproof_bytes");
++    for fill in fills.split(',').map(str::trim) {
++        let ints = values(fill, nv, bound);
++        let nonzero = ints.iter().filter(|v| v.abs() >= top).count() as f64 / ints.len() as f64;
++        let evals: Vec<F> = ints.iter().map(|&v| field(v)).collect();
++        let opening = evals
++            .iter()
++            .zip(&weights)
++            .map(|(v, w)| *w * E::lift_base(*v))
++            .fold(E::from_u64(0), |a, b| a + b);
++        let poly = DensePoly::<F>::from_field_evals(nv, &evals).expect("dense polynomial");
++        let commit = || {
++            let source = stack.import_source(vec![poly.clone()]).expect("source");
++            stack
++                .commit(
++                    scheme.schedules(),
++                    &source,
++                    GroupContext::scheduler_without_precommitted_groups(),
++                )
++                .expect("commit")
++        };
++        let commit_ms = least_ms(reps, || {
++            std::hint::black_box(commit());
++        });
++        let CommitOutput {
++            committed_group,
++            private_handle,
++        } = commit();
++
++        let mut proof = Vec::new();
++        let mut selection = None;
++        let prove_ms = least_ms(reps, || {
++            let claims = OpeningClaims::from_groups(vec![PolynomialGroupClaims::new(
++                point.clone(),
++                vec![opening],
++                committed_group.clone(),
++            )
++            .expect("prover group")])
++            .expect("prover claims");
++            let data = SelectedProverOpeningData::from_committed_claims::<$cfg>(
++                claims,
++                vec![private_handle.clone()],
++                scheme.schedules(),
++            )
++            .expect("prover data");
++            selection = Some(data.selection());
++            proof = scheme
++                .batched_prove(&setup, data, &stack, LABEL, BasisMode::Lagrange)
++                .expect("prove");
++        });
++        let selection = selection.expect("a proof was made");
++
++        let verify_ms = least_ms(reps, || {
++            let claims = OpeningClaims::from_groups(vec![PolynomialGroupClaims::new(
++                point.clone(),
++                vec![opening],
++                &committed_group,
++            )
++            .expect("verifier group")])
++            .expect("verifier claims");
++            scheme
++                .verifier(verifier_setup.clone())
++                .and_then(|verifier| {
++                    verifier.batched_verify(
++                        &proof,
++                        LABEL,
++                        GroupBatchStatement::new(selection, claims).expect("statement"),
++                        BasisMode::Lagrange,
++                    )
++                })
++                .expect("verify");
++        });
++        println!(
++            "{fill}\t{nonzero:.3}\t{commit_ms:.1}\t{prove_ms:.1}\t{verify_ms:.1}\t{}",
++            proof.len()
++        );
++    }
++    }};
++}
++
++fn main() {
++    let dir = PathBuf::from(std::env::var("AKITA_GROUPS_DIR").expect("set AKITA_GROUPS_DIR"));
++    let number = |name: &str, default: usize| -> usize {
++        std::env::var(name)
++            .ok()
++            .map(|s| s.parse().expect("a number"))
++            .unwrap_or(default)
++    };
++    let nv = number("AKITA_BOUNDED_NV", 20);
++    let reps = number("AKITA_GROUPS_REPS", 3);
++    let fills = std::env::var("AKITA_BOUNDED_FILLS")
++        .unwrap_or_else(|_| "uniform,gauss14,gauss7".to_string());
++    match number("AKITA_BOUNDED_BITS", 27) {
++        27 => bench!(fp64::Bounded27, dir, "b", "fp64_bounded27.aks", nv, fills, reps),
++        3 => bench!(fp64::Bounded3, dir, "t", "fp64_bounded3.aks", nv, fills, reps),
++        other => panic!("no preset for {other} bits"),
++    }
++}
+diff --git a/crates/akita-planner/src/generated_families.rs b/crates/akita-planner/src/generated_families.rs
+index 915beee..0039444 100644
+--- a/crates/akita-planner/src/generated_families.rs
++++ b/crates/akita-planner/src/generated_families.rs
+@@ -221,6 +221,8 @@ const FP64_DENSE_RECURSIVE_KEYS: &[PolynomialGroupLayout] = &[
+     PolynomialGroupLayout::singleton(29),
+ ];
+ 
++const FP64_BOUNDED27_KEYS: &[PolynomialGroupLayout] = &[PolynomialGroupLayout::singleton(20)];
++
+ const FP64_DENSE_KEYS: &[PolynomialGroupLayout] = &[
+     PolynomialGroupLayout::singleton(14),
+     // Produces the frozen profile for the precommit half of
+@@ -763,6 +765,12 @@ pub const ALL_GENERATED_FAMILIES: &[GeneratedFamily] = &[
+         no_grouped_requests
+     ),
+     family_row!(FP64_DENSE_KEYS, fp64::Dense, fp64_dense_grouped_requests),
++    family_row!(
++        FP64_BOUNDED27_KEYS,
++        fp64::Bounded27,
++        no_grouped_requests
++    ),
++    family_row!(FP64_BOUNDED27_KEYS, fp64::Bounded3, no_grouped_requests),
+     family_row!(
+         recursive,
+         FP64_DENSE_RECURSIVE_KEYS,
+-- 
+2.0
+

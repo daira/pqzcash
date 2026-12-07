@@ -240,6 +240,16 @@ long-running jobs to run under `caffeinate -i` to stop the machine from sleeping
   reads the one-group row's time to prove (`AKITA_OPENING_MS`), which it charges, by the committed
   digit, to a transaction proved with no proof-carrying data; the working notes record what the rest
   shows.
+- **The opening of a polynomial of bounded coefficients**
+  ([`estimates/akita-bounded-opening.tsv`](../../../ragu-pcs/estimates/akita-bounded-opening.tsv)):
+  [`scripts/akita-bounded-opening.sh`](../../../ragu-pcs/scripts/akita-bounded-opening.sh), in the
+  clone, on one core of an otherwise idle machine. Patch `0009` adds two presets for the 64-bit
+  field whose coefficients are signed values of 3 bits and of 27, one balanced base-8 digit and
+  nine, and a benchmark that commits one such polynomial and opens it. The script plans a schedule
+  for each width at $2^{20}$, $2^{22}$, and $2^{23}$ coefficients, under a minute each, and runs
+  the benchmark with the polynomial filled three ways: uniformly over its range, and as a rounded
+  Gaussian with a range of 14 standard deviations and of 7. The file has the times to commit, to
+  prove, and to verify, and the proof's bytes, for each width, length, and fill.
 - **The commitment's rate at the 64-bit modulus** (`AKITA_MATVEC_US`): Akita's `ntt_matvec`
   benchmark in the clone, on one core of an otherwise idle machine. The "narrow" entries are the
   times named `i16_l8_…` in the group that patch `0006` adds, and the "sixteen" entries the
