@@ -234,10 +234,12 @@ long-running jobs to run under `caffeinate -i` to stop the machine from sleeping
   [`scripts/akita-group-batch.sh`](../../../ragu-pcs/scripts/akita-group-batch.sh), in the clone, on
   one core of an otherwise idle machine. Each group is one dense polynomial of 2^20 evaluations over
   the 64-bit field. Akita's catalog has no schedule for more than two groups, so the script plans
-  one for each count with Akita's generator, a quarter of an hour at eight groups, and then runs
-  the benchmark that patch `0007` adds. The file has the planner's proof bound, the coefficients
-  that the root fold passes on, and the times to commit one group, to prove, and to verify. The
-  model does not read it; the working notes record what it shows.
+  one for each count with Akita's generator, a quarter of an hour at eight groups, and then runs the
+  benchmark that patch `0007` adds. The file has the planner's proof bound, the coefficients that
+  the root fold passes on, and the times to commit one group, to prove, and to verify. The model
+  reads the one-group row's time to prove (`AKITA_OPENING_MS`), which it charges, by the committed
+  digit, to a transaction proved with no proof-carrying data; the working notes record what the rest
+  shows.
 - **The commitment's rate at the 64-bit modulus** (`AKITA_MATVEC_US`): Akita's `ntt_matvec`
   benchmark in the clone, on one core of an otherwise idle machine. The "narrow" entries are the
   times named `i16_l8_…` in the group that patch `0006` adds, and the "sixteen" entries the

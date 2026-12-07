@@ -60,8 +60,8 @@ a { color: var(--accent-ink); }
 /* One application list at full width, or both side by side when both measures are the transaction prover. */
 .group.txapps { display: grid; grid-template-columns: 1fr; gap: 12px 18px; }
 .group.txapps.both { grid-template-columns: 1fr 1fr; }
-/* The one-step box applies to both lists, so it spans them. */
-.group.txapps .onestep { grid-column: 1 / -1; }
+/* The no-proof-carrying-data checkbox applies to both lists, so it spans them. */
+.group.txapps .nopcd { grid-column: 1 / -1; }
 /* A disabled control is dimmed with its text, as one marked off is, and once only where its
    group is marked off too. */
 label:has(input:disabled) { opacity: 0.45; }
@@ -231,7 +231,7 @@ code { font-family: var(--mono); font-size: 0.92em; }
     <div class="group" id="txapp3-group"><span class="eyebrow"><a href="#transaction-prover">Transaction prover</a>, third<span class="proves">: the transaction proves</span></span>
       <label><select id="txapp3"></select></label>
     </div>
-    <label class="onestep"><input type="checkbox" id="onestep"><span>only configurations that prove each transaction in <a href="#one-step">one step</a> (no proof-carrying data)</span></label>
+    <label class="nopcd"><input type="checkbox" id="nopcd"><span><a href="#no-pcd">no proof-carrying data</a> (only one-step configurations; charge for opening proof if applicable)</span></label>
     </div>
     <div class="group wide two">
     <div class="stack spread">
@@ -348,7 +348,7 @@ code { font-family: var(--mono); font-size: 0.92em; }
   configurations of the class, among the selection above, that nothing else in the class dominates.
   A configuration dominates another when it is at least as good on six axes and better on at least
   one. Where a chosen measure is a transaction prover there is a seventh, which is not plotted:
-  whether the configuration proves that transaction in <a href="#one-step">one step</a>. The axes are compressed proof bytes, the selected second and third measures, and three
+  whether the configuration proves that transaction in <a href="#no-pcd">one step</a>. The axes are compressed proof bytes, the selected second and third measures, and three
   requirements, described under <a href="#requirements">Pasta and the scheme assumption</a> and
   under <a href="#changes">Parameter changes against design changes</a>: native or relation Pasta
   arithmetic, the security assumption, and the changes a configuration
@@ -402,7 +402,7 @@ code { font-family: var(--mono); font-size: 0.92em; }
   Module-SIS as well, so a Kishu configuration never removes a Flock or BitZ configuration from the post‑quantum
   frontier, however much cheaper it is. The Boolean-over-Akita configuration's security ledger is open, which
   is treated as making a stronger assumption. So are <a href="#bitz">BitZ's configurations under BEEP</a>,
-  which rest on an analysis that no implementation certifies yet.</p>
+  which are derived from an analysis that the measured implementation does not use.</p>
   <h3 id="measures">Which measures</h3>
   <p>The second and third measures are chosen independently from the same eight. The defaults are
   decider work for the second and the transaction prover for the third, with the IronwoodJoinSplit
@@ -1118,8 +1118,8 @@ code { font-family: var(--mono); font-size: 0.92em; }
   to <!--fig:whir_beep_less_pct_max-->11<!--/fig--> percent, <!--fig:whir_beep_1_8_kb-->294 kbytes<!--/fig-->
   against <!--fig:whir_cubic_low_1_8_kb-->321 kbytes<!--/fig--> at step rank 13 and rate 1/8, and the
   accumulator by <!--fig:whir_beep_memory_less_pct-->29<!--/fig--> percent.<!--/guard--> As for
-  BitZ, no implementation of BEEP exists, so the configurations are at the 128‑bit floor alone and are ranked
-  with the strongest assumption. Over Pasta's 255‑bit field the bound was never the constraint, and
+  BitZ, the measured implementation does not use BEEP, so the configurations are derived, are at
+  the 128‑bit floor alone, and are ranked with the strongest assumption. Over Pasta's 255‑bit field the bound was never the constraint, and
   nothing changes.</p>
   <h3 id="binary-field-systems">The $\mathbb{F}_2$ family</h3>
   <p>The binary-field, sum-check-based systems of 2025 and 2026,
@@ -1173,8 +1173,8 @@ code { font-family: var(--mono); font-size: 0.92em; }
   is <!--fig:f2_beep_prover_less_pct_min-->6.7<!--/fig-->
   to <!--fig:f2_beep_prover_less_pct_max-->23<!--/fig--> percent cheaper.<!--/guard--> The gain is
   smaller than BitZ's because these configurations were already at the Johnson bound; what BEEP buys here is
-  the smaller field and simpler design. As for BitZ, no implementation exists, so the configurations are at
-  the 128‑bit floor alone and are ranked with the strongest assumption.</p>
+  the smaller field and simpler design. As for BitZ, the configurations are derived and
+  not measured, so they are at the 128‑bit floor alone and are ranked with the strongest assumption.</p>
   <p>Ring switching <a href="#ref-dp24">[DP24, §1.3]</a> packs $2^{\kappa}$ bits into each element
   and assumes a power-of-two degree over $\mathbb{F}_2$, which 192 and 191 are not. So the 192‑bit
   design packs into $\mathbb{F}_{2^{64}}$ ($\kappa = 6$) and needs the ring-switching sum-check
@@ -1377,8 +1377,10 @@ code { font-family: var(--mono); font-size: 0.92em; }
   with BEEP (derived)" are derived from that: the Johnson profile measured at a 128-bit target with
   those three checks switched off, plus BEEP's <!--fig:bitz_beep_samples-->5<!--/fig--> samples at
   each of <!--fig:bitz_beep_folds-->13<!--/fig-->
-  folds, <!--fig:bitz_beep_deep_kb-->2.1 kbytes<!--/fig-->. No implementation of BEEP exists, so
-  these configurations are ranked with the strongest <a href="#requirements">assumption</a> and remove no
+  folds, <!--fig:bitz_beep_deep_kb-->2.1 kbytes<!--/fig-->. The proof of concept does not implement BEEP, so
+  these configurations are derived. An experimental implementation of BitZ with BEEP exists, Hinoki
+  (<a href="https://github.com/zcash/halo2/pull/1021">zcash/halo2#1021</a>), and is not what they
+  measure. They are ranked with the strongest <a href="#requirements">assumption</a> and remove no
   certified configuration from the frontier. They are at the 128-bit floor alone, since the 147-bit floor
   would require excessive grinding, and is mainly a hedge against attacks on lattices.</p>
   <p>At $2^{25}$ bits the stand-alone proof under BEEP
@@ -1742,7 +1744,7 @@ code { font-family: var(--mono); font-size: 0.92em; }
   <p>A floor is named
   by its bits under the ADPS16 quantum core-SVP model, $2^{0.265\beta}$ for BKZ block size
   $\beta$, which is how Akita sizes its Module-SIS instances. There are three: 128 bits, 147 bits,
-  which is the default, and 170 bits. <span class="noteref" data-note="security-floors" data-section="">The Security Floors</span> gives the detail of
+  which is the default, and 170 bits. <span class="noteref" data-note="security-floors" data-section="">Lattice Security Floors</span> gives the detail of
   how the two higher ones are obtained.</p>
   <p><strong>128 bits.</strong> Akita's catalog sizes every matrix so that the cheapest known attack
   on its Module-SIS instance costs at least 128 bits in that model. That puts every instance at
@@ -1777,12 +1779,9 @@ code { font-family: var(--mono); font-size: 0.92em; }
   <p>A hash-based configuration is sized for a number of bits of soundness in the classical
   random-oracle model, with its queries counted for a proximity parameter within the Johnson bound.
   That number is not a lattice floor and is not a statement about a quantum adversary. There are two
-  levels, 128 bits and 147 bits, which is the default.</p>
-  <p><strong>128 bits.</strong> WHIR is measured at this level. ARC's openings are counted at
-  $\lambda = 128$, and the $\mathbb{F}_2$ family's optimizer runs at it, which shrinks its lists.</p>
-  <p><strong>147 bits.</strong> WHIR's proofs, measured over both fields,
-  are <!--fig:whir_scale_147_pct-->16<!--/fig--> percent larger at 147 bits than at 128, and ARC's openings grow in proportion to
-  the level.</p>
+  levels, 128 bits and 147 bits, which is the default.
+  <span class="noteref" data-note="hash-based-soundness" data-section="">Hash-Based Soundness</span> says
+  what each level changes, what grinding buys, and where the risk in the number sits.</p>
   <p>Pedersen-IPA over Pasta rests on the discrete logarithm in a group of order near $2^{254}$:
   about 126 classical bits by Pollard rho, and nothing against a quantum adversary. It is the
   conventional pre‑quantum baseline, and neither control applies to it. So it is shown whenever its
@@ -1793,37 +1792,17 @@ code { font-family: var(--mono); font-size: 0.92em; }
   <p><a href="#frontier-table">The table's Assumption column</a> names what each family rests on:
   the discrete logarithm on Pasta, Module-SIS with a random oracle, or a random oracle alone. It is
   one of the dominance test's requirements (<a href="#requirements">Pasta and the scheme
-  assumption</a>). <a href="#trust">The next section</a> says how much to trust the Module-SIS
-  figures.</p>
+  assumption</a>). <span class="noteref" data-note="security-floors" data-section="#how-much-to-trust-the-module-sis-parameters">How much to trust the Module-SIS parameters</span> says
+  what its heading promises.</p>
   <h3 id="grinding">Grinding</h3>
   <p>The hash-based families can spend proof of work in the query phase: with $g$ bits of grinding
   the queries need carry only $\lambda - g$ bits. So ARC's openings per input fall to
   $2(\lambda - g)/\log_2(1/\rho)$, and WHIR's own query counts fall in the same way. A fixed setting
   applies to every hash-based configuration at once, from none, 16, 20 and 24 bits. The default, best per configuration,
   gives each configuration the measured setting with the smallest prover, from a wider set of
-  measurements, and the configuration's label says which.</p>
-  <p>Each configuration's proof size is measured at its setting with the reference implementation over both
-  fields, rates 1/2 to 1/64, at $2^{17}$, $2^{18}$ and $2^{20}$, with the growth per doubling taken
-  over the three doublings. The earlier configurations were measured at 20 bits while ARC's openings were
-  counted without grinding, which this corrects. At rate 1/8 over the 256‑bit field the proof
-  is <!--fig:whir_meas_1_8_g0_kb-->147 kbytes<!--/fig--> with no
-  grinding, <!--fig:whir_meas_1_8_g16_kb-->130 kbytes<!--/fig--> at 16 bits, <!--fig:whir_meas_1_8_g20_kb-->126 kbytes<!--/fig--> at 20
-  and <!--fig:whir_meas_1_8_g24_kb-->121 kbytes<!--/fig--> at 24; at rate 1/32 it
-  is <!--fig:whir_meas_1_32_g0_kb-->113 kbytes<!--/fig-->, <!--fig:whir_meas_1_32_g16_kb-->100 kbytes<!--/fig-->, <!--fig:whir_meas_1_32_g20_kb-->96 kbytes<!--/fig-->
-  and <!--fig:whir_meas_1_32_g24_kb-->93 kbytes<!--/fig-->.</p>
-  <p>The prover pays $2^g$ evaluations of the grinding hash per merge, taken as the family's own
-  Merkle hash so that the merge circuit's check is one node per input. Each bit of grinding removes
-  about one opening in a hundred, so about a percent of the slices and of the prover, while the
-  grinding's cost doubles. The prover is least where the two cross: at 17 to 19 bits for families
-  with Poseidon trees ($2^{17}$ permutations are about <!--fig:grind_17_pct-->0.5<!--/fig--> percent
-  of a merge's prover at rate 1/8 and step rank 13, $2^{20}$ about <!--fig:grind_20_pct-->4<!--/fig--> percent), and 12 to 18 bits for the $\mathbb{F}_2$ family and BitZ. The minimum is shallow, within
-  a percent from 16 to 20 bits.</p>
-  <p><!--guard:blake3_whir_grind_24:41c706-->With BLAKE3 trees, the default, the WHIR-type configurations take
-  24 bits, the most measured, since $2^{24}$ compressions are a small part of a merge spread over
-  tens of thousands of slices.<!--/guard--> The settings and the lower rates follow Ulrich
-  Haböck's questions. The capacity regime, which would halve the openings again, is not offered: its
-  conjectures were refuted in their strongest form, and what has been proved beyond the Johnson
-  bound since does not reach it (see <a href="#whir">WHIR and FRI</a>).</p>
+  measurements, and the configuration's label says which.
+  <span class="noteref" data-note="hash-based-soundness" data-section="#grinding">Grinding</span>, on the
+  hash-based soundness page, has the measurements and where the prover is least.</p>
   <h3 id="hashes-in-circuits">Hashes in circuits</h3>
   <p>At the 128‑ and 147‑bit floors every hash that a merge circuit computes is one of two. The default is a conventional hash,
   BLAKE3, at 14,900 gates per 64-byte compression in a lookup-free R1CS over Pasta or a 64‑bit field and
@@ -1917,12 +1896,6 @@ code { font-family: var(--mono); font-size: 0.92em; }
   a Zoodles transaction of two inputs and two outputs, both priced
   in <a href="#application-costs">the application subsection</a>; the Tachyon transactions
   have <a href="#tachyon-transactions">the next section</a>.</p>
-  <p id="one-step">A transaction that takes more than one step needs proof-carrying data, and a
-  deployment without it can use only the configurations that prove the transaction in one step.
-  Such a configuration may take longer than one with shorter steps. So that it is not hidden, the
-  dominance test counts taking one step as a requirement, beside the other three: a configuration
-  that proves the chosen transaction in one step is not dominated by one that takes more. The box
-  under the application list keeps only the configurations that prove it in one step.</p>
   <p>The application is costed component by component in each family's own arithmetization, under
   the selected hash policy. The family's steps are then as many as hold it, rounded up, since a
   transaction smaller than a step pays a whole step. A slice of step rank $r$ commits $2^r$
@@ -1930,7 +1903,8 @@ code { font-family: var(--mono); font-size: 0.92em; }
   digits for BitZ and Kishu, and $2^{22}$ AND gates for the Boolean families, which have no step rank.
   Each step is committed at the family's per-step cost, which is the configuration's prover divided by its
   slices, and there are as many merges at the configuration's accumulation prover, the merge's commitments
-  and the fold's sum-checks. Kishu's step is one committed witness of a chosen length, which the merge and the
+  and the fold's sum-checks.</p>
+  <p>Kishu's step is one committed witness of a chosen length, which the merge and the
   application share: the merge's digits and the step's own transcript take the first part, and the
   application's nodes fill the rest, as many as fit. Its steps are a chain, and the first merge of a
   chain takes in a first step: it has no accumulator to fold with, so it is charged without the fold
@@ -1940,6 +1914,42 @@ code { font-family: var(--mono); font-size: 0.92em; }
   at their own number, at the configuration's cost per digit, since a zero digit costs the Ajtai hash and the
   range sum-check nothing. A merge's sum-checks run over the digits in use, and the mask runs over
   the whole step.</p>
+  <h4 id="no-pcd">Without proof-carrying data</h4>
+  <p>A deployment may do without proof-carrying data. A transaction is then one proof,
+  so only the configurations that prove it in one step can be used. Such a configuration may take
+  longer than one with shorter steps. So that it is not hidden, the dominance test counts taking
+  one step as a requirement, beside the other three: a configuration that proves the chosen
+  transaction in one step is not dominated by one that takes more.</p>
+  <p>The checkbox under the application lists selects such a deployment. It keeps only the
+  configurations that prove each chosen transaction in one step. With no later step there is no
+  merge to pay for. There is also no aggregator to open the commitment, so the transaction prover
+  is charged the opening proof, where the configuration's own measure does not already include
+  it.</p>
+  <p>The model has a proof of a step alone for three families. Kishu's first step holds no merge
+  already, and is charged Akita's opening proof by the committed digit, which is an extrapolation
+  from one measurement of Akita's opening prover on a dense polynomial. BitZ and the
+  $\mathbb{F}_2$ family are priced at a proof of the step's own witness, whose prover's time
+  includes the opening, and are plotted at that proof's size. The
+  <a href="#plonk-fri">PLONK with FRI prototype</a> is such a proof as it is. For every other family
+  the model has no proof of a step alone, so the checkbox only selects their one-step
+  configurations, priced with a merge and without an opening proof.</p>
+  <p>With the checkbox ticked BitZ has one family, without ARC, in place of its two: a proof alone
+  is the same under either, and a rate or floor whose merge is outside the measured sizes has a
+  configuration all the same. BitZ's prover times are probably optimistic. They
+  rest on its proof of concept's measured commitment and opening, with the PIOP's share taken from
+  its paper's table for SHA-256 and multiplications modulo $2^{32}$, where these circuits are
+  arithmetic in a field of 255 bits. Hinoki, an implementation of BitZ with BEEP
+  (<a href="https://github.com/zcash/halo2/pull/1021">zcash/halo2#1021</a>),
+  reports <!--fig:hinoki_reported_lo_s-->0.705<!--/fig-->
+  to <!--fig:hinoki_reported_hi_s-->0.785<!--/fig-->&nbsp;s for the IronwoodJoinSplit on one thread of
+  another machine, without zero knowledge, and a proof
+  of <!--fig:hinoki_reported_kb-->76 kbytes<!--/fig-->.</p>
+  <p>An application that hands over a hardware wallet's leaf, or takes one in, has no configuration
+  with the checkbox ticked. Taking in a leaf is a merge. Its circuit holds the verifier of a fold,
+  with that verifier's Fiat&ndash;Shamir hash inside a circuit, and that is what a deployment with
+  no proof-carrying data avoids having to analyse. It is one merge and not a chain, which bounds the
+  depth of the recursion at one, but the question is the same.</p>
+  <h4 id="kishu-windows">Kishu's choice of windows</h4>
   <p>A Kishu configuration also chooses how wide the windows of an application's fixed-base multiplications
   are. Wider windows mean fewer additions, so fewer digits, and larger tables, so more work for
   each digit saved. Which trade is best depends on the step around the circuit: while the circuit
@@ -2267,107 +2277,11 @@ code { font-family: var(--mono); font-size: 0.92em; }
   to <!--fig:tachyon_over_halo2_max-->4.1<!--/fig--> times Orchard per action on one core, and about
   three times that again on all cores in the current implementation, which has had less attention to
   parallelization of the fuse.</p>
-  <h2 id="trust">How much to trust the Module-SIS parameters</h2>
-  <p>Akita's advantage over the hash-based route rests on Module-SIS, where that route rests on a
-  random oracle alone and Pedersen-IPA on the discrete logarithm. This section states what the
-  parameters assume and where the uncertainty sits.</p>
-  <h3 id="sizing-rule">The sizing rule</h3>
-  <p>Every matrix in Akita's catalog is sized so that the cheapest known attack on its Module-SIS
-  instance costs at least $2^{128}$ operations under the quantum core-SVP model
-  of <a href="#ref-adps16">[ADPS16]</a>. That model charges $2^{0.265\beta}$ for lattice reduction
-  with BKZ block size $\beta$ and ignores the polynomial factors.</p>
-  <p>The block size that reaches a given root Hermite factor is taken from the BKZ 2.0 analysis
-  of <a href="#ref-cn11">[CN11]</a>. Every instance in the catalog lands at block size 484 to 486,
-  in lattices of dimension 2,000 to 4,800. The catalog's own security check reports 128.26 bits on
-  each.</p>
-  <p>A cross-check with the maintained lattice estimator <a href="#ref-le">[LE]</a> agrees on the
-  ranks. The estimator is maintained; the paper that introduced
-  it, <a href="#ref-aps15">[APS15]</a>, is not, and its authors say so in a 2019 note. The estimator
-  costs BKZ as $8n$ calls to an SVP oracle of the block size, with sieving
-  per <a href="#ref-bdgl16">[BDGL16]</a> classically and per <a href="#ref-lmvdp15">[LMvdP15]</a>
-  and <a href="#ref-laa16">[Laa16]</a> quantumly. It follows <a href="#ref-adps16">[ADPS16]</a> for
-  the primal attack, as <a href="#ref-agvw17">[AGVW17]</a> established, and leaves out the
-  dimensions for free of <a href="#ref-duc18">[Duc18]</a> and <a href="#ref-adh19">[ADH+19]</a>. The
-  same block size under other models:</p>
-  <div class="tablewrap narrow"><table><thead><tr><th>Cost model</th><th class="num">Bits at $\beta$ = <!--fig:block_128-->484<!--/fig-->, the 128‑bit floor</th><th class="num">At $\beta$ = <!--fig:block_147-->556<!--/fig-->, the 147‑bit floor</th><th class="num">At $\beta$ = <!--fig:block_170-->642<!--/fig-->, the 170‑bit floor</th><th>Source</th></tr></thead><tbody>
-    <tr><td>classical sieving, $2^{0.292\beta}$</td><td class="num"><!--fig:bits_classical_128-->141<!--/fig--></td><td class="num"><!--fig:bits_classical_147-->162<!--/fig--></td><td class="num"><!--fig:bits_classical_170-->187<!--/fig--></td><td><a href="#ref-bdgl16">[BDGL16]</a></td></tr>
-    <tr><td>quantum sieving, $2^{0.265\beta}$, the floors used</td><td class="num"><!--fig:bits_quantum_128-->128<!--/fig--></td><td class="num"><!--fig:bits_quantum_147-->147<!--/fig--></td><td class="num"><!--fig:bits_quantum_170-->170<!--/fig--></td><td><a href="#ref-laa16">[Laa16]</a>, as adopted in <a href="#ref-adps16">[ADPS16]</a></td></tr>
-    <tr><td>"paranoid" lower bound, $2^{0.2075\beta}$</td><td class="num"><!--fig:bits_paranoid_128-->100<!--/fig--></td><td class="num"><!--fig:bits_paranoid_147-->115<!--/fig--></td><td class="num"><!--fig:bits_paranoid_170-->133<!--/fig--></td><td><a href="#ref-adps16">[ADPS16]</a></td></tr>
-  </tbody></table></div>
-  <p>For calibration, ML-DSA <a href="#ref-fips204">[FIPS204]</a>, the standardized Dilithium, sizes
-  its SIS instances at block sizes of about 423, 638 and 909 for its three security
-  levels <a href="#ref-dil21">[Dil21]</a>. <!--guard:floors_between_mldsa_levels:f6782e-->These parameters
-  therefore sit between its levels 2 and 3 on the same model, at the 128‑bit and 147‑bit floors. The 170‑bit floor's
-  block size is just above that of level 3.<!--/guard--></p>
-  <h3 id="uncertainty">Where the uncertainty sits</h3>
-  <p>Three places, in decreasing order of concern.</p>
-  <ul>
-    <li><em>Proof-level slack, not the assumption.</em> Lattice schemes have slipped before by
-    sizing for honest norms rather than the extractor's. Akita sizes for the extractor's collision
-    bound, which is why the masked variant needs a rank of 340 field elements against 143. But the knowledge-soundness
-    proof in the quantum random-oracle model is still in progress. And the decoupled commitment
-    modulus has no soundness argument yet beyond the LaBinius analogue. A gap of that kind moves
-    parameters by a lot, not by twenty bits.</li>
-    <li><em>The instantiation is unusual.</em> Ring dimension 64 with 128‑bit or 255‑bit moduli,
-    compression rings of dimension 8 and 4, and norm bounds up to $2^{48}$ are far from the regime
-    of the standardized schemes. No practical attack exploits module structure beyond constant
-    factors. One quantum algorithm does exploit it <a href="#ref-ant26">[Ant26]</a>: for module
-    lattices of polylogarithmic rank over power-of-two cyclotomic rings, which Akita's rings are, it
-    claims a running time that is quasi-polynomial in the dimension, and it covers Module-SIS with
-    few columns and a large modulus. Its authors call it galactic: the bounds are asymptotic, and
-    the algorithm is not practical at the parameters of ML-KEM and ML-DSA. So it is no threat at
-    these block sizes. Module-SIS has a worst-case reduction <a href="#ref-ls15">[LS15]</a>, and the quantum attacks on
-    ideal lattices <a href="#ref-cdw17">[CDW17]</a> need principal ideals, which modules of rank 64
-    and more do not present. But there is less cryptanalytic attention on this corner, and the
-    $\ell_\infty$ bounds take their own estimator route.</li>
-    <li><em>The cost model.</em> Core-SVP is already a lower-bound style model. Refinements since
-    2016, such as the dimensions for free of <a href="#ref-duc18">[Duc18]</a>, have moved concrete
-    estimates by ten to twenty bits either way. The disputed dual-attack improvements
-    of <a href="#ref-matzov22">[MATZOV22]</a>, reassessed in <a href="#ref-dp23">[DP23]</a>, concern
-    LWE rather than SIS, which is attacked through the primal
-    route. <!--guard:floors_block_sizes:158d62-->A 147‑bit quantum floor
-    is <!--fig:bits_classical_147-->162<!--/fig--> classical bits, and the paranoid model still
-    gives <!--fig:bits_paranoid_147-->115<!--/fig-->; at 128 bits, <!--fig:bits_classical_128-->141<!--/fig-->
-    and <!--fig:bits_paranoid_128-->100<!--/fig-->.<!--/guard--></li>
-  </ul>
-  <h3 id="other-assumptions">Against the other assumptions</h3>
-  <p>The hash-based route's assumption is weaker in the good sense: a random oracle and collision
-  resistance only. Its soundness risk is concentrated in the proximity-gap conjectures, which is
-  exactly where the 2025 refutations landed. So every hash-based configuration here takes its query counts
-  from the proven Johnson regime. The configurations derived from BEEP rest on an analysis of November 2026
-  that no implementation uses yet, which is why they are ranked with the strongest assumption.</p>
-  <p>Pedersen-IPA rests on the discrete logarithm on Pasta, about 126 classical bits and nothing
-  against a quantum adversary. So the fair statement is that Akita dominates on efficiency while
-  adding one assumption whose concrete hardness is estimated rather than proven. That assumption has
-  SIS studied since <a href="#ref-ajt96">[Ajt96]</a>, Module-SIS
-  since <a href="#ref-ls15">[LS15]</a>, and standardization behind it.</p>
   <h2 id="references">References</h2>
   <ul>
-    <li id="ref-adh19">[ADH+19] Martin R. Albrecht, Léo Ducas, Gottfried Herold, Elena Kirshanova,
-    Eamonn W. Postlethwaite, Marc Stevens. The general sieve kernel and new records in lattice
-    reduction. EUROCRYPT
-    2019. <a href="https://eprint.iacr.org/2019/089">eprint.iacr.org/2019/089</a></li>
-    <li id="ref-adps16">[ADPS16] Erdem Alkim, Léo Ducas, Thomas Pöppelmann, Peter Schwabe.
-    Post-quantum key exchange: a new hope. USENIX Security
-    2016. <a href="https://eprint.iacr.org/2015/1092">eprint.iacr.org/2015/1092</a></li>
     <li id="ref-agk26">[AGK+26] Alexander Abdugafarov, Albert Garreta, Amit Kumar, Michał Osadnik,
     Psi Vesely, Ilia Vlasov, Kai Zhe Zheng. Zinc+: SNARKs for polynomial rings.
     2026. <a href="https://eprint.iacr.org/2026/855">eprint.iacr.org/2026/855</a></li>
-    <li id="ref-agvw17">[AGVW17] Martin R. Albrecht, Florian Göpfert, Fernando Virdia, Thomas
-    Wunderer. Revisiting the expected cost of solving uSVP and applications to LWE. ASIACRYPT
-    2017. <a href="https://eprint.iacr.org/2017/815">eprint.iacr.org/2017/815</a></li>
-    <li id="ref-ajt96">[Ajt96] Miklós Ajtai. Generating hard instances of lattice problems. STOC
-    1996. <a href="https://doi.org/10.1145/237814.237838">doi:10.1145/237814.237838</a></li>
-    <li id="ref-ant26">[Ant26] Anthropic. Galactic quasi-polynomial quantum algorithms for integral
-    and module lattices. November
-    2026. <a href="https://raw.githubusercontent.com/anthropics/formal-math/main/lattices/papers/01-quasi-polynomial-quantum-algorithms.pdf">github.com/anthropics/formal-math</a></li>
-    <li id="ref-aps15">[APS15] Martin R. Albrecht, Rachel Player, Sam Scott. On the concrete
-    hardness of Learning with Errors. J. Math. Cryptol. 9(3),
-    2015. <a href="https://eprint.iacr.org/2015/046">eprint.iacr.org/2015/046</a>. Marked outdated
-    by its authors in 2019; see [LE] and [Pla18].</li>
-    <li id="ref-bdgl16">[BDGL16] Anja Becker, Léo Ducas, Nicolas Gama, Thijs Laarhoven. New
-    directions in nearest neighbor searching with applications to lattice sieving. SODA
-    2016. <a href="https://eprint.iacr.org/2015/1128">eprint.iacr.org/2015/1128</a></li>
     <li id="ref-bg26">[BG26] Remco Bloemen, Albert Garreta. BEEP: IOPPs from List Decoding with
     Better Elimination of Pretenders. Cryptology ePrint Archive, Paper 2026/2930,
     2026. <a href="https://eprint.iacr.org/2026/2930">https://eprint.iacr.org/2026/2930</a></li>
@@ -2377,15 +2291,9 @@ code { font-family: var(--mono); font-size: 0.92em; }
     <li id="ref-brw26">[BRW26] Benedikt Bünz, Ron D. Rothblum, William Wang. Flock: fast proving for
     batch Boolean computations.
     2026. <a href="https://arxiv.org/abs/2607.27491">arXiv:2607.27491</a></li>
-    <li id="ref-cdw17">[CDW17] Ronald Cramer, Léo Ducas, Benjamin Wesolowski. Short Stickelberger
-    class relations and application to Ideal-SVP. EUROCRYPT
-    2017. <a href="https://eprint.iacr.org/2016/885">eprint.iacr.org/2016/885</a></li>
     <li id="ref-cfw26">[CFW26] Alessandro Chiesa, Giacomo Fenzi, Guy Weissenberg. Zero-knowledge
     IOPPs for constrained interleaved codes.
     2026. <a href="https://eprint.iacr.org/2026/391">eprint.iacr.org/2026/391</a>. Zook.</li>
-    <li id="ref-cn11">[CN11] Yuanmi Chen, Phong Q. Nguyen. BKZ 2.0: better lattice security
-    estimates. ASIACRYPT
-    2011. <a href="https://doi.org/10.1007/978-3-642-25385-0_1">doi:10.1007/978-3-642-25385-0_1</a></li>
     <li id="ref-cs25">[CS25] Elizabeth Crites, Alistair Stewart. On Reed–Solomon Proximity Gaps
     Conjectures. Cryptology ePrint Archive, Paper 2025/2046,
     2025. <a href="https://eprint.iacr.org/2025/2046">eprint.iacr.org/2025/2046</a></li>
@@ -2396,10 +2304,6 @@ code { font-family: var(--mono); font-size: 0.92em; }
     <li id="ref-dfw20">[DFW20] Yusong Du, Baoying Fan, Baodian Wei. An improved exact sampling
     algorithm for the standard normal distribution.
     2020. <a href="https://arxiv.org/abs/2008.03855">arXiv:2008.03855</a></li>
-    <li id="ref-dil21">[Dil21] Léo Ducas, Eike Kiltz, Tancrède Lepoint, Vadim Lyubashevsky, Peter
-    Schwabe, Gregor Seiler, Damien Stehlé. CRYSTALS-Dilithium: algorithm specifications and
-    supporting documentation, version 3.1,
-    2021. <a href="https://pq-crystals.org/dilithium/data/dilithium-specification-round3-20210208.pdf">pq-crystals.org</a></li>
     <li id="ref-dkt26">[DKT26] Quang Dao, Scott Duke Kominers, Justin Thaler. Reed-Solomon Codes
     Beyond Johnson: Efficient Decoding and Smaller Cryptographic Proofs. Cryptology ePrint Archive,
     Paper 2026/2056,
@@ -2408,20 +2312,12 @@ code { font-family: var(--mono); font-size: 0.92em; }
     Counterexamples to Beyond-Johnson Proximity Gaps over Binary Fields. Cryptology ePrint Archive,
     Paper 2026/2424,
     2026. <a href="https://eprint.iacr.org/2026/2424">eprint.iacr.org/2026/2424</a></li>
-    <li id="ref-dp23">[DP23] Léo Ducas, Ludo Pulles. Does the dual-sieve attack on Learning with
-    Errors even work? CRYPTO
-    2023. <a href="https://eprint.iacr.org/2023/302">eprint.iacr.org/2023/302</a></li>
     <li id="ref-dp24">[DP24] Benjamin E. Diamond, Jim Posen. Polylogarithmic proofs for multilinears
     over binary towers.
     2024. <a href="https://eprint.iacr.org/2024/504">eprint.iacr.org/2024/504</a>. FRI-Binius.</li>
-    <li id="ref-duc18">[Duc18] Léo Ducas. Shortest vector from lattice sieving: a few dimensions for
-    free. EUROCRYPT
-    2018. <a href="https://eprint.iacr.org/2017/999">eprint.iacr.org/2017/999</a></li>
     <li id="ref-eip8288">[EIP-8288] Vitalik Buterin, Thomas Coratger. EIP-8288: in-mempool signature
     and proof aggregation. Draft,
     2026. <a href="https://eips.ethereum.org/EIPS/eip-8288">eips.ethereum.org/EIPS/eip-8288</a></li>
-    <li id="ref-fips204">[FIPS204] NIST. Module-Lattice-Based Digital Signature Standard. FIPS 204,
-    2024. <a href="https://doi.org/10.6028/NIST.FIPS.204">doi:10.6028/NIST.FIPS.204</a></li>
     <li id="ref-hls18">[HLS18] Andreas Hülsing, Tanja Lange, Kit Smeets. Rounded Gaussians: fast and
     secure constant-time sampling for lattice-based crypto. PKC
     2018. <a href="https://eprint.iacr.org/2017/1025">eprint.iacr.org/2017/1025</a></li>
@@ -2430,26 +2326,13 @@ code { font-family: var(--mono); font-size: 0.92em; }
     <li id="ref-kar16">[Kar16] Charles F. F. Karney. Sampling exactly from the normal distribution.
     ACM Trans. Math. Softw. 42(1),
     2016. <a href="https://arxiv.org/abs/1303.6257">arXiv:1303.6257</a></li>
-    <li id="ref-laa16">[Laa16] Thijs Laarhoven. Search problems in cryptography: from fingerprinting
-    to lattice sieving. PhD thesis, Eindhoven University of Technology, 2016.</li>
-    <li id="ref-le">[LE] Martin R. Albrecht et al. The lattice
-    estimator. <a href="https://github.com/malb/lattice-estimator">github.com/malb/lattice-estimator</a>.
-    Its SIS module is what the cross-check used.</li>
     <li id="ref-lit26">[Lit26] Ivan Litteri. Dependency frames for leanSPHINCS signatures. Draft
     EIP-8504,
     2026. <a href="https://github.com/ethereum/EIPs/pull/12672">ethereum/EIPs#12672</a></li>
-    <li id="ref-lmvdp15">[LMvdP15] Thijs Laarhoven, Michele Mosca, Joop van de Pol. Finding shortest
-    lattice vectors faster using quantum search. Des. Codes Cryptogr. 77,
-    2015. <a href="https://eprint.iacr.org/2014/907">eprint.iacr.org/2014/907</a></li>
-    <li id="ref-ls15">[LS15] Adeline Langlois, Damien Stehlé. Worst-case to average-case reductions
-    for module lattices. Des. Codes Cryptogr. 75(3),
-    2015. <a href="https://eprint.iacr.org/2012/090">eprint.iacr.org/2012/090</a></li>
     <li id="ref-ltdz02">[LTDZ02] Marco Laumanns, Lothar Thiele, Kalyanmoy Deb, Eckart Zitzler.
     Combining Convergence and Diversity in Evolutionary Multiobjective Optimization. Evolutionary
     Computation 10(3), 263–282,
     2002. <a href="https://eckartzitzler.ch/img/publications/ltdz2002a.pdf">eckartzitzler.ch/img/publications/ltdz2002a.pdf</a></li>
-    <li id="ref-matzov22">[MATZOV22] MATZOV. Report on the security of LWE: improved dual lattice
-    attack. Zenodo, 2022.</li>
     <li id="ref-os26">[OS26] Michał Osadnik, Gregor Seiler. LaBinius: fast lattice-based binary
     polynomial commitment scheme.
     2026. <a href="https://eprint.iacr.org/2026/2103">eprint.iacr.org/2026/2103</a></li>
@@ -3047,22 +2930,35 @@ function packingOf(p, kind, units, count) {
 // (accumulation_first); a wallet handoff's merge takes in two steps and folds them. Any other merge's sum-checks run over the accumulator's digits in use: the merge's own,
 // and the application's, all of the transaction's where one step holds it and a full step's
 // room otherwise.
-function workOf(p, kind, units, piop, count) {
+// Whether the checkbox for no proof-carrying data is in force, for the names below.
+let NO_PCD = false;
+const famName = f => NO_PCD && f === 'bitz_rec' ? 'BitZ over ℤ without ARC' : DATA.labels[f];
+const labelOf = p => NO_PCD && p.nopcd_label ? p.nopcd_label : p.label;
+function workOf(p, kind, units, piop, count, nopcd) {
   const packing = packingOf(p, kind, units, count);
   if (packing == null) return null;
   const [steps, packed] = packing;
+  // With no proof-carrying data the transaction is one proof: none unless one step holds it,
+  // and none for an application whose leaf is handed over or taken in. It pays no merge. A
+  // configuration that prices a step alone (nopcd_step, BitZ and the binary-field family) pays
+  // that, whose prover's time includes the opening, and its own masks; Kishu pays Akita's
+  // opening by the digit (opening_unit). The others are priced as with proof-carrying data.
+  if (nopcd && (steps !== 1 || DATA.leaf_handoff.includes(kind) || DATA.wallet_handoff.includes(kind))) return null;
+  const alone = nopcd && p.nopcd_step !== undefined;
+  if (alone && p.nopcd_step === null) return null;
   const total = Array.isArray(units) ? units.reduce((a, b) => a + b, 0) : units * count;
   const merges = DATA.leaf_handoff.includes(kind) ? steps : steps - 1;
   const inUse = packed === 1 ? total : stepCapacity(p, kind);
   const unfolded = merges && !DATA.wallet_handoff.includes(kind) ? 1 : 0;
-  const base = p.unit_cost != null ? total * p.unit_cost + unfolded * p.accumulation_first + (merges - unfolded) * (p.accumulation_own + p.sumcheck_rate * inUse) : steps * (p.step_prover + p.accumulation_prover);
-  const work = base + (DATA.has_mults[kind] ? (DATA.wallet_handoff.includes(kind) ? packed : steps) * (p.route_step || 0) : 0) + (DATA.wallet_handoff.includes(kind) ? p.fold + p.fold_leaf : DATA.leaf_handoff.includes(kind) ? p.fold_leaf : p.fold) + piop * count;
+  const base = p.unit_cost != null ? total * p.unit_cost + unfolded * p.accumulation_first + (merges - unfolded) * (p.accumulation_own + p.sumcheck_rate * inUse) : alone ? p.nopcd_step : steps * (p.step_prover + p.accumulation_prover);
+  const opening = nopcd && p.opening_unit != null ? total * p.opening_unit : 0;
+  const work = base + opening + (DATA.has_mults[kind] ? (DATA.wallet_handoff.includes(kind) ? packed : steps) * (p.route_step || 0) : 0) + (alone ? p.nopcd_fold : DATA.wallet_handoff.includes(kind) ? p.fold + p.fold_leaf : DATA.leaf_handoff.includes(kind) ? p.fold_leaf : p.fold) + piop * count;
   return { work, steps };
 }
 // The configuration's transaction at the sizing of least work, the first of equals, as {work,
 // steps}; null where the configuration's step has no room left for the application's units at any
 // sizing. The model's tx_choice is the same function.
-function txChoice(p, kind, count, policy) {
+function txChoice(p, kind, count, policy, nopcd) {
   // A configuration with measured transactions has one for the applications that it has a circuit
   // for, in one step, and none for any other.
   if (p.measured) {
@@ -3071,20 +2967,20 @@ function txChoice(p, kind, count, policy) {
   }
   let best = null;
   for (const [units, piop] of appSizings(p, kind, policy)) {
-    const found = workOf(p, kind, units, piop, count);
+    const found = workOf(p, kind, units, piop, count, nopcd);
     if (found != null && (best == null || found.work < best.work)) best = found;
   }
   return best;
 }
-const txStepsFor = (p, kind, count, policy) => { const c = txChoice(p, kind, count, policy); return c == null ? null : c.steps; };
-const txWork = (p, kind, count, policy) => { const c = txChoice(p, kind, count, policy); return c == null ? null : c.work; };
+const txStepsFor = (p, kind, count, policy, nopcd) => { const c = txChoice(p, kind, count, policy, nopcd); return c == null ? null : c.steps; };
+const txWork = (p, kind, count, policy, nopcd) => { const c = txChoice(p, kind, count, policy, nopcd); return c == null ? null : c.work; };
 // The text quotes transaction figures that the model computes with its own copy of this
 // measure; the two copies are checked against each other here, on the configurations the text
 // quotes.
 {
   const bad = DATA.tx_checks.filter(c => {
     const p = DATA.points.find(q => q.family === c.family && q.label === c.label);
-    return !p || Math.abs(txWork(p, c.app, c.count, c.policy) - c.transaction) > 0.5;
+    return !p || Math.abs(txWork(p, c.app, c.count, c.policy, c.nopcd) - c.transaction) > 0.5;
   });
   if (bad.length) document.getElementById('selfcheck').textContent = `The transaction figures in the text were computed by the model and do not match this page's measure for: ${bad.map(c => `${c.family}, ${c.label}, ${c.app}`).join('; ')}.`;
 }
@@ -3213,7 +3109,7 @@ const stepsText = (p, side) => { const n = p[`steps_${side}`]; return n == null 
 // is 0.3 em of the text's size. The inner size brings the line back to 125%.
 const hoverTitle = s => `<span style="font-size:50%"><sup><span style="font-size:${(125 / 0.5 / 0.7).toFixed(1)}%">${s}</span></sup></span>`;
 function hover(p, pinned = false) {
-  const text = `${hoverTitle(DATA.labels[p.family])}<br>${powers(wrapLabel(p.label))}<br>bytes ${fmt(p.bytes)}<br>prover commitments ${fmtWork(val(p, 'prover'))} ${unitName()}${p.measured ? '' : `<br>accumulation prover ${fmtWork(val(p, 'accumulation_prover'))} ${unitName()}`}<br>decider ${fmtWork(val(p, 'verify'))} ${unitName()}${p.measured ? '' : `<br>accumulation atoms ${p.accumulation}<br>merge circuit ${fmt(p.gates)} ${DATA.merge_units[p.family]}<br>accumulator bytes ${fmt(p.memory)}`}<br>peak fuse bytes ${fmt(p.peak_memory)}${txSides().map(side => p[`transaction_${side}`] === null ? '' : `<br>transaction prover, ${side} measure (${txName(side)}):<br>\u00a0\u00a0${fmtWork(val(p, `transaction_${side}`))} ${unitName()} in ${stepsText(p, side)}`).join('')}<br>${CHANGE[p.change]}`;
+  const text = `${hoverTitle(famName(p.family))}<br>${powers(wrapLabel(labelOf(p)))}<br>bytes ${fmt(p.bytes)}<br>prover commitments ${fmtWork(val(p, 'prover'))} ${unitName()}${p.measured ? '' : `<br>accumulation prover ${fmtWork(val(p, 'accumulation_prover'))} ${unitName()}`}<br>decider ${fmtWork(val(p, 'verify'))} ${unitName()}${p.measured ? '' : `<br>accumulation atoms ${p.accumulation}<br>merge circuit ${fmt(p.gates)} ${DATA.merge_units[p.family]}<br>accumulator bytes ${fmt(p.memory)}`}<br>peak fuse bytes ${fmt(p.peak_memory)}${txSides().map(side => p[`transaction_${side}`] === null ? '' : `<br>transaction prover, ${side} measure (${txName(side)}):<br>\u00a0\u00a0${fmtWork(val(p, `transaction_${side}`))} ${unitName()} in ${stepsText(p, side)}`).join('')}<br>${CHANGE[p.change]}`;
   // Margins, which Plotly's boxes do not give. At each end of every line, two characters for
   // the hover box and one for the pinned box, which has some padding of its own. Below the
   // hover box's last line, a little space: an invisible space set large and lowered, as a
@@ -3280,27 +3176,37 @@ function render() {
   else header = userHeader = +radios.find(r => r.checked).value;
   lastForced = forced;
   for (const r of radios) { r.disabled = forced; r.checked = +r.value === header; }
+  // With no proof-carrying data a transaction is one proof with no merge, and a configuration
+  // that has a stand-alone proof's size (nopcd_bytes) is plotted at it.
+  const noPcdBox = document.getElementById('nopcd');
+  noPcdBox.disabled = sides.length === 0;
+  const noPcd = NO_PCD = noPcdBox.checked && sides.length > 0;
   for (const p of DATA.points) {
-    if (p.bytes0 === undefined) p.bytes0 = p.bytes;
-    p.bytes = p.bytes0 + header * DATA.header_element_bytes;
+    if (p.bytes0 === undefined) { p.bytes0 = p.bytes; p.verify0 = p.verify; }
+    p.bytes = (noPcd && p.nopcd_bytes != null ? p.nopcd_bytes : p.bytes0) + header * DATA.header_element_bytes;
+    p.verify = noPcd && p.nopcd_verify != null ? p.nopcd_verify : p.verify0;
   }
+  // BitZ's two families prove a step alone alike, so with no proof-carrying data the one with ARC
+  // is left out and the other is named for what it is; a configuration that exists only for
+  // such a proof (nopcd_only) is shown only then.
+  const famBox = document.querySelector('#fam-bitz_rec');
+  if (famBox) famBox.parentElement.lastElementChild.textContent = famName('bitz_rec');
+  const inMode = p => noPcd ? p.family !== 'bitz_arc' : !p.nopcd_only;
   for (const side of SIDES) {
     const [txKind, txCount] = txSelect(side).value.split(':');
     for (const p of DATA.points) {
-      p[`transaction_${side}`] = p.step_prover === null ? null : txWork(p, txKind, txCount ? +txCount : 1, txPolicy);
-      p[`steps_${side}`] = p.step_prover === null ? null : txStepsFor(p, txKind, txCount ? +txCount : 1, txPolicy);
+      p[`transaction_${side}`] = p.step_prover === null ? null : txWork(p, txKind, txCount ? +txCount : 1, txPolicy, noPcd);
+      p[`steps_${side}`] = p.step_prover === null ? null : txStepsFor(p, txKind, txCount ? +txCount : 1, txPolicy, noPcd);
     }
   }
-  // The one-step box keeps the configurations that prove each chosen transaction in one step.
-  const oneStep = document.getElementById('onestep');
-  oneStep.disabled = sides.length === 0;
-  const inOneStep = p => !oneStep.checked || sides.every(side => p[`steps_${side}`] === 1);
+  // The no-proof-carrying-data checkbox keeps the configurations that prove each chosen transaction in one step.
+  const inOneStep = p => !noPcd || sides.every(side => p[`steps_${side}`] === 1);
   // A configuration with measured transactions is one proof, with none of a merge's measures. It
   // is shown only where a transaction prover is a chosen measure, for an application that it has
   // a circuit for, and the other measure is one that it has.
   const ONE_PROOF_MEASURES = ['transaction', 'verify', 'peak_memory'];
   const hasMeasures = p => !p.measured || (sides.length > 0 && SIDES.every(side => ONE_PROOF_MEASURES.includes(measureOf(side))));
-  const all = selected().filter(p => hasMeasures(p) && (sides.length === 0 || (p.step_prover !== null && sides.every(side => p[`transaction_${side}`] !== null) && inOneStep(p))));
+  const all = selected().filter(p => inMode(p) && hasMeasures(p) && (sides.length === 0 || (p.step_prover !== null && sides.every(side => p[`transaction_${side}`] !== null) && inOneStep(p))));
   // With the per-family box ticked, each family's frontier is taken on its own,
   // so that a family dominated by another still shows its best configurations.
   const perFamily = document.getElementById('perfamily').checked;
@@ -3347,7 +3253,7 @@ function render() {
   for (const f of order) {
     const sub = pts.filter(p => p.family === f);
     plotted.push(sub);
-    const base = { name: DATA.labels[f], text: sub.map(p => hover(p)), hoverinfo: 'text', marker: { color: color(f), opacity: f === 'ragu_pedersen' ? 0.55 : 0.9 } };
+    const base = { name: famName(f), text: sub.map(p => hover(p)), hoverinfo: 'text', marker: { color: color(f), opacity: f === 'ragu_pedersen' ? 0.55 : 0.9 } };
     if (view === '2d') {
       traces.push({ ...base, type: 'scatter', mode: 'markers', x: sub.map(p => p.bytes), y: sub.map(p => val(p, s)),
         marker: { ...base.marker, symbol: sub.map(p => SYMBOL[p.change]), size: sub.map(markerSize), line: { width: sub.map(p => front.has(p) ? 2 : 0), color: css.getPropertyValue('--accent').trim() } } });
@@ -3474,7 +3380,7 @@ function render() {
   const configurations = [...front, ...familyOnly].sort((a, b) => a.bytes - b.bytes);
   for (const p of configurations) {
     const tr = document.createElement('tr'); tr.className = 'frontier';
-    tr.innerHTML = `<td><span class="swatch ${SYMBOL[p.change]}" style="background:${COLORS[p.family]}"></span> ${DATA.labels[p.family]}</td><td>${powers(p.label)}</td><td class="num">${fmt(p.bytes)} bytes</td><td class="num">${fmtWork(val(p, 'prover'))} ${uname}</td><td class="num">${p.measured ? '' : `${fmtWork(val(p, 'accumulation_prover'))} ${uname}`}</td><td class="num">${fmtWork(val(p, 'verify'))} ${uname}</td><td class="num">${p.step_prover === null ? '' : sides.map(side => p[`transaction_${side}`] === null ? '' : `${fmtWork(val(p, `transaction_${side}`))} ${uname}<br>(${stepsText(p, side)})`).join(' / ')}</td><td class="num">${p.measured ? '' : `${fmt(p.memory)} bytes`}</td><td class="num">${fmt(p.peak_memory)} bytes</td><td class="num">${p.measured ? '' : `${p.accumulation} atoms`}</td><td class="num">${p.measured ? '' : `${fmt(p.gates)} ${mergeUnitPadded(p.family)}`}</td><td class="num">${p.measured ? '' : p.folded}</td><td>${p.pasta_arith}</td><td>${ASSUMPTION[p.family]}</td><td>${CHANGE[p.change]}</td><td>${DATA.time_basis[p.family]}</td><td>${front.has(p) ? 'overall' : 'family'}</td>`;
+    tr.innerHTML = `<td><span class="swatch ${SYMBOL[p.change]}" style="background:${COLORS[p.family]}"></span> ${famName(p.family)}</td><td>${powers(labelOf(p))}</td><td class="num">${fmt(p.bytes)} bytes</td><td class="num">${fmtWork(val(p, 'prover'))} ${uname}</td><td class="num">${p.measured ? '' : `${fmtWork(val(p, 'accumulation_prover'))} ${uname}`}</td><td class="num">${fmtWork(val(p, 'verify'))} ${uname}</td><td class="num">${p.step_prover === null ? '' : sides.map(side => p[`transaction_${side}`] === null ? '' : `${fmtWork(val(p, `transaction_${side}`))} ${uname}<br>(${stepsText(p, side)})`).join(' / ')}</td><td class="num">${p.measured ? '' : `${fmt(p.memory)} bytes`}</td><td class="num">${fmt(p.peak_memory)} bytes</td><td class="num">${p.measured ? '' : `${p.accumulation} atoms`}</td><td class="num">${p.measured ? '' : `${fmt(p.gates)} ${mergeUnitPadded(p.family)}`}</td><td class="num">${p.measured ? '' : p.folded}</td><td>${p.pasta_arith}</td><td>${ASSUMPTION[p.family]}</td><td>${CHANGE[p.change]}</td><td>${DATA.time_basis[p.family]}</td><td>${front.has(p) ? 'overall' : 'family'}</td>`;
     tbody.appendChild(tr);
   }
   if (!configurations.length) tbody.innerHTML = '<tr><td colspan="16">No family selected.</td></tr>';
@@ -3508,7 +3414,7 @@ document.querySelectorAll('table').forEach(table => {
     sortTable(table, i, dir);
   }));
 });
-document.querySelectorAll('.fam, .step-rank, .header, .packing, #paramsonly, #zk, #ortho, input[name=hashes], #sha3_384, input[name=second], input[name=third], input[name=view], input[name=scale], input[name=floor], input[name=hashlevel], input[name=tolerance], #grind, #txapp2, #txapp3, #onestep, input[name=unit], #collapse-pre, #collapse-post, #perfamily').forEach(e => e.addEventListener('change', render));
+document.querySelectorAll('.fam, .step-rank, .header, .packing, #paramsonly, #zk, #ortho, input[name=hashes], #sha3_384, input[name=second], input[name=third], input[name=view], input[name=scale], input[name=floor], input[name=hashlevel], input[name=tolerance], #grind, #txapp2, #txapp3, #nopcd, input[name=unit], #collapse-pre, #collapse-post, #perfamily').forEach(e => e.addEventListener('change', render));
 window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', render);
 // The book switches themes by changing the root element's class.
 new MutationObserver(render).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
