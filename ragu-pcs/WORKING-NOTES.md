@@ -7793,3 +7793,141 @@ notes; the page no longer gives a factor for the FFT rate; and these notes.
 returning to the last commit and re-running one change's script, not by staging hunks; a
 change to the page's layout alone needs one build and the browser check; and a command holds
 one here-document.
+
+## 2026-12-07, afternoon and evening: no proof-carrying data, Hinoki, and the book regrouped
+
+Merged: the measured PLONK–FRI family and the changes below up to the book's regrouping, and
+redirects for the pages that moved. Branch `hinoki`, from main, has Hinoki as a measured family and
+these notes.
+
+**The PLONK–FRI prototype by its own benchmark.** At revision e06b95b of zcash/orchard#605, on one
+thread: 135.7 s a proof over ten proofs, a peak footprint of 2,865 Mbytes, and a proof of 257
+kbytes, the larger of two seen, since a proof's Merkle siblings depend on where its queries land.
+The benchmark's own line for memory is the maximum resident size, about twice the footprint, and
+is not used. The verifier's time stays from the earlier revision. The branch's later revisions
+replace the recovery circuit with Hinoki's, so this prototype cannot be measured at its head.
+
+**No proof-carrying data** (the user's rulings). An application that one step holds is priced
+with no merge, in every family where the model can. The frontier page's checkbox selects a
+deployment with no proof-carrying data: a transaction is one proof, with no merge to analyse, and
+since no aggregator opens the commitment, the transaction prover is charged the opening proof where
+its measure does not include it.
+
+- Kishu is charged Akita's opening by the committed digit, from the one-group row of the group
+  measurement: about 30 word multiplications a digit. The IronwoodJoinSplit with zero knowledge is
+  then 0.214 s at the 147-bit floor and 0.283 s at the 170-bit floor.
+- BitZ and the binary-field family are priced at a proof of the step's own witness. BitZ shows as
+  one family, without ARC, and has configurations that exist for such a proof alone, where the
+  merge is outside the measured sizes.
+- The other families have no constraint PIOP outside the merge in the model, and are priced as
+  before. What each would need: a sum-check for the step's constraints, and an opening prover's
+  time.
+- A hardware wallet's leaf handed over, or taken in, has no configuration in this setting. Taking
+  in a leaf is a merge of depth one, whose circuit holds a fold's verifier, which is the thing the
+  setting avoids analysing.
+
+**Found on the way.** The model's BitZ figure for a one-step application, 572 kbytes, priced an
+accumulating step: the merge circuit is in every BitZ configuration's witness, and the decider
+opens three first-round trees. Like for like the model's stand-alone proof was about 144 kbytes
+against Hinoki's 76.
+
+**Kishu's proof under zero knowledge is valid before it is short** (worked out with the user).
+After the masking fold the user holds a complete Fiat–Shamir-with-aborts proof: the two
+commitments, the challenge, and the response, the mask plus the challenge times the witness. Anyone
+holding the response can verify it, and it reveals nothing. It is not succinct: it is the whole
+masked accumulator. What remains is compression, the decomposition of the response into digits,
+their range proofs, and Akita's opening. That is public work on public data. The user can do it, or
+a helper trusted for liveness alone, and with no proof-carrying data the verifier recomputes the
+fold's challenge natively, so no circuit holds a verifier.
+
+- A hardware wallet's handoff is the same object, a response that is not succinct, and is small
+  only because its leaf is. What makes it proof-carrying data is that the host adds a witness of
+  its own and folds the two. A helper adds none.
+- The response is large for two reasons: a coordinate for every digit, and each coordinate at the
+  Gaussian's width, which follows the Euclidean norm of the challenge times the whole witness. So a
+  coordinate's bits grow by half the logarithm of the length. For the IronwoodJoinSplit's step the
+  response is about 20 Mbytes at the 147-bit floor and 26 Mbytes at the 170-bit floor.
+- Compression is of that response at its full width, 9 planes of 3 bits at the 147-bit floor and
+  10 at the 170-bit floor. By the one measured rate that is 0.53 s and 0.75 s, where the checkbox
+  charges 0.050 s and 0.057 s, on the application's digits. The user's whole time would be 0.69 s
+  and 0.97 s. THE MODEL STILL CHARGES THE SMALLER FIGURE: correcting it waits on a measurement,
+  below.
+- Without zero knowledge there is no mask, the witness cannot be given away, and the charge on the
+  raw digits is right.
+
+**Narrowing the response** (a search over the Gaussian's width in half steps and every count of
+blocks to 128, by an untracked probe; nothing of it is in the model):
+
+- The witness can be split into blocks, each with its own commitment, mask, and challenge. A
+  block's width follows its own length, so four times the blocks save a bit a coordinate. The
+  blocks' responses concatenate, and their checks batch, with no accumulation. The cost is two
+  commitments a block in the proof, and a partial claim a block for each evaluation claim, which
+  must be hidden.
+- Blocks are a better way to drop a plane than a narrower Gaussian. At the 147-bit floor a plane
+  is 2.9 bits away: 60 blocks save 8.5% of the user's time for 15 kbytes of proof, where the width
+  alone would have to fall to 6, at 7.5 attempts and 61% more time. A width halved saves a bit and
+  multiplies the attempts; the best settings use more blocks and a wider Gaussian.
+- Blocks of unequal size give a saving in proportion to the blocks spent, since the short ones
+  drop a plane and the long one does not.
+- The stored width allows 14 standard deviations, which the prover never reaches. Rejecting a
+  response with a coordinate beyond 7 takes a bit off every coordinate, and happens to under one
+  response in a thousand at the longest accumulators. It does not change the response's
+  distribution's independence of the witness, since the test is on the response alone. At the
+  170-bit floor that bit drops a plane by itself, and saves 8% of the user's time. The user has
+  asked for it.
+- A Gaussian coordinate is rarely near its bound: the top plane is nonzero in 8% of coordinates.
+  If a zero digit is free in the opening, as it is in a commitment, the plane count overstates the
+  work. The measured rate is from a dense polynomial and cannot say. Akita's opening is to be
+  timed on a vector shaped like a masked response.
+
+**Hinoki** (zcash/halo2#1021, Tal Derei). The name is for the optimized backend alone. How it
+works, from its source:
+
+- A circuit is compiled once into equations over Pallas. Each gate is specialized at each row; a
+  copy cycle becomes one variable, so there is no permutation argument; a cell's width in bits is
+  its range check. A variable is an interval of the witness's bits and stands for its integer
+  reduced into Pallas. There is no quotient: a multiplication is one product in an equation.
+- XOR lookups become bit equations, Sinsemilla's generator tables go through LogUp with GKR, and
+  the recovery circuit's BLAKE3 paths and BLAKE2b are a second relation over the binary field on
+  the same bits.
+- The witness is packed 128 bits to an element of the binary field, encoded, and committed in a
+  BLAKE3 Merkle tree.
+- The equations are batched and proved by sum-checks over Pallas, ending in one evaluation of
+  the bits' multilinear extension. BitZ's reduction splits each row weight into three digits of
+  86 bits, so that a column's integer sum stays below the binary field's group order, and proves
+  the sums in the exponent by product trees with GKR. Ring switching and BEEP open the result.
+- It has no zero knowledge, and its documentation says that it still needs a soundness analysis.
+  Its verifier is linear in the compiled relation.
+
+**Hinoki measured**, at revision c7d0bf3 of zcash/orchard#605, on one thread, ten proofs after a
+warm-up: 0.601 s a proof with portable field arithmetic and 0.580 s with assembly; a proof of
+75,828 bytes; 128 ms to verify; a peak footprint of 1.24 Gbytes. The circuit has one signed net
+value, a BLAKE3 tree of 32 levels, and 8.2 million witness bits. One traced run's shares: the
+opening's product trees 30%, the two sum-checks over Pallas 24%, the hashes' sum-check 20%, the
+commitment 6%. It is entered as a measured family, shown only where zero knowledge is not
+required, at the 128-bit hash-based level, and ranked with the configurations derived from BEEP.
+
+**What that says about the model's BitZ.** The model gives 0.108 s for the same statement in one
+proof, and the pages say that BitZ's times are probably optimistic. The model's PIOP share is a
+factor from the BitZ paper's table for SHA-256 and 32-bit multiplications. It also charges 510
+committed bits a Pallas multiplication, after Zinc+, where Hinoki charges none beyond the operands.
+So the model overprices the witness and underprices the prover. Calibrating it needs Hinoki's
+stages as rates: per witness bit for the commitment, the bit sum-check, and the product trees, and
+per product for the Pallas sum-check.
+
+**The book.** A Security Analysis section has the lattice security floors, with the section on
+how much to trust the Module-SIS parameters; a draft on hash-based soundness, with its levels and
+grinding; and the soundness obligation of Akita over Pasta. The Interim PQ Protocol section has a
+draft on the transparent protocol, which points to the draft ZIPs for Bonsai and for key
+derivation, and the shielded protocol with the IronwoodJoinSplit. The zero-knowledge section stays
+on the frontier page: it is about what hiding costs, and what is argued for hiding has no page yet.
+
+**Asked and not done**: the Zoodles passage of the frontier page as a subsection, slimmed, with
+its detail moved to the Zoodles pages (deferred; its first paragraph still describes set
+polynomials); the cost paragraphs of the BLINCS, SLH-DSA, leanSPHINCS, and recovery pages still
+quote figures with proof-carrying data; a draft page on what is argued for zero knowledge.
+
+**How to work here**, learnt today: commit before a restructuring starts, since changes that
+rewrite the same passages cannot be separated afterwards; record the working tree as a git tree
+object before splitting it into commits, and compare the index with it before the last one; and a
+book page that moves needs a redirect, since its old address is in circulation.
