@@ -7038,15 +7038,17 @@ FIELD[Family.FLOCK_AKITA_Q128] = Arithmetization.BOOLEAN
 #
 # The circuit's counts are decoded from the description that the orchard revision pins
 # (scripts/plonk-fri-description.py). The FRI parameters are the pinned proof's
-# (src/circuit/recovery/tests/fixtures.rs there), for a target of 128 bits. The times are
-# measured, 2026-12-07, on one thread of an Apple M4 Max on mains, one proof a process, with
-# scripts/patches/orchard/0001-measure-join-split.patch: the prover's time is the reachable
-# entry point's less the mock prover's check that it begins with. The proof's size is the
-# pinned proof's. The circuit's tree is Poseidon, of 32 levels, which its author marks as a
+# (src/circuit/recovery/proof.rs there), for a target of 128 bits. The prover's time and the
+# peak memory footprint are measured, 2026-12-07, on one thread of an Apple M4 Max on mains, by
+# the revision's own Criterion benchmark (benches/recovery.rs): ten proofs in one process. The
+# verifier's time is from an earlier revision, which the benchmark does not time, with
+# scripts/patches/orchard/0001-measure-join-split.patch. A proof's size varies, since the
+# Merkle siblings that it carries depend on where its queries land: the model takes the larger
+# of the two seen, the benchmark's own proof and the one that the revision pins. The circuit's tree is Poseidon, of 32 levels, which its author marks as a
 # placeholder, so the configuration is shown only where arithmetic hashes are allowed.
 PLONK_FRI = dict(
-    orchard_revision="39edbb0100f6aa0a3f32e78fba239e8aed20a1e0",
-    halo2_revision="6b51469bd933db2e335e8bde00c3a52867abbe9c",
+    orchard_revision="e06b95ba2b8532860693c897fb14c69fce76bcea",
+    halo2_revision="9aa1123cafc7673cd4ef52a1bedf1db78c4f67e8",
     row_log=16,
     blowup_log=6,
     queries=37,
@@ -7054,18 +7056,21 @@ PLONK_FRI = dict(
     folds=3,
     degree_headroom=512,
     degree=6,
-    fixed=44,
+    fixed=51,
     advice=64,
     copy=70,
     lookups=9,
-    gate_mults=333,
+    gate_mults=335,
     quotient_chunks=5,
     advice_cells_queried=87,
-    prove_s=(135.469, 132.804, 133.205),
-    mock_check_s=(22.088, 23.032, 22.444),
+    prove_s=135.67,  # Criterion's estimate
+    prove_interval_s=(135.05, 136.25),  # and its interval
+    prove_samples=10,
     verify_s=1.382,
-    proof_bytes=255_727,
-    peak_bytes=2_927_611_720,
+    verify_orchard_revision="39edbb0100f6aa0a3f32e78fba239e8aed20a1e0",
+    proof_bytes=256_847,  # the larger of the two proofs seen: the benchmark's own
+    pinned_proof_bytes=254_703,
+    peak_bytes=2_864_599_144,
 )
 PLONK_FRI_FOLD_LOG = 3  # an eight-way fold
 PLONK_FRI_ELEMENT = 32  # bytes of a field element, a digest, and a salt
@@ -7122,7 +7127,7 @@ def plonk_fri_proof_bytes(c=PLONK_FRI):
     return elements * PLONK_FRI_ELEMENT
 
 
-PLONK_FRI_PROVE_S = statistics.mean(PLONK_FRI["prove_s"])
+PLONK_FRI_PROVE_S = PLONK_FRI["prove_s"]
 points.append(
     dict(
         family=Family.PLONK_FRI_PASTA,
@@ -9833,9 +9838,13 @@ def define_figures():
     fig("plonk_fri_queries", pf["queries"])
     fig("plonk_fri_grinding_bits", pf["grinding_bits"])
     fig("plonk_fri_folds", pf["folds"])
-    fig("plonk_fri_prove_s", sig(PLONK_FRI_PROVE_S, 3))
-    fig("plonk_fri_prove_spread_pct", sig(100 * (max(pf["prove_s"]) / min(pf["prove_s"]) - 1)))
-    fig("plonk_fri_mock_check_s", sig(statistics.mean(pf["mock_check_s"]), 3))
+    fig("plonk_fri_prove_s", sig(PLONK_FRI_PROVE_S, 4))
+    fig("plonk_fri_prove_lo_s", sig(pf["prove_interval_s"][0], 4))
+    fig("plonk_fri_prove_hi_s", sig(pf["prove_interval_s"][1], 4))
+    fig("plonk_fri_prove_samples", pf["prove_samples"])
+    fig("plonk_fri_verify_rev", pf["verify_orchard_revision"][:7])
+    fig("plonk_fri_pinned_proof_kb", kb(pf["pinned_proof_bytes"]))
+    assert pf["proof_bytes"] >= pf["pinned_proof_bytes"]
     fig("plonk_fri_verify_s", sig(pf["verify_s"], 3))
     fig("plonk_fri_proof_kb", kb(pf["proof_bytes"]))
     fig("plonk_fri_peak_mb", fmt(round(pf["peak_bytes"] / 1e6)))

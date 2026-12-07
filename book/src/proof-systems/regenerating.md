@@ -308,12 +308,26 @@ the halo2 one.
   [`scripts/plonk-fri-description.py`](../../../ragu-pcs/scripts/plonk-fri-description.py) decodes
   the description that the revision pins and prints the degree, the columns, the copy columns, the
   lookups, and the multiplications of the gates.
-- **The FRI parameters** are the constants of `src/circuit/recovery/tests/fixtures.rs` there, and
-  **the proof's size** is the pinned test case's less its public inputs, nine field elements.
-- **The times and the peak memory**: the patch
+- **The FRI parameters** are the constants of `src/circuit/recovery/proof.rs` there. **The proof's
+  size** is the larger of two: the benchmark's first proof's, which it prints, and the pinned test
+  case's less its public inputs, nine field elements.
+- **The prover's time and the peak memory** are the revision's own Criterion benchmark's. On mains
+  with nothing else running,
+
+  ```
+  cargo bench --locked --features recovery-circuit --bench recovery --no-run
+  caffeinate -i -s /usr/bin/time -l target/release/deps/recovery-* --bench
+  ```
+
+  The benchmark runs on one Rayon worker unless told otherwise. It prints the bytes of a proof that
+  it makes first, and Criterion's estimate of a proof's time with its interval; `time` gives the
+  peak memory footprint. The benchmark's own line for memory is the maximum resident set size,
+  which is larger and is not used.
+- **The verifier's time** is from an earlier revision, which the model names, since the benchmark
+  does not time the verifier. There, the patch
   [`scripts/patches/orchard/0001-measure-join-split.patch`](../../../ragu-pcs/scripts/patches/orchard/0001-measure-join-split.patch),
   applied with `git apply`, adds a measurement beside the fixture's test. It quotes lines of
-  orchard, which is MIT or Apache-2.0. Then, on mains with nothing else running,
+  orchard, which is MIT or Apache-2.0. Then
 
   ```
   cargo test --release --features recovery-circuit --lib --no-run
@@ -323,10 +337,7 @@ the halo2 one.
       --exact --ignored --nocapture
   ```
 
-  once for each sample, a process each. A sample's line gives the mock prover's check, the entry
-  point's time, their difference, which is the prover's, and the verifier's time; `time` gives the
-  peak memory footprint. The reachable entry point runs the mock prover's check before it proves,
-  which is why the difference is taken.
+  prints a line that ends with the verifier's time.
 - **The profile's shares** (FFTs and hashing) are from `sample` on one such process and are quoted
   in the prose alone.
 

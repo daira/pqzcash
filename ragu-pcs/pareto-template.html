@@ -1263,7 +1263,7 @@ code { font-family: var(--mono); font-size: 0.92em; }
   (<a href="https://github.com/zcash/halo2/pull/1016">zcash/halo2#1016</a>), and its circuit for
   the IronwoodJoinSplit
   (<a href="https://github.com/zcash/orchard/pull/605">zcash/orchard#605</a>, at
-  revision <!--fig:plonk_fri_orchard_rev-->39edbb0<!--/fig-->). It is one proof with no accumulation. So it has a
+  revision <!--fig:plonk_fri_orchard_rev-->e06b95b<!--/fig-->). It is one proof with no accumulation. So it has a
   transaction's time and a verifier's, and none of the measures of a merge. The page shows it only
   where a transaction prover is a chosen measure, the application is one that the prototype has a
   circuit for, and the other chosen measure is one that it has.</p>
@@ -1277,19 +1277,24 @@ code { font-family: var(--mono); font-size: 0.92em; }
   <a href="#hash-based-soundness">hash-based soundness</a> level that it is shown at. Its tree of
   note commitments is Poseidon, which its author marks as a placeholder, so it is shown only where
   arithmetic hashes are allowed.</p>
-  <p>Its figures are measured, on one thread of an Apple M4 Max. A proof
-  takes <!--fig:plonk_fri_prove_s-->134<!--/fig--> s, the same to within <!--fig:plonk_fri_prove_spread_pct-->2.0<!--/fig-->% over three
-  runs, with a peak of <!--fig:plonk_fri_peak_mb-->2,928<!--/fig--> Mbytes. The proof
-  is <!--fig:plonk_fri_proof_kb-->256 kbytes<!--/fig-->, and its verifier takes <!--fig:plonk_fri_verify_s-->1.38<!--/fig--> s. The prover's
-  time leaves out a check of the whole circuit by Halo 2's mock prover,
-  <!--fig:plonk_fri_mock_check_s-->22.5<!--/fig--> s, which the prototype's entry point runs before it proves. On
+  <p>Its figures are measured, on one thread of an Apple M4 Max. By the prototype's own Criterion
+  benchmark a proof takes <!--fig:plonk_fri_prove_s-->135.7<!--/fig--> s,
+  between <!--fig:plonk_fri_prove_lo_s-->135.1<!--/fig--> and <!--fig:plonk_fri_prove_hi_s-->136.2<!--/fig--> s
+  over <!--fig:plonk_fri_prove_samples-->10<!--/fig--> proofs, with a peak
+  of <!--fig:plonk_fri_peak_mb-->2,865<!--/fig--> Mbytes. The proof
+  is <!--fig:plonk_fri_proof_kb-->257 kbytes<!--/fig-->, which is the benchmark's own and the larger of
+  two: the one that the revision pins is <!--fig:plonk_fri_pinned_proof_kb-->255 kbytes<!--/fig-->, since
+  the Merkle siblings that a proof carries depend on where its queries land. The benchmark does not
+  time the verifier, which
+  took <!--fig:plonk_fri_verify_s-->1.38<!--/fig--> s at an earlier
+  revision, <!--fig:plonk_fri_verify_rev-->39edbb0<!--/fig-->. On
   twelve threads the user time did not change, but the time in the kernel varied from run to run
   by two orders of magnitude, and the wall time with it, so the page compares on one thread.
   <!--guard:plonk_fri_slower_than_kishu:6b0cd8-->That is over a hundred times Kishu's modelled time for the same statement in one step.<!--/guard--> The
   two are not like for like: one is a measured prototype and the other a count of operations at
   measured rates.</p>
   <p>The model's rates for the hash-based families can be checked against it. By its
-  parts, <!--guard:plonk_fri_proof_estimate:9cd5f2-->the proof comes to <!--fig:plonk_fri_est_proof_kb-->261 kbytes<!--/fig-->, <!--fig:plonk_fri_est_proof_over_pct-->2.1<!--/fig-->% over the pinned one.<!--/guard--> For
+  parts, <!--guard:plonk_fri_proof_estimate:9cd5f2-->the proof comes to <!--fig:plonk_fri_est_proof_kb-->261 kbytes<!--/fig-->, <!--fig:plonk_fri_est_proof_over_pct-->1.7<!--/fig-->% over that proof.<!--/guard--> For
   the prover they give <!--fig:plonk_fri_est_fft_s-->40<!--/fig--> s of FFTs and <!--fig:plonk_fri_est_hash_s-->16<!--/fig--> s of
   hashing, <!--fig:plonk_fri_est_s-->56<!--/fig--> s in
   all: <!--guard:plonk_fri_estimate_low:b31f3e-->the measured time is <!--fig:plonk_fri_measured_over_est-->2.4<!--/fig--> times that.<!--/guard--> A
