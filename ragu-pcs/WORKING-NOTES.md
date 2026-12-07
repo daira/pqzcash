@@ -7644,3 +7644,88 @@ Action at k = 11.
 own parameters; and what of this study's circuit ideas carries over, which on a first look is
 windows for the fixed-base multiplications, a wider XOR table or spread form for BLAKE2b, a
 static cap and 27 levels for the tree, and lookups for range checks.
+
+## 2026-12-07: the PLONK–FRI prototype measured, and entered as a family
+
+Branch `plonk-fri`, from main.
+
+**Measured**, on one thread of an Apple M4 Max on mains, at revision 39edbb0 of
+zcash/orchard#605, one proof a process: the IronwoodJoinSplit's proof takes about 134 s
+(135.5, 132.8, 133.2), with a peak of about 2.9 Gbytes, a proof of 255,727 bytes, and a
+verifier of 1.38 s. The prototype's reachable entry point runs the mock prover's check of the
+whole circuit before it proves, about 22.5 s, so the prover's time is the difference of two
+timings. On twelve threads the user time is constant and the time in the kernel is not: over
+six runs it ranged from 12 s to 1,839 s and the proof's wall time from 15.7 s to 251 s, with
+94% of memory free. So a wall time on many threads is one draw from a wide distribution. To
+tell this from heat, read the user and system times apart.
+
+**The estimate against it.** The circuit's counts are decoded from its pinned description: 64
+advice columns, 9 lookups, 70 copy columns, degree 6, so 106 committed columns. By the model's
+rates the proof's parts come to 2.1% over the pinned proof. The prover comes to 40 s of FFTs
+and 16 s of hashing, where the measurement is 134 s, 2.4 times. A profile, taken off mains
+and used for its shares alone, puts about 85% in the FFTs and 15% in hashing, with next to
+nothing in the quotient or the openings. The backend evaluates each column coset by coset and
+hashes as it goes, which is why its peak memory is small and why there is one pass of
+extension and not two. So the hashing rate holds, and the rate for an FFT over a 255-bit
+field is low for this code by about 2.6 times. An earlier agreement with two passes was two
+errors cancelling.
+
+**In the model**: a family, `plonk_fri_pasta`, with one measured configuration. It is one
+proof with no accumulation, so it has a transaction's time for the applications that have a
+circuit (the IronwoodJoinSplit alone) and none of a merge's measures. The page shows it only
+where a transaction prover is a chosen measure, for such an application, and the other
+measure is the decider or peak memory. It sits at the 128-bit hash-based level and under
+arithmetic hashes, since its tree is Poseidon. The page's defaults are now decider work and
+the transaction prover on the IronwoodJoinSplit, which every configuration has (the user).
+
+**The prototype moves fast.** Its author has since changed the gadgets after review
+(zcash/halo2#1019) and the circuit's pin, and is adding a criterion benchmark, which
+zcash/orchard#607 asked for. When that exists the model should take its figures from it at a
+named revision, and the patch that times the fixture's test can go. He also reports a BitZ
+with BEEP prover for the same circuits, unoptimized: 88.0 KiB and 8.96 s on one thread for
+the recovery circuit, over half of it in GKR product trees. His table of Johnson-bound query
+bits is right arithmetically and covers the query phase alone. To ask: what is committed and
+how it scales, the field and the algebraic error terms, and the proximity margin of each row.
+
+**Extrapolating to other circuits** (the user's question): the prover and proof follow from a
+circuit's rows, columns, lookups, and degree; getting those for a circuit that has not been
+built means counting gadgets, and the layout is a choice. So the model carries the measured
+circuit alone.
+
+**To do when convenient** (the user): the standalone page is obsolete and not updated, so the
+model's two outputs can become one.
+
+**Next**: re-measure at the prototype's newer head or take its own benchmark; the Sapling and
+Orchard recovery statements as applications; and which of this study's circuit ideas carry
+over to a Plonkish layout.
+
+## 2026-12-07, later: where things stand
+
+Branch `plonk-fri`, from main, three commits: the family that was called "the binary groups" is
+called Flock-Akita, with its section's anchor; the measured PLONK–FRI family with the page's
+new defaults; and these notes. It is not pushed and has no pull request.
+
+**Merged since the entries above**: the corrected IronwoodJoinSplit statement, in the protocol
+specification's notation; and the hash-based soundness level set apart from the lattice
+security floor, with Pedersen-IPA shown whenever its box is ticked and the frontier's options
+on by default.
+
+**Posted**: comments on zcash/orchard#605 (the statement's differences, and the measurements),
+zcash/halo2#1016 and zcash/halo2#1019; and zcash/orchard#607, which asks for a criterion
+benchmark. Their author has acted on them: the circuit has one signed net value and derives
+its outputs' psi and rcm, and the gadgets are hardened.
+
+**The model runs in 13 s**, where it took 34 s: the costs that the sweep of the mask's width
+asks for are cached. A change to the page's layout alone needs one build of the book, which
+runs the model, and the check in a browser.
+
+**Open, for the page**: the list of applications in "Which measures" does not name the
+IronwoodJoinSplit or the Bonsai verifiers (the user asked for it to be brought up to date);
+whether the name Flock-Akita fits the family, which the user has asked; and the defaults
+named in the prose have no guard against the template's.
+
+**Open, for the two tasks**: for the recovery of Sapling and Orchard notes, the statements
+are in these notes and not in the model, and nothing is proved; for this study's ideas in
+other proof systems, the prototype is measured and entered, its author's BitZ with BEEP
+prover is reported and not examined, and which circuit ideas carry over to a Plonkish layout
+is not worked out.
