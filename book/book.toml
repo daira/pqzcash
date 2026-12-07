@@ -35,3 +35,9 @@ hash-files = true
 "/proof-systems/working-notes/zk-fiat-shamir-with-aborts.html" = "../kishu/zk-fiat-shamir-with-aborts.html"
 # The hardware-wallets chapter was a top-level section until 2026-11-23.
 "/hardware-wallets.html" = "zoodles/spend-authorization/hardware-wallets.html"
+# The statements were a top-level section, and the security floors and the soundness obligation
+# were chapters of Proof Systems, until 2026-12-07.
+"/statements.html" = "interim-pq-protocol/shielded.html"
+"/statements/ironwood-joinsplit.html" = "../interim-pq-protocol/shielded/ironwood-joinsplit.html"
+"/proof-systems/security-floors.html" = "../security-analysis/lattice-security-floors.html"
+"/proof-systems/other-schemes/pasta-q64-soundness.html" = "../../security-analysis/pasta-q64-soundness.html"
