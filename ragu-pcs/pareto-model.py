@@ -57,6 +57,7 @@ class Family(enum.Enum):
     KISHU_FP64_CONVENTIONAL = "kishu_fp64_conventional"
     KISHU_FP64_POSEIDON = "kishu_fp64_poseidon"
     FLOCK_AKITA_Q128 = "flock_akita_q128"
+    PLONK_FRI_PASTA = "plonk_fri_pasta"
 
 
 class LatticeVariant(enum.Enum):
@@ -1252,6 +1253,7 @@ LABEL = {
     Family.KISHU_FP64_CONVENTIONAL: "Kishu over 𝔽<sub>2<sup>64</sup> − 59</sub>, conventional hashes (draft)",
     Family.KISHU_FP64_POSEIDON: "Kishu over 𝔽<sub>2<sup>64</sup> − 59</sub>, Poseidon hashes (draft)",
     Family.FLOCK_AKITA_Q128: "Flock-Akita experiment over 𝔽<sub>2</sub> (Akita commitments over 𝔽<sub>2<sup>128</sup> − 2<sup>32</sup> + 22537</sub>)",
+    Family.PLONK_FRI_PASTA: "PLONK with FRI over Pasta 𝔽<sub>q<sub>ℙ</sub></sub>, one proof (prototype)",
 }
 
 # The page's fonts lack the double-struck letters, so a browser takes each from whichever
@@ -7026,6 +7028,135 @@ points.append(
 )
 FIELD[Family.FLOCK_AKITA_Q128] = Arithmetization.BOOLEAN
 
+# ---- A PLONK-FRI prototype, measured --------------------------------------------------------
+# Tal Derei's prototype proves a Halo 2 circuit with PLONK over the Pallas base field and masked
+# FRI (zcash/halo2#1016, with the gadgets of zcash/halo2#1019): salted BLAKE3 Merkle trees, one a
+# round, 32-byte digests, eight-way folds, and the final polynomial in the clear. Its circuit for
+# the IronwoodJoinSplit is zcash/orchard#605. It is one proof with no accumulation, so it is not
+# a configuration of Ragu: it has a transaction's time for the applications that have a circuit,
+# and none of the measures of a merge.
+#
+# The circuit's counts are decoded from the description that the orchard revision pins
+# (scripts/plonk-fri-description.py). The FRI parameters are the pinned proof's
+# (src/circuit/recovery/tests/fixtures.rs there), for a target of 128 bits. The times are
+# measured, 2026-12-07, on one thread of an Apple M4 Max on mains, one proof a process, with
+# scripts/patches/orchard/0001-measure-join-split.patch: the prover's time is the reachable
+# entry point's less the mock prover's check that it begins with. The proof's size is the
+# pinned proof's. The circuit's tree is Poseidon, of 32 levels, which its author marks as a
+# placeholder, so the configuration is shown only where arithmetic hashes are allowed.
+PLONK_FRI = dict(
+    orchard_revision="39edbb0100f6aa0a3f32e78fba239e8aed20a1e0",
+    halo2_revision="6b51469bd933db2e335e8bde00c3a52867abbe9c",
+    row_log=16,
+    blowup_log=6,
+    queries=37,
+    grinding_bits=20,
+    folds=3,
+    degree_headroom=512,
+    degree=6,
+    fixed=44,
+    advice=64,
+    copy=70,
+    lookups=9,
+    gate_mults=333,
+    quotient_chunks=5,
+    advice_cells_queried=87,
+    prove_s=(135.469, 132.804, 133.205),
+    mock_check_s=(22.088, 23.032, 22.444),
+    verify_s=1.382,
+    proof_bytes=255_727,
+    peak_bytes=2_927_611_720,
+)
+PLONK_FRI_FOLD_LOG = 3  # an eight-way fold
+PLONK_FRI_ELEMENT = 32  # bytes of a field element, a digest, and a salt
+
+
+def plonk_fri_columns(c=PLONK_FRI):
+    """The committed columns of the prototype's three trees: the advice columns with a
+    multiplicity column a lookup; the copy products, as many columns to a product as the degree
+    less two, with a running sum a lookup; and the quotient's chunks with the folding mask."""
+    return (
+        c["advice"] + c["lookups"],
+        math.ceil(c["copy"] / (c["degree"] - 2)) + c["lookups"],
+        c["quotient_chunks"] + 1,
+    )
+
+
+def plonk_fri_estimate(c=PLONK_FRI):
+    """(FFT, hashing) word multiplications of the prototype's prover by this model's rates for
+    the hash-based families: half a field multiplication a point a level of each FFT, at the
+    Pasta variant's word multiplications a field multiplication, and BLAKE3 at its native
+    rate. The prover evaluates each committed column coset by coset, over cosets of the least
+    power of two that holds the degree bound, and hashes each row's values with its salt."""
+    width, trees = sum(plonk_fri_columns(c)), len(plonk_fri_columns(c))
+    domain = 2 ** (c["row_log"] + c["blowup_log"])
+    coset_log = math.ceil(math.log2(2 ** c["row_log"] + c["degree_headroom"]))
+    fft = width * 0.5 * domain * coset_log * HASH_VARIANTS[HashVariant.WHIR]["mult"]
+    row_bytes = PLONK_FRI_ELEMENT * (width + trees)  # the columns' values and a salt a tree
+    hashing = domain * (row_bytes / BLAKE3_BLOCK + trees) * BLAKE3_NATIVE
+    return fft, hashing
+
+
+def plonk_fri_proof_bytes(c=PLONK_FRI):
+    """The prototype's proof by its parts: the queried rows of the three trees with their salts
+    and Merkle siblings, the fold layers' values and siblings, the final polynomial, and the
+    claimed evaluations. The siblings are counted as a path a query below the level at which
+    the queries' paths have met."""
+    columns = plonk_fri_columns(c)
+    width, trees, q = sum(columns), len(columns), c["queries"]
+    domain_log = c["row_log"] + c["blowup_log"]
+    path = lambda log_leaves: q * (log_leaves - math.log2(q))
+    layers = [domain_log - PLONK_FRI_FOLD_LOG * (r + 1) for r in range(c["folds"])]
+    final = (2 ** c["row_log"] + c["degree_headroom"]) // 2 ** (PLONK_FRI_FOLD_LOG * c["folds"])
+    evaluations = c["advice_cells_queried"] + c["lookups"] + 2 * columns[1] + c["quotient_chunks"]
+    elements = (
+        q * (width + trees)
+        + trees * path(domain_log)
+        + sum(path(log_leaves) for log_leaves in layers)
+        + c["folds"] * q * (2**PLONK_FRI_FOLD_LOG - 1)
+        + final
+        + evaluations
+        + trees
+        + c["folds"]
+    )
+    return elements * PLONK_FRI_ELEMENT
+
+
+PLONK_FRI_PROVE_S = statistics.mean(PLONK_FRI["prove_s"])
+points.append(
+    dict(
+        family=Family.PLONK_FRI_PASTA,
+        pq=True,
+        step_rank=None,
+        E=None,
+        binders=None,
+        floor=128,
+        hashes=HashPolicy.POSEIDON,
+        groups=None,
+        packing=None,
+        circuits=None,
+        change="design",
+        zk=None,
+        bytes=PLONK_FRI["proof_bytes"],
+        memory=0,
+        peak_memory=PLONK_FRI["peak_bytes"],
+        prover=round(PLONK_FRI_PROVE_S * 1000 * WORD_MULTS_PER_MS),
+        accumulation_prover=0,
+        step_prover=round(PLONK_FRI_PROVE_S * 1000 * WORD_MULTS_PER_MS),
+        fold=0,
+        accumulation=0,
+        gates=0,
+        verify=round(PLONK_FRI["verify_s"] * 1000 * WORD_MULTS_PER_MS),
+        folded=0,
+        frontier=False,  # it is in no frontier of the model's own, which are over a merge's measures
+        # A transaction's measured work by application: the page gives this configuration no
+        # transaction for any other, and none of a merge's measures.
+        measured={"ironwood_joinsplit": round(PLONK_FRI_PROVE_S * 1000 * WORD_MULTS_PER_MS)},
+        label=f"2^{PLONK_FRI['row_log']} rows, rate about 1/{2 ** PLONK_FRI['blowup_log']}, {PLONK_FRI['queries']} queries, {PLONK_FRI['grinding_bits']}-bit grinding, Poseidon tree, measured",
+    )
+)
+FIELD[Family.PLONK_FRI_PASTA] = Arithmetization.PASTA
+
 # Endoscaling capacity beyond the points to walk changes nothing; keep the smallest E of
 # each set of identical Pedersen-IPA results.
 for p in points:
@@ -7087,6 +7218,7 @@ PASTA_ARITH = {
     Family.KISHU_FP64_CONVENTIONAL: PastaArithmetic.RELATION,
     Family.KISHU_FP64_POSEIDON: PastaArithmetic.RELATION,
     Family.FLOCK_AKITA_Q128: PastaArithmetic.BITS,
+    Family.PLONK_FRI_PASTA: PastaArithmetic.NATIVE,
 }
 # BitZ checks its relations by fingerprint always; a Kishu configuration carries its own route.
 FIXED_MUL_ROUTE = {
@@ -7149,6 +7281,7 @@ TIME_BASIS_GROUPS = {
         ),
     ),
     "flock_akita": ("calibrated", (Family.FLOCK_AKITA_Q128,)),
+    "plonk_fri": ("measured", (Family.PLONK_FRI_PASTA,)),
 }
 TIME_BASIS = {
     family: basis for basis, families in TIME_BASIS_GROUPS.values() for family in families
@@ -7299,6 +7432,7 @@ for (cls, zk, floor), hp in itertools.product(
             and p["floor"] == floor
             and (p["hashes"] in (HashPolicy.BLAKE3, HashPolicy.ANY) or hp == HashPolicy.POSEIDON)
             and p.get("grind") in (None, grind)
+            and not p.get("measured")  # one proof, with none of a merge's measures
         ]
         for p, on in zip(sub, pareto(sub)):
             p["frontier"] = p.get("frontier", False) or on
@@ -7560,6 +7694,11 @@ def tx_choice(p, app, policy, count=1):
     least work, as (parts, steps, the sizing's index), the first of equals; None where the
     configuration's step has no room left for the application's units at any sizing. A figure that
     quotes a share of a transaction takes it from the parts, so that the shares sum to the whole."""
+    if p.get("measured") is not None:
+        # A configuration with measured transactions has one for the applications that it has a
+        # circuit for, in one step, and none for any other.
+        work = p["measured"].get(app) if count == 1 else None
+        return None if work is None else ({"measured": work}, 1, 0)
     best = None
     for index, (units, piop) in enumerate(app_sizings(p, app, policy)):
         found = parts_of(p, app, units, piop, count)
@@ -9679,6 +9818,51 @@ def define_figures():
     fig("tx_ironwood_joinsplit_level3_one_step_rank", tex_step(step_rank_text(one170_p)))
     fig("tx_ironwood_joinsplit_level3_one_step_kb", kb(one170_p["bytes"]))
     fig("tx_ironwood_joinsplit_level3_one_step_x", sig(one170_w / one_w))
+    # The PLONK-FRI prototype: its measurements, and an estimate by this model's rates.
+    pf = PLONK_FRI
+    pf_columns = plonk_fri_columns()
+    pf_fft, pf_hash = plonk_fri_estimate()
+    pf_est_s = (pf_fft + pf_hash) / RATE_PER_S
+    fig("plonk_fri_orchard_rev", pf["orchard_revision"][:7])
+    fig("plonk_fri_rows", f"$2^{{{pf['row_log']}}}$")
+    fig("plonk_fri_advice", pf["advice"])
+    fig("plonk_fri_lookups", pf["lookups"])
+    fig("plonk_fri_copy", pf["copy"])
+    fig("plonk_fri_degree", pf["degree"])
+    fig("plonk_fri_columns", sum(pf_columns))
+    fig("plonk_fri_queries", pf["queries"])
+    fig("plonk_fri_grinding_bits", pf["grinding_bits"])
+    fig("plonk_fri_folds", pf["folds"])
+    fig("plonk_fri_prove_s", sig(PLONK_FRI_PROVE_S, 3))
+    fig("plonk_fri_prove_spread_pct", sig(100 * (max(pf["prove_s"]) / min(pf["prove_s"]) - 1)))
+    fig("plonk_fri_mock_check_s", sig(statistics.mean(pf["mock_check_s"]), 3))
+    fig("plonk_fri_verify_s", sig(pf["verify_s"], 3))
+    fig("plonk_fri_proof_kb", kb(pf["proof_bytes"]))
+    fig("plonk_fri_peak_mb", fmt(round(pf["peak_bytes"] / 1e6)))
+    fig("plonk_fri_est_fft_s", sig(pf_fft / RATE_PER_S))
+    fig("plonk_fri_est_hash_s", sig(pf_hash / RATE_PER_S))
+    fig("plonk_fri_est_s", sig(pf_est_s))
+    fig("plonk_fri_measured_over_est", sig(PLONK_FRI_PROVE_S / pf_est_s))
+    fig("plonk_fri_est_proof_kb", kb(plonk_fri_proof_bytes()))
+    fig(
+        "plonk_fri_est_proof_over_pct",
+        sig(100 * (plonk_fri_proof_bytes() / pf["proof_bytes"] - 1)),
+    )
+    guard(
+        "plonk_fri_estimate_low",
+        "the model's rates put the PLONK-FRI prototype's prover at under its measured time and over a third of it",
+        pf_est_s < PLONK_FRI_PROVE_S < 3 * pf_est_s,
+    )
+    guard(
+        "plonk_fri_proof_estimate",
+        "the PLONK-FRI prototype's proof by its parts is within 5% of the pinned proof's size",
+        abs(plonk_fri_proof_bytes() / pf["proof_bytes"] - 1) < 0.05,
+    )
+    guard(
+        "plonk_fri_slower_than_kishu",
+        "the PLONK-FRI prototype's measured time for the IronwoodJoinSplit on one thread is over a hundred times Kishu's modelled time in one step at the 147-bit floor",
+        PLONK_FRI_PROVE_S * RATE_PER_S > 100 * one_w,
+    )
     # A Bonsai verifier alone, as specified and in its variants, in one step at each floor.
     bonsai_w = {}
     for app in BONSAI_VARIANTS:

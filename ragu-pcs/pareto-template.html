@@ -8,7 +8,7 @@
   --bg: #f6f5f2; --surface: #ffffff; --ink: #1f2430; --muted: #5f6675; --rule: #d9d6cf;
   --accent: #b8731a; --accent-ink: #7a4a0c;
   --c-pedersen: #8a8f9a; --c-fp128: #3b6ea5; --c-gold: #6a9f3a; --c-q64: #b8731a; --c-sis: #1b8a7a; --c-pasta: #8b2f6f; --c-whir: #c0392b; --c-whirgold: #6f42c1; --c-whirhybrid: #a89400; --c-plonky3: #1f1f1f; --c-flock: #0288d1;
-  --c-whirrec: #e8846f; --c-whirgoldrec: #c71585; --c-whirhybridrec: #ff7f0e; --c-plonky3rec: #6b6b6b; --c-flockrec: #6cc1ea; --c-bitz: #2e7d32; --c-bitzrec: #7cc47f; --c-bitsq64: #d35400; --c-bitsq64pos: #c9a000; --c-bitsakita: #795548;
+  --c-whirrec: #e8846f; --c-whirgoldrec: #c71585; --c-whirhybridrec: #ff7f0e; --c-plonky3rec: #6b6b6b; --c-flockrec: #6cc1ea; --c-bitz: #2e7d32; --c-bitzrec: #7cc47f; --c-bitsq64: #d35400; --c-bitsq64pos: #c9a000; --c-bitsakita: #795548; --c-plonkfri: #00695c;
   --mono: "IBM Plex Mono", ui-monospace, Menlo, monospace;
   --sans: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
   --serif: "Source Serif 4", Georgia, "Times New Roman", serif;
@@ -19,7 +19,7 @@
     --bg: #15171c; --surface: #1d2027; --ink: #e8e6e1; --muted: #a2a8b4; --rule: #343843;
     --accent: #e0a24a; --accent-ink: #f0c88a;
     --c-pedersen: #9aa0ab; --c-fp128: #7ea6d6; --c-gold: #93c467; --c-q64: #e0a24a; --c-sis: #5ccab8; --c-pasta: #cf7fb8; --c-whir: #ef7a7a; --c-whirgold: #b39ddb; --c-whirhybrid: #e6d55a; --c-plonky3: #f2f2f2; --c-flock: #4fc3f7;
-    --c-whirrec: #f5a89d; --c-whirgoldrec: #f48fb1; --c-whirhybridrec: #ffb74d; --c-plonky3rec: #bdbdbd; --c-flockrec: #a6e0fb; --c-bitz: #66bb6a; --c-bitzrec: #b9e4ba; --c-bitsq64: #ff9e64; --c-bitsq64pos: #ffd740; --c-bitsakita: #c8a48e;
+    --c-whirrec: #f5a89d; --c-whirgoldrec: #f48fb1; --c-whirhybridrec: #ffb74d; --c-plonky3rec: #bdbdbd; --c-flockrec: #a6e0fb; --c-bitz: #66bb6a; --c-bitzrec: #b9e4ba; --c-bitsq64: #ff9e64; --c-bitsq64pos: #ffd740; --c-bitsakita: #c8a48e; --c-plonkfri: #80cbc4;
   }
 }
 :root[data-theme="dark"] {
@@ -27,7 +27,7 @@
   --bg: #15171c; --surface: #1d2027; --ink: #e8e6e1; --muted: #a2a8b4; --rule: #343843;
   --accent: #e0a24a; --accent-ink: #f0c88a;
   --c-pedersen: #9aa0ab; --c-fp128: #7ea6d6; --c-gold: #93c467; --c-q64: #e0a24a; --c-sis: #5ccab8; --c-pasta: #cf7fb8; --c-whir: #ef7a7a; --c-whirgold: #b39ddb; --c-whirhybrid: #e6d55a; --c-plonky3: #f2f2f2; --c-flock: #4fc3f7;
-  --c-whirrec: #f5a89d; --c-whirgoldrec: #f48fb1; --c-whirhybridrec: #ffb74d; --c-plonky3rec: #bdbdbd; --c-flockrec: #a6e0fb; --c-bitz: #66bb6a; --c-bitzrec: #b9e4ba; --c-bitsq64: #ff9e64; --c-bitsq64pos: #ffd740; --c-bitsakita: #c8a48e;
+  --c-whirrec: #f5a89d; --c-whirgoldrec: #f48fb1; --c-whirhybridrec: #ffb74d; --c-plonky3rec: #bdbdbd; --c-flockrec: #a6e0fb; --c-bitz: #66bb6a; --c-bitzrec: #b9e4ba; --c-bitsq64: #ff9e64; --c-bitsq64pos: #ffd740; --c-bitsakita: #c8a48e; --c-plonkfri: #80cbc4;
 }
 body { background: var(--bg); color: var(--ink); font-family: var(--sans); font-size: 15px; line-height: 1.5; margin: 0; }
 .wrap { max-width: none; margin: 0; padding-block: 28px 48px; padding-inline: 16px; container-type: inline-size; }
@@ -155,11 +155,11 @@ code { font-family: var(--mono); font-size: 0.92em; }
     <div class="group wide"><div id="families"></div></div>
     <div class="group wide measures">
     <div class="group"><span class="eyebrow"><a href="#measures">Second measure</a> (2D vertical axis)</span>
-      <label><input type="radio" name="second" value="accumulation_prover" checked id="secondacc"> accumulation prover</label>
+      <label><input type="radio" name="second" value="accumulation_prover" id="secondacc"> accumulation prover</label>
       <label><input type="radio" name="second" value="prover" id="secondprover"> prover commitment work</label>
       <label><input type="radio" name="second" value="gates" id="secondgates"> merge gates</label>
       <label><input type="radio" name="second" value="accumulation" id="secondatoms"> accumulation atoms</label>
-      <label><input type="radio" name="second" value="verify" id="secondverify"> decider work</label>
+      <label><input type="radio" name="second" value="verify" checked id="secondverify"> decider work</label>
       <label><input type="radio" name="second" value="transaction" id="secondtx"> transaction prover</label>
       <label><input type="radio" name="second" value="memory" id="secondmem"> accumulator memory</label>
       <label><input type="radio" name="second" value="peak_memory" id="secondpeak"> peak fuse memory</label>
@@ -183,11 +183,11 @@ code { font-family: var(--mono); font-size: 0.92em; }
     <div class="group wide txapps" id="txapps">
     <div class="group" id="txapp2-group"><span class="eyebrow"><a href="#transaction-prover">Transaction prover</a><span class="side">, second</span><span class="proves">: the transaction proves</span></span>
       <label><select id="txapp2">
-        <option value="recovery" selected>the Ironwood recovery circuit</option>
+        <option value="recovery">the Ironwood recovery circuit</option>
         <option value="recovery:4">a transaction with 4 Ironwood recovery inputs</option>
         <option value="recovery_shared2">a transaction with 2 Ironwood recovery inputs under one key</option>
         <option value="recovery_shared4">a transaction with 4 Ironwood recovery inputs under one key</option>
-        <option value="ironwood_joinsplit">an IronwoodJoinSplit: 2 Ironwood notes in under one key, 2 out</option>
+        <option value="ironwood_joinsplit" selected>an IronwoodJoinSplit: 2 Ironwood notes in under one key, 2 out</option>
         <option value="tachyon_zoodles1">a migration: 1 Tachyon recovery input, 1 Zoodles output</option>
         <option value="tachyon_zoodles4">a migration: 4 Tachyon recovery inputs, 1 Zoodles output</option>
         <option value="ironwood_zoodles1">a migration: 1 Ironwood recovery input, 1 Zoodles output</option>
@@ -405,8 +405,15 @@ code { font-family: var(--mono); font-size: 0.92em; }
   which rest on an analysis that no implementation certifies yet.</p>
   <h3 id="measures">Which measures</h3>
   <p>The second and third measures are chosen independently from the same eight. The defaults are
-  the accumulation prover for the second and the transaction prover for the third, with the Ironwood
-  recovery circuit as the transaction. The transaction prover may be both measures, each with its
+  decider work for the second and the transaction prover for the third, with the IronwoodJoinSplit
+  as the transaction. Those are measures that every configuration has.</p>
+  <p>A configuration that proves
+  a transaction in one proof, with no accumulation, has only three of the eight: the transaction
+  prover, decider work, and peak fuse memory. It has no coordinate on any other, so the page shows
+  it only where both chosen measures are among those three. The
+  <a href="#plonk-fri">PLONK with FRI prototype</a> is such a configuration, and choosing the
+  accumulation prover, say, as a measure hides it.</p>
+  <p>The transaction prover may be both measures, each with its
   own application, so that two applications can be compared. The frontier is taken on proof bytes
   and both measures. The accumulation prover is what one fuse costs the prover beyond its own step:
   the merge circuits' commitments, which are <a href="#prover-work">prover commitment work</a>, plus
@@ -431,12 +438,13 @@ code { font-family: var(--mono); font-size: 0.92em; }
   a <a href="https://sphincs.art">leanSPHINCS</a> verifier with either BLAKE2s or Keccak-256), a
   Zoodles transaction (two inputs and two outputs of a sketched protocol with no curve arithmetic)
   or one epoch of a Zoodles note's lineage, a number of Merkle path checks, or a Tachyon transaction
-  of 2 to 16 tachyactions in Tachyon's own proof tree. For the post-quantum families the Tachyon
+  of 2 to 16 tachyactions in Tachyon's own proof tree.</p>
+  <p>For the post-quantum families the Tachyon
   transaction is Tachyon's own circuits, a pre-quantum protocol, proven in a post-quantum proof
   system, with their hashes under the page's policy. That is not a useful thing to deploy, which is
   why the Zoodles options exist, but it compares the proof systems on the same application. The
-  recovery circuit recovers notes of the existing pool, so its nullifier stays Poseidon over Pasta.
-  The application is costed in each family's own arithmetization, so it takes more steps where
+  recovery circuit recovers notes of the existing pool, so its nullifier stays Poseidon over Pasta.</p>
+  <p>The application is costed in each family's own arithmetization, so it takes more steps where
   Pallas arithmetic must be emulated. The measure charges each step at the family's per-step
   commitment cost and one merge per step at the configuration's accumulation prover. The zero-knowledge configurations
   also pay the masking work at the handoff to the public aggregator.
@@ -1237,6 +1245,46 @@ code { font-family: var(--mono); font-size: 0.92em; }
   survey <a href="#ref-ska26">[Ska26, §5]</a> quantifies, and the Ironwood recovery circuit is Pasta
   arithmetic. The transaction measure prices that at
   about <!--fig:ands_per_pasta_gate-->1,460<!--/fig--> AND gates per Pasta gate.</p>
+  <h3 id="plonk-fri">PLONK with FRI, a measured prototype</h3>
+  <p>One hash-based configuration is not Ragu with another commitment scheme. It is a prototype by
+  Tal Derei that proves a Halo 2 circuit with PLONK over the Pallas base field and masked FRI
+  (<a href="https://github.com/zcash/halo2/pull/1016">zcash/halo2#1016</a>), and its circuit for
+  the IronwoodJoinSplit
+  (<a href="https://github.com/zcash/orchard/pull/605">zcash/orchard#605</a>, at
+  revision <!--fig:plonk_fri_orchard_rev-->39edbb0<!--/fig-->). It is one proof with no accumulation. So it has a
+  transaction's time and a verifier's, and none of the measures of a merge. The page shows it only
+  where a transaction prover is a chosen measure, the application is one that the prototype has a
+  circuit for, and the other chosen measure is one that it has.</p>
+  <p>The circuit is <!--fig:plonk_fri_rows-->$2^{16}$<!--/fig--> rows
+  of <!--fig:plonk_fri_advice-->64<!--/fig--> advice columns, with <!--fig:plonk_fri_lookups-->9<!--/fig--> lookups
+  and <!--fig:plonk_fri_copy-->70<!--/fig--> columns in its copy permutation, at
+  degree <!--fig:plonk_fri_degree-->6<!--/fig-->. The prover commits to <!--fig:plonk_fri_columns-->106<!--/fig--> columns in three
+  Merkle trees over a domain 64 times the rows, with salted BLAKE3 leaves. The pinned proof
+  has <!--fig:plonk_fri_queries-->37<!--/fig--> queries, <!--fig:plonk_fri_grinding_bits-->20<!--/fig--> bits of grinding,
+  and <!--fig:plonk_fri_folds-->3<!--/fig--> eight-way folds, for a target of 128 bits, which is the
+  <a href="#hash-based-soundness">hash-based soundness</a> level that it is shown at. Its tree of
+  note commitments is Poseidon, which its author marks as a placeholder, so it is shown only where
+  arithmetic hashes are allowed.</p>
+  <p>Its figures are measured, on one thread of an Apple M4 Max. A proof
+  takes <!--fig:plonk_fri_prove_s-->134<!--/fig--> s, the same to within <!--fig:plonk_fri_prove_spread_pct-->2.0<!--/fig-->% over three
+  runs, with a peak of <!--fig:plonk_fri_peak_mb-->2,928<!--/fig--> Mbytes. The proof
+  is <!--fig:plonk_fri_proof_kb-->256 kbytes<!--/fig-->, and its verifier takes <!--fig:plonk_fri_verify_s-->1.38<!--/fig--> s. The prover's
+  time leaves out a check of the whole circuit by Halo 2's mock prover,
+  <!--fig:plonk_fri_mock_check_s-->22.5<!--/fig--> s, which the prototype's entry point runs before it proves. On
+  twelve threads the user time did not change, but the time in the kernel varied from run to run
+  by two orders of magnitude, and the wall time with it, so the page compares on one thread.
+  <!--guard:plonk_fri_slower_than_kishu:6b0cd8-->That is over a hundred times Kishu's modelled time for the same statement in one step.<!--/guard--> The
+  two are not like for like: one is a measured prototype and the other a count of operations at
+  measured rates.</p>
+  <p>The model's rates for the hash-based families can be checked against it. By its
+  parts, <!--guard:plonk_fri_proof_estimate:9cd5f2-->the proof comes to <!--fig:plonk_fri_est_proof_kb-->261 kbytes<!--/fig-->, <!--fig:plonk_fri_est_proof_over_pct-->2.1<!--/fig-->% over the pinned one.<!--/guard--> For
+  the prover they give <!--fig:plonk_fri_est_fft_s-->40<!--/fig--> s of FFTs and <!--fig:plonk_fri_est_hash_s-->16<!--/fig--> s of
+  hashing, <!--fig:plonk_fri_est_s-->56<!--/fig--> s in
+  all: <!--guard:plonk_fri_estimate_low:b31f3e-->the measured time is <!--fig:plonk_fri_measured_over_est-->2.4<!--/fig--> times that.<!--/guard--> A
+  profile puts about 85% of the prover in the FFTs and about 15% in hashing. So the rate for
+  hashing holds, and the rate for an FFT over a 255-bit field, half a field multiplication of 32
+  word multiplications for each point of each level, is low for this implementation by a factor
+  of about 2.6.</p>
   <h3 id="bitz">BitZ</h3>
   <p>BitZ <a href="#ref-bgk26">[BGK+26]</a> removes that price. It is a hash-based commitment for
   multilinears over any finitely generated ring. The witness is bit-decomposed and committed packed
@@ -2403,7 +2451,7 @@ code { font-family: var(--mono); font-size: 0.92em; }
 <script>
 const DATA = /*DATA*/;
 const COLORS = { ragu_pedersen: 'var(--c-pedersen)', akita_fp128: 'var(--c-fp128)', akita_fp64: 'var(--c-gold)', akita_pasta_q64: 'var(--c-q64)', akita_pasta_sis: 'var(--c-sis)', akita_pasta: 'var(--c-pasta)', whir_pasta_arc: 'var(--c-whir)', whir_gold_arc: 'var(--c-whirgold)', whir_pasta_gold_arc: 'var(--c-whirhybrid)', plonky3_gold_arc: 'var(--c-plonky3)', flock_arc: 'var(--c-flock)',
-  whir_pasta_rec: 'var(--c-whirrec)', whir_gold_rec: 'var(--c-whirgoldrec)', whir_pasta_gold_rec: 'var(--c-whirhybridrec)', plonky3_gold_rec: 'var(--c-plonky3rec)', flock_rec: 'var(--c-flockrec)', bitz_arc: 'var(--c-bitz)', bitz_rec: 'var(--c-bitzrec)', kishu_fp64_conventional: 'var(--c-bitsq64)', kishu_fp64_poseidon: 'var(--c-bitsq64pos)', flock_akita_q128: 'var(--c-bitsakita)' };
+  whir_pasta_rec: 'var(--c-whirrec)', whir_gold_rec: 'var(--c-whirgoldrec)', whir_pasta_gold_rec: 'var(--c-whirhybridrec)', plonky3_gold_rec: 'var(--c-plonky3rec)', flock_rec: 'var(--c-flockrec)', bitz_arc: 'var(--c-bitz)', bitz_rec: 'var(--c-bitzrec)', kishu_fp64_conventional: 'var(--c-bitsq64)', kishu_fp64_poseidon: 'var(--c-bitsq64pos)', flock_akita_q128: 'var(--c-bitsakita)', plonk_fri_pasta: 'var(--c-plonkfri)' };
 const css = getComputedStyle(document.querySelector('#pareto .top'));  // the plot's theme, live; in the book the plot and controls keep the dark one
 const color = f => css.getPropertyValue(COLORS[f].slice(4, -1)).trim();
 let plotResizer = null;
@@ -2413,7 +2461,7 @@ const OFF_BY_DEFAULT = ['ragu_pedersen', 'whir_pasta_arc', 'whir_gold_arc', 'whi
 const GROUPS = [  // heading, the section it links to, families
   ['Pre-quantum (126 bits)', '#pedersen-ipa', ['ragu_pedersen']],
   ['Lattice-based', '#lattice-based-families', ['akita_fp128', 'akita_fp64', 'akita_pasta_q64', 'akita_pasta_sis', 'akita_pasta', 'kishu_fp64_conventional', 'kishu_fp64_poseidon', 'flock_akita_q128']],
-  ['Hash-based', '#hash-based-families', ['bitz_arc', 'bitz_rec', 'flock_arc', 'flock_rec', 'whir_pasta_arc', 'whir_pasta_rec', 'whir_gold_arc', 'whir_gold_rec', 'whir_pasta_gold_arc', 'whir_pasta_gold_rec', 'plonky3_gold_arc', 'plonky3_gold_rec']],
+  ['Hash-based', '#hash-based-families', ['bitz_arc', 'bitz_rec', 'flock_arc', 'flock_rec', 'whir_pasta_arc', 'whir_pasta_rec', 'whir_gold_arc', 'whir_gold_rec', 'whir_pasta_gold_arc', 'whir_pasta_gold_rec', 'plonky3_gold_arc', 'plonky3_gold_rec', 'plonk_fri_pasta']],
 ];
 const order = GROUPS.flatMap(([, , fams]) => fams);
 const famBox = document.getElementById('families');
@@ -2492,7 +2540,7 @@ const hashesChoice = () => document.querySelector('input[name=hashes]:checked').
 // BLAKE2b-384, or SHA3-384 with its box ticked; conventional hashes only is BLAKE3 there too.
 const level3Policy = hashes => hashes !== 'matching' ? 'level3_blake3' : document.getElementById('sha3_384').checked ? 'level3_sha3_384' : 'level3_blake2b';
 const ASSUMPTION = { ragu_pedersen: 'discrete log on Pallas and Vesta', akita_fp128: 'Module-SIS, random oracle', akita_fp64: 'Module-SIS, random oracle', akita_pasta_q64: 'Module-SIS, random oracle', akita_pasta_sis: 'Module-SIS, random oracle', akita_pasta: 'Module-SIS, random oracle', kishu_fp64_conventional: 'Module-SIS, random oracle', kishu_fp64_poseidon: 'Module-SIS, random oracle', flock_akita_q128: 'Module-SIS, random oracle; security ledger open',
-  whir_pasta_arc: 'random oracle', whir_gold_arc: 'random oracle', whir_pasta_gold_arc: 'random oracle', plonky3_gold_arc: 'random oracle', flock_arc: 'random oracle', bitz_arc: 'random oracle',
+  plonk_fri_pasta: 'random oracle', whir_pasta_arc: 'random oracle', whir_gold_arc: 'random oracle', whir_pasta_gold_arc: 'random oracle', plonky3_gold_arc: 'random oracle', flock_arc: 'random oracle', bitz_arc: 'random oracle',
   whir_pasta_rec: 'random oracle', whir_gold_rec: 'random oracle', whir_pasta_gold_rec: 'random oracle', plonky3_gold_rec: 'random oracle', flock_rec: 'random oracle', bitz_rec: 'random oracle' };
 const hashBased = family => ASSUMPTION[family] === 'random oracle';
 const SYMBOL = { none: 'circle', code: 'square', design: 'square' };
@@ -2996,6 +3044,12 @@ function workOf(p, kind, units, piop, count) {
 // steps}; null where the configuration's step has no room left for the application's units at any
 // sizing. The model's tx_choice is the same function.
 function txChoice(p, kind, count, policy) {
+  // A configuration with measured transactions has one for the applications that it has a circuit
+  // for, in one step, and none for any other.
+  if (p.measured) {
+    const work = count === 1 ? p.measured[kind] : undefined;
+    return work === undefined ? null : { work, steps: 1 };
+  }
   let best = null;
   for (const [units, piop] of appSizings(p, kind, policy)) {
     const found = workOf(p, kind, units, piop, count);
@@ -3140,7 +3194,7 @@ const stepsText = (p, side) => { const n = p[`steps_${side}`]; return n == null 
 // is 0.3 em of the text's size. The inner size brings the line back to 125%.
 const hoverTitle = s => `<span style="font-size:50%"><sup><span style="font-size:${(125 / 0.5 / 0.7).toFixed(1)}%">${s}</span></sup></span>`;
 function hover(p, pinned = false) {
-  const text = `${hoverTitle(DATA.labels[p.family])}<br>${powers(wrapLabel(p.label))}<br>bytes ${fmt(p.bytes)}<br>prover commitments ${fmtWork(val(p, 'prover'))} ${unitName()}<br>accumulation prover ${fmtWork(val(p, 'accumulation_prover'))} ${unitName()}<br>decider ${fmtWork(val(p, 'verify'))} ${unitName()}<br>accumulation atoms ${p.accumulation}<br>merge circuit ${fmt(p.gates)} ${DATA.merge_units[p.family]}<br>accumulator bytes ${fmt(p.memory)}<br>peak fuse bytes ${fmt(p.peak_memory)}${txSides().map(side => p[`transaction_${side}`] === null ? '' : `<br>transaction prover, ${side} measure (${txName(side)}):<br>\u00a0\u00a0${fmtWork(val(p, `transaction_${side}`))} ${unitName()} in ${stepsText(p, side)}`).join('')}<br>${CHANGE[p.change]}`;
+  const text = `${hoverTitle(DATA.labels[p.family])}<br>${powers(wrapLabel(p.label))}<br>bytes ${fmt(p.bytes)}<br>prover commitments ${fmtWork(val(p, 'prover'))} ${unitName()}${p.measured ? '' : `<br>accumulation prover ${fmtWork(val(p, 'accumulation_prover'))} ${unitName()}`}<br>decider ${fmtWork(val(p, 'verify'))} ${unitName()}${p.measured ? '' : `<br>accumulation atoms ${p.accumulation}<br>merge circuit ${fmt(p.gates)} ${DATA.merge_units[p.family]}<br>accumulator bytes ${fmt(p.memory)}`}<br>peak fuse bytes ${fmt(p.peak_memory)}${txSides().map(side => p[`transaction_${side}`] === null ? '' : `<br>transaction prover, ${side} measure (${txName(side)}):<br>\u00a0\u00a0${fmtWork(val(p, `transaction_${side}`))} ${unitName()} in ${stepsText(p, side)}`).join('')}<br>${CHANGE[p.change]}`;
   // Margins, which Plotly's boxes do not give. At each end of every line, two characters for
   // the hover box and one for the pinned box, which has some padding of its own. Below the
   // hover box's last line, a little space: an invisible space set large and lowered, as a
@@ -3222,7 +3276,12 @@ function render() {
   const oneStep = document.getElementById('onestep');
   oneStep.disabled = sides.length === 0;
   const inOneStep = p => !oneStep.checked || sides.every(side => p[`steps_${side}`] === 1);
-  const all = selected().filter(p => sides.length === 0 || (p.step_prover !== null && sides.every(side => p[`transaction_${side}`] !== null) && inOneStep(p)));
+  // A configuration with measured transactions is one proof, with none of a merge's measures. It
+  // is shown only where a transaction prover is a chosen measure, for an application that it has
+  // a circuit for, and the other measure is one that it has.
+  const ONE_PROOF_MEASURES = ['transaction', 'verify', 'peak_memory'];
+  const hasMeasures = p => !p.measured || (sides.length > 0 && SIDES.every(side => ONE_PROOF_MEASURES.includes(measureOf(side))));
+  const all = selected().filter(p => hasMeasures(p) && (sides.length === 0 || (p.step_prover !== null && sides.every(side => p[`transaction_${side}`] !== null) && inOneStep(p))));
   // With the per-family box ticked, each family's frontier is taken on its own,
   // so that a family dominated by another still shows its best configurations.
   const perFamily = document.getElementById('perfamily').checked;
@@ -3396,7 +3455,7 @@ function render() {
   const configurations = [...front, ...familyOnly].sort((a, b) => a.bytes - b.bytes);
   for (const p of configurations) {
     const tr = document.createElement('tr'); tr.className = 'frontier';
-    tr.innerHTML = `<td><span class="swatch ${SYMBOL[p.change]}" style="background:${COLORS[p.family]}"></span> ${DATA.labels[p.family]}</td><td>${powers(p.label)}</td><td class="num">${fmt(p.bytes)} bytes</td><td class="num">${fmtWork(val(p, 'prover'))} ${uname}</td><td class="num">${fmtWork(val(p, 'accumulation_prover'))} ${uname}</td><td class="num">${fmtWork(val(p, 'verify'))} ${uname}</td><td class="num">${p.step_prover === null ? '' : sides.map(side => p[`transaction_${side}`] === null ? '' : `${fmtWork(val(p, `transaction_${side}`))} ${uname}<br>(${stepsText(p, side)})`).join(' / ')}</td><td class="num">${fmt(p.memory)} bytes</td><td class="num">${fmt(p.peak_memory)} bytes</td><td class="num">${p.accumulation} atoms</td><td class="num">${fmt(p.gates)} ${mergeUnitPadded(p.family)}</td><td class="num">${p.folded}</td><td>${p.pasta_arith}</td><td>${ASSUMPTION[p.family]}</td><td>${CHANGE[p.change]}</td><td>${DATA.time_basis[p.family]}</td><td>${front.has(p) ? 'overall' : 'family'}</td>`;
+    tr.innerHTML = `<td><span class="swatch ${SYMBOL[p.change]}" style="background:${COLORS[p.family]}"></span> ${DATA.labels[p.family]}</td><td>${powers(p.label)}</td><td class="num">${fmt(p.bytes)} bytes</td><td class="num">${fmtWork(val(p, 'prover'))} ${uname}</td><td class="num">${p.measured ? '' : `${fmtWork(val(p, 'accumulation_prover'))} ${uname}`}</td><td class="num">${fmtWork(val(p, 'verify'))} ${uname}</td><td class="num">${p.step_prover === null ? '' : sides.map(side => p[`transaction_${side}`] === null ? '' : `${fmtWork(val(p, `transaction_${side}`))} ${uname}<br>(${stepsText(p, side)})`).join(' / ')}</td><td class="num">${p.measured ? '' : `${fmt(p.memory)} bytes`}</td><td class="num">${fmt(p.peak_memory)} bytes</td><td class="num">${p.measured ? '' : `${p.accumulation} atoms`}</td><td class="num">${p.measured ? '' : `${fmt(p.gates)} ${mergeUnitPadded(p.family)}`}</td><td class="num">${p.measured ? '' : p.folded}</td><td>${p.pasta_arith}</td><td>${ASSUMPTION[p.family]}</td><td>${CHANGE[p.change]}</td><td>${DATA.time_basis[p.family]}</td><td>${front.has(p) ? 'overall' : 'family'}</td>`;
     tbody.appendChild(tr);
   }
   if (!configurations.length) tbody.innerHTML = '<tr><td colspan="16">No family selected.</td></tr>';
