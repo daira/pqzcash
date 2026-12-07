@@ -266,7 +266,7 @@ code { font-family: var(--mono); font-size: 0.92em; }
     <div class="group wide two">
     <div class="stack spread">
     <div class="group"><a href="#security-floor" class="eyebrow">Lattice security floor</a>
-      <label><input type="radio" name="floor" value="128" id="floor128"> 128 quantum bits (ADPS16 core-SVP; the binary groups are shown here alone)</label>
+      <label><input type="radio" name="floor" value="128" id="floor128"> 128 quantum bits (ADPS16 core-SVP; Flock-Akita is shown here alone)</label>
       <label><input type="radio" name="floor" value="147" checked id="floor147"> 147 quantum bits (ADPS16 core-SVP)</label>
       <label><input type="radio" name="floor" value="170" id="floor170"> 170 quantum bits (ADPS16 core-SVP), unreviewed ⚠️</label>
     </div>
@@ -375,7 +375,7 @@ code { font-family: var(--mono); font-size: 0.92em; }
   configuration needs, which <a href="#changes">a later section</a> takes
   up. <a href="#frontier-table">The table's Pasta arithmetic column</a> says how each scheme
   realises the first:</p>
-  <!--guard:pasta_native_list:491cf7--><ul>
+  <!--guard:pasta_native_list:c45c07--><ul>
     <li><b>native</b>: a gate over Pasta's field (<a href="#pedersen-ipa">Pedersen-IPA</a>, the
     Pasta variants of <a href="#akita">Akita</a>, <a href="#whir">WHIR over Pasta</a>
     and <a href="#limb-hybrid">the limb hybrid</a>, whose witness and merge circuit are over
@@ -390,7 +390,7 @@ code { font-family: var(--mono); font-size: 0.92em; }
     <li><b>limbs</b>: <a href="#application-costs">limb products as committed wires in another
     field</a> (Akita's 128‑bit and 64‑bit configurations, WHIR over Goldilocks, and Plonky3); or</li>
     <li><b>bits</b>: a Boolean circuit (the <a href="#binary-field-systems">$\mathbb{F}_2$
-    family</a> and <a href="#binary-groups">the binary groups</a>).</li>
+    family</a> and <a href="#flock-akita">Flock-Akita</a>).</li>
   </ul>
   <p>The rule counts the first three (native and the two relation variants): such a configuration is
   dominated only by another such, while a limbs or bits configuration can be dominated by
@@ -582,7 +582,7 @@ code { font-family: var(--mono); font-size: 0.92em; }
   <p>For the $\mathbb{F}_2$ family it is the optimizer's proof as
   the <a href="#binary-field-systems">$\mathbb{F}_2$ family section</a> describes, and for BitZ its
   Table 10 proof with the Zinc+ PIOP's, each with the extra trees under ARC.</p>
-  <p>For the binary-groups family it is Akita's measured opening of a binary source, extrapolated to
+  <p>For the Flock-Akita family it is Akita's measured opening of a binary source, extrapolated to
   the merge's bits.</p>
   <h3 id="accumulation-prover">Accumulation prover</h3>
   <p>The prover commitment work below plus the fold's own sum-checks, and for Kishu the merge's own
@@ -610,7 +610,7 @@ code { font-family: var(--mono); font-size: 0.92em; }
   per merge.</p>
   <p>The other configurations add nothing: Pedersen-IPA's fuse is measured whole and its native folding, the
   batching of about 95 polynomials and a 100-point linear combination, is about one percent of it;
-  the hash-based configurations' ARC step already hashes the new accumulator; and the binary-groups configuration's
+  the hash-based configurations' ARC step already hashes the new accumulator; and the Flock-Akita configuration's
   measured opening includes its sum-checks.</p>
   <h3 id="time-basis">Where the times come from</h3>
   <p>The page shows every family's prover work in one unit, 64‑bit multiplications or the
@@ -654,7 +654,7 @@ code { font-family: var(--mono); font-size: 0.92em; }
     queries counted from runs of the reference implementations; a transform and a hash at the
     page's rates</td><td>the hash rate is an optimized BLAKE3's; none assumed for the
     transform</td></tr>
-    <tr><td>Boolean circuits over Akita's binary groups</td><td><!--fig:time_basis_flock_akita-->calibrated<!--/fig--></td><td>Akita's
+    <tr><td>Flock-Akita</td><td><!--fig:time_basis_flock_akita-->calibrated<!--/fig--></td><td>Akita's
     measured opening of a binary source at one size, extrapolated, and taken as ten times
     slower on one thread than on the threads it ran on</td><td>Akita's implementation's</td></tr>
   </tbody></table></div>
@@ -684,7 +684,7 @@ code { font-family: var(--mono); font-size: 0.92em; }
   <p>The hash-based configurations under ARC hold the accumulator's codeword, the witness over the rate in the
   field's elements, and its Merkle tree; under their own recursion only the previous proof. BitZ and
   the $\mathbb{F}_2$ family hold the packed codeword with a tree of 256‑byte leaves, and the
-  binary-groups configuration the packed bits.</p>
+  Flock-Akita configuration the packed bits.</p>
   <p>At step rank 17 Akita over Pasta with commitments over $\mathbb{F}_{2^{64} - 59}$ holds
   about <!--fig:memory_pasta_q64_rank17-->29.4 Mbytes<!--/fig-->, Kishu at step rank 21
   about <!--fig:memory_kishu_rank21-->5.6 Mbytes<!--/fig-->, and Pedersen-IPA at step rank
@@ -771,7 +771,7 @@ code { font-family: var(--mono); font-size: 0.92em; }
   <p>The $\mathbb{F}_2$ family's prover is counted as
   the <a href="#binary-field-systems">$\mathbb{F}_2$ family section</a> describes, a carry-less
   multiplication as one word multiplication, and BitZ's is its measured Table 10 prover. The
-  binary-groups family's is the measured commit and open times per committed bit, taken for one
+  Flock-Akita family's is the measured commit and open times per committed bit, taken for one
   thread, plus Flock's PIOP.</p>
   <h3 id="accumulation-atoms">Accumulation atoms</h3>
   <p>An atom is one element of the merge circuit's native field. A configuration's accumulation
@@ -790,7 +790,7 @@ code { font-family: var(--mono); font-size: 0.92em; }
   measure for them.</p>
   <h3 id="merge-gates">Merge gates</h3>
   <p>The gates synthesized across every slice of one merge: measured for Pedersen-IPA, and
-  estimated for Akita and for WHIR with ARC as the <a href="#slice-budget">Slice budget section</a> describes. For the binary-field families, the binary-groups family and Kishu they are
+  estimated for Akita and for WHIR with ARC as the <a href="#slice-budget">Slice budget section</a> describes. For the binary-field families, the Flock-Akita family and Kishu they are
   counted in AND gates, witness bits or digits, as their sections describe. It is the default third
   measure.</p>
   <p>In the 2D view the marker's size follows the logarithm of the third measure over the plotted
@@ -828,7 +828,7 @@ code { font-family: var(--mono); font-size: 0.92em; }
   <p>BitZ is its measured verifier at the merge's bits, <!--fig:bitz_25_verify_ms-->3.16<!--/fig--> ms at $2^{25}$ bits and 128 bits of security, scaled with the floor and, in the ARC configurations, by the
   decider's two extra first-round trees, plus <!--fig:bitz_piop_verify_ms-->2.00<!--/fig--> ms for
   Zinc+'s PIOP.</p>
-  <p>The binary-groups family's decider is Akita's measured verifier for a binary source, at the
+  <p>The Flock-Akita family's decider is Akita's measured verifier for a binary source, at the
   paper's slope, <!--fig:flock_akita_decider_ms-->5.40<!--/fig--> ms at the merge's bits.</p>
   <h2 id="pedersen-ipa">Pedersen-IPA</h2>
   <h3 id="slice-budget">Slice budget</h3>
@@ -937,8 +937,8 @@ code { font-family: var(--mono); font-size: 0.92em; }
   100 bits. For this study its importance is that it is a worked, implemented instance of the
   decoupled commitment modulus that Akita over Pasta with commitments over $\mathbb{F}_{2^{64} - 59}$ assumes, with a soundness argument to adapt. It gives a decider only, with no accumulation or
   recursion layer, and Akita's own development has since replaced its root reduction with binary
-  groups, which <a href="#binary-groups">the next section</a> plots.</p>
-  <h3 id="binary-groups">Flock-style circuits over Akita's binary groups (experimental)</h3>
+  groups, which <a href="#flock-akita">the next section</a> plots.</p>
+  <h3 id="flock-akita">Flock-Akita: Flock-style circuits over Akita's binary groups (experimental)</h3>
   <p>Akita's development branch commits a dense binary source as a group kind inside one ordinary
   grouped opening (LayerZero-Labs/akita#285, the <code>binary</code> feature; it replaces the
   LaBinius root reduction and nested commitment of its earlier PR #229). The bits are packed into
@@ -965,7 +965,7 @@ code { font-family: var(--mono); font-size: 0.92em; }
   schoolbook is about $2n^2$ at $n$ bits; Karatsuba pays from about 20 bits and halves the count at
   128; and Toom–Cook 3, with its exact division by three done bit-serially, takes a further two
   percent off. That is 16,400 AND gates at 128 bits, plus 800 for the reduction by
-  $2^{128} - 275$. <!--guard:flock_akita_merge_below_f2:cc6467-->That
+  $2^{128} - 275$. <!--guard:flock_akita_merge_below_f2:5f03ad-->That
   is <!--fig:flock_akita_gates-->4.5 million<!--/fig--> AND gates in
   all, <!--fig:flock_akita_f2_merge_ratio-->15<!--/fig--> times fewer than the $\mathbb{F}_2$
   family's ARC merge at rate 1/8, and not comparable with Pasta gates.<!--/guard--></p>
@@ -1376,8 +1376,8 @@ code { font-family: var(--mono); font-size: 0.92em; }
     knowledge the variant; it has no step rank, since its merge is a Boolean witness.</li>
     <li><strong>BitZ:</strong> step rank 12 to 24, the grinding, and rate 1/2 or 1/8, the two its
     implementation measures.</li>
-    <li><strong>Akita's binary groups:</strong> none. The family has the one measured configuration, the
-    P128 root at the 128‑bit floor; the <a href="#binary-groups">binary-groups section</a> above
+    <li><strong>Flock-Akita:</strong> none. The family has the one measured configuration, the
+    P128 root at the 128‑bit floor; the <a href="#flock-akita">Flock-Akita section</a> above
     says what it assumes.</li>
     <li><strong>Plonky3:</strong> the commitment layer of the STARK toolkit, univariate FRI over a
     small prime field with Poseidon2 hashing, priced over Goldilocks for comparability under the
@@ -1549,8 +1549,8 @@ code { font-family: var(--mono); font-size: 0.92em; }
   a step of <!--fig:tx_recovery_kishu_zk_rank-->$1.125 \times 2^{21}$<!--/fig--> digits, <!--fig:tx_recovery_kishu_zk_s-->0.0853<!--/fig--> s per note against <!--fig:tx_recovery_kishu_s-->0.0214<!--/fig--> s
   without, <!--fig:tx_recovery_kishu_zk_sampling_s-->0.0214<!--/fig--> s of it the sampling
   at <!--fig:mask_sample_ns-->7.1<!--/fig--> ns a
-  sample. <!--guard:kishu_projection_no_zk,drop_out_at_147:21d749-->Its projection configurations reveal
-  coordinates and drop out, as the binary-groups family does at the 147‑bit lattice floor.<!--/guard--></p>
+  sample. <!--guard:kishu_projection_no_zk,drop_out_at_147:5ecce2-->Its projection configurations reveal
+  coordinates and drop out, as the Flock-Akita family does at the 147‑bit lattice floor.<!--/guard--></p>
   <p>Where that cost goes. Of the <!--fig:tx_recovery_kishu_zk_s-->0.0853<!--/fig--> s, the fold
   is <!--fig:tx_recovery_kishu_zk_fold_s-->0.0422<!--/fig--> s: the
   sampling <!--fig:tx_recovery_kishu_zk_sampling_s-->0.0214<!--/fig--> s, the masks' commitments
@@ -1721,7 +1721,7 @@ code { font-family: var(--mono); font-size: 0.92em; }
   conventional pre‑quantum baseline, and neither control applies to it. So it is shown whenever its
   family's box is ticked, at any lattice floor and under any choice of hashes, though its circuits
   hash with Poseidon. Its box is off by default.</p>
-  <p>The binary-groups configuration is shown at 128 bits only too, since its Module-SIS certificate is not
+  <p>The Flock-Akita configuration is shown at 128 bits only too, since its Module-SIS certificate is not
   yet issued.</p>
   <p><a href="#frontier-table">The table's Assumption column</a> names what each family rests on:
   the discrete logarithm on Pasta, Module-SIS with a random oracle, or a random oracle alone. It is
@@ -1831,8 +1831,8 @@ code { font-family: var(--mono); font-size: 0.92em; }
   verification falls <!--fig:whir13_blake3_verify_cut_min-->17<!--/fig-->
   to <!--fig:whir13_blake3_verify_cut_max-->83<!--/fig--> times, to a few milliseconds; the proofs
   grow by a sixth with the larger batched witness, and the best grinding moves to 24 bits.<!--/guard--></p>
-  <p><!--guard:blake3_native_configurations_unchanged,f2_prover_more_than_gold_blake3:50b8d2-->The
-  $\mathbb{F}_2$ family, BitZ and the binary-groups family hash with BLAKE3 already and do not
+  <p><!--guard:blake3_native_configurations_unchanged,f2_prover_more_than_gold_blake3:8f538d-->The
+  $\mathbb{F}_2$ family, BitZ and the Flock-Akita family hash with BLAKE3 already and do not
   change, so under the default their comparison with Akita is like for like. At rate 1/8 the
   $\mathbb{F}_2$ family's ARC configuration proves a merge in <!--fig:f2_1_8_prover-->1.0e9<!--/fig--> word
   multiplications for a proof of <!--fig:f2_1_8_kb-->240 kbytes<!--/fig-->, against Akita over its

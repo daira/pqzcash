@@ -282,7 +282,7 @@ be <!--fig:level3_f2_merge_mbits-->334<!--/fig--> million bits
 against <!--fig:f2_256_merge_mbits-->68<!--/fig--> million in its 256-bit
 design, <!--fig:level3_f2_merge_x-->4.9<!--/fig--> times.<!--/guard--> The Goldilocks variants would
 also need a checking field beyond the cubic extension. BitZ's proof of concept is fixed to a 128-bit
-field and cannot reach this floor, and Pedersen-IPA and the binary-groups configuration stop at
+field and cannot reach this floor, and Pedersen-IPA and the Flock-Akita configuration stop at
 128 bits as they do at the default floor.
 
 A signature scheme at the 192-bit level compounds its cost with the proof system's. For illustration

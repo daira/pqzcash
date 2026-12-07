@@ -338,7 +338,7 @@ its title, and the description that a screen reader gives are in the script.
 the script fails when the page's figure is not the one that it draws. The book build runs that
 check.
 
-## Akita's binary groups
+## Flock-Akita
 
 `BINARY_MEASURED` is the Akita development branch's measurement of an opening over a binary field
 (LayerZero-Labs/akita#285, `scripts/binary-full-size.sh` there at 8046b4cd2, the P128 root), typed.

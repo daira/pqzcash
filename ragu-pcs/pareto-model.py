@@ -212,7 +212,7 @@ def ceil_div(a, b):
 
 HERE = pathlib.Path(__file__).resolve().parent
 # The page's default security floor, in quantum bits under the ADPS16 core-SVP model (the
-# user, 2026-11-23); LOWER_FLOORS below lists it and the 128-bit one. Pedersen-IPA and the binary-groups configuration exist
+# user, 2026-11-23); LOWER_FLOORS below lists it and the 128-bit one. Pedersen-IPA and the Flock-Akita configuration exist
 # at the 128-bit floor alone, so their figures name it.
 DEFAULT_FLOOR = 147
 # A third level, at 170 bits (the user, 2026-12-03). It is
@@ -564,7 +564,7 @@ def accumulation_matrix(variant, floor, log_beta, log_n):
 # measured at step rank 13 against the 24.9 MB counted). The hash-based configurations under ARC
 # hold the accumulator's codeword, the witness over the rate in the field's elements, and its Merkle
 # tree; under their own recursion only the previous proof. BitZ and the 𝔽₂ family hold the
-# packed codeword with a tree of 256-byte leaves, and the binary-groups configuration the packed
+# packed codeword with a tree of 256-byte leaves, and the Flock-Akita configuration the packed
 # bits.
 PACKED_DIGIT_BITS = 1 + 20  # a sign and the handoff accumulator's bound of about 2^19 per entry
 
@@ -844,7 +844,7 @@ def mask_fold(variant, coefficients, floor):
 # per digit. The other configurations add nothing: Pedersen-IPA's fuse is measured whole and its
 # native folding, the batching of about 95 polynomials and a 100-point linear combination, is about
 # one percent of it; the hash-based configurations' ARC step hashes the new accumulator already; and
-# the binary-groups configuration's measured opening includes its sum-checks.
+# the Flock-Akita configuration's measured opening includes its sum-checks.
 ACCUMULATION_SUMCHECKS = 2
 SUMCHECK_FIELD_MULTS_PER_DIGIT = 5
 FOLD_FIELD_MULTS_PER_DIGIT = 1
@@ -6865,7 +6865,7 @@ for (check, (_, bool_bytes, bool_verify_ms, bool_mults, bool_bits)), hp in itert
                         )
                     )
 
-# ---- Flock-style Boolean circuits over Akita's binary groups (experimental) ----------------
+# ---- Flock-Akita: Flock-style Boolean circuits over Akita's binary groups (experimental) ----
 # Akita's development branch commits a dense binary source as a group kind inside one
 # ordinary grouped opening (LayerZero-Labs/akita#285, the `binary` feature; it replaces the
 # LaBinius root reduction and nested commitment of its PR #229): the bits are packed into
@@ -10091,7 +10091,7 @@ def define_figures():
     # The decider's ranges by family group (the axes list), in milliseconds over the configurations
     # shown under either hash policy at the default floor.
     def decider_ms(families, hashes=None):
-        """Pedersen-IPA and the binary groups are shown at the 128-bit floor alone."""
+        """Pedersen-IPA and Flock-Akita are shown at the 128-bit floor alone."""
         return sorted(
             p["verify"] / WORD_MULTS_PER_MS
             for f in families
@@ -11655,7 +11655,7 @@ def define_figures():
     fig("flock_akita_f2_merge_ratio", sig(f8["gates"] / ba["gates"], 2))
     guard(
         "flock_akita_merge_below_f2",
-        "the binary-groups merge is smaller than the 𝔽₂ family's ARC merge at rate 1/8",
+        "the Flock-Akita merge is smaller than the 𝔽₂ family's ARC merge at rate 1/8",
         ba["gates"] < f8["gates"],
     )
     fig(
@@ -11813,7 +11813,7 @@ def define_figures():
     )
     guard(
         "blake3_native_configurations_unchanged",
-        "the 𝔽₂ family, BitZ and the binary-groups family are the same configurations under either hash policy",
+        "the 𝔽₂ family, BitZ and the Flock-Akita family are the same configurations under either hash policy",
         all(
             p["hashes"] == HashPolicy.ANY
             for p in points
@@ -11834,7 +11834,7 @@ def define_figures():
     )
     guard(
         "drop_out_at_147",
-        "the binary-groups configuration drops out at the 147-bit floor",
+        "the Flock-Akita configuration drops out at the 147-bit floor",
         not shown(Family.FLOCK_AKITA_Q128, floor=147),
     )
     guard(
@@ -11856,7 +11856,7 @@ def define_figures():
     )
     guard(
         "pasta_native_list",
-        "the 𝔽₂ family and the binary-groups configuration realise Pasta arithmetic in bits, Akita's 128-bit and 64-bit configurations, WHIR over Goldilocks, and Plonky3 in limbs, BitZ and Kishu as relations, and the dominance rule counts native and relation",
+        "the 𝔽₂ family and the Flock-Akita configuration realise Pasta arithmetic in bits, Akita's 128-bit and 64-bit configurations, WHIR over Goldilocks, and Plonky3 in limbs, BitZ and Kishu as relations, and the dominance rule counts native and relation",
         all(
             PASTA_ARITH[f] == PastaArithmetic.BITS
             for f in (Family.FLOCK_ARC, Family.FLOCK_REC, Family.FLOCK_AKITA_Q128)
