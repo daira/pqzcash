@@ -343,6 +343,34 @@ the halo2 one.
 - **The profile's shares** (FFTs and hashing) are from `sample` on one such process and are quoted
   in the prose alone.
 
+## Hinoki
+
+The measured configuration (`HINOKI` in the model) is of a second prototype, a BitZ with BEEP
+backend for Halo 2, zcash/halo2#1021, on its circuit of the IronwoodJoinSplit in zcash/orchard#605.
+The model names the orchard revision that was measured, and that revision pins the halo2 one.
+
+- **The times, the proof's size, and the circuit's counts** are printed by the revision's own
+  benchmark. With a clone of the orchard pull request's branch at that revision and Rust 1.97.1, on
+  mains with nothing else running,
+
+  ```
+  RUSTFLAGS='-C target-cpu=native' cargo +1.97.1 bench --locked \
+      --features recovery-circuit --bench recovery --no-run
+  RAYON_NUM_THREADS=1 caffeinate -i -s /usr/bin/time -l target/release/deps/recovery-* --bench
+  ```
+
+  The benchmark builds the key, which prints the compiled relation's counts, and then makes a
+  warm-up proof and ten measured ones, printing each one's bytes and its times to synthesize, to
+  prove, and to decode and verify. The model has the ten measured proofs' times. `time` gives the
+  peak memory footprint; the benchmark's own line for memory is the maximum resident set size,
+  which is larger and is not used.
+- **The times with the field's arithmetic in assembly** are the same with
+  `--features pasta_curves/asm` added to the build.
+- **The stages' shares** are one run's with `IRONWOOD_FULL_BITZ_TRACE=1` and
+  `IRONWOOD_BITZ_OPENING_TIMINGS=1` set, which make the prover print as each stage ends. The stages'
+  times are the differences of the times at which those lines appear, and are quoted as shares
+  alone.
+
 ## The 𝔽₂ family
 
 [`frib_optimizer.py`](../../../ragu-pcs/frib_optimizer.py) is the tracked port of Ulrich Haböck's

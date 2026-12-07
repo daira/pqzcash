@@ -8,7 +8,7 @@
   --bg: #f6f5f2; --surface: #ffffff; --ink: #1f2430; --muted: #5f6675; --rule: #d9d6cf;
   --accent: #b8731a; --accent-ink: #7a4a0c;
   --c-pedersen: #8a8f9a; --c-fp128: #3b6ea5; --c-gold: #6a9f3a; --c-q64: #b8731a; --c-sis: #1b8a7a; --c-pasta: #8b2f6f; --c-whir: #c0392b; --c-whirgold: #6f42c1; --c-whirhybrid: #a89400; --c-plonky3: #1f1f1f; --c-flock: #0288d1;
-  --c-whirrec: #e8846f; --c-whirgoldrec: #c71585; --c-whirhybridrec: #ff7f0e; --c-plonky3rec: #6b6b6b; --c-flockrec: #6cc1ea; --c-bitz: #2e7d32; --c-bitzrec: #7cc47f; --c-bitsq64: #d35400; --c-bitsq64pos: #c9a000; --c-bitsakita: #795548; --c-plonkfri: #00695c;
+  --c-whirrec: #e8846f; --c-whirgoldrec: #c71585; --c-whirhybridrec: #ff7f0e; --c-plonky3rec: #6b6b6b; --c-flockrec: #6cc1ea; --c-bitz: #2e7d32; --c-bitzrec: #7cc47f; --c-bitsq64: #d35400; --c-bitsq64pos: #c9a000; --c-bitsakita: #795548; --c-plonkfri: #00695c; --c-hinoki: #8e24aa;
   --mono: "IBM Plex Mono", ui-monospace, Menlo, monospace;
   --sans: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
   --serif: "Source Serif 4", Georgia, "Times New Roman", serif;
@@ -19,7 +19,7 @@
     --bg: #15171c; --surface: #1d2027; --ink: #e8e6e1; --muted: #a2a8b4; --rule: #343843;
     --accent: #e0a24a; --accent-ink: #f0c88a;
     --c-pedersen: #9aa0ab; --c-fp128: #7ea6d6; --c-gold: #93c467; --c-q64: #e0a24a; --c-sis: #5ccab8; --c-pasta: #cf7fb8; --c-whir: #ef7a7a; --c-whirgold: #b39ddb; --c-whirhybrid: #e6d55a; --c-plonky3: #f2f2f2; --c-flock: #4fc3f7;
-    --c-whirrec: #f5a89d; --c-whirgoldrec: #f48fb1; --c-whirhybridrec: #ffb74d; --c-plonky3rec: #bdbdbd; --c-flockrec: #a6e0fb; --c-bitz: #66bb6a; --c-bitzrec: #b9e4ba; --c-bitsq64: #ff9e64; --c-bitsq64pos: #ffd740; --c-bitsakita: #c8a48e; --c-plonkfri: #80cbc4;
+    --c-whirrec: #f5a89d; --c-whirgoldrec: #f48fb1; --c-whirhybridrec: #ffb74d; --c-plonky3rec: #bdbdbd; --c-flockrec: #a6e0fb; --c-bitz: #66bb6a; --c-bitzrec: #b9e4ba; --c-bitsq64: #ff9e64; --c-bitsq64pos: #ffd740; --c-bitsakita: #c8a48e; --c-plonkfri: #80cbc4; --c-hinoki: #ce93d8;
   }
 }
 :root[data-theme="dark"] {
@@ -27,7 +27,7 @@
   --bg: #15171c; --surface: #1d2027; --ink: #e8e6e1; --muted: #a2a8b4; --rule: #343843;
   --accent: #e0a24a; --accent-ink: #f0c88a;
   --c-pedersen: #9aa0ab; --c-fp128: #7ea6d6; --c-gold: #93c467; --c-q64: #e0a24a; --c-sis: #5ccab8; --c-pasta: #cf7fb8; --c-whir: #ef7a7a; --c-whirgold: #b39ddb; --c-whirhybrid: #e6d55a; --c-plonky3: #f2f2f2; --c-flock: #4fc3f7;
-  --c-whirrec: #f5a89d; --c-whirgoldrec: #f48fb1; --c-whirhybridrec: #ffb74d; --c-plonky3rec: #bdbdbd; --c-flockrec: #a6e0fb; --c-bitz: #66bb6a; --c-bitzrec: #b9e4ba; --c-bitsq64: #ff9e64; --c-bitsq64pos: #ffd740; --c-bitsakita: #c8a48e; --c-plonkfri: #80cbc4;
+  --c-whirrec: #f5a89d; --c-whirgoldrec: #f48fb1; --c-whirhybridrec: #ffb74d; --c-plonky3rec: #bdbdbd; --c-flockrec: #a6e0fb; --c-bitz: #66bb6a; --c-bitzrec: #b9e4ba; --c-bitsq64: #ff9e64; --c-bitsq64pos: #ffd740; --c-bitsakita: #c8a48e; --c-plonkfri: #80cbc4; --c-hinoki: #ce93d8;
 }
 body { background: var(--bg); color: var(--ink); font-family: var(--sans); font-size: 15px; line-height: 1.5; margin: 0; }
 .wrap { max-width: none; margin: 0; padding-block: 28px 48px; padding-inline: 16px; container-type: inline-size; }
@@ -411,8 +411,8 @@ code { font-family: var(--mono); font-size: 0.92em; }
   a transaction in one proof, with no accumulation, has only three of the eight: the transaction
   prover, decider work, and peak fuse memory. It has no coordinate on any other, so the page shows
   it only where both chosen measures are among those three. The
-  <a href="#plonk-fri">PLONK with FRI prototype</a> is such a configuration, and choosing the
-  accumulation prover, say, as a measure hides it.</p>
+  <a href="#plonk-fri">PLONK with FRI prototype</a> and <a href="#hinoki">Hinoki</a> are such
+  configurations, and choosing the accumulation prover, say, as a measure hides them.</p>
   <p>The transaction prover may be both measures, each with its
   own application, so that two applications can be compared. The frontier is taken on proof bytes
   and both measures. The accumulation prover is what one fuse costs the prover beyond its own step:
@@ -677,6 +677,12 @@ code { font-family: var(--mono); font-size: 0.92em; }
     <tr><td>Flock-Akita</td><td><!--fig:time_basis_flock_akita-->calibrated<!--/fig--></td><td>Akita's
     measured opening of a binary source at one size, extrapolated, and taken as ten times
     slower on one thread than on the threads it ran on</td><td>Akita's implementation's</td></tr>
+    <tr><td>The PLONK with FRI prototype</td><td><!--fig:time_basis_plonk_fri-->measured<!--/fig--></td><td>the
+    prototype's own benchmark, on one thread of the machine that measured Ragu's fuse</td><td>the
+    prototype's; its field arithmetic is portable code</td></tr>
+    <tr><td>Hinoki</td><td><!--fig:time_basis_hinoki-->measured<!--/fig--></td><td>the prototype's own
+    benchmark, on one thread of the same machine</td><td>the prototype's, with portable field
+    arithmetic; the processor's carry-less multiplication</td></tr>
   </tbody></table></div>
   <p>So the lattice-based configurations at the Pasta and 128‑bit commitment moduli are the ones with no
   optimization assumed, beside a Pedersen-IPA figure that has field arithmetic in assembly. An
@@ -1304,6 +1310,53 @@ code { font-family: var(--mono); font-size: 0.92em; }
   multiplication of 32 word multiplications for each point of each level, that no measurement has
   calibrated. The prototype's field arithmetic is portable code that may not be well optimized, and
   its FFTs were not timed by themselves in a benchmark.</p>
+  <h3 id="hinoki">Hinoki, a measured prototype</h3>
+  <p>Hinoki is a second prototype by Tal Derei
+  (<a href="https://github.com/zcash/halo2/pull/1021">zcash/halo2#1021</a>): BitZ's commitment
+  and reduction, with BEEP for the opening, behind Halo 2's circuits. It compiles a circuit's
+  gates, lookups, and copy constraints into equations over the Pallas base field, on variables
+  that are intervals of one committed string of bits. It proves those equations by sum-checks
+  over Pallas, and a circuit's hashes by a sum-check over the binary field on the same bits.
+  Like the <a href="#plonk-fri">PLONK with FRI prototype</a> it is one proof with no accumulation,
+  and the page shows it on the same terms. Its proof is not zero-knowledge, so it is shown only
+  where zero knowledge is not required.</p>
+  <p>Its circuit for the IronwoodJoinSplit
+  (<a href="https://github.com/zcash/orchard/pull/605">zcash/orchard#605</a>, at
+  revision <!--fig:hinoki_orchard_rev-->c7d0bf3<!--/fig-->) has one signed net value, as the
+  statement has. Its tree is BLAKE3, of <!--fig:hinoki_tree_levels-->32<!--/fig--> levels where the
+  statement's has <!--fig:recovery_tree_height-->27<!--/fig-->, and its BLAKE2b computations are
+  checked in the binary field. The compiled relation
+  is <!--fig:hinoki_equations-->41,227<!--/fig--> equations
+  with <!--fig:hinoki_products-->73,205<!--/fig--> products,
+  on <!--fig:hinoki_witness_bits_m-->8.23 million<!--/fig--> witness bits,
+  of which <!--fig:hinoki_binary_bits_m-->2.20 million<!--/fig--> are the hashes'. The opening is at
+  rates <!--fig:hinoki_rate_first-->1/32<!--/fig--> and <!--fig:hinoki_rate_second-->1/256<!--/fig-->,
+  with <!--fig:hinoki_queries_first-->47<!--/fig-->
+  and <!--fig:hinoki_queries_second-->30<!--/fig--> queries
+  and <!--fig:hinoki_query_grinding_bits-->16<!--/fig--> bits of grinding on them, for a target of
+  128 bits at the Johnson bound, which is the
+  <a href="#hash-based-soundness">hash-based soundness</a> level that it is shown at. The backend's
+  own documentation says that it still needs a soundness analysis, and the frontier ranks it with
+  the configurations derived from BEEP.</p>
+  <p>Its figures are measured, on one thread of an Apple M4 Max, by the revision's own benchmark.
+  A proof takes <!--fig:hinoki_prove_s-->0.601<!--/fig-->&nbsp;s, the median of ten that agree to
+  within <!--fig:hinoki_prove_spread_pct-->2.3<!--/fig-->%,
+  and <!--fig:hinoki_prove_asm_s-->0.580<!--/fig-->&nbsp;s with the Pallas field's arithmetic in
+  assembly. The proof is <!--fig:hinoki_proof_kb-->76 kbytes<!--/fig-->, its verifier
+  takes <!--fig:hinoki_verify_ms-->128<!--/fig-->&nbsp;ms, and the peak
+  is <!--fig:hinoki_peak_mb-->1,239<!--/fig-->&nbsp;Mbytes. Synthesis of the circuit's advice,
+  <!--fig:hinoki_synthesis_ms-->48.8<!--/fig-->&nbsp;ms, is not in the prover's
+  time. <!--guard:hinoki_against_prototypes:4d500c-->That is under a hundredth of the PLONK with FRI
+  prototype's time, for a proof under a third of the size.<!--/guard--> The two circuits are not the
+  same: this one hashes its tree and its BLAKE2b in the binary field, where the other's tree is
+  Poseidon.</p>
+  <p>One traced proof gives the stages'
+  shares. <!--guard:hinoki_stages:18d057-->The largest is the product trees of the opening, by which
+  BitZ lifts a claim over Pallas into the binary field, at <!--fig:hinoki_product_trees_pct-->30<!--/fig-->%.
+  The commitment is <!--fig:hinoki_commitment_pct-->6<!--/fig-->%.<!--/guard--> The two sum-checks over
+  Pallas are <!--fig:hinoki_sumchecks_pct-->24<!--/fig-->% and the hashes' sum-check over the binary
+  field <!--fig:hinoki_binary_pct-->20<!--/fig-->%. So the code's rate, which sets the commitment's
+  cost, matters little to the prover, and a low rate buys a small proof cheaply.</p>
   <h3 id="bitz">BitZ</h3>
   <p>BitZ <a href="#ref-bgk26">[BGK+26]</a> removes that price. It is a hash-based commitment for
   multilinears over any finitely generated ring. The witness is bit-decomposed and committed packed
@@ -1938,12 +1991,10 @@ code { font-family: var(--mono); font-size: 0.92em; }
   configuration all the same. BitZ's prover times are probably optimistic. They
   rest on its proof of concept's measured commitment and opening, with the PIOP's share taken from
   its paper's table for SHA-256 and multiplications modulo $2^{32}$, where these circuits are
-  arithmetic in a field of 255 bits. Hinoki, an implementation of BitZ with BEEP
-  (<a href="https://github.com/zcash/halo2/pull/1021">zcash/halo2#1021</a>),
-  reports <!--fig:hinoki_reported_lo_s-->0.705<!--/fig-->
-  to <!--fig:hinoki_reported_hi_s-->0.785<!--/fig-->&nbsp;s for the IronwoodJoinSplit on one thread of
-  another machine, without zero knowledge, and a proof
-  of <!--fig:hinoki_reported_kb-->76 kbytes<!--/fig-->.</p>
+  arithmetic in a field of 255 bits. <a href="#hinoki">Hinoki</a>, an implementation of BitZ with
+  BEEP, takes <!--fig:hinoki_prove_s-->0.601<!--/fig-->&nbsp;s for the IronwoodJoinSplit on one thread of
+  the same machine, without zero knowledge, which
+  is <!--fig:hinoki_over_bitz_x-->5.6<!--/fig--> times the model's figure for BitZ with it.</p>
   <p>An application that hands over a hardware wallet's leaf, or takes one in, has no configuration
   with the checkbox ticked. Taking in a leaf is a merge. Its circuit holds the verifier of a fold,
   with that verifier's Fiat&ndash;Shamir hash inside a circuit, and that is what a deployment with
@@ -2353,7 +2404,7 @@ code { font-family: var(--mono); font-size: 0.92em; }
 <script>
 const DATA = /*DATA*/;
 const COLORS = { ragu_pedersen: 'var(--c-pedersen)', akita_fp128: 'var(--c-fp128)', akita_fp64: 'var(--c-gold)', akita_pasta_q64: 'var(--c-q64)', akita_pasta_sis: 'var(--c-sis)', akita_pasta: 'var(--c-pasta)', whir_pasta_arc: 'var(--c-whir)', whir_gold_arc: 'var(--c-whirgold)', whir_pasta_gold_arc: 'var(--c-whirhybrid)', plonky3_gold_arc: 'var(--c-plonky3)', flock_arc: 'var(--c-flock)',
-  whir_pasta_rec: 'var(--c-whirrec)', whir_gold_rec: 'var(--c-whirgoldrec)', whir_pasta_gold_rec: 'var(--c-whirhybridrec)', plonky3_gold_rec: 'var(--c-plonky3rec)', flock_rec: 'var(--c-flockrec)', bitz_arc: 'var(--c-bitz)', bitz_rec: 'var(--c-bitzrec)', kishu_fp64_conventional: 'var(--c-bitsq64)', kishu_fp64_poseidon: 'var(--c-bitsq64pos)', flock_akita_q128: 'var(--c-bitsakita)', plonk_fri_pasta: 'var(--c-plonkfri)' };
+  whir_pasta_rec: 'var(--c-whirrec)', whir_gold_rec: 'var(--c-whirgoldrec)', whir_pasta_gold_rec: 'var(--c-whirhybridrec)', plonky3_gold_rec: 'var(--c-plonky3rec)', flock_rec: 'var(--c-flockrec)', bitz_arc: 'var(--c-bitz)', bitz_rec: 'var(--c-bitzrec)', kishu_fp64_conventional: 'var(--c-bitsq64)', kishu_fp64_poseidon: 'var(--c-bitsq64pos)', flock_akita_q128: 'var(--c-bitsakita)', plonk_fri_pasta: 'var(--c-plonkfri)', hinoki_pasta: 'var(--c-hinoki)' };
 const css = getComputedStyle(document.querySelector('#pareto .top'));  // the plot's theme, live; in the book the plot and controls keep the dark one
 const color = f => css.getPropertyValue(COLORS[f].slice(4, -1)).trim();
 let plotResizer = null;
@@ -2363,7 +2414,7 @@ const OFF_BY_DEFAULT = ['ragu_pedersen', 'whir_pasta_arc', 'whir_gold_arc', 'whi
 const GROUPS = [  // heading, the section it links to, families
   ['Pre-quantum (126 bits)', '#pedersen-ipa', ['ragu_pedersen']],
   ['Lattice-based', '#lattice-based-families', ['akita_fp128', 'akita_fp64', 'akita_pasta_q64', 'akita_pasta_sis', 'akita_pasta', 'kishu_fp64_conventional', 'kishu_fp64_poseidon', 'flock_akita_q128']],
-  ['Hash-based', '#hash-based-families', ['bitz_arc', 'bitz_rec', 'flock_arc', 'flock_rec', 'whir_pasta_arc', 'whir_pasta_rec', 'whir_gold_arc', 'whir_gold_rec', 'whir_pasta_gold_arc', 'whir_pasta_gold_rec', 'plonky3_gold_arc', 'plonky3_gold_rec', 'plonk_fri_pasta']],
+  ['Hash-based', '#hash-based-families', ['bitz_arc', 'bitz_rec', 'flock_arc', 'flock_rec', 'whir_pasta_arc', 'whir_pasta_rec', 'whir_gold_arc', 'whir_gold_rec', 'whir_pasta_gold_arc', 'whir_pasta_gold_rec', 'plonky3_gold_arc', 'plonky3_gold_rec', 'plonk_fri_pasta', 'hinoki_pasta']],
 ];
 const order = GROUPS.flatMap(([, , fams]) => fams);
 const famBox = document.getElementById('families');
@@ -2442,7 +2493,7 @@ const hashesChoice = () => document.querySelector('input[name=hashes]:checked').
 // BLAKE2b-384, or SHA3-384 with its box ticked; conventional hashes only is BLAKE3 there too.
 const level3Policy = hashes => hashes !== 'matching' ? 'level3_blake3' : document.getElementById('sha3_384').checked ? 'level3_sha3_384' : 'level3_blake2b';
 const ASSUMPTION = { ragu_pedersen: 'discrete log on Pallas and Vesta', akita_fp128: 'Module-SIS, random oracle', akita_fp64: 'Module-SIS, random oracle', akita_pasta_q64: 'Module-SIS, random oracle', akita_pasta_sis: 'Module-SIS, random oracle', akita_pasta: 'Module-SIS, random oracle', kishu_fp64_conventional: 'Module-SIS, random oracle', kishu_fp64_poseidon: 'Module-SIS, random oracle', flock_akita_q128: 'Module-SIS, random oracle; security ledger open',
-  plonk_fri_pasta: 'random oracle', whir_pasta_arc: 'random oracle', whir_gold_arc: 'random oracle', whir_pasta_gold_arc: 'random oracle', plonky3_gold_arc: 'random oracle', flock_arc: 'random oracle', bitz_arc: 'random oracle',
+  plonk_fri_pasta: 'random oracle', hinoki_pasta: 'random oracle', whir_pasta_arc: 'random oracle', whir_gold_arc: 'random oracle', whir_pasta_gold_arc: 'random oracle', plonky3_gold_arc: 'random oracle', flock_arc: 'random oracle', bitz_arc: 'random oracle',
   whir_pasta_rec: 'random oracle', whir_gold_rec: 'random oracle', whir_pasta_gold_rec: 'random oracle', plonky3_gold_rec: 'random oracle', flock_rec: 'random oracle', bitz_rec: 'random oracle' };
 const hashBased = family => ASSUMPTION[family] === 'random oracle';
 const SYMBOL = { none: 'circle', code: 'square', design: 'square' };

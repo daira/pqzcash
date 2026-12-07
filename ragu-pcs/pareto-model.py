@@ -58,6 +58,7 @@ class Family(enum.Enum):
     KISHU_FP64_POSEIDON = "kishu_fp64_poseidon"
     FLOCK_AKITA_Q128 = "flock_akita_q128"
     PLONK_FRI_PASTA = "plonk_fri_pasta"
+    HINOKI_PASTA = "hinoki_pasta"
 
 
 class LatticeVariant(enum.Enum):
@@ -1254,6 +1255,7 @@ LABEL = {
     Family.KISHU_FP64_POSEIDON: "Kishu over 𝔽<sub>2<sup>64</sup> − 59</sub>, Poseidon hashes (draft)",
     Family.FLOCK_AKITA_Q128: "Flock-Akita experiment over 𝔽<sub>2</sub> (Akita commitments over 𝔽<sub>2<sup>128</sup> − 2<sup>32</sup> + 22537</sub>)",
     Family.PLONK_FRI_PASTA: "PLONK with FRI over Pasta 𝔽<sub>q<sub>ℙ</sub></sub>, one proof (prototype)",
+    Family.HINOKI_PASTA: "Hinoki: BitZ with BEEP over Pasta 𝔽<sub>q<sub>ℙ</sub></sub>, one proof (prototype, no zero knowledge)",
 }
 
 # The page's fonts lack the double-struck letters, so a browser takes each from whichever
@@ -6133,16 +6135,77 @@ for p in points:
 # less one, on every committed bit, the merge's as well as the application's. The hybrid's
 # proof is 33 kbytes more than the PCS's at 2^23 bits and its verifier 1.5 ms more, which the
 # allowances below cover.
-# What an implementation reports, for comparison: Hinoki, Tal Derei's BitZ with BEEP backend for
-# Halo 2 (zcash/halo2#1021), by that pull request's description at the revision below, for its
-# circuit of the IronwoodJoinSplit with a BLAKE3 tree, on one thread of an Apple M3 Pro, with and
-# without assembly for the Pallas field, and without zero knowledge. It was not measured for
-# this study, and no configuration here is made from it.
-HINOKI_REPORTED = dict(
-    halo2_revision="c4f3541f591d1e3a7d3910c74bcb091b0551cc69",
-    prove_s=(0.705, 0.785),
-    proof_bytes=75_628,
+# Hinoki, measured: Tal Derei's BitZ with BEEP backend for Halo 2 (zcash/halo2#1021), on its
+# circuit of the IronwoodJoinSplit (zcash/orchard#605 at the revision below, which pins the halo2
+# one). The circuit has one signed net value, a BLAKE3 tree of 32 levels, and its BLAKE2b
+# computations in the backend's binary trace. The proof is not zero-knowledge. The times are of
+# 2026-12-07, on one thread of an Apple M4 Max on mains, by the revision's own benchmark
+# (benches/recovery.rs): ten proofs after a warm-up, in one process, with the field arithmetic
+# portable and in ARM64 assembly. The configuration is the portable build's medians. The
+# stages' times are one traced run's, for shares alone.
+HINOKI = dict(
+    orchard_revision="c7d0bf3c6ca88fd1e1c82b2c8fa4043c13389bcc",
+    halo2_revision="a88d251e60702cea456ba9baf6235a5103730753",
+    prove_ms=(
+        598.457,
+        598.561,
+        600.018,
+        598.124,
+        610.238,
+        611.895,
+        598.500,
+        608.330,
+        603.743,
+        602.111,
+    ),
+    prove_asm_ms=(
+        576.058,
+        579.232,
+        576.712,
+        582.414,
+        582.087,
+        579.346,
+        579.429,
+        580.144,
+        586.276,
+        585.776,
+    ),
+    verify_ms=(
+        127.547,
+        125.162,
+        127.053,
+        130.675,
+        132.604,
+        130.160,
+        127.358,
+        128.650,
+        127.475,
+        130.164,
+    ),
+    synthesis_ms=(48.131, 49.489, 50.374, 50.524, 49.888, 51.053, 47.536, 48.016, 47.161, 48.162),
+    proof_bytes=75_828,
+    peak_bytes=1_238_764_400,
+    witness_bits=8_233_718,
+    padded_log=23,
+    binary_bits=2_200_320,
+    equations=41_227,
+    products=73_205,
+    rate_logs=(5, 8),
+    queries=(47, 30),
+    query_grinding_bits=16,
+    tree_levels=32,
+    stage_ms=dict(
+        witness=42,
+        commitment=36,
+        products=30,
+        bits=117,
+        binary=123,
+        product_trees=189,
+        rest=40,
+        beep=47,
+    ),
 )
+HINOKI_PROVE_S = statistics.median(HINOKI["prove_ms"]) / 1000
 BITZ_HYBRID_MS = {
     23: (35.4, 24.3),
     24: (57.1, 47.3),
@@ -7273,6 +7336,41 @@ points.append(
 )
 FIELD[Family.PLONK_FRI_PASTA] = Arithmetization.PASTA
 
+# Hinoki's measured configuration. Like the PLONK-FRI prototype it is one proof with no
+# accumulation. It is not zero-knowledge, so it is shown only where zero knowledge is not
+# required. Its opening is BEEP's, so it is ranked with the configurations derived from BEEP.
+points.append(
+    dict(
+        family=Family.HINOKI_PASTA,
+        profile="beep",
+        pq=True,
+        step_rank=None,
+        E=None,
+        binders=None,
+        floor=128,
+        groups=None,
+        packing=None,
+        circuits=None,
+        change="design",
+        zk=False,
+        bytes=HINOKI["proof_bytes"],
+        memory=0,
+        peak_memory=HINOKI["peak_bytes"],
+        prover=round(HINOKI_PROVE_S * 1000 * WORD_MULTS_PER_MS),
+        accumulation_prover=0,
+        step_prover=round(HINOKI_PROVE_S * 1000 * WORD_MULTS_PER_MS),
+        fold=0,
+        accumulation=0,
+        gates=0,
+        verify=round(statistics.median(HINOKI["verify_ms"]) * WORD_MULTS_PER_MS),
+        folded=0,
+        frontier=False,  # it is in no frontier of the model's own, which are over a merge's measures
+        measured={"ironwood_joinsplit": round(HINOKI_PROVE_S * 1000 * WORD_MULTS_PER_MS)},
+        label=f"2^{HINOKI['padded_log']} witness bits, rates 1/{2 ** HINOKI['rate_logs'][0]} and 1/{2 ** HINOKI['rate_logs'][1]}, {HINOKI['queries'][0]} and {HINOKI['queries'][1]} queries, {HINOKI['query_grinding_bits']}-bit grinding, BLAKE3 tree, measured, no zero knowledge",
+    )
+)
+FIELD[Family.HINOKI_PASTA] = Arithmetization.PASTA
+
 # Endoscaling capacity beyond the points to walk changes nothing; keep the smallest E of
 # each set of identical Pedersen-IPA results.
 for p in points:
@@ -7335,6 +7433,7 @@ PASTA_ARITH = {
     Family.KISHU_FP64_POSEIDON: PastaArithmetic.RELATION,
     Family.FLOCK_AKITA_Q128: PastaArithmetic.BITS,
     Family.PLONK_FRI_PASTA: PastaArithmetic.NATIVE,
+    Family.HINOKI_PASTA: PastaArithmetic.NATIVE,
 }
 # BitZ checks its relations by fingerprint always; a Kishu configuration carries its own route.
 FIXED_MUL_ROUTE = {
@@ -7398,6 +7497,7 @@ TIME_BASIS_GROUPS = {
     ),
     "flock_akita": ("calibrated", (Family.FLOCK_AKITA_Q128,)),
     "plonk_fri": ("measured", (Family.PLONK_FRI_PASTA,)),
+    "hinoki": ("measured", (Family.HINOKI_PASTA,)),
 }
 TIME_BASIS = {
     family: basis for basis, families in TIME_BASIS_GROUPS.values() for family in families
@@ -10071,13 +10171,56 @@ def define_figures():
             fig(f"tx_{app}_{name}_zk_kb", kb(o_p["nopcd_bytes"] if alone else o_p["bytes"]))
     fig("tx_recovery_flock_zk_s", secs(best_for(Family.FLOCK_ARC, "recovery", zk=True)[1]))
     bitz_js, flock_js = others["bitz"][js], others["flock"][js]
-    fig("hinoki_reported_lo_s", sig(min(HINOKI_REPORTED["prove_s"]), 3))
-    fig("hinoki_reported_hi_s", sig(max(HINOKI_REPORTED["prove_s"]), 3))
-    fig("hinoki_reported_kb", kb(HINOKI_REPORTED["proof_bytes"]))
+    # Hinoki's measurements, and this model's BitZ beside them.
+    hk = HINOKI
+    hk_stages = sum(hk["stage_ms"].values())
+    fig("hinoki_orchard_rev", hk["orchard_revision"][:7])
+    fig("hinoki_prove_s", sig(HINOKI_PROVE_S, 3))
+    fig("hinoki_prove_asm_s", sig(statistics.median(hk["prove_asm_ms"]) / 1000, 3))
+    fig(
+        "hinoki_prove_spread_pct",
+        sig(100 * (max(hk["prove_ms"]) / min(hk["prove_ms"]) - 1), 2),
+    )
+    fig("hinoki_verify_ms", sig(statistics.median(hk["verify_ms"]), 3))
+    fig("hinoki_synthesis_ms", sig(statistics.median(hk["synthesis_ms"]), 3))
+    fig("hinoki_proof_kb", kb(hk["proof_bytes"]))
+    fig("hinoki_peak_mb", fmt(round(hk["peak_bytes"] / 1e6)))
+    fig("hinoki_witness_bits_m", millions(hk["witness_bits"], 3))
+    fig("hinoki_binary_bits_m", millions(hk["binary_bits"], 3))
+    fig("hinoki_equations", fmt(hk["equations"]))
+    fig("hinoki_products", fmt(hk["products"]))
+    fig("hinoki_tree_levels", hk["tree_levels"])
+    fig("hinoki_rate_first", f"1/{2 ** hk['rate_logs'][0]}")
+    fig("hinoki_rate_second", f"1/{2 ** hk['rate_logs'][1]}")
+    fig("hinoki_queries_first", hk["queries"][0])
+    fig("hinoki_queries_second", hk["queries"][1])
+    fig("hinoki_query_grinding_bits", hk["query_grinding_bits"])
+    fig("hinoki_product_trees_pct", round(100 * hk["stage_ms"]["product_trees"] / hk_stages))
+    fig(
+        "hinoki_sumchecks_pct",
+        round(100 * (hk["stage_ms"]["products"] + hk["stage_ms"]["bits"]) / hk_stages),
+    )
+    fig("hinoki_binary_pct", round(100 * hk["stage_ms"]["binary"] / hk_stages))
+    fig("hinoki_commitment_pct", round(100 * hk["stage_ms"]["commitment"] / hk_stages))
+    fig("hinoki_over_bitz_x", sig(HINOKI_PROVE_S * RATE_PER_S / bitz_js[1], 2))
+    fig("hinoki_over_plonk_fri_x", round(PLONK_FRI_PROVE_S / HINOKI_PROVE_S))
     guard(
         "bitz_probably_optimistic",
-        "Hinoki's reported time for the IronwoodJoinSplit, without zero knowledge, is over five times this model's time for BitZ in one proof with it",
-        min(HINOKI_REPORTED["prove_s"]) * RATE_PER_S > 5 * bitz_js[1],
+        "Hinoki's measured time for the IronwoodJoinSplit, without zero knowledge, is over five times this model's time for BitZ in one proof with it",
+        HINOKI_PROVE_S * RATE_PER_S > 5 * bitz_js[1],
+    )
+    guard(
+        "hinoki_stages",
+        "in Hinoki's traced proof the product trees of the opening are the largest stage, at over a quarter, and the commitment is under a tenth",
+        hk["stage_ms"]["product_trees"] == max(hk["stage_ms"].values())
+        and hk["stage_ms"]["product_trees"] > hk_stages / 4
+        and hk["stage_ms"]["commitment"] < hk_stages / 10,
+    )
+    guard(
+        "hinoki_against_prototypes",
+        "Hinoki's measured proof of the IronwoodJoinSplit takes under a hundredth of the PLONK-FRI prototype's time and is under a third of its size",
+        HINOKI_PROVE_S < PLONK_FRI_PROVE_S / 100
+        and hk["proof_bytes"] < PLONK_FRI["proof_bytes"] / 3,
     )
     guard(
         "ironwood_joinsplit_families",
