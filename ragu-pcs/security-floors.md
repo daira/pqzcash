@@ -1,10 +1,12 @@
-# The security floors
+# Lattice security floors
 
 The frontier page's [security floor](pareto-template.html#security-floor) control has three
 settings, named by their bits under the quantum core-SVP model: 128, 147, and 170. This page gives
 the detail of the two higher floors: where each number comes from, what is planned or certified at
 it, and what is derived. [How much to trust the Module-SIS
-parameters](pareto-template.html#trust) gives the sizing rule and where its uncertainty sits.
+parameters](#how-much-to-trust-the-module-sis-parameters) gives the sizing rule and where its
+uncertainty sits. The hash-based schemes have a soundness level of their own, which
+[Hash-based soundness](hash-based-soundness.md) describes.
 
 ## The accumulation matrix at a floor
 
@@ -84,15 +86,6 @@ and <!--fig:shrink_large_min-->6<!--/fig--> to <!--fig:shrink_large_max-->15<!--
 above, with the 32-bit modulus at the low end of each range. The few cells at the largest dimensions
 whose 147-bit width is still finite shrink
 about <!--fig:shrink_outlier-->36<!--/fig-->-fold.<!--/guard-->
-
-### The hash-based configurations at the 147-bit floor
-
-The floor moves the hash-based configurations too, through $\lambda$ alone and independently of any
-lattice instance. WHIR's proofs, measured with the reference implementation at $2^{17}$ over both
-fields at rates 1/2 to 1/8, are <!--fig:whir_scale_147_pct-->16<!--/fig--> percent larger at
-147 bits than at 128, and its verifier's hashes <!--fig:whir_hashes_147_pct-->12<!--/fig--> percent
-more; ARC's openings per input, $2(\lambda - g)/\log_2(1/\rho)$, grow
-by <!--fig:arc_floor_pct-->15<!--/fig--> percent.
 
 ## The 170-bit floor
 
@@ -282,7 +275,7 @@ be <!--fig:level3_f2_merge_mbits-->334<!--/fig--> million bits
 against <!--fig:f2_256_merge_mbits-->68<!--/fig--> million in its 256-bit
 design, <!--fig:level3_f2_merge_x-->4.9<!--/fig--> times.<!--/guard--> The Goldilocks variants would
 also need a checking field beyond the cubic extension. BitZ's proof of concept is fixed to a 128-bit
-field and cannot reach this floor, and Pedersen-IPA and the binary-groups configuration stop at
+field and cannot reach this floor, and Pedersen-IPA and the Flock-Akita configuration stop at
 128 bits as they do at the default floor.
 
 A signature scheme at the 192-bit level compounds its cost with the proof system's. For illustration
@@ -294,3 +287,137 @@ the default floor with BLAKE3, and in <!--fig:sigtx_slhdsa_level3_blake2b_s-->9.
 this floor with BLAKE2b-384. With leanSPHINCS over BLAKE3 as the signature those
 are <!--fig:sigtx_leansphincs_147_s-->0.0990<!--/fig--> s
 and <!--fig:sigtx_leansphincs_level3_blake2b_s-->0.158<!--/fig--> s.
+
+## How much to trust the Module-SIS parameters
+
+Akita's advantage over the hash-based route rests on Module-SIS, where that route rests on a random
+oracle alone and Pedersen-IPA on the discrete logarithm. This section states what the parameters
+assume and where the uncertainty sits.
+
+### The sizing rule
+
+Every matrix in Akita's catalog is sized so that the cheapest known attack on its Module-SIS
+instance costs at least $2^{128}$ operations under the quantum core-SVP model of
+[\[ADPS16\]](#ref-adps16). That model charges $2^{0.265\beta}$ for lattice reduction with BKZ block
+size $\beta$ and ignores the polynomial factors.
+
+The block size that reaches a given root Hermite factor is taken from the BKZ 2.0 analysis of
+[\[CN11\]](#ref-cn11). Every instance in the catalog lands at block size 484 to 486, in lattices of
+dimension 2,000 to 4,800. The catalog's own security check reports 128.26 bits on each.
+
+A cross-check with the maintained lattice estimator [\[LE\]](#ref-le) agrees on the ranks. The
+estimator is maintained; the paper that introduced it, [\[APS15\]](#ref-aps15), is not, and its
+authors say so in a 2019 note. The estimator costs BKZ as $8n$ calls to an SVP oracle of the block
+size, with sieving per [\[BDGL16\]](#ref-bdgl16) classically and per [\[LMvdP15\]](#ref-lmvdp15) and
+[\[Laa16\]](#ref-laa16) quantumly. It follows [\[ADPS16\]](#ref-adps16) for the primal attack, as
+[\[AGVW17\]](#ref-agvw17) established, and leaves out the dimensions for free of
+[\[Duc18\]](#ref-duc18) and [\[ADH+19\]](#ref-adh19). The same block size under other models:
+
+| Cost model | Bits at $\beta$ = <!--fig:block_128-->484<!--/fig-->, the 128-bit floor | At $\beta$ = <!--fig:block_147-->556<!--/fig-->, the 147-bit floor | At $\beta$ = <!--fig:block_170-->642<!--/fig-->, the 170-bit floor | Source |
+|---|---|---|---|---|
+| classical sieving, $2^{0.292\beta}$ | <!--fig:bits_classical_128-->141<!--/fig--> | <!--fig:bits_classical_147-->162<!--/fig--> | <!--fig:bits_classical_170-->187<!--/fig--> | [\[BDGL16\]](#ref-bdgl16) |
+| quantum sieving, $2^{0.265\beta}$, the floors used | <!--fig:bits_quantum_128-->128<!--/fig--> | <!--fig:bits_quantum_147-->147<!--/fig--> | <!--fig:bits_quantum_170-->170<!--/fig--> | [\[Laa16\]](#ref-laa16), as adopted in [\[ADPS16\]](#ref-adps16) |
+| "paranoid" lower bound, $2^{0.2075\beta}$ | <!--fig:bits_paranoid_128-->100<!--/fig--> | <!--fig:bits_paranoid_147-->115<!--/fig--> | <!--fig:bits_paranoid_170-->133<!--/fig--> | [\[ADPS16\]](#ref-adps16) |
+
+For calibration, ML-DSA [\[FIPS204\]](#ref-fips204), the standardized Dilithium, sizes its SIS
+instances at block sizes of about 423, 638 and 909 for its three security levels
+[\[Dil21\]](#ref-dil21). <!--guard:floors_between_mldsa_levels:f6782e-->These parameters therefore
+sit between its levels 2 and 3 on the same model, at the 128-bit and 147-bit floors. The 170-bit
+floor's block size is just above that of level 3.<!--/guard-->
+
+### Where the uncertainty sits
+
+Three places, in decreasing order of concern.
+
+- *Proof-level slack, not the assumption.* Lattice schemes have slipped before by sizing for honest
+  norms rather than the extractor's. Akita sizes for the extractor's collision bound, which is why
+  the masked variant needs a rank of 340 field elements against 143. But the knowledge-soundness
+  proof in the quantum random-oracle model is still in progress. And the decoupled commitment
+  modulus has no soundness argument yet beyond the LaBinius analogue. A gap of that kind moves
+  parameters by a lot, not by twenty bits.
+- *The instantiation is unusual.* Ring dimension 64 with 128-bit or 255-bit moduli, compression
+  rings of dimension 8 and 4, and norm bounds up to $2^{48}$ are far from the regime of the
+  standardized schemes. No practical attack exploits module structure beyond constant factors. One
+  quantum algorithm does exploit it [\[Ant26\]](#ref-ant26): for module lattices of polylogarithmic
+  rank over power-of-two cyclotomic rings, which Akita's rings are, it claims a running time that is
+  quasi-polynomial in the dimension, and it covers Module-SIS with few columns and a large modulus.
+  Its authors call it galactic: the bounds are asymptotic, and the algorithm is not practical at the
+  parameters of ML-KEM and ML-DSA. So it is no threat at these block sizes. Module-SIS has a
+  worst-case reduction [\[LS15\]](#ref-ls15), and the quantum attacks on ideal lattices
+  [\[CDW17\]](#ref-cdw17) need principal ideals, which modules of rank 64 and more do not present.
+  But there is less cryptanalytic attention on this corner, and the $\ell_\infty$ bounds take their
+  own estimator route.
+- *The cost model.* Core-SVP is already a lower-bound style model. Refinements since 2016, such as
+  the dimensions for free of [\[Duc18\]](#ref-duc18), have moved concrete estimates by ten to twenty
+  bits either way. The disputed dual-attack improvements of [\[MATZOV22\]](#ref-matzov22),
+  reassessed in [\[DP23\]](#ref-dp23), concern LWE rather than SIS, which is attacked through the
+  primal route. <!--guard:floors_block_sizes:158d62-->A 147-bit quantum floor
+  is <!--fig:bits_classical_147-->162<!--/fig--> classical bits, and the paranoid model still
+  gives <!--fig:bits_paranoid_147-->115<!--/fig-->; at
+  128 bits, <!--fig:bits_classical_128-->141<!--/fig-->
+  and <!--fig:bits_paranoid_128-->100<!--/fig-->.<!--/guard-->
+
+### Against the other assumptions
+
+The hash-based route's assumption is weaker in the good sense: a random oracle and collision
+resistance only. [Hash-based soundness](hash-based-soundness.md#where-the-risk-sits) says where its
+risk sits.
+
+Pedersen-IPA rests on the discrete logarithm on Pasta, about 126 classical bits and nothing against
+a quantum adversary. So the fair statement is that Akita dominates on efficiency while adding one
+assumption whose concrete hardness is estimated rather than proven. That assumption has SIS studied
+since [\[Ajt96\]](#ref-ajt96), Module-SIS since [\[LS15\]](#ref-ls15), and standardization behind
+it.
+
+## References
+
+- <a id="ref-adh19"></a>[ADH+19] Martin R. Albrecht, Léo Ducas, Gottfried Herold, Elena Kirshanova,
+  Eamonn W. Postlethwaite, Marc Stevens. The general sieve kernel and new records in lattice
+  reduction. EUROCRYPT 2019. [eprint.iacr.org/2019/089](https://eprint.iacr.org/2019/089)
+- <a id="ref-adps16"></a>[ADPS16] Erdem Alkim, Léo Ducas, Thomas Pöppelmann, Peter Schwabe.
+  Post-quantum key exchange: a new hope. USENIX Security 2016.
+  [eprint.iacr.org/2015/1092](https://eprint.iacr.org/2015/1092)
+- <a id="ref-agvw17"></a>[AGVW17] Martin R. Albrecht, Florian Göpfert, Fernando Virdia, Thomas
+  Wunderer. Revisiting the expected cost of solving uSVP and applications to LWE. ASIACRYPT 2017.
+  [eprint.iacr.org/2017/815](https://eprint.iacr.org/2017/815)
+- <a id="ref-ajt96"></a>[Ajt96] Miklós Ajtai. Generating hard instances of lattice problems. STOC
+  1996. [doi:10.1145/237814.237838](https://doi.org/10.1145/237814.237838)
+- <a id="ref-ant26"></a>[Ant26] Anthropic. Galactic quasi-polynomial quantum algorithms for integral
+  and module lattices. November 2026.
+  [github.com/anthropics/formal-math](https://raw.githubusercontent.com/anthropics/formal-math/main/lattices/papers/01-quasi-polynomial-quantum-algorithms.pdf)
+- <a id="ref-aps15"></a>[APS15] Martin R. Albrecht, Rachel Player, Sam Scott. On the concrete
+  hardness of Learning with Errors. J. Math. Cryptol. 9(3), 2015.
+  [eprint.iacr.org/2015/046](https://eprint.iacr.org/2015/046). Marked outdated by its authors in
+  2019; see [LE] and [Pla18].
+- <a id="ref-bdgl16"></a>[BDGL16] Anja Becker, Léo Ducas, Nicolas Gama, Thijs Laarhoven. New
+  directions in nearest neighbor searching with applications to lattice sieving. SODA 2016.
+  [eprint.iacr.org/2015/1128](https://eprint.iacr.org/2015/1128)
+- <a id="ref-cdw17"></a>[CDW17] Ronald Cramer, Léo Ducas, Benjamin Wesolowski. Short Stickelberger
+  class relations and application to Ideal-SVP. EUROCRYPT 2017.
+  [eprint.iacr.org/2016/885](https://eprint.iacr.org/2016/885)
+- <a id="ref-cn11"></a>[CN11] Yuanmi Chen, Phong Q. Nguyen. BKZ 2.0: better lattice security
+  estimates. ASIACRYPT 2011.
+  [doi:10.1007/978-3-642-25385-0_1](https://doi.org/10.1007/978-3-642-25385-0_1)
+- <a id="ref-dil21"></a>[Dil21] Léo Ducas, Eike Kiltz, Tancrède Lepoint, Vadim Lyubashevsky, Peter
+  Schwabe, Gregor Seiler, Damien Stehlé. CRYSTALS-Dilithium: algorithm specifications and supporting
+  documentation, version 3.1, 2021.
+  [pq-crystals.org](https://pq-crystals.org/dilithium/data/dilithium-specification-round3-20210208.pdf)
+- <a id="ref-dp23"></a>[DP23] Léo Ducas, Ludo Pulles. Does the dual-sieve attack on Learning with
+  Errors even work? CRYPTO 2023. [eprint.iacr.org/2023/302](https://eprint.iacr.org/2023/302)
+- <a id="ref-duc18"></a>[Duc18] Léo Ducas. Shortest vector from lattice sieving: a few dimensions
+  for free. EUROCRYPT 2018. [eprint.iacr.org/2017/999](https://eprint.iacr.org/2017/999)
+- <a id="ref-fips204"></a>[FIPS204] NIST. Module-Lattice-Based Digital Signature Standard. FIPS 204,
+  2024. [doi:10.6028/NIST.FIPS.204](https://doi.org/10.6028/NIST.FIPS.204)
+- <a id="ref-laa16"></a>[Laa16] Thijs Laarhoven. Search problems in cryptography: from
+  fingerprinting to lattice sieving. PhD thesis, Eindhoven University of Technology, 2016.
+- <a id="ref-le"></a>[LE] Martin R. Albrecht et al. The lattice estimator.
+  [github.com/malb/lattice-estimator](https://github.com/malb/lattice-estimator). Its SIS module is
+  what the cross-check used.
+- <a id="ref-lmvdp15"></a>[LMvdP15] Thijs Laarhoven, Michele Mosca, Joop van de Pol. Finding
+  shortest lattice vectors faster using quantum search. Des. Codes Cryptogr. 77, 2015.
+  [eprint.iacr.org/2014/907](https://eprint.iacr.org/2014/907)
+- <a id="ref-ls15"></a>[LS15] Adeline Langlois, Damien Stehlé. Worst-case to average-case reductions
+  for module lattices. Des. Codes Cryptogr. 75(3), 2015.
+  [eprint.iacr.org/2012/090](https://eprint.iacr.org/2012/090)
+- <a id="ref-matzov22"></a>[MATZOV22] MATZOV. Report on the security of LWE: improved dual lattice
+  attack. Zenodo, 2022.

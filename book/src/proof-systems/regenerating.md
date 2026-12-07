@@ -234,10 +234,12 @@ long-running jobs to run under `caffeinate -i` to stop the machine from sleeping
   [`scripts/akita-group-batch.sh`](../../../ragu-pcs/scripts/akita-group-batch.sh), in the clone, on
   one core of an otherwise idle machine. Each group is one dense polynomial of 2^20 evaluations over
   the 64-bit field. Akita's catalog has no schedule for more than two groups, so the script plans
-  one for each count with Akita's generator, a quarter of an hour at eight groups, and then runs
-  the benchmark that patch `0007` adds. The file has the planner's proof bound, the coefficients
-  that the root fold passes on, and the times to commit one group, to prove, and to verify. The
-  model does not read it; the working notes record what it shows.
+  one for each count with Akita's generator, a quarter of an hour at eight groups, and then runs the
+  benchmark that patch `0007` adds. The file has the planner's proof bound, the coefficients that
+  the root fold passes on, and the times to commit one group, to prove, and to verify. The model
+  reads the one-group row's time to prove (`AKITA_OPENING_MS`), which it charges, by the committed
+  digit, to a transaction proved with no proof-carrying data; the working notes record what the rest
+  shows.
 - **The commitment's rate at the 64-bit modulus** (`AKITA_MATVEC_US`): Akita's `ntt_matvec`
   benchmark in the clone, on one core of an otherwise idle machine. The "narrow" entries are the
   times named `i16_l8_…` in the group that patch `0006` adds, and the "sixteen" entries the
@@ -290,6 +292,57 @@ and the sum over rounds from its `commit ... samples N` lines.
 - **FRI's factors** over WHIR (1.95 on the proof, 2.07 on the hashes) are the WHIR paper's
   measurements, typed.
 
+## The PLONK–FRI prototype
+
+The measured configuration (`PLONK_FRI` in the model) is a prototype's, and its inputs come from
+three pull requests: the backend, zcash/halo2#1016; its gadgets, zcash/halo2#1019; and the circuit,
+zcash/orchard#605. The model names the orchard revision that was measured, and that revision pins
+the halo2 one.
+
+- **The circuit's counts** (rows aside): with a clone of the orchard pull request's branch at that
+  revision,
+
+  ```
+  python ragu-pcs/scripts/plonk-fri-description.py \
+      src/circuit_data/circuit_description_ironwood_recovery
+  ```
+
+  [`scripts/plonk-fri-description.py`](../../../ragu-pcs/scripts/plonk-fri-description.py) decodes
+  the description that the revision pins and prints the degree, the columns, the copy columns, the
+  lookups, and the multiplications of the gates.
+- **The FRI parameters** are the constants of `src/circuit/recovery/proof.rs` there. **The proof's
+  size** is the larger of two: the benchmark's first proof's, which it prints, and the pinned test
+  case's less its public inputs, nine field elements.
+- **The prover's time and the peak memory** are the revision's own Criterion benchmark's. On mains
+  with nothing else running,
+
+  ```
+  cargo bench --locked --features recovery-circuit --bench recovery --no-run
+  caffeinate -i -s /usr/bin/time -l target/release/deps/recovery-* --bench
+  ```
+
+  The benchmark runs on one Rayon worker unless told otherwise. It prints the bytes of a proof that
+  it makes first, and Criterion's estimate of a proof's time with its interval; `time` gives the
+  peak memory footprint. The benchmark's own line for memory is the maximum resident set size,
+  which is larger and is not used.
+- **The verifier's time** is from an earlier revision, which the model names, since the benchmark
+  does not time the verifier. There, the patch
+  [`scripts/patches/orchard/0001-measure-join-split.patch`](../../../ragu-pcs/scripts/patches/orchard/0001-measure-join-split.patch),
+  applied with `git apply`, adds a measurement beside the fixture's test. It quotes lines of
+  orchard, which is MIT or Apache-2.0. Then
+
+  ```
+  cargo test --release --features recovery-circuit --lib --no-run
+  MEASURE_SAMPLES=1 RAYON_NUM_THREADS=1 caffeinate -i -s /usr/bin/time -l \
+      target/release/deps/orchard-* \
+      circuit::recovery::tests::fixtures::measure_join_split_proving \
+      --exact --ignored --nocapture
+  ```
+
+  prints a line that ends with the verifier's time.
+- **The profile's shares** (FFTs and hashing) are from `sample` on one such process and are quoted
+  in the prose alone.
+
 ## The 𝔽₂ family
 
 [`frib_optimizer.py`](../../../ragu-pcs/frib_optimizer.py) is the tracked port of Ulrich Haböck's
@@ -338,7 +391,7 @@ its title, and the description that a screen reader gives are in the script.
 the script fails when the page's figure is not the one that it draws. The book build runs that
 check.
 
-## Akita's binary groups
+## Flock-Akita
 
 `BINARY_MEASURED` is the Akita development branch's measurement of an opening over a binary field
 (LayerZero-Labs/akita#285, `scripts/binary-full-size.sh` there at 8046b4cd2, the P128 root), typed.

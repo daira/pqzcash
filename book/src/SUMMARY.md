@@ -4,7 +4,6 @@
 - [Proof Systems](proof-systems.md)
   - [Commitment Schemes for Ragu](proof-systems/ragu-commitments.md)
   - [The PCS Frontier](proof-systems/pcs-frontier.md)
-  - [The Security Floors](proof-systems/security-floors.md)
   - [Kishu](proof-systems/kishu.md)
     - [Kishu's Arithmetization](proof-systems/kishu/arithmetization.md)
     - [What Kishu Is Made Of](proof-systems/kishu/made-of.md)
@@ -13,9 +12,16 @@
     - [Kishu's Soundness Obligations](proof-systems/kishu/kishu-soundness.md) <!-- todo -->
   - [Other Schemes](proof-systems/other-schemes.md)
     - [Akita Proof Sizes at a Pasta Modulus](proof-systems/other-schemes/pasta-proof-size.md) <!-- todo -->
-    - [The Soundness Obligation of Akita over Pasta with Commitments Modulo 2⁶⁴ − 59](proof-systems/other-schemes/pasta-q64-soundness.md) <!-- todo -->
   - [Regenerating the Study's Numbers](proof-systems/regenerating.md)
   - [Names for the Structures of a Proof System](proof-systems/naming-survey.md)
+- [Security Analysis](security-analysis.md)
+  - [Lattice Security Floors](security-analysis/lattice-security-floors.md)
+  - [Hash-Based Soundness](security-analysis/hash-based-soundness.md) <!-- todo -->
+  - [The Soundness Obligation of Akita over Pasta with Commitments Modulo 2⁶⁴ − 59](security-analysis/pasta-q64-soundness.md) <!-- todo -->
+- [Interim PQ Protocol](interim-pq-protocol.md)
+  - [Transparent Protocol](interim-pq-protocol/transparent.md) <!-- todo -->
+  - [Shielded Protocol](interim-pq-protocol/shielded.md)
+    - [The IronwoodJoinSplit](interim-pq-protocol/shielded/ironwood-joinsplit.md)
 - [Zoodles](zoodles.md) <!-- todo -->
   - [What Zoodles Hashes](zoodles/messages.md) <!-- todo -->
   - [The Epoch's Tachygram Set](zoodles/epoch-set.md) <!-- todo -->
@@ -30,5 +36,3 @@
     - [Recovery from Tachyon](zoodles/spend-authorization/recovery-tachyon.md) <!-- todo -->
     - [Hardware Wallets](zoodles/spend-authorization/hardware-wallets.md)
   - [Soundness under Recursion](zoodles/recursion-soundness.md) <!-- todo -->
-- [Statements and Circuits](statements.md)
-  - [The IronwoodJoinSplit](statements/ironwood-joinsplit.md)

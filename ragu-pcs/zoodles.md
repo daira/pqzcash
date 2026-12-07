@@ -15,9 +15,9 @@ sense to carry forward into a post-quantum design is an open question; Zoodles i
 answer.
 
 Note that as the situation currently stands, Zoodles will probably *not* be the shielded protocol
-deployed in the short term to secure Zcash's shielded pools. See
-[The IronwoodJoinSplit](../book/src/statements/ironwood-joinsplit.md) for the current leading
-candidate to secure Ironwood.
+deployed in the short term to secure Zcash's shielded pools. See [The
+IronwoodJoinSplit](../book/src/interim-pq-protocol/shielded/ironwood-joinsplit.md) for the current
+leading candidate to secure Ironwood.
 
 The changes from Tachyon to Zoodles are pretty straightforward. They just drop all uses of Pasta
 outside the Ironwood recovery circuit:

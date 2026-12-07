@@ -57,6 +57,7 @@ class Family(enum.Enum):
     KISHU_FP64_CONVENTIONAL = "kishu_fp64_conventional"
     KISHU_FP64_POSEIDON = "kishu_fp64_poseidon"
     FLOCK_AKITA_Q128 = "flock_akita_q128"
+    PLONK_FRI_PASTA = "plonk_fri_pasta"
 
 
 class LatticeVariant(enum.Enum):
@@ -212,7 +213,7 @@ def ceil_div(a, b):
 
 HERE = pathlib.Path(__file__).resolve().parent
 # The page's default security floor, in quantum bits under the ADPS16 core-SVP model (the
-# user, 2026-11-23); LOWER_FLOORS below lists it and the 128-bit one. Pedersen-IPA and the binary-groups configuration exist
+# user, 2026-11-23); LOWER_FLOORS below lists it and the 128-bit one. Pedersen-IPA and the Flock-Akita configuration exist
 # at the 128-bit floor alone, so their figures name it.
 DEFAULT_FLOOR = 147
 # A third level, at 170 bits (the user, 2026-12-03). It is
@@ -564,7 +565,7 @@ def accumulation_matrix(variant, floor, log_beta, log_n):
 # measured at step rank 13 against the 24.9 MB counted). The hash-based configurations under ARC
 # hold the accumulator's codeword, the witness over the rate in the field's elements, and its Merkle
 # tree; under their own recursion only the previous proof. BitZ and the 𝔽₂ family hold the
-# packed codeword with a tree of 256-byte leaves, and the binary-groups configuration the packed
+# packed codeword with a tree of 256-byte leaves, and the Flock-Akita configuration the packed
 # bits.
 PACKED_DIGIT_BITS = 1 + 20  # a sign and the handoff accumulator's bound of about 2^19 per entry
 
@@ -844,7 +845,7 @@ def mask_fold(variant, coefficients, floor):
 # per digit. The other configurations add nothing: Pedersen-IPA's fuse is measured whole and its
 # native folding, the batching of about 95 polynomials and a 100-point linear combination, is about
 # one percent of it; the hash-based configurations' ARC step hashes the new accumulator already; and
-# the binary-groups configuration's measured opening includes its sum-checks.
+# the Flock-Akita configuration's measured opening includes its sum-checks.
 ACCUMULATION_SUMCHECKS = 2
 SUMCHECK_FIELD_MULTS_PER_DIGIT = 5
 FOLD_FIELD_MULTS_PER_DIGIT = 1
@@ -1252,6 +1253,7 @@ LABEL = {
     Family.KISHU_FP64_CONVENTIONAL: "Kishu over 𝔽<sub>2<sup>64</sup> − 59</sub>, conventional hashes (draft)",
     Family.KISHU_FP64_POSEIDON: "Kishu over 𝔽<sub>2<sup>64</sup> − 59</sub>, Poseidon hashes (draft)",
     Family.FLOCK_AKITA_Q128: "Flock-Akita experiment over 𝔽<sub>2</sub> (Akita commitments over 𝔽<sub>2<sup>128</sup> − 2<sup>32</sup> + 22537</sub>)",
+    Family.PLONK_FRI_PASTA: "PLONK with FRI over Pasta 𝔽<sub>q<sub>ℙ</sub></sub>, one proof (prototype)",
 }
 
 # The page's fonts lack the double-struck letters, so a browser takes each from whichever
@@ -5151,7 +5153,7 @@ HASH_VARIANTS = {
 # The Goldilocks variants under BEEP: the same variants with the claims in the quadratic
 # extension, which BEEP's folding error allows at the 128-bit floor, where the
 # correlated-agreement bound needs the cubic one. They are configurations of the same families,
-# derived (no implementation of BEEP exists), at that floor alone, and ranked with the strongest
+# derived (the measured implementation does not use BEEP), at that floor alone, and ranked with the strongest
 # assumption, as BitZ's are.
 BEEP_VARIANT = {  # a Goldilocks variant's counterpart under BEEP
     HashVariant.WHIR_GOLD: HashVariant.WHIR_GOLD_BEEP,
@@ -6093,6 +6095,18 @@ for grind in GRINDS:
                         )
                     )
 
+# A step of the 𝔽₂ family proved alone, with no merge: a full proof of the step's AND gates, the
+# commitment and its opening with Flock's PIOP, as a recursive step's prover is; its masks under
+# zero knowledge; and a stand-alone proof, with one tree in its first round.
+for p in points:
+    if p["family"] in (Family.FLOCK_ARC, Family.FLOCK_REC):
+        alone = (BOOL_STEP_BITS, p["rate"], p["floor"], p["grind"], p["field"])
+        p["nopcd_step"] = round(f2_prover(*alone, True, None))
+        p["nopcd_fold"] = round(f2_prover(*alone, True, p["zkv"]) - f2_prover(*alone, True, None))
+        p["nopcd_bytes"] = round(
+            f2_bytes(frib_proof(*alone, 1, p["zkv"] == "mask"), p["zkv"]) + 2 * 32 + 4
+        )
+
 # BitZ (ePrint 2026/2141): a hash-based PCS over any finitely generated ring through binary
 # fields. The witness is bit-decomposed and committed packed over 𝔽₂^128 with Flock's
 # Ligerito; a claim over a ring R is lifted to the integers (a random prime where R is
@@ -6119,6 +6133,16 @@ for grind in GRINDS:
 # less one, on every committed bit, the merge's as well as the application's. The hybrid's
 # proof is 33 kbytes more than the PCS's at 2^23 bits and its verifier 1.5 ms more, which the
 # allowances below cover.
+# What an implementation reports, for comparison: Hinoki, Tal Derei's BitZ with BEEP backend for
+# Halo 2 (zcash/halo2#1021), by that pull request's description at the revision below, for its
+# circuit of the IronwoodJoinSplit with a BLAKE3 tree, on one thread of an Apple M3 Pro, with and
+# without assembly for the Pallas field, and without zero knowledge. It was not measured for
+# this study, and no configuration here is made from it.
+HINOKI_REPORTED = dict(
+    halo2_revision="c4f3541f591d1e3a7d3910c74bcb091b0551cc69",
+    prove_s=(0.705, 0.785),
+    proof_bytes=75_628,
+)
 BITZ_HYBRID_MS = {
     23: (35.4, 24.3),
     24: (57.1, 47.3),
@@ -6158,7 +6182,7 @@ BITZ_PIOP = dict(
 # BEEP (ePrint 2026/2930) is what would meet them. It takes several DEEP samples before each
 # fold, in place of mutual correlated agreement. With affine folding challenges its folding
 # error is 2/|F| (its Theorem 5.3), which is 127 bits. Its batching error is L/|F|, about 120
-# bits, which a few bits of grinding cover. No implementation of BEEP exists. So these
+# bits, which a few bits of grinding cover. The proof of concept does not implement BEEP. So these
 # configurations are the profile's measured sizes and times plus BEEP's samples
 # (bitz_beep_overhead). They are at the 128-bit floor alone, since the 147-bit floor would require
 # excessive grinding, and is mainly a hedge against attacks on lattices.
@@ -6336,6 +6360,39 @@ def bitz_mask_elements(log_bits):
     return ZOOK_MASK_COEFFS * (BITZ_ZK_SUMCHECKS * n + n * (n + 1) / 2)
 
 
+def bitz_alone(rate, step_rank, floor, zk, profile):
+    """A step proved alone, with no merge in its witness: the measurement at the step's own
+    bits, whose prover's time includes the opening; a stand-alone proof, with no decider's
+    trees, and its verifier; None each where the step's bits are outside the measured sizes."""
+    r = int(rate.split("/")[1]).bit_length() - 1
+    alone = bitz_measured(profile, r, step_rank)
+    if alone is None:
+        return dict.fromkeys(
+            ("nopcd_step", "nopcd_fold", "nopcd_bytes", "nopcd_verify", "nopcd_label")
+        )
+    commit_ms, prove_ms, _, verify_ms, nonlig, lig = alone
+    scale = floor / BITZ_MEASURED_FLOOR
+    deep_bytes, deep_ms = bitz_beep_overhead(step_rank, r) if profile == "beep" else (0, 0)
+    prover = (commit_ms + prove_ms + deep_ms) * (1 + BITZ_PIOP["prover"]) * WORD_MULTS_PER_MS
+    zk_bytes_ = (
+        bitz_queries(profile, step_rank, r, floor) * BITZ_ZK_ELEM
+        + 3 * (BITZ_ZK_SUMCHECKS + 1) * BITZ_ZK_ELEM
+        if zk
+        else 0
+    )
+    return dict(
+        nopcd_step=round(prover),
+        nopcd_fold=round(prover * bitz_mask_elements(step_rank) * 128 / 2**step_rank) if zk else 0,
+        nopcd_bytes=round(
+            nonlig + lig * scale + deep_bytes + BITZ_PIOP["bytes"] + zk_bytes_ + 32 + 4
+        ),
+        nopcd_verify=round((verify_ms * scale + BITZ_PIOP["verify_ms"]) * WORD_MULTS_PER_MS),
+        nopcd_label=f"step rank {step_rank}, rate {rate}, {BITZ_PROFILE_LABEL[profile]}, one proof of 2^{step_rank} bits"
+        + (", ZK, derived" if zk else "")
+        + floor_label(floor),
+    )
+
+
 def bitz_point(mode, rate, step_rank, floor, grind=None, zk=False, profile="udr"):
     app_bits = (
         2**step_rank
@@ -6361,8 +6418,42 @@ def bitz_point(mode, rate, step_rank, floor, grind=None, zk=False, profile="udr"
         bits = new
     log_bits = math.log2(bits)
     measured = bitz_measured(profile, r, log_bits)
+    nopcd = bitz_alone(rate, step_rank, floor, zk, profile)
     if measured is None:
-        return None  # the merge's bits are outside the measured sizes
+        # The merge's bits are outside the measured sizes. Where the step alone is within
+        # them, the configuration exists for a proof with no proof-carrying data alone
+        # (nopcd_only), under the family that has no ARC, with the stand-alone proof's figures.
+        if mode != "rec" or nopcd["nopcd_step"] is None:
+            return None
+        return dict(
+            **nopcd,
+            nopcd_only=True,
+            frontier=False,  # it is in no frontier of the model's own
+            family=Family.BITZ_REC,
+            profile=profile,
+            pq=True,
+            step_rank=step_rank,
+            E=None,
+            binders=None,
+            floor=floor,
+            grind=grind,
+            groups=2,
+            packing=None,
+            circuits=None,
+            change="design",
+            zk=zk,
+            rate=rate,
+            bytes=nopcd["nopcd_bytes"],
+            memory=nopcd["nopcd_bytes"],
+            prover=nopcd["nopcd_step"],
+            step_prover=nopcd["nopcd_step"],
+            fold=nopcd["nopcd_fold"],
+            accumulation=ARC_ATOMS,
+            gates=0,
+            verify=nopcd["nopcd_verify"],
+            folded=2,
+            label=nopcd["nopcd_label"],
+        )
     commit_ms, prove_ms, _, verify_ms, nonlig, lig = measured
     scale = floor / BITZ_MEASURED_FLOOR  # the Ligerito bytes and the verifier, as queries do
     deep_bytes, deep_ms = bitz_beep_overhead(log_bits, r) if beep else (0, 0)
@@ -6385,6 +6476,7 @@ def bitz_point(mode, rate, step_rank, floor, grind=None, zk=False, profile="udr"
     )
     fold = round(prover * bitz_mask_elements(log_bits) * 128 / bits) if zk else 0
     return dict(
+        **nopcd,
         family=Family.BITZ_REC if mode == "rec" else Family.BITZ_ARC,
         profile=profile,
         pq=True,
@@ -6645,6 +6737,26 @@ def handoff_merge_digits(K, circuits, hp):
 # sum-check nothing, while the fold's sum-checks and the mask run over the whole slot, the
 # accumulator's length (accumulator_coefficients: circuits × 2^(step rank) and the stages' values).
 #
+# Akita's opening prover, measured: the proof of an evaluation of one committed group, a dense
+# polynomial of 2^20 evaluations over the 64-bit field, on one thread
+# (estimates/akita-group-batch.tsv, by scripts/akita-group-batch.sh). A deployment with no
+# proof-carrying data has no aggregator, so whoever proves a transaction makes this proof too.
+# It is charged by the committed digit: the measured group's are its coefficients' digits, and a
+# Kishu witness's are its own. That is an extrapolation in the witness's shape, since Kishu's
+# digits are not a dense polynomial's, and in its size; the measurement is at Akita's own
+# parameters, so the floor's larger ranks are not in it.
+AKITA_OPENING_GROUP_LOG = 20
+with (HERE / "estimates" / "akita-group-batch.tsv").open() as f:
+    AKITA_OPENING_MS = next(
+        float(r["prove_ms"]) for r in csv.DictReader(f, delimiter="\t") if r["groups"] == "1"
+    )
+AKITA_OPENING_PER_DIGIT = (
+    AKITA_OPENING_MS
+    * WORD_MULTS_PER_MS
+    / (2**AKITA_OPENING_GROUP_LOG * DIGITS[LatticeVariant.FP64])
+)
+
+
 # Zero knowledge for Kishu is Akita's, as the lattice configurations have it: the masked rank on
 # every step's digits, the zk-layer merge's 18 more atoms, and the user's masking fold at the
 # handoff, whose rejection sampling runs over the accumulator's digits. The projection form
@@ -6748,6 +6860,7 @@ def kishu_costs(
         ),
         step_prover=round(capacity * per_step_digit),
         unit_cost=per_step_digit,
+        opening_unit=AKITA_OPENING_PER_DIGIT,
         step_units=capacity,
         step_units_mults=math.floor(capacity - route_extra) if capacity > route_extra else None,
         route_step=(
@@ -6865,7 +6978,7 @@ for (check, (_, bool_bytes, bool_verify_ms, bool_mults, bool_bits)), hp in itert
                         )
                     )
 
-# ---- Flock-style Boolean circuits over Akita's binary groups (experimental) ----------------
+# ---- Flock-Akita: Flock-style Boolean circuits over Akita's binary groups (experimental) ----
 # Akita's development branch commits a dense binary source as a group kind inside one
 # ordinary grouped opening (LayerZero-Labs/akita#285, the `binary` feature; it replaces the
 # LaBinius root reduction and nested commitment of its PR #229): the bits are packed into
@@ -7026,6 +7139,140 @@ points.append(
 )
 FIELD[Family.FLOCK_AKITA_Q128] = Arithmetization.BOOLEAN
 
+# ---- A PLONK-FRI prototype, measured --------------------------------------------------------
+# Tal Derei's prototype proves a Halo 2 circuit with PLONK over the Pallas base field and masked
+# FRI (zcash/halo2#1016, with the gadgets of zcash/halo2#1019): salted BLAKE3 Merkle trees, one a
+# round, 32-byte digests, eight-way folds, and the final polynomial in the clear. Its circuit for
+# the IronwoodJoinSplit is zcash/orchard#605. It is one proof with no accumulation, so it is not
+# a configuration of Ragu: it has a transaction's time for the applications that have a circuit,
+# and none of the measures of a merge.
+#
+# The circuit's counts are decoded from the description that the orchard revision pins
+# (scripts/plonk-fri-description.py). The FRI parameters are the pinned proof's
+# (src/circuit/recovery/proof.rs there), for a target of 128 bits. The prover's time and the
+# peak memory footprint are measured, 2026-12-07, on one thread of an Apple M4 Max on mains, by
+# the revision's own Criterion benchmark (benches/recovery.rs): ten proofs in one process. The
+# verifier's time is from an earlier revision, which the benchmark does not time, with
+# scripts/patches/orchard/0001-measure-join-split.patch. A proof's size varies, since the
+# Merkle siblings that it carries depend on where its queries land: the model takes the larger
+# of the two seen, the benchmark's own proof and the one that the revision pins. The circuit's tree is Poseidon, of 32 levels, which its author marks as a
+# placeholder, so the configuration is shown only where arithmetic hashes are allowed.
+PLONK_FRI = dict(
+    orchard_revision="e06b95ba2b8532860693c897fb14c69fce76bcea",
+    halo2_revision="9aa1123cafc7673cd4ef52a1bedf1db78c4f67e8",
+    row_log=16,
+    blowup_log=6,
+    queries=37,
+    grinding_bits=20,
+    folds=3,
+    degree_headroom=512,
+    degree=6,
+    fixed=51,
+    advice=64,
+    copy=70,
+    lookups=9,
+    gate_mults=335,
+    quotient_chunks=5,
+    advice_cells_queried=87,
+    prove_s=135.67,  # Criterion's estimate
+    prove_interval_s=(135.05, 136.25),  # and its interval
+    prove_samples=10,
+    verify_s=1.382,
+    verify_orchard_revision="39edbb0100f6aa0a3f32e78fba239e8aed20a1e0",
+    proof_bytes=256_847,  # the larger of the two proofs seen: the benchmark's own
+    pinned_proof_bytes=254_703,
+    peak_bytes=2_864_599_144,
+)
+PLONK_FRI_FOLD_LOG = 3  # an eight-way fold
+PLONK_FRI_ELEMENT = 32  # bytes of a field element, a digest, and a salt
+
+
+def plonk_fri_columns(c=PLONK_FRI):
+    """The committed columns of the prototype's three trees: the advice columns with a
+    multiplicity column a lookup; the copy products, as many columns to a product as the degree
+    less two, with a running sum a lookup; and the quotient's chunks with the folding mask."""
+    return (
+        c["advice"] + c["lookups"],
+        math.ceil(c["copy"] / (c["degree"] - 2)) + c["lookups"],
+        c["quotient_chunks"] + 1,
+    )
+
+
+def plonk_fri_estimate(c=PLONK_FRI):
+    """(FFT, hashing) word multiplications of the prototype's prover by this model's rates for
+    the hash-based families: half a field multiplication a point a level of each FFT, at the
+    Pasta variant's word multiplications a field multiplication, and BLAKE3 at its native
+    rate. The prover evaluates each committed column coset by coset, over cosets of the least
+    power of two that holds the degree bound, and hashes each row's values with its salt."""
+    width, trees = sum(plonk_fri_columns(c)), len(plonk_fri_columns(c))
+    domain = 2 ** (c["row_log"] + c["blowup_log"])
+    coset_log = math.ceil(math.log2(2 ** c["row_log"] + c["degree_headroom"]))
+    fft = width * 0.5 * domain * coset_log * HASH_VARIANTS[HashVariant.WHIR]["mult"]
+    row_bytes = PLONK_FRI_ELEMENT * (width + trees)  # the columns' values and a salt a tree
+    hashing = domain * (row_bytes / BLAKE3_BLOCK + trees) * BLAKE3_NATIVE
+    return fft, hashing
+
+
+def plonk_fri_proof_bytes(c=PLONK_FRI):
+    """The prototype's proof by its parts: the queried rows of the three trees with their salts
+    and Merkle siblings, the fold layers' values and siblings, the final polynomial, and the
+    claimed evaluations. The siblings are counted as a path a query below the level at which
+    the queries' paths have met."""
+    columns = plonk_fri_columns(c)
+    width, trees, q = sum(columns), len(columns), c["queries"]
+    domain_log = c["row_log"] + c["blowup_log"]
+    path = lambda log_leaves: q * (log_leaves - math.log2(q))
+    layers = [domain_log - PLONK_FRI_FOLD_LOG * (r + 1) for r in range(c["folds"])]
+    final = (2 ** c["row_log"] + c["degree_headroom"]) // 2 ** (PLONK_FRI_FOLD_LOG * c["folds"])
+    evaluations = c["advice_cells_queried"] + c["lookups"] + 2 * columns[1] + c["quotient_chunks"]
+    elements = (
+        q * (width + trees)
+        + trees * path(domain_log)
+        + sum(path(log_leaves) for log_leaves in layers)
+        + c["folds"] * q * (2**PLONK_FRI_FOLD_LOG - 1)
+        + final
+        + evaluations
+        + trees
+        + c["folds"]
+    )
+    return elements * PLONK_FRI_ELEMENT
+
+
+PLONK_FRI_PROVE_S = PLONK_FRI["prove_s"]
+points.append(
+    dict(
+        family=Family.PLONK_FRI_PASTA,
+        pq=True,
+        step_rank=None,
+        E=None,
+        binders=None,
+        floor=128,
+        hashes=HashPolicy.POSEIDON,
+        groups=None,
+        packing=None,
+        circuits=None,
+        change="design",
+        zk=None,
+        bytes=PLONK_FRI["proof_bytes"],
+        memory=0,
+        peak_memory=PLONK_FRI["peak_bytes"],
+        prover=round(PLONK_FRI_PROVE_S * 1000 * WORD_MULTS_PER_MS),
+        accumulation_prover=0,
+        step_prover=round(PLONK_FRI_PROVE_S * 1000 * WORD_MULTS_PER_MS),
+        fold=0,
+        accumulation=0,
+        gates=0,
+        verify=round(PLONK_FRI["verify_s"] * 1000 * WORD_MULTS_PER_MS),
+        folded=0,
+        frontier=False,  # it is in no frontier of the model's own, which are over a merge's measures
+        # A transaction's measured work by application: the page gives this configuration no
+        # transaction for any other, and none of a merge's measures.
+        measured={"ironwood_joinsplit": round(PLONK_FRI_PROVE_S * 1000 * WORD_MULTS_PER_MS)},
+        label=f"2^{PLONK_FRI['row_log']} rows, rate about 1/{2 ** PLONK_FRI['blowup_log']}, {PLONK_FRI['queries']} queries, {PLONK_FRI['grinding_bits']}-bit grinding, Poseidon tree, measured",
+    )
+)
+FIELD[Family.PLONK_FRI_PASTA] = Arithmetization.PASTA
+
 # Endoscaling capacity beyond the points to walk changes nothing; keep the smallest E of
 # each set of identical Pedersen-IPA results.
 for p in points:
@@ -7087,6 +7334,7 @@ PASTA_ARITH = {
     Family.KISHU_FP64_CONVENTIONAL: PastaArithmetic.RELATION,
     Family.KISHU_FP64_POSEIDON: PastaArithmetic.RELATION,
     Family.FLOCK_AKITA_Q128: PastaArithmetic.BITS,
+    Family.PLONK_FRI_PASTA: PastaArithmetic.NATIVE,
 }
 # BitZ checks its relations by fingerprint always; a Kishu configuration carries its own route.
 FIXED_MUL_ROUTE = {
@@ -7149,6 +7397,7 @@ TIME_BASIS_GROUPS = {
         ),
     ),
     "flock_akita": ("calibrated", (Family.FLOCK_AKITA_Q128,)),
+    "plonk_fri": ("measured", (Family.PLONK_FRI_PASTA,)),
 }
 TIME_BASIS = {
     family: basis for basis, families in TIME_BASIS_GROUPS.values() for family in families
@@ -7161,9 +7410,10 @@ for p in points:
         f", {mul_route.value}" if mul_route else ""
     )
     p["pasta"] = PASTA_ARITH[p["family"]] in PASTA_COUNTS
-    # A configuration derived from an analysis that no implementation certifies (BitZ under BEEP) is
+    # A configuration derived from an analysis that its measured implementation does not use (BitZ
+    # under BEEP) is
     # ranked with the strongest assumption, so that it removes no certified configuration from the
-    # frontier. Configurations that no implementation or plan backs are ranked with the strongest
+    # frontier. Configurations that no measurement or plan backs are ranked with the strongest
     # assumption: the configurations derived from BEEP, and every configuration of the 170-bit
     # level.
     derived = p.get("profile") == "beep" or p["floor"] == LEVEL3_FLOOR
@@ -7299,6 +7549,8 @@ for (cls, zk, floor), hp in itertools.product(
             and p["floor"] == floor
             and (p["hashes"] in (HashPolicy.BLAKE3, HashPolicy.ANY) or hp == HashPolicy.POSEIDON)
             and p.get("grind") in (None, grind)
+            and not p.get("measured")  # one proof, with none of a merge's measures
+            and not p.get("nopcd_only")
         ]
         for p, on in zip(sub, pareto(sub)):
             p["frontier"] = p.get("frontier", False) or on
@@ -7511,17 +7763,30 @@ def packing_of(p, app, units, count):
     return pack_nodes(units, cap, OWN_LAST_STEPS.get(app, 0), extra, extra2)
 
 
-def parts_of(p, app, units, piop, count):
+def parts_of(p, app, units, piop, count, nopcd=False):
     """The parts of a sizing's transaction on the configuration, with its steps; None where the
     configuration's step has no room left for the application's units. The parts are the
     application's units at the configuration's cost per unit where it has one (Kishu, whose steps
     the merge and the application share), with the steps' merges; or else the per-step cost of as
     many steps, which holds both; the fingerprint route's per-step cost on an application with
-    multiplications; the masking fold; and Kishu's application PIOP."""
+    multiplications; the masking fold; and Kishu's application PIOP.
+
+    With `nopcd` the transaction is one proof with no proof-carrying data: None unless one step
+    holds it, and for an application whose leaf is handed over or taken in. It pays no merge.
+    A configuration that prices a step alone (nopcd_step, BitZ and the 𝔽₂ family) pays that,
+    whose prover's time includes the opening, and its own masks; Kishu pays Akita's opening
+    by the digit (opening_unit). The other configurations have no proof of a step alone in this
+    model and are priced as with proof-carrying data."""
     packing = packing_of(p, app, units, count)
     if packing is None:
         return None
     steps, packed = packing
+    if nopcd and (steps != 1 or app in LEAF_HANDOFF or app in WALLET_HANDOFF):
+        return None
+    alone = nopcd and "nopcd_step" in p
+    if alone and p["nopcd_step"] is None:
+        return None
+    opening = 0
     if p.get("unit_cost") is not None:
         total = sum(units) if isinstance(units, list) else units * count
         # A transaction's first step has no children and holds no merge, unless its leaf is
@@ -7540,6 +7805,10 @@ def parts_of(p, app, units, piop, count):
         merge = unfolded * p["accumulation_first"] + (merges - unfolded) * (
             p["accumulation_own"] + p["sumcheck_rate"] * in_use
         )
+        if nopcd:
+            opening = total * p["opening_unit"]
+    elif alone:
+        application, merge = p["nopcd_step"], 0
     else:
         application = steps * (p["step_prover"] + p["accumulation_prover"])
         merge = 0
@@ -7549,30 +7818,36 @@ def parts_of(p, app, units, piop, count):
         route=(packed if app in WALLET_HANDOFF else steps) * p.get("route_step", 0)
         if APPLICATION_MULTS[app]
         else 0,
-        fold=app_fold(p, app),
+        fold=p["nopcd_fold"] if alone else app_fold(p, app),
         piop=piop * count,
+        opening=opening,
     )
     return parts, steps
 
 
-def tx_choice(p, app, policy, count=1):
+def tx_choice(p, app, policy, count=1, nopcd=False):
     """The page's txChoice: the configuration's transaction for the application at the sizing of
     least work, as (parts, steps, the sizing's index), the first of equals; None where the
     configuration's step has no room left for the application's units at any sizing. A figure that
     quotes a share of a transaction takes it from the parts, so that the shares sum to the whole."""
+    if p.get("measured") is not None:
+        # A configuration with measured transactions has one for the applications that it has a
+        # circuit for, in one step, and none for any other.
+        work = p["measured"].get(app) if count == 1 else None
+        return None if work is None else ({"measured": work}, 1, 0)
     best = None
     for index, (units, piop) in enumerate(app_sizings(p, app, policy)):
-        found = parts_of(p, app, units, piop, count)
+        found = parts_of(p, app, units, piop, count, nopcd)
         if found is not None and (best is None or sum(found[0].values()) < sum(best[0].values())):
             best = (*found, index)
     return best
 
 
-def tx_steps(p, app, policy, count=1):
+def tx_steps(p, app, policy, count=1, nopcd=False):
     """The page's txStepsFor (pareto-template.html): the steps of the configuration's transaction
     for the application, a proof tree packed by pack_nodes; infinite where the configuration's step
     has no room left for the application's units."""
-    choice = tx_choice(p, app, policy, count)
+    choice = tx_choice(p, app, policy, count, nopcd)
     return math.inf if choice is None else choice[1]
 
 
@@ -7585,24 +7860,26 @@ def app_fold(p, app):
     return p["fold_leaf"] if app in LEAF_HANDOFF else p["fold"]
 
 
-def tx_parts(p, app, policy, count=1):
+def tx_parts(p, app, policy, count=1, nopcd=False):
     """The parts of the page's txWork, whose sum it is, at the sizing the configuration chooses;
     None where the configuration's step has no room left for the application's units."""
-    choice = tx_choice(p, app, policy, count)
+    choice = tx_choice(p, app, policy, count, nopcd)
     return None if choice is None else choice[0]
 
 
-def tx_work(p, app, policy, count=1):
+def tx_work(p, app, policy, count=1, nopcd=False):
     """The page's txWork, the sum of tx_parts; infinite where the configuration's step has no room
     left for the application's units."""
-    parts = tx_parts(p, app, policy, count)
+    parts = tx_parts(p, app, policy, count, nopcd)
     return math.inf if parts is None else sum(parts.values())
 
 
-def shown(family, policy=HashPolicy.BLAKE3, zk=False, floor=DEFAULT_FLOOR, **where):
+def shown(family, policy=HashPolicy.BLAKE3, zk=False, floor=DEFAULT_FLOOR, nopcd=False, **where):
     """A family's configurations as the page shows them under a hash policy (the arithmetic-hash
     option adds the Poseidon-priced configurations to the BLAKE3 ones), a zero-knowledge setting and
-    a floor, with the grinding chosen per configuration; `where` pins further fields."""
+    a floor, with the grinding chosen per configuration; `where` pins further fields. A
+    configuration that exists only for a proof with no proof-carrying data is among them only
+    with `nopcd`."""
     allowed = (HashPolicy.ANY, HashPolicy.BLAKE3, *LEVEL3_POLICIES) + (
         (HashPolicy.POSEIDON,) if policy == HashPolicy.POSEIDON else ()
     )
@@ -7614,6 +7891,7 @@ def shown(family, policy=HashPolicy.BLAKE3, zk=False, floor=DEFAULT_FLOOR, **whe
         and p["zk"] in (zk, None)
         and p["floor"] in (floor, None)
         and p.get("grind") in (None, "auto")
+        and (nopcd or not p.get("nopcd_only"))
         and all(p.get(k) == v for k, v in where.items())
     ]
 
@@ -7628,16 +7906,26 @@ def pick(family, **where):
 tx_checks = []  # the configurations whose transaction figures the text quotes, for the page's self-check
 
 
-def best_for(family, app, policy=HashPolicy.BLAKE3, count=1, **kw):
+def best_for(family, app, policy=HashPolicy.BLAKE3, count=1, nopcd=False, **kw):
     """The configuration of a family with the least transaction work for an application, which is
     where the page's frontier puts the family, and its work."""
     p = min(
-        (p for p in shown(family, policy, **kw) if p["step_prover"] is not None),
-        key=lambda p: tx_work(p, app, policy, count),
+        (p for p in shown(family, policy, nopcd=nopcd, **kw) if p["step_prover"] is not None),
+        key=lambda p: tx_work(p, app, policy, count, nopcd),
     )
-    work = tx_work(p, app, policy, count)
+    work = tx_work(p, app, policy, count, nopcd)
+    if math.isinf(work):
+        return None, work  # no configuration of the family proves it so
     tx_checks.append(
-        dict(family=family, label=p["label"], app=app, policy=policy, count=count, transaction=work)
+        dict(
+            family=family,
+            label=p["label"],
+            app=app,
+            policy=policy,
+            count=count,
+            nopcd=nopcd,
+            transaction=work,
+        )
     )
     return p, work
 
@@ -9640,8 +9928,8 @@ def define_figures():
     # (the applications recovery_shared2 and recovery_shared4).
     assert RECOVERY_REDUCTIONS_DIGITS == 4_000 and REDUCTIONS_PIOP == (4000, 12000, 0)
     shared = {n: kishu_best(f"recovery_shared{n}", zk=True) for n in RECOVERY_SHARED_NOTES}
-    # The IronwoodJoinSplit: its best configuration, and the best that proves it in one step,
-    # which is what a deployment without recursion uses.
+    # The IronwoodJoinSplit: its best configuration, and the best that proves it in one step
+    # with no proof-carrying data, which pays no merge and makes the opening proof itself.
     js = "ironwood_joinsplit"
     js_p, js_w = kishu_best(js, zk=True)
     js_route = kishu_route(js_p["arith"])
@@ -9655,30 +9943,87 @@ def define_figures():
         (
             p
             for p in shown(Family.KISHU_FP64_CONVENTIONAL, HashPolicy.BLAKE3, zk=True)
-            if p["step_prover"] is not None and tx_steps(p, js, HashPolicy.BLAKE3) == 1
+            if p["step_prover"] is not None and tx_steps(p, js, HashPolicy.BLAKE3, 1, True) == 1
         ),
-        key=lambda p: tx_work(p, js, HashPolicy.BLAKE3, 1),
+        key=lambda p: tx_work(p, js, HashPolicy.BLAKE3, 1, True),
     )
-    one_w = tx_work(one_p, js, HashPolicy.BLAKE3, 1)
+    one_w = tx_work(one_p, js, HashPolicy.BLAKE3, 1, True)
     fig("tx_ironwood_joinsplit_one_step_s", secs(one_w))
     fig("tx_ironwood_joinsplit_one_step_rank", tex_step(step_rank_text(one_p)))
     fig("tx_ironwood_joinsplit_one_step_kb", kb(one_p["bytes"]))
     fig("tx_ironwood_joinsplit_one_step_pct", round(100 * (one_w / js_w - 1)))
+    fig(
+        "tx_ironwood_joinsplit_one_step_opening_s",
+        secs(tx_parts(one_p, js, HashPolicy.BLAKE3, 1, True)["opening"]),
+    )
     # The same at the 170-bit floor with BLAKE2b-384, in one step.
     level3 = dict(floor=LEVEL3_FLOOR, hashes=LEVEL3_BLAKE2B)
     one170_p = min(
         (
             p
             for p in shown(Family.KISHU_FP64_CONVENTIONAL, HashPolicy.BLAKE3, zk=True, **level3)
-            if p["step_prover"] is not None and tx_steps(p, js, HashPolicy.BLAKE3) == 1
+            if p["step_prover"] is not None and tx_steps(p, js, HashPolicy.BLAKE3, 1, True) == 1
         ),
-        key=lambda p: tx_work(p, js, HashPolicy.BLAKE3, 1),
+        key=lambda p: tx_work(p, js, HashPolicy.BLAKE3, 1, True),
     )
-    one170_w = tx_work(one170_p, js, HashPolicy.BLAKE3, 1)
+    one170_w = tx_work(one170_p, js, HashPolicy.BLAKE3, 1, True)
     fig("tx_ironwood_joinsplit_level3_one_step_s", secs(one170_w))
     fig("tx_ironwood_joinsplit_level3_one_step_rank", tex_step(step_rank_text(one170_p)))
     fig("tx_ironwood_joinsplit_level3_one_step_kb", kb(one170_p["bytes"]))
     fig("tx_ironwood_joinsplit_level3_one_step_x", sig(one170_w / one_w))
+    fig(
+        "tx_ironwood_joinsplit_level3_one_step_opening_s",
+        secs(tx_parts(one170_p, js, HashPolicy.BLAKE3, 1, True)["opening"]),
+    )
+    # The PLONK-FRI prototype: its measurements, and an estimate by this model's rates.
+    pf = PLONK_FRI
+    pf_columns = plonk_fri_columns()
+    pf_fft, pf_hash = plonk_fri_estimate()
+    pf_est_s = (pf_fft + pf_hash) / RATE_PER_S
+    fig("plonk_fri_orchard_rev", pf["orchard_revision"][:7])
+    fig("plonk_fri_rows", f"$2^{{{pf['row_log']}}}$")
+    fig("plonk_fri_advice", pf["advice"])
+    fig("plonk_fri_lookups", pf["lookups"])
+    fig("plonk_fri_copy", pf["copy"])
+    fig("plonk_fri_degree", pf["degree"])
+    fig("plonk_fri_columns", sum(pf_columns))
+    fig("plonk_fri_queries", pf["queries"])
+    fig("plonk_fri_grinding_bits", pf["grinding_bits"])
+    fig("plonk_fri_folds", pf["folds"])
+    fig("plonk_fri_prove_s", sig(PLONK_FRI_PROVE_S, 4))
+    fig("plonk_fri_prove_lo_s", sig(pf["prove_interval_s"][0], 4))
+    fig("plonk_fri_prove_hi_s", sig(pf["prove_interval_s"][1], 4))
+    fig("plonk_fri_prove_samples", pf["prove_samples"])
+    fig("plonk_fri_verify_rev", pf["verify_orchard_revision"][:7])
+    fig("plonk_fri_pinned_proof_kb", kb(pf["pinned_proof_bytes"]))
+    assert pf["proof_bytes"] >= pf["pinned_proof_bytes"]
+    fig("plonk_fri_verify_s", sig(pf["verify_s"], 3))
+    fig("plonk_fri_proof_kb", kb(pf["proof_bytes"]))
+    fig("plonk_fri_peak_mb", fmt(round(pf["peak_bytes"] / 1e6)))
+    fig("plonk_fri_est_fft_s", sig(pf_fft / RATE_PER_S))
+    fig("plonk_fri_est_hash_s", sig(pf_hash / RATE_PER_S))
+    fig("plonk_fri_est_s", sig(pf_est_s))
+    fig("plonk_fri_measured_over_est", sig(PLONK_FRI_PROVE_S / pf_est_s))
+    fig("plonk_fri_est_proof_kb", kb(plonk_fri_proof_bytes()))
+    fig(
+        "plonk_fri_est_proof_over_pct",
+        sig(100 * (plonk_fri_proof_bytes() / pf["proof_bytes"] - 1)),
+    )
+    guard(
+        "plonk_fri_estimate_low",
+        "the model's rates put the PLONK-FRI prototype's prover at under its measured time and over a third of it",
+        pf_est_s < PLONK_FRI_PROVE_S < 3 * pf_est_s,
+    )
+    guard(
+        "plonk_fri_proof_estimate",
+        "the PLONK-FRI prototype's proof by its parts is within 5% of the pinned proof's size",
+        abs(plonk_fri_proof_bytes() / pf["proof_bytes"] - 1) < 0.05,
+    )
+    guard(
+        "plonk_fri_slower_than_kishu",
+        "the PLONK-FRI prototype's measured time for the IronwoodJoinSplit on one thread is over a hundred times Kishu's modelled time in one step at the 147-bit floor",
+        PLONK_FRI_PROVE_S * RATE_PER_S > 100 * one_w,
+    )
     # A Bonsai verifier alone, as specified and in its variants, in one step at each floor.
     bonsai_w = {}
     for app in BONSAI_VARIANTS:
@@ -9689,11 +10034,12 @@ def define_figures():
                     for p in shown(
                         Family.KISHU_FP64_CONVENTIONAL, HashPolicy.BLAKE3, zk=True, **level
                     )
-                    if p["step_prover"] is not None and tx_steps(p, app, HashPolicy.BLAKE3) == 1
+                    if p["step_prover"] is not None
+                    and tx_steps(p, app, HashPolicy.BLAKE3, 1, True) == 1
                 ),
-                key=lambda p: tx_work(p, app, HashPolicy.BLAKE3, 1),
+                key=lambda p: tx_work(p, app, HashPolicy.BLAKE3, 1, True),
             )
-            bonsai_w[app, tag] = tx_work(b_p, app, HashPolicy.BLAKE3, 1)
+            bonsai_w[app, tag] = tx_work(b_p, app, HashPolicy.BLAKE3, 1, True)
             fig(f"tx_{app}_{tag}one_step_s", secs(bonsai_w[app, tag]))
             fig(f"tx_{app}_{tag}one_step_rank", tex_step(step_rank_text(b_p)))
             fig(f"tx_{app}_{tag}one_step_kb", kb(b_p["bytes"]))
@@ -9701,36 +10047,57 @@ def define_figures():
     # The same applications in the other families that compete, BitZ and Flock, each at its
     # best configuration with zero knowledge. Neither has a configuration at the 170-bit floor.
     others = {}
+    ALONE = {Family.BITZ_ARC: Family.BITZ_REC}  # a proof alone is the family's with no ARC
     for name, family in (("bitz", Family.BITZ_ARC), ("flock", Family.FLOCK_ARC)):
         assert not shown(family, zk=True, **level3)
         others[name] = {}
         for app in (js, *BONSAI_VARIANTS, "leansphincs_blake3"):
-            o_p, o_w = best_for(family, app, zk=True)
-            others[name][app] = (o_p, o_w)
+            # In one proof with no proof-carrying data where a configuration proves it so, and
+            # with it otherwise. The leanSPHINCS verifier is a hardware wallet's leaf, which is
+            # handed over, so it is priced with proof-carrying data.
+            o_p, o_w = (
+                (None, math.inf)
+                if app == "leansphincs_blake3"
+                else best_for(ALONE.get(family, family), app, zk=True, nopcd=True)
+            )
+            alone = o_p is not None
+            if not alone:
+                o_p, o_w = best_for(family, app, zk=True)
+            others[name][app] = (o_p, o_w, alone)
             units = APP[app][o_p["arith"]][HashPolicy.BLAKE3]
             fig(f"app_{app}_{name}", millions(units, 3))
             fig(f"tx_{app}_{name}_zk_s", secs(o_w))
-            fig(f"tx_{app}_{name}_zk_steps", tx_steps(o_p, app, HashPolicy.BLAKE3))
-            fig(f"tx_{app}_{name}_zk_kb", kb(o_p["bytes"]))
+            fig(f"tx_{app}_{name}_zk_steps", tx_steps(o_p, app, HashPolicy.BLAKE3, 1, alone))
+            fig(f"tx_{app}_{name}_zk_kb", kb(o_p["nopcd_bytes"] if alone else o_p["bytes"]))
     fig("tx_recovery_flock_zk_s", secs(best_for(Family.FLOCK_ARC, "recovery", zk=True)[1]))
     bitz_js, flock_js = others["bitz"][js], others["flock"][js]
+    fig("hinoki_reported_lo_s", sig(min(HINOKI_REPORTED["prove_s"]), 3))
+    fig("hinoki_reported_hi_s", sig(max(HINOKI_REPORTED["prove_s"]), 3))
+    fig("hinoki_reported_kb", kb(HINOKI_REPORTED["proof_bytes"]))
+    guard(
+        "bitz_probably_optimistic",
+        "Hinoki's reported time for the IronwoodJoinSplit, without zero knowledge, is over five times this model's time for BitZ in one proof with it",
+        min(HINOKI_REPORTED["prove_s"]) * RATE_PER_S > 5 * bitz_js[1],
+    )
     guard(
         "ironwood_joinsplit_families",
-        "at the 147-bit floor with zero knowledge the IronwoodJoinSplit takes least time in Kishu in one step, then BitZ, in one step too, then Flock at over a hundred times BitZ's time, and Kishu's proof is the smallest of the three",
-        one_w < bitz_js[1] < flock_js[1] / 100
-        and tx_steps(bitz_js[0], js, HashPolicy.BLAKE3) == 1
-        and one_p["bytes"] < min(bitz_js[0]["bytes"], flock_js[0]["bytes"]),
+        "at the 147-bit floor with zero knowledge the IronwoodJoinSplit takes least time in BitZ in one proof with no proof-carrying data, then Kishu in one such proof, whose proof is the smallest of the three, then Flock, which has no configuration that proves it in one step, at over a hundred times either's time",
+        bitz_js[1] < one_w < flock_js[1] / 100
+        and bitz_js[2]
+        and not flock_js[2]
+        and one_p["bytes"] < min(bitz_js[0]["nopcd_bytes"], flock_js[0]["bytes"]),
     )
     guard(
         "bonsai_one_step",
-        "at the 147-bit floor with zero knowledge BitZ's best configuration proves a Bonsai verifier in one step, Flock has no configuration that does, and Kishu in one step takes less time than either's best configuration",
-        tx_steps(others["bitz"]["bonsai"][0], "bonsai", HashPolicy.BLAKE3) == 1
+        "at the 147-bit floor with zero knowledge BitZ proves a Bonsai verifier in one proof with no proof-carrying data, Flock has no configuration that proves it in one step, and BitZ's proof takes less time than Kishu's one proof or Flock's best configuration",
+        others["bitz"]["bonsai"][2]
+        and not others["flock"]["bonsai"][2]
         and not any(
             tx_steps(q, "bonsai", HashPolicy.BLAKE3) == 1
             for q in shown(Family.FLOCK_ARC, zk=True)
             if q["step_prover"] is not None
         )
-        and bonsai_w["bonsai", ""] < min(others[name]["bonsai"][1] for name in others),
+        and others["bitz"]["bonsai"][1] < min(bonsai_w["bonsai", ""], others["flock"]["bonsai"][1]),
     )
     for app in BONSAI_VARIANTS:
         b_p, b_w = kishu_best(app, zk=True)
@@ -9763,12 +10130,17 @@ def define_figures():
     )
     guard(
         "bonsai_variants_others",
-        "at the 147-bit floor with zero knowledge, in BitZ and in Flock, a Bonsai verifier with BLAKE3 as its narrow hash costs the same as the preferred candidate, and one with SHA-256 and SHA-512 or with BLAKE2b as its narrow hash costs more",
+        "at the 147-bit floor with zero knowledge, in BitZ and in Flock, a Bonsai verifier with BLAKE3 as its narrow hash costs the same as the preferred candidate, and one with SHA-256 and SHA-512 or with BLAKE2b as its narrow hash costs more; in BitZ those two do not fit one step and are two steps with proof-carrying data",
         all(
             others[n]["bonsai_blake3"][1] == others[n]["bonsai"][1]
             and others[n]["bonsai_sha2"][1] > others[n]["bonsai"][1]
             and others[n]["bonsai_blake2b"][1] > others[n]["bonsai"][1]
             for n in others
+        )
+        and all(others["bitz"][v][2] for v in ("bonsai", "bonsai_blake3"))
+        and all(
+            not others["bitz"][v][2] and tx_steps(others["bitz"][v][0], v, HashPolicy.BLAKE3) == 2
+            for v in ("bonsai_sha2", "bonsai_blake2b")
         ),
     )
     guard(
@@ -9797,8 +10169,8 @@ def define_figures():
     )
     guard(
         "ironwood_joinsplit_one_step",
-        "at the 147-bit floor, proving the IronwoodJoinSplit in one step costs Kishu under a quarter more than its best configuration, which takes two steps",
-        one_w < 1.25 * js_w and tx_steps(js_p, js, HashPolicy.BLAKE3) == 2,
+        "at the 147-bit floor, with proof-carrying data Kishu's best configuration for the IronwoodJoinSplit takes two steps, and one proof with no proof-carrying data, which makes the opening proof too, takes longer than those steps",
+        js_w < one_w and tx_steps(js_p, js, HashPolicy.BLAKE3) == 2,
     )
     # The IronwoodJoinSplit by part, in Kishu's digits by its best configuration's route.
     js_a = js_p["arith"]
@@ -10091,7 +10463,7 @@ def define_figures():
     # The decider's ranges by family group (the axes list), in milliseconds over the configurations
     # shown under either hash policy at the default floor.
     def decider_ms(families, hashes=None):
-        """Pedersen-IPA and the binary groups are shown at the 128-bit floor alone."""
+        """Pedersen-IPA and Flock-Akita are shown at the 128-bit floor alone."""
         return sorted(
             p["verify"] / WORD_MULTS_PER_MS
             for f in families
@@ -11655,7 +12027,7 @@ def define_figures():
     fig("flock_akita_f2_merge_ratio", sig(f8["gates"] / ba["gates"], 2))
     guard(
         "flock_akita_merge_below_f2",
-        "the binary-groups merge is smaller than the 𝔽₂ family's ARC merge at rate 1/8",
+        "the Flock-Akita merge is smaller than the 𝔽₂ family's ARC merge at rate 1/8",
         ba["gates"] < f8["gates"],
     )
     fig(
@@ -11813,7 +12185,7 @@ def define_figures():
     )
     guard(
         "blake3_native_configurations_unchanged",
-        "the 𝔽₂ family, BitZ and the binary-groups family are the same configurations under either hash policy",
+        "the 𝔽₂ family, BitZ and the Flock-Akita family are the same configurations under either hash policy",
         all(
             p["hashes"] == HashPolicy.ANY
             for p in points
@@ -11834,7 +12206,7 @@ def define_figures():
     )
     guard(
         "drop_out_at_147",
-        "the binary-groups configuration drops out at the 147-bit floor",
+        "the Flock-Akita configuration drops out at the 147-bit floor",
         not shown(Family.FLOCK_AKITA_Q128, floor=147),
     )
     guard(
@@ -11856,7 +12228,7 @@ def define_figures():
     )
     guard(
         "pasta_native_list",
-        "the 𝔽₂ family and the binary-groups configuration realise Pasta arithmetic in bits, Akita's 128-bit and 64-bit configurations, WHIR over Goldilocks, and Plonky3 in limbs, BitZ and Kishu as relations, and the dominance rule counts native and relation",
+        "the 𝔽₂ family and the Flock-Akita configuration realise Pasta arithmetic in bits, Akita's 128-bit and 64-bit configurations, WHIR over Goldilocks, and Plonky3 in limbs, BitZ and Kishu as relations, and the dominance rule counts native and relation",
         all(
             PASTA_ARITH[f] == PastaArithmetic.BITS
             for f in (Family.FLOCK_ARC, Family.FLOCK_REC, Family.FLOCK_AKITA_Q128)
@@ -12190,6 +12562,7 @@ define_figures()
 PROSE_FILES = (
     "pareto-template.html",
     "security-floors.md",
+    "hash-based-soundness.md",
     "pasta-proof-size.md",
     "zk-fiat-shamir-with-aborts.md",
     "kishu-arithmetization.md",
@@ -12518,7 +12891,14 @@ def write_book_files(page, data_json):
         "kishu-soundness": ("kishu-soundness.md", "kishu/kishu-soundness.html"),
         "auth-bonsai": ("auth-bonsai.md", "../zoodles/spend-authorization/bonsai.html"),
         "auth-blincs": ("auth-blincs.md", "../zoodles/spend-authorization/blincs.html"),
-        "security-floors": ("security-floors.md", "security-floors.html"),
+        "security-floors": (
+            "security-floors.md",
+            "../security-analysis/lattice-security-floors.html",
+        ),
+        "hash-based-soundness": (
+            "hash-based-soundness.md",
+            "../security-analysis/hash-based-soundness.html",
+        ),
     }
     note_ids = {
         name: {

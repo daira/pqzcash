@@ -84,30 +84,32 @@ A signature may be verified in a proof of its own, beside the proof of the state
 authorizes. The verifier is then a circuit by itself, and the frontier page's transaction list has
 it. It is <!--fig:app_bonsai_kishu-->16.5 million<!--/fig--> digits in
 Kishu, <!--fig:app_bonsai_bitz-->15.5 million<!--/fig--> bits in BitZ,
-and <!--fig:app_bonsai_flock-->15.5 million<!--/fig--> AND gates in Flock. Kishu in one step, and
-BitZ and Flock each at its best configuration, at the 147-bit floor with zero knowledge, on one
-core:
+and <!--fig:app_bonsai_flock-->15.5 million<!--/fig--> AND gates in Flock. Kishu and BitZ in one
+proof, with [no proof-carrying data](pareto-template.html#no-pcd), and Flock at its best
+configuration, at the 147-bit floor with zero knowledge, on one core:
 
 | Proof system | Steps | Time | Proof |
 |---|---|---|---|
-| Kishu, in one step | 1 | <!--fig:tx_bonsai_one_step_s-->0.457<!--/fig--> s | <!--fig:tx_bonsai_one_step_kb-->76 kbytes<!--/fig--> |
-| BitZ with ARC | <!--fig:tx_bonsai_bitz_zk_steps-->1<!--/fig--> | <!--fig:tx_bonsai_bitz_zk_s-->0.625<!--/fig--> s | <!--fig:tx_bonsai_bitz_zk_kb-->572 kbytes<!--/fig--> |
+| Kishu, in one proof | 1 | <!--fig:tx_bonsai_one_step_s-->0.623<!--/fig--> s | <!--fig:tx_bonsai_one_step_kb-->76 kbytes<!--/fig--> |
+| BitZ, in one proof | <!--fig:tx_bonsai_bitz_zk_steps-->1<!--/fig--> | <!--fig:tx_bonsai_bitz_zk_s-->0.108<!--/fig--> s | <!--fig:tx_bonsai_bitz_zk_kb-->342 kbytes<!--/fig--> |
 | Flock with ARC | <!--fig:tx_bonsai_flock_zk_steps-->4<!--/fig--> | <!--fig:tx_bonsai_flock_zk_s-->1.29<!--/fig--> s | <!--fig:tx_bonsai_flock_zk_kb-->378 kbytes<!--/fig--> |
 
-A deployment without proof-carrying data proves the verifier in one
-step. <!--guard:bonsai_one_step:c26466-->Kishu's row and BitZ's are in one step, Flock has no
-configuration that is, and Kishu's takes the least time.<!--/guard--> The 170-bit floor is a lattice
-floor: BitZ and Flock are hash-based and have no level that matches it. Kishu in one step at each
-floor:
+A deployment with no proof-carrying data proves the verifier in one step, with no merge, and makes
+the opening proof itself. <!--guard:bonsai_one_step:cff260-->Kishu's row and BitZ's are such a
+proof, Flock has no configuration that proves the verifier in one step, and BitZ's takes the least
+time.<!--/guard--> BitZ's time is probably optimistic, as [the IronwoodJoinSplit's
+page](statement-ironwood-joinsplit.md#what-it-costs-to-prove) explains. The 170-bit floor is a
+lattice floor: BitZ and Flock are hash-based and have no level that matches it. Kishu in one proof
+at each floor:
 
 | Floor | Step | Time | Proof |
 |---|---|---|---|
-| 170 bits | <!--fig:tx_bonsai_level3_one_step_rank-->$1.125 \times 2^{24}$<!--/fig--> digits | <!--fig:tx_bonsai_level3_one_step_s-->0.550<!--/fig--> s | <!--fig:tx_bonsai_level3_one_step_kb-->89 kbytes<!--/fig--> |
-| 147 bits | <!--fig:tx_bonsai_one_step_rank-->$2^{24}$<!--/fig--> digits | <!--fig:tx_bonsai_one_step_s-->0.457<!--/fig--> s | <!--fig:tx_bonsai_one_step_kb-->76 kbytes<!--/fig--> |
+| 170 bits | <!--fig:tx_bonsai_level3_one_step_rank-->$1.125 \times 2^{24}$<!--/fig--> digits | <!--fig:tx_bonsai_level3_one_step_s-->0.716<!--/fig--> s | <!--fig:tx_bonsai_level3_one_step_kb-->89 kbytes<!--/fig--> |
+| 147 bits | <!--fig:tx_bonsai_one_step_rank-->$2^{24}$<!--/fig--> digits | <!--fig:tx_bonsai_one_step_s-->0.623<!--/fig--> s | <!--fig:tx_bonsai_one_step_kb-->76 kbytes<!--/fig--> |
 
 At the 170-bit floor that
-is <!--guard:bonsai_over_ironwood_joinsplit:02e4fc--><!--fig:bonsai_over_ironwood_joinsplit_x-->2.4<!--/fig-->
-times Kishu's one step of [the IronwoodJoinSplit](statement-ironwood-joinsplit.md).<!--/guard-->
+is <!--guard:bonsai_over_ironwood_joinsplit:02e4fc--><!--fig:bonsai_over_ironwood_joinsplit_x-->2.5<!--/fig-->
+times Kishu's one proof of [the IronwoodJoinSplit](statement-ironwood-joinsplit.md).<!--/guard-->
 
 ## Other hashes
 
@@ -126,20 +128,21 @@ fits one block, so there are <!--fig:bonsai_blake2b_narrow_compressions-->439<!-
 compressions of the narrow hash where BLAKE2s
 takes <!--fig:bonsai_blake2s_compressions-->442<!--/fig-->, but each is a compression of BLAKE2b.
 
-With zero knowledge, on one core, Kishu in one step and BitZ and Flock at their best
-configurations:
+With zero knowledge, on one core, Kishu and BitZ in one proof where one step holds the verifier,
+and Flock at its best configuration:
 
 | Hashes | Kishu, 170 bits | Kishu, 147 bits | BitZ, 147 bits | Flock, 147 bits |
 |---|---|---|---|---|
-| BLAKE2s and BLAKE2b-512: Bonsai | <!--fig:tx_bonsai_level3_one_step_s-->0.550<!--/fig--> s | <!--fig:tx_bonsai_one_step_s-->0.457<!--/fig--> s | <!--fig:tx_bonsai_bitz_zk_s-->0.625<!--/fig--> s | <!--fig:tx_bonsai_flock_zk_s-->1.29<!--/fig--> s |
-| SHA-256 and SHA-512 | <!--fig:tx_bonsai_sha2_level3_one_step_s-->0.585<!--/fig--> s, <!--fig:tx_bonsai_sha2_level3_more_pct-->6<!--/fig-->% more | <!--fig:tx_bonsai_sha2_one_step_s-->0.493<!--/fig--> s, <!--fig:tx_bonsai_sha2_more_pct-->8<!--/fig-->% more | <!--fig:tx_bonsai_sha2_bitz_zk_s-->1.25<!--/fig--> s | <!--fig:tx_bonsai_sha2_flock_zk_s-->1.93<!--/fig--> s |
-| BLAKE3 and BLAKE2b-512 | <!--fig:tx_bonsai_blake3_level3_one_step_s-->0.468<!--/fig--> s, <!--fig:tx_bonsai_blake3_level3_saving_pct-->15<!--/fig-->% less | <!--fig:tx_bonsai_blake3_one_step_s-->0.400<!--/fig--> s, <!--fig:tx_bonsai_blake3_saving_pct-->13<!--/fig-->% less | <!--fig:tx_bonsai_blake3_bitz_zk_s-->0.625<!--/fig--> s | <!--fig:tx_bonsai_blake3_flock_zk_s-->1.29<!--/fig--> s |
-| BLAKE2b-256 and BLAKE2b-512 | <!--fig:tx_bonsai_blake2b_level3_one_step_s-->0.824<!--/fig--> s, <!--fig:tx_bonsai_blake2b_level3_more_pct-->50<!--/fig-->% more | <!--fig:tx_bonsai_blake2b_one_step_s-->0.735<!--/fig--> s, <!--fig:tx_bonsai_blake2b_more_pct-->61<!--/fig-->% more | <!--fig:tx_bonsai_blake2b_bitz_zk_s-->1.25<!--/fig--> s | <!--fig:tx_bonsai_blake2b_flock_zk_s-->1.93<!--/fig--> s |
+| BLAKE2s and BLAKE2b-512: Bonsai | <!--fig:tx_bonsai_level3_one_step_s-->0.716<!--/fig--> s | <!--fig:tx_bonsai_one_step_s-->0.623<!--/fig--> s | <!--fig:tx_bonsai_bitz_zk_s-->0.108<!--/fig--> s | <!--fig:tx_bonsai_flock_zk_s-->1.29<!--/fig--> s |
+| SHA-256 and SHA-512 | <!--fig:tx_bonsai_sha2_level3_one_step_s-->0.749<!--/fig--> s, <!--fig:tx_bonsai_sha2_level3_more_pct-->5<!--/fig-->% more | <!--fig:tx_bonsai_sha2_one_step_s-->0.657<!--/fig--> s, <!--fig:tx_bonsai_sha2_more_pct-->5<!--/fig-->% more | <!--fig:tx_bonsai_sha2_bitz_zk_s-->1.25<!--/fig--> s | <!--fig:tx_bonsai_sha2_flock_zk_s-->1.93<!--/fig--> s |
+| BLAKE3 and BLAKE2b-512 | <!--fig:tx_bonsai_blake3_level3_one_step_s-->0.613<!--/fig--> s, <!--fig:tx_bonsai_blake3_level3_saving_pct-->14<!--/fig-->% less | <!--fig:tx_bonsai_blake3_one_step_s-->0.545<!--/fig--> s, <!--fig:tx_bonsai_blake3_saving_pct-->13<!--/fig-->% less | <!--fig:tx_bonsai_blake3_bitz_zk_s-->0.108<!--/fig--> s | <!--fig:tx_bonsai_blake3_flock_zk_s-->1.29<!--/fig--> s |
+| BLAKE2b-256 and BLAKE2b-512 | <!--fig:tx_bonsai_blake2b_level3_one_step_s-->1.09<!--/fig--> s, <!--fig:tx_bonsai_blake2b_level3_more_pct-->52<!--/fig-->% more | <!--fig:tx_bonsai_blake2b_one_step_s-->1.000<!--/fig--> s, <!--fig:tx_bonsai_blake2b_more_pct-->60<!--/fig-->% more | <!--fig:tx_bonsai_blake2b_bitz_zk_s-->1.25<!--/fig--> s | <!--fig:tx_bonsai_blake2b_flock_zk_s-->1.93<!--/fig--> s |
 
 In Kishu <!--guard:bonsai_variants_kishu:a250c7-->the variant with BLAKE3 costs less than Bonsai,
 the one with SHA-256 and SHA-512 more, and the one with BLAKE2b-256 more again.<!--/guard--> In BitZ
-and in Flock <!--guard:bonsai_variants_others:bba058-->the variant with BLAKE3 costs the same as
-Bonsai, and the other two cost more.<!--/guard--> A difference there is in whole steps.
+and in Flock <!--guard:bonsai_variants_others:3a18ad-->the variant with BLAKE3 costs the same as
+Bonsai, and the other two cost more. In BitZ those two do not fit one step, and are two steps with
+proof-carrying data.<!--/guard--> A difference in Flock is in whole steps.
 
 ## References
 
