@@ -7753,3 +7753,43 @@ is not worked out.
 **To settle it**: an FFT over the Pasta field timed by itself, in a benchmark, with field
 arithmetic that is known to be optimized; and the prototype's own criterion benchmark, which
 its author is adding.
+
+## 2026-12-07, end of session: state, and what is next
+
+Branch `plonk-fri`, from main, not pushed, no pull request. Its commits, in order: the family
+that was "the binary groups" is Flock-Akita; the measured PLONK–FRI family with the page's
+new defaults, its decoder script, its measurement patch, and the regeneration steps; working
+notes; the page no longer gives a factor for the FFT rate; and these notes.
+
+**Asked and not done**:
+
+- Bring the list of applications in "Which measures" up to date: it names neither the
+  IronwoodJoinSplit, which is the default, nor the Bonsai verifiers.
+- The name Flock-Akita: the family has Flock's Boolean arithmetization and sum-check over
+  Akita's commitment of a binary source, as Kishu has BitZ's over Akita, and nobody has built
+  it. The user asked whether the name fits and has not decided. The rename is one script, so
+  another name is the same script with another string.
+- Remove the generation of the standalone page, which is obsolete.
+- A guard that the defaults named in the prose are the template's.
+
+**The two tasks**:
+
+- Recovering Sapling and Orchard notes: the analysis and the statements, condition by
+  condition, are in the entries of 2026-12-06. Decided: Sapling covers notes from before
+  Canopy, so every Sapling input decrypts its ciphertext; Sapling's key binding is one ZIP 32
+  step; both ways of pinning g_d in Orchard are to be costed. Undecided: whether Orchard
+  decrypts too. Next: the two statements as applications in the model, then pages in the
+  protocol specification's notation, then more attempts to break the mechanism before any
+  argument for it.
+- This study's ideas in other proof systems: the prototype is entered as measured. Next:
+  its figures from its author's own benchmark at a named revision when that exists; his BitZ
+  with BEEP prover, of which only two tables have been seen; and which circuit ideas carry
+  over to a Plonkish layout (windows for fixed-base multiplications, a wider table for
+  BLAKE2b, a static cap and 27 levels for the tree, lookups for range checks), some of which
+  he has taken up after review.
+
+**How to work here**, learnt this session: a measurement is one proof a process, under
+`caffeinate`, with user and system time read apart; a mixed working tree is split by
+returning to the last commit and re-running one change's script, not by staging hunks; a
+change to the page's layout alone needs one build and the browser check; and a command holds
+one here-document.
