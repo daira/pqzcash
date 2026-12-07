@@ -211,8 +211,8 @@ with zero knowledge, on one core:
 So <!--guard:ironwood_joinsplit_families:c56ca7-->Kishu takes the least time and has the smallest
 proof, BitZ is next, in one step too, and Flock takes over a hundred times as long as
 BitZ.<!--/guard--> Most of the circuit is arithmetic on the Pallas curve, for Ironwood's keys and
-commitments, and a Boolean circuit pays for that arithmetic gate by gate. BitZ and Flock have no
-configuration at the 170-bit floor.
+commitments, and a Boolean circuit pays for that arithmetic gate by gate. The 170-bit floor is a
+lattice floor: BitZ and Flock are hash-based and have no level that matches it.
 
 ### In one step
 
