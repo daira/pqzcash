@@ -7681,21 +7681,30 @@ def kishu_zk_costs(p, alpha=MASK_ALPHA, sample=MASK_SAMPLE_WORD_MULTS):
     only on the rounded log of the mask's length, which is 3 for 6 to 11 slices a coordinate. None
     where the width and the step's length together take the mask past that, at the widest masks on
     the longest steps: the merge would grow there, and the sweep leaves the configuration out."""
-    log_n = math.log2(accumulator_coefficients(LatticeVariant.KISHU, p["step_rank"], p["circuits"]))
-    slices = mask_length(alpha, log_n=log_n, digit_max=DIGIT_MAX[LatticeVariant.KISHU])
-    if round(math.log2(slices)) != MASK_SUMCHECK_ATOMS // 6:
-        return None
-    return kishu_costs(
+    return kishu_zk_costs_of(
         p["groups"],
         p["circuits"],
         p["step_rank"],
         p["hashes"],
         p["check"],
         p["floor"],
-        True,
         p["route"],
         alpha,
         sample,
+    )
+
+
+@functools.cache
+def kishu_zk_costs_of(groups, circuits, step_rank, hashes, check, floor, route, alpha, sample):
+    """kishu_zk_costs by the fields of a configuration that it reads. The costs do not depend on
+    the application, and the sweep of the mask's width asks for the same ones for every
+    application, so they are computed once."""
+    log_n = math.log2(accumulator_coefficients(LatticeVariant.KISHU, step_rank, circuits))
+    slices = mask_length(alpha, log_n=log_n, digit_max=DIGIT_MAX[LatticeVariant.KISHU])
+    if round(math.log2(slices)) != MASK_SUMCHECK_ATOMS // 6:
+        return None
+    return kishu_costs(
+        groups, circuits, step_rank, hashes, check, floor, True, route, alpha, sample
     )
 
 
