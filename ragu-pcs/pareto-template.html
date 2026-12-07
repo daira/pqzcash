@@ -432,13 +432,25 @@ code { font-family: var(--mono); font-size: 0.92em; }
   and <!--fig:decider_whir_pasta_ms_min-->25.3<!--/fig-->
   to <!--fig:decider_whir_pasta_ms_max-->167<!--/fig--> ms for WHIR over Pasta.<!--/guard--> So it
   rarely decides a frontier, but it is there to check.</p>
-  <p>Transaction prover is the expected work to prove the application chosen below: the Ironwood
-  recovery circuit, a transaction with four recovery inputs, the hardware wallet's part of the
-  recovery statement on its own (the device's $\mathsf{H^{qk}}$ statement, or
-  a <a href="https://sphincs.art">leanSPHINCS</a> verifier with either BLAKE2s or Keccak-256), a
-  Zoodles transaction (two inputs and two outputs of a sketched protocol with no curve arithmetic)
-  or one epoch of a Zoodles note's lineage, a number of Merkle path checks, or a Tachyon transaction
-  of 2 to 16 tachyactions in Tachyon's own proof tree.</p>
+  <p>Transaction prover is the expected work to prove the application chosen below. The
+  applications are:</p>
+  <ul>
+    <li>an IronwoodJoinSplit, the default: two Ironwood notes in under one key, and two out;</li>
+    <li>the Ironwood recovery circuit, or a transaction with four recovery inputs, or with two or
+    four under one key;</li>
+    <li>a migration to Zoodles, with one or four Tachyon or Ironwood recovery inputs and one Zoodles
+    output;</li>
+    <li>the hardware wallet's part of the recovery statement (the device's $\mathsf{H^{qk}}$
+    statement) on its own, or the recovery circuit taking in the device's leaf;</li>
+    <li>a signature verifier on its own: <a href="https://sphincs.art">leanSPHINCS</a> with BLAKE3,
+    BLAKE2s, or Keccak-256; or Bonsai with BLAKE2s and BLAKE2b, or with one of three other choices
+    of hashes;</li>
+    <li>a Zoodles transaction (two inputs and two outputs of a sketched protocol with no curve
+    arithmetic) under each of its spend authorizations, with a lineage or with Merkle paths;</li>
+    <li>one epoch of a Zoodles note's lineage;</li>
+    <li>a Tachyon transaction of 2 to 16 tachyactions in Tachyon's own proof tree; and</li>
+    <li>a number of Merkle path checks.</li>
+  </ul>
   <p>For the post-quantum families the Tachyon
   transaction is Tachyon's own circuits, a pre-quantum protocol, proven in a post-quantum proof
   system, with their hashes under the page's policy. That is not a useful thing to deploy, which is
