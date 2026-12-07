@@ -96,8 +96,9 @@ core:
 
 A deployment without proof-carrying data proves the verifier in one
 step. <!--guard:bonsai_one_step:c26466-->Kishu's row and BitZ's are in one step, Flock has no
-configuration that is, and Kishu's takes the least time.<!--/guard--> BitZ and Flock have no
-configuration at the 170-bit floor. Kishu in one step at each floor:
+configuration that is, and Kishu's takes the least time.<!--/guard--> The 170-bit floor is a lattice
+floor: BitZ and Flock are hash-based and have no level that matches it. Kishu in one step at each
+floor:
 
 | Floor | Step | Time | Proof |
 |---|---|---|---|
