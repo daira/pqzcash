@@ -613,7 +613,16 @@ def accumulator_bytes(variant, coefficients, digits=None):
 # grows as the square of the bound's log against the unmasked 2^27, stays for its figures.
 MASK_ALPHA = 48
 MASK_CHALLENGE_L1 = 20
-MASK_TAIL = 14
+MASK_TAIL = 7  # the prover rejects a response with a coordinate beyond this many σ
+
+
+def mask_tail_cut(log_n, tail=MASK_TAIL):
+    """The chance that a response of 2^log_n Gaussian coordinates has one beyond `tail` σ, which
+    the prover rejects. The test is on the response alone, so an accepted response's
+    distribution stays independent of the witness."""
+    return -math.expm1(2**log_n * math.log1p(-math.erfc(tail / math.sqrt(2))))
+
+
 MASK_LOG_N = 22
 DIGIT_MAX = {v: 4 for v in DIGITS} | {LatticeVariant.KISHU: 4}
 EXTRACTION_SLACK = 2 * (2 * MASK_CHALLENGE_L1) * 2
@@ -813,8 +822,11 @@ def pedersen_per_coefficient(step_rank):
 # alternative, Karney's method, is KARNEY_SAMPLE_WORD_MULTS, 300 ns a coordinate (Du, Fan and
 # Wei measured Karney's RandomLib sampler at 2.1 to 3.5 million samples a second on an
 # i7-8550U, arXiv 2008.03855 Table 1); the note's §5.4 quotes it as the alternative.
-def mask_attempts(alpha=MASK_ALPHA):
-    return math.exp(12 / alpha + 1 / (2 * alpha**2))
+def mask_attempts(alpha=MASK_ALPHA, log_n=MASK_LOG_N):
+    """The expected attempts at a mask for a response of 2^log_n coordinates: the rejection
+    test's, at the Gaussian's width α times the norm, over the chance that the response passes
+    the cut of its tail (mask_tail_cut)."""
+    return math.exp(12 / alpha + 1 / (2 * alpha**2)) / (1 - mask_tail_cut(log_n))
 
 
 MASK_ATTEMPTS = mask_attempts()
@@ -834,7 +846,7 @@ def mask_fold(variant, coefficients, floor):
         ajtai_per_coefficient(variant, True, floor, log_n=math.log2(digits), mask=True)
         / DIGITS[variant]
     )
-    return MASK_ATTEMPTS * digits * (per_digit + MASK_SAMPLE_WORD_MULTS)
+    return mask_attempts(log_n=math.log2(digits)) * digits * (per_digit + MASK_SAMPLE_WORD_MULTS)
 
 
 # The accumulation prover: the fold's two norm and range sum-checks run over the accumulator,
@@ -6894,7 +6906,7 @@ def kishu_costs(
         fingerprint_step_extra_digits(step_log, hp) if route == KishuMulRoute.FINGERPRINT else 0
     )
     commitments = (digits + overhead) * per_step_digit
-    attempts = mask_attempts(alpha) if zk else 0
+    attempts = mask_attempts(alpha, log_n) if zk else 0
     handoff_digits, handoff_piop = handoff_merge_digits(K, circuits, hp)
     handoff = handoff_digits * per_step_digit + handoff_piop * in_field
     parts = dict(
@@ -8840,7 +8852,11 @@ def define_figures():
         + piop_word_mults(BLAKE3_PIOP)
         + device_digits
     )
-    device_idle = MASK_ATTEMPTS * device_digits * (MASK_SAMPLE_WORD_MULTS + masked_digit)
+    device_idle = (
+        mask_attempts(log_n=math.log2(device_digits))
+        * device_digits
+        * (MASK_SAMPLE_WORD_MULTS + masked_digit)
+    )
     z_bits, z_bytes = device["z_bits"], device["z_bytes"]
     fig("qk_sumcheck_mask_elements", mask_elements)
     fig("qk_device_element_digits", device["element_digits"])
@@ -12561,17 +12577,40 @@ def define_figures():
         "matrix_moves_150_kishu_from",
         tex_step(step_label(round(2 ** min(k[4] for k in kishu_moves150)))),
     )
+    masked_moves150 = [key for key in moves150 if key[-2]]
+    fig("matrix_moves_150_unmasked", len(moves150) - len(masked_moves150))
     guard(
         "matrix_moves_150_unmasked",
-        "at a 150-bit floor the only accumulation matrices to move are unmasked ones, from degree 512 to 1,024: those of the configurations of Akita over Pasta with commitments over 𝔽_{2⁶⁴ − 59} and of Kishu's longest steps without zero knowledge",
+        "at a 150-bit floor the unmasked accumulation matrices that move go from degree 512 to 1,024, and are those of the configurations of Akita over Pasta with commitments over 𝔽_{2⁶⁴ − 59} and of Kishu's longest steps without zero knowledge; one masked matrix moves too, that of Akita over Pasta with those commitments and BLAKE3 at step rank 17",
         len(kishu_moves150) < len(moves150)
         and all(
             key[0] in (Family.AKITA_PASTA_Q64, *KISHU)
-            and not key[-2]
             and shape(shapes[(147, key)][0]) == (1, 512)
             and shape(at150[key][0]) == (1, 1024)
             for key in moves150
-        ),
+            if not key[-2]
+        )
+        and masked_moves150 == [(Family.AKITA_PASTA_Q64, HashPolicy.BLAKE3, True, 17)],
+    )
+    # The cut of a response's tail: its chance at the note's example, and the greatest over the
+    # lattice configurations at each floor. The mask's expected attempts include it
+    # (mask_attempts).
+    tail_cuts = [
+        mask_tail_cut(lg) for f in LOWER_FLOORS for _, _, lg, _, _ in lattice_configurations(f)
+    ]
+    fig("mask_tail_sigmas", MASK_TAIL)
+    fig("mask_tail_cut_note_one_in", fmt(int(float(f"{1 / mask_tail_cut(MASK_LOG_N):.2g}"))))
+    fig("mask_tail_cut_max_pct", sig(100 * max(tail_cuts), 2))
+    kishu_tail_cuts = [
+        mask_tail_cut(lg)
+        for f in LOWER_FLOORS
+        for key, _, lg, _, _ in lattice_configurations(f)
+        if key[0] in KISHU
+    ]
+    guard(
+        "mask_tail_cut_rare",
+        "the cut of a response's tail rejects under one response in fifty at every lattice configuration, and under one in five thousand at every Kishu configuration",
+        max(tail_cuts) < 1 / 50 and max(kishu_tail_cuts) < 1 / 5000,
     )
     # The ℓ∞ route at the note's own example, N = 2^22 base-8 digits (its §5.5).
     note_beta_inf = masked_log_beta_inf()
@@ -12615,6 +12654,12 @@ def define_figures():
     fig("note_padding_kdigits", sig((note_rows * 255 + 256) / 3 / 1000, 2))
     fig("note_rank_factor", sig(MASK_RANK, 3))
     fig("note_zinf_bits", math.ceil(math.log2(MASK_TAIL) + mask_log_sigma()))
+    # The least whole width at which the note's example takes a digit plane more than the page's.
+    fig(
+        "note_tenth_slice_alpha",
+        next(a for a in range(MASK_ALPHA, 4096) if mask_length(a) > MASK_LENGTH),
+    )
+    assert MASK_LENGTH == 9 and mask_length(12) == mask_length(6) == 8
     fig("note_z_mb", mb(2**MASK_LOG_N * math.ceil(math.log2(MASK_TAIL) + mask_log_sigma()) / 8))
 
     def note_attempt(alpha, c_l1=note_c_l1, d=note_d, sample=MASK_SAMPLE_WORD_MULTS):

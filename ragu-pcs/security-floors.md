@@ -17,7 +17,7 @@ configuration's bound, with the configuration's accumulator as the width, from t
 width tables at the catalog's bound ladder, the bound rounded up to the ladder. The bound is the one
 the zk note's [extraction argument](zk-fiat-shamir-with-aborts.md#52-the-module-sis-bound) needs:
 without the mask a fold's output, the two children at the challenge's weight and the step's own
-digits, and with the mask the response's width $14\sigma$ at the configuration's own accumulator,
+digits, and with the mask the response's width $7\sigma$ at the configuration's own accumulator,
 times the extraction's slack. [The zero-knowledge section](pareto-template.html#zk-akita-mask) says
 what the mask adds; without it every configuration is at module rank 1, as the catalog's own
 accumulation matrix is.
@@ -36,19 +36,20 @@ catalog's geometry its first map, at ring dimension 16 and width 4,096, certifie
 150-bit floor allows that map a width of 3,806, so the chain itself would have to change, as it does
 at the [170-bit floor](#the-170-bit-floor).
 
-The <!--guard:matrix_moves_147_blake3_wide,kishu_masked_matrix_same_at_150,matrix_moves_150_unmasked:18b24c-->accumulation
+The <!--guard:matrix_moves_147_blake3_wide,kishu_masked_matrix_same_at_150,matrix_moves_150_unmasked:0f0c57-->accumulation
 matrix agrees about where the floor's cost begins. Of
 the <!--fig:matrix_configurations_both_floors-->574<!--/fig--> lattice configurations shown at both
-floors, <!--fig:matrix_moves_147-->154<!--/fig--> take a larger matrix at 147 bits than at 128:
+floors, <!--fig:matrix_moves_147-->153<!--/fig--> take a larger matrix at 147 bits than at 128:
 BLAKE3 configurations of the Akita variants, whose merges' many slices make wide accumulators,
 and <!--fig:matrix_moves_147_kishu-->144<!--/fig--> Kishu configurations of $2^{23}$ digits or more
 without zero knowledge, the longest accumulators of all. At
-150 bits <!--fig:matrix_moves_150-->26<!--/fig--> more would move, each an unmasked matrix from
-degree 512 to 1,024: those of the configurations of Akita over Pasta with commitments over
-$\mathbb{F}_{2^{64} - 59}$, and <!--fig:matrix_moves_150_kishu-->24<!--/fig--> of Kishu's
-configurations without zero knowledge, from a step
-of <!--fig:matrix_moves_150_kishu_from-->$1.375 \times 2^{23}$<!--/fig--> digits. Kishu's masked
-matrices are the same at 147 and 150 bits.<!--/guard-->
+150 bits <!--fig:matrix_moves_150-->27<!--/fig--> more would move. One is a masked matrix, that of
+Akita over Pasta with commitments over $\mathbb{F}_{2^{64} - 59}$ and BLAKE3 at step rank 17. The
+other <!--fig:matrix_moves_150_unmasked-->26<!--/fig--> are unmasked matrices, each from degree 512
+to 1,024: those of the configurations of Akita over Pasta with those commitments,
+and <!--fig:matrix_moves_150_kishu-->24<!--/fig--> of Kishu's configurations without zero knowledge,
+from a step of <!--fig:matrix_moves_150_kishu_from-->$1.375 \times 2^{23}$<!--/fig--> digits.
+Kishu's masked matrices are the same at 147 and 150 bits.<!--/guard-->
 
 The planner does not give the prover's rows term or the verifier's inner-image share. For those the
 model takes the weakest Module-SIS instance of each of the <!--fig:rank_instances-->115<!--/fig-->

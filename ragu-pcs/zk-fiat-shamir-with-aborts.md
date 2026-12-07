@@ -106,7 +106,7 @@ $D^N_\sigma$ is the discrete Gaussian on $\mathbb{Z}^N$ of width $\sigma$ centre
 probability proportional to $\exp(-\|x\|_2^2 / 2\sigma^2)$; $D^N_{v,\sigma}$ is the same centred at
 $v$, and $y \leftarrow D^N_\sigma$ gives $y + v \sim D^N_{v,\sigma}$. Two tail facts ([Lyubashevsky
 2012](#ref-lyu12), Lemma 4.4): a coordinate of $z \leftarrow D^N_\sigma$ exceeds $t\sigma$ with
-probability at most $2e^{-t^2/2}$, below $2^{-140}$ at $t = 14$; and $\|z\|_2 \le 2\sigma\sqrt{N}$
+probability at most $2e^{-t^2/2}$, which is $2^{-34}$ at $t = 7$; and $\|z\|_2 \le 2\sigma\sqrt{N}$
 except with probability below $e^{-0.8N}$.
 
 ### 2.2 The theorem
@@ -193,7 +193,9 @@ a signature, that is 5 bits; at $N \approx 2^{22}$ it is 11.
 3. Response. $z = y + cs$ in the ring, as integer vectors.
 4. Rejection test. With $v = cs$, accept with the probability of [§2.2](#22-the-theorem); on
    rejection return to step 1 with a fresh $y$, hence a fresh $C_y$ and a fresh $c$. Also return to
-   step 1 in the rare case that a coordinate of $z$ exceeds $14\sigma$, so that $J$ is fixed.
+   step 1 if a coordinate of $z$ exceeds $7\sigma$, so that $J$ is fixed. That test is on $z$
+   alone, so an accepted $z$ stays independent of $s$. It rejects about one response
+   in <!--fig:mask_tail_cut_note_one_in-->93,000<!--/fig--> at $N = 2^{22}$.
 5. Decomposition. Write $z = \sum_{j<J} b^j z_j$ with each $z_j \in \{-4, \ldots, 3\}^N$, and commit
    $C_{z_j} = A z_j$.
 6. Fold of the evaluation claims. For each $i$ the folded one is $(C_z, x_i, u_i + c \cdot v_i)$
@@ -234,7 +236,7 @@ transcript values, commitments, and verifier arithmetic on them.
 Given the public instance and the output, the simulator:
 
 1. samples $c \leftarrow \mathcal{C}$ and $z \leftarrow D^N_\sigma$, conditioned on every coordinate
-   being at most $14\sigma$;
+   being at most $7\sigma$;
 2. decomposes $z$ into $(z_j)_j$ and commits them;
 3. sets $C_y := Az - c \cdot C_s$ and $u_i := z(x_i) - c \cdot v_i$;
 4. programs the random oracle so that $H(\ldots, C_y, (u_i)_i) = c$;
@@ -250,7 +252,8 @@ Given the public instance and the output, the simulator:
   challenge alone. Committing to the digits $y_j$ of $y$ instead would also be sound, but a
   distinguisher who knows $s$ computes $y = z - cs$, its digits, and $A \cdot \mathrm{digit}_j(y)$,
   and a simulator cannot. The price of the direct commitment is that $y$, with coordinates up to
-  $14\sigma$, must itself be a short opening, which [§5.2](#52-the-module-sis-bound) needs anyway.
+  about $7\sigma$, must itself be a short opening, which [§5.2](#52-the-module-sis-bound) needs
+  anyway.
 - Programming succeeds. By the regularity lemma for discrete Gaussians
   ([Gentry–Peikert–Vaikuntanathan 2008](#ref-gpv08)), $Ay \bmod q$ is statistically close to uniform
   on $R_q^n$ when $\sigma$ exceeds the smoothing parameter of $\{y : Ay = 0\}$. That holds with
@@ -307,7 +310,7 @@ rejection-sampling theorem needs a fresh Gaussian $y$, and a random trace is not
 ### 5.1 Norm growth
 
 With $\sigma = \alpha\|cs\|_2$ and $\alpha = 48$: $\|z\|_2 \approx 48\sqrt{N}\,\|cs\|_2$, and
-$\|z\|_\infty \le 14\sigma = 672\,\|cs\|_2$ fixes the digit count $J$. The uniform-box variant would
+$\|z\|_\infty \le 7\sigma = 336\,\|cs\|_2$ fixes the digit count $J$. The uniform-box variant would
 give $\|z\|_\infty \approx N\,\|cs\|_\infty$, about 4 bits worse in $\ell_2$ at $N = 2^{22}$.
 
 ### 5.2 The Module-SIS bound
@@ -327,7 +330,7 @@ $$
 
 with $\|z^*\|_2$ the certified Euclidean bound on responses. That is why step 7 certifies the
 $\ell_2$ norm and not only the digit range: a digit range alone gives
-$\|z\|_\infty \sqrt{N} = 14\sigma\sqrt{N}$ rather than $2\sigma\sqrt{N}$, which costs 3 bits of
+$\|z\|_\infty \sqrt{N} = 7\sigma\sqrt{N}$ rather than $2\sigma\sqrt{N}$, which costs 2 bits of
 $\beta$.
 
 The bound is a property of $A$, and $A$ is shared by every commitment that the decider opens through
@@ -374,7 +377,7 @@ assumptions.
 | $\|cs\|_2$ | $\le \|c\|_1 \|s\|_2$ | $\le$ <!--fig:note_cs_bound-->$2^{17.3}$<!--/fig--> |
 | $\sigma$ | $48\,\|cs\|_2$ | $\approx$ <!--fig:note_sigma-->$2^{22.9}$<!--/fig--> |
 | $\|z\|_2$ | $2\sigma\sqrt{N}$ certified | $\approx$ <!--fig:note_z2-->$2^{34.9}$<!--/fig--> |
-| $\|z\|_\infty$ | $14\sigma$ | $\approx$ <!--fig:note_zinf-->$2^{26.7}$<!--/fig--> |
+| $\|z\|_\infty$ | $7\sigma$ | $\approx$ <!--fig:note_zinf-->$2^{25.7}$<!--/fig--> |
 | digits per coordinate $J$ | balanced base 8 | 9 |
 | masked $\beta$ | $2 \cdot 40 \cdot 2 \cdot \|z\|_2$ | $\approx$ <!--fig:note_beta-->$2^{42.2}$<!--/fig--> |
 | masked rank $nd$ | Akita's estimator, 128 quantum bits | <!--fig:note_masked_rows-->349<!--/fig--> field elements, <!--fig:note_masked_kb-->11.2<!--/fig--> kbytes |
@@ -390,7 +393,7 @@ attempts per fold.
 
 - Witness size. The aggregator receives $JN$ digits instead of $N$: about $2^{25.2}$ digits,
   14 Mbytes at three bits each, against about 1.5 Mbytes unmasked. The information content is $N$
-  coordinates of <!--fig:note_zinf_bits-->27<!--/fig--> bits,
+  coordinates of <!--fig:note_zinf_bits-->26<!--/fig--> bits,
   about <!--fig:note_z_mb-->14 Mbytes<!--/fig-->, so the digit planes are at the limit. The length
   is paid in that transfer and in the aggregator's first fold on this accumulator, whose range
   checks cover the nine digit planes and which folds them back to $N$ digits with its other inputs.
@@ -454,8 +457,8 @@ attempts per fold.
   ([`scripts/sampler-bench.c`](scripts/sampler-bench.c)); ChaCha20 in plain C makes
   it <!--fig:mask_sample_chacha_ns-->14<!--/fig-->. What double precision cannot do is round
   exactly. A coordinate's error is its size times $2^{-53}$, which leaves
-  about <!--fig:mask_double_undecided-->$2^{-25}$<!--/fig--> of the coordinates undecided between
-  two integers, one coordinate in <!--fig:mask_double_undecided_folds-->$2^{3}$<!--/fig--> folds.
+  about <!--fig:mask_double_undecided-->$2^{-26}$<!--/fig--> of the coordinates undecided between
+  two integers, one coordinate in <!--fig:mask_double_undecided_folds-->$2^{4}$<!--/fig--> folds.
   That fraction is also the [PKC 2018 paper's](#ref-hls18) worst-case bound on the divergence the
   error would leave, far from $2^{-\lambda}$. Refining those coordinates in higher precision makes
   the rounding exact. [Karney's](#ref-kar16) exact method is the alternative, at
@@ -535,8 +538,8 @@ rather than the Euclidean one. The attack and its cost are the same; what differ
 a solution. The Euclidean estimator asks for a kernel vector inside a ball of the bound's radius,
 and the $\ell_\infty$ estimator for one inside a box, taking the probability that every coordinate
 of a reduced vector lands in it. For a masked response the $\ell_\infty$ bound is the extraction
-slack $2 \cdot \|c - c'\|_1 \cdot 2$ times $\|z\|_\infty = 14\sigma$, with no
-$\sqrt{N}$: <!--fig:note_linf_masked_beta-->$2^{34.0}$<!--/fig--> at this example against the
+slack $2 \cdot \|c - c'\|_1 \cdot 2$ times $\|z\|_\infty = 7\sigma$, with no
+$\sqrt{N}$: <!--fig:note_linf_masked_beta-->$2^{33.0}$<!--/fig--> at this example against the
 Euclidean $2^{42.2}$ of [§5.3](#53-a-worked-example). Without the mask it is the slack times a
 fold's output, the two children at the challenge's weight and the step's own
 digits: <!--fig:note_linf_unmasked_beta-->$2^{14.7}$<!--/fig--> against $2^{27}$. [The frontier
@@ -564,34 +567,36 @@ $\ell_1$ norm needs a larger ring dimension to keep $2^{128}$ challenges; the ac
 ring dimension in Akita's catalog is 512 at the $2^{14}$ geometry and 1024 above it, so the
 weight-20 ternary challenges in dimension 512 that [§5.3](#53-a-worked-example) assumes are
 available without any change; weight 32 in dimension 128 is the alternative at a smaller ring. Each
-bit off the bound takes about five percent off the rank, and the masked coordinate width $14\sigma$
+bit off the bound takes about five percent off the rank, and the masked coordinate width $7\sigma$
 sets the digits $J$ per coordinate, so the accumulator handed to the aggregator shrinks only when a
 whole digit goes. At $N = 2^{22}$:
 
 | α | ‖c‖₁ and the challenge set | attempts | log₂ β | rank factor | coordinate bits | J | masked accumulator |
 |---|---|---|---|---|---|---|---|
-| 96 | 20 (d = 512, weight 20, $2^{138}$ challenges) | 1.1 | 43.2 | 2.56 | 27.7 | 10 | 15.7 Mbytes |
-| 48 ([§5.3](#53-a-worked-example)) | 20 (d = 512, weight 20, $2^{138}$ challenges) | 1.3 | 42.2 | 2.45 | 26.7 | 9 | 14.2 Mbytes |
-| 24 | 20 (d = 512, weight 20, $2^{138}$ challenges) | 1.7 | 41.2 | 2.33 | 25.7 | 9 | 14.2 Mbytes |
-| 12 | 20 (d = 512, weight 20, $2^{138}$ challenges) | 2.7 | 40.2 | 2.22 | 24.7 | 9 | 14.2 Mbytes |
-| 6 | 20 (d = 512, weight 20, $2^{138}$ challenges) | 7.5 | 39.2 | 2.11 | 23.7 | 8 | 12.6 Mbytes |
-| 4 | 20 (d = 512, weight 20, $2^{138}$ challenges) | 20.7 | 38.6 | 2.05 | 23.1 | 8 | 12.6 Mbytes |
-| 12 | 32 (d = 128, weight 32, $2^{132}$ challenges) | 2.7 | 41.6 | 2.37 | 25.4 | 9 | 14.2 Mbytes |
-| 6 | 32 (d = 128, weight 32, $2^{132}$ challenges) | 7.5 | 40.6 | 2.26 | 24.4 | 9 | 14.2 Mbytes |
-| 12 | 16 (d = 1024, weight 16, $2^{132}$ challenges) | 2.7 | 39.6 | 2.15 | 24.4 | 9 | 14.2 Mbytes |
-| 6 | 16 (d = 1024, weight 16, $2^{132}$ challenges) | 7.5 | 38.6 | 2.04 | 23.4 | 8 | 12.6 Mbytes |
+| 96 | 20 (d = 512, weight 20, $2^{138}$ challenges) | 1.1 | 43.2 | 2.56 | 26.7 | 9 | 14.2 Mbytes |
+| 48 ([§5.3](#53-a-worked-example)) | 20 (d = 512, weight 20, $2^{138}$ challenges) | 1.3 | 42.2 | 2.45 | 25.7 | 9 | 14.2 Mbytes |
+| 24 | 20 (d = 512, weight 20, $2^{138}$ challenges) | 1.7 | 41.2 | 2.33 | 24.7 | 9 | 14.2 Mbytes |
+| 12 | 20 (d = 512, weight 20, $2^{138}$ challenges) | 2.7 | 40.2 | 2.22 | 23.7 | 8 | 12.6 Mbytes |
+| 6 | 20 (d = 512, weight 20, $2^{138}$ challenges) | 7.5 | 39.2 | 2.11 | 22.7 | 8 | 12.6 Mbytes |
+| 4 | 20 (d = 512, weight 20, $2^{138}$ challenges) | 20.7 | 38.6 | 2.05 | 22.1 | 8 | 12.6 Mbytes |
+| 12 | 32 (d = 128, weight 32, $2^{132}$ challenges) | 2.7 | 41.6 | 2.37 | 24.4 | 9 | 14.2 Mbytes |
+| 6 | 32 (d = 128, weight 32, $2^{132}$ challenges) | 7.5 | 40.6 | 2.26 | 23.4 | 8 | 12.6 Mbytes |
+| 12 | 16 (d = 1024, weight 16, $2^{132}$ challenges) | 2.7 | 39.6 | 2.15 | 23.4 | 8 | 12.6 Mbytes |
+| 6 | 16 (d = 1024, weight 16, $2^{132}$ challenges) | 7.5 | 38.6 | 2.04 | 22.4 | 8 | 12.6 Mbytes |
 
 The page's choice, and [§5.3](#53-a-worked-example)'s, is $\alpha = 48$ with the weight-20
-challenges. A narrower mask saves rank. $\alpha = 12$ takes the factor from 2.45 to 2.22
+challenges. A narrower mask saves rank. $\alpha = 12$ takes the factor from 2.45 to 2.22 and the
+masked accumulator to 12.6 Mbytes, a digit plane fewer,
 for <!--fig:mask_attempts_alpha12-->2.7<!--/fig--> attempts instead
-of <!--fig:mask_attempts-->1.3<!--/fig-->; $\alpha = 6$ brings 2.11 and a masked accumulator of
-12.6 Mbytes for <!--fig:mask_attempts_alpha6-->7.5<!--/fig--> attempts at
+of <!--fig:mask_attempts-->1.3<!--/fig-->; $\alpha = 6$ brings 2.11
+for <!--fig:mask_attempts_alpha6-->7.5<!--/fig--> attempts at
 about <!--fig:zk_note_attempt_alpha6_s-->0.26<!--/fig--> s each; and $\alpha = 4$ buys little more
 for three times the attempts. A wider one saves attempts, which cannot fall below one while the rank
-keeps growing, and from $\alpha = 59$ the coordinates take a tenth digit plane. The page's
-transaction measure prices the user's whole chain, and in it each attempt commits the whole mask. On
-the page's $\ell_\infty$ route ([§5.5](#55-checking-the-ranks-with-akitas-estimator)) the matrix
-does not move across these widths, so that measure alone prefers a far wider mask, and 48 is
+keeps growing, and from a width of <!--fig:note_tenth_slice_alpha-->118<!--/fig--> the coordinates
+take a tenth digit plane. The page's transaction measure prices the user's whole chain, and in it
+each attempt commits the whole mask. On the page's $\ell_\infty$ route
+([§5.5](#55-checking-the-ranks-with-akitas-estimator)) the matrix does not move across these widths,
+so that measure alone prefers a far wider mask, and 48 is
 within <!--fig:kishu_zk_alpha_page_excess_pct-->23<!--/fig--> percent of its least ([its
 zero-knowledge section](pareto-template.html#zero-knowledge)); what a wider mask costs there is
 outside the measure, the coordinates' bits and digit planes in the transfer and the aggregator's
@@ -683,7 +688,7 @@ nearly all of it.
 What remains online is $z = y + cs$: a ring product by a sparse ternary challenge, 32 additions per
 coordinate, and one vector addition, about $2^{27}$ additions, a tenth of a second on a phone core;
 the evaluations $u_i$ of the chosen mask at the evaluation points; and the transfer of $z$,
-about <!--fig:note_z_mb-->14 Mbytes<!--/fig--> at <!--fig:note_zinf_bits-->27<!--/fig--> bits per
+about <!--fig:note_z_mb-->14 Mbytes<!--/fig--> at <!--fig:note_zinf_bits-->26<!--/fig--> bits per
 coordinate, 13 Mbytes at $\alpha = 12$ and 12 Mbytes with [§5.7](#57-masking-in-blocks)'s blocks.
 The transfer is the cost that does not move, since the information content of $z$ is set by the
 mask's width.

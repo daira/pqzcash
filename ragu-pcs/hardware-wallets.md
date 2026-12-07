@@ -103,8 +103,7 @@ squared norm at a value that it exceeds with probability at most $2^{-128}$, by 
 from the exact distribution of a coefficient's digits.<!--/guard--> The wallet checks that its
 randomness is within the bound, but if it is not, this should be reported as a likely implementation
 error rather than resampling. In any case, this adds a term of less than $2^{-128}$ to the
-statistical error of the zero-knowledge argument, as the cut at $14\sigma$ in the zk note's
-[§3.2](zk-fiat-shamir-with-aborts.md#32-steps) does.
+statistical error of the zero-knowledge argument.
 
 The base is chosen for the response's size. <!--guard:device_element_digit_sets:78e71a-->Each
 coefficient is written in the base that gives the least response among those that keep the vector's
@@ -148,17 +147,17 @@ response:
 
 | Floor | Matrix rows | Padding | Cheapest attack | Handoff |
 |---|---|---|---|---|
-| 128 bits | <!--fig:hiding_padding_table_rows_128-->1,024<!--/fig--> | <!--fig:hiding_padding_table_padding_128-->4,400 bits<br>(550 bytes)<!--/fig--> | <!--fig:hiding_padding_table_attack_128-->$2^{128.3}$<!--/fig--> | <!--fig:hiding_padding_table_handoff_128-->50.1 kbytes<!--/fig--> |
-| 147 bits, the default | <!--fig:hiding_padding_table_rows_147-->1,024<!--/fig--> | <!--fig:hiding_padding_table_padding_147-->4,800 bits<br>(600 bytes)<!--/fig--> | <!--fig:hiding_padding_table_attack_147-->$2^{148.9}$<!--/fig--> | <!--fig:hiding_padding_table_handoff_147-->51.2 kbytes<!--/fig--> |
-| 170 bits | <!--fig:hiding_padding_table_rows_170-->2,048<!--/fig--> | <!--fig:hiding_padding_table_padding_170-->6,240 bits<br>(780 bytes)<!--/fig--> | <!--fig:hiding_padding_table_attack_170-->$2^{170.9}$<!--/fig--> | <!--fig:hiding_padding_table_handoff_170-->55.6 kbytes<!--/fig--> |
+| 128 bits | <!--fig:hiding_padding_table_rows_128-->1,024<!--/fig--> | <!--fig:hiding_padding_table_padding_128-->4,400 bits<br>(550 bytes)<!--/fig--> | <!--fig:hiding_padding_table_attack_128-->$2^{128.3}$<!--/fig--> | <!--fig:hiding_padding_table_handoff_128-->47.8 kbytes<!--/fig--> |
+| 147 bits, the default | <!--fig:hiding_padding_table_rows_147-->1,024<!--/fig--> | <!--fig:hiding_padding_table_padding_147-->4,800 bits<br>(600 bytes)<!--/fig--> | <!--fig:hiding_padding_table_attack_147-->$2^{148.9}$<!--/fig--> | <!--fig:hiding_padding_table_handoff_147-->48.8 kbytes<!--/fig--> |
+| 170 bits | <!--fig:hiding_padding_table_rows_170-->2,048<!--/fig--> | <!--fig:hiding_padding_table_padding_170-->6,240 bits<br>(780 bytes)<!--/fig--> | <!--fig:hiding_padding_table_attack_170-->$2^{170.9}$<!--/fig--> | <!--fig:hiding_padding_table_handoff_170-->53.1 kbytes<!--/fig--> |
 
 So the wallet
 commits <!--fig:qk_device_digits-->19,504<!--/fig--> digits. <!--guard:qk_device_share_small:35dfe3-->That
 is <!--fig:qk_device_online_ms-->0.187<!--/fig--> ms of online work on one M4
 core, <!--fig:qk_device_share_pct-->9<!--/fig--> percent of the handoff fold that the measure
 charges the user,<!--/guard--> with <!--fig:qk_device_idle_ms-->0.276<!--/fig--> ms in idle time,
-and a response of <!--fig:qk_device_z_kbytes-->51 kbytes<!--/fig-->
-at <!--fig:qk_device_z_bits-->21<!--/fig--> bits a coordinate. No merge circuit and no accumulator
+and a response of <!--fig:qk_device_z_kbytes-->49 kbytes<!--/fig-->
+at <!--fig:qk_device_z_bits-->20<!--/fig--> bits a coordinate. No merge circuit and no accumulator
 sit on the device, and the witness is <!--fig:qk_device_witness_kbytes-->3.0 kbytes<!--/fig-->
 packed.
 
@@ -173,7 +172,7 @@ This count is an estimate from the protocol's shape, not from an implementation.
 
 | What the wallet holds | Size |
 |---|---:|
-| the mask, which the response overwrites | <!--fig:qk_device_z_kbytes-->51 kbytes<!--/fig--> |
+| the mask, which the response overwrites | <!--fig:qk_device_z_kbytes-->49 kbytes<!--/fig--> |
 | the witness, packed | <!--fig:qk_device_witness_kbytes-->3.0 kbytes<!--/fig--> |
 | its two commitments while they are accumulated | <!--fig:wallet_commitments_kbytes-->16.4 kbytes<!--/fig--> |
 | working buffers for the matrix products | <!--fig:wallet_buffers_kbytes-->24.6 kbytes<!--/fig--> |
@@ -184,8 +183,8 @@ three vectors of that size. The tables are the largest part. The wallet's two su
 the vector's padded length, <!--fig:wallet_rounds-->15<!--/fig--> rounds each, and a prover with
 memory to spare keeps <!--fig:wallet_sumcheck_tables-->3<!--/fig--> tables of half that length after
 its first round, with an element of the extension in each entry. Without the tables the wallet
-needs <!--fig:wallet_fixed_kbytes-->95 kbytes<!--/fig-->, and with
-them <!--fig:wallet_full_kbytes-->882 kbytes<!--/fig-->.
+needs <!--fig:wallet_fixed_kbytes-->93 kbytes<!--/fig-->, and with
+them <!--fig:wallet_full_kbytes-->879 kbytes<!--/fig-->.
 
 A device with less memory streams the sum-checks' first rounds. A streamed round keeps no table and
 recomputes its sums in one pass over the whole vector, and the prover switches to tables at the
@@ -212,12 +211,12 @@ An airgapped wallet of the Keystone kind exchanges data by animated QR codes, fo
 fragments read by a phone camera from the wallet's screen. Keystone's firmware sends fragments
 of <!--fig:qr_fragment_bytes-->200<!--/fig--> bytes at <!--fig:qr_frames_per_s-->5<!--/fig--> frames
 a second, <!--fig:qr_kbytes_per_s-->1<!--/fig--> kbyte a second. So the response
-takes <!--fig:qk_qr_current_s-->51<!--/fig--> s with no frame missed, and the fountain code's
+takes <!--fig:qk_qr_current_s-->49<!--/fig--> s with no frame missed, and the fountain code's
 redundancy after missed frames can double or treble that. Denser codes would cut it: a fragment
 of <!--fig:qr_dense_fragment_bytes-->800<!--/fig--> bytes at the same rate
-gives <!--fig:qk_qr_dense_s-->13<!--/fig--> s, and the format's ceiling, a version-40 symbol holding
+gives <!--fig:qk_qr_dense_s-->12<!--/fig--> s, and the format's ceiling, a version-40 symbol holding
 about <!--fig:qr_max_fragment_bytes-->2,100<!--/fig--> bytes of
-fragment, <!--fig:qk_qr_max_s-->4.9<!--/fig--> s. Whether a camera reads the denser codes reliably
+fragment, <!--fig:qk_qr_max_s-->4.6<!--/fig--> s. Whether a camera reads the denser codes reliably
 depends on the screen, the light, and the camera, and gets worse toward the ceiling. So the transfer
 is slow at today's settings and within reach with denser codes on some devices.
 
@@ -227,7 +226,7 @@ accepted $z$ is a Gaussian of width $\sigma$ on every coordinate of the leaf, ab
 $\log_2(\sigma\sqrt{2\pi e})$ bits of information each. It is secret-dependent, so it cannot be
 regenerated from a seed as the mask can. With no padding and no masking elements the leaf's
 own <!--fig:app_qk_bits-->11,344<!--/fig--> coordinates still
-make <!--fig:qk_z_floor_kbytes-->30 kbytes<!--/fig-->. A succinct Kishu proof of the leaf in place
+make <!--fig:qk_z_floor_kbytes-->28 kbytes<!--/fig-->. A succinct Kishu proof of the leaf in place
 of the response would be about <!--fig:qk_succinct_proof_kbytes-->72 kbytes<!--/fig-->, whatever the
 step rank from <!--fig:qk_min_rank-->14<!--/fig--> up, since nearly all of it is the opening's fixed
 parts, the compression levels and the terminal.<!--/guard--> A narrower mask saves two or three bits
@@ -252,7 +251,7 @@ a Cortex-M35P clocked at 63 MHz, with <!--fig:st33_user_ram_kib-->64<!--/fig--> 
 found, so the table gives the least that the wallet could do with. A Ledger
 device transfers the response over USB, at the benchmark's
 measured <!--fig:device_link_kbytes_s-->21<!--/fig--> kbytes a second, or
-in <!--fig:qk_device_link_pipelined_s-->0.88<!--/fig--> s with a pipelined transport; its Bluetooth
+in <!--fig:qk_device_link_pipelined_s-->0.84<!--/fig--> s with a pipelined transport; its Bluetooth
 and NFC are not priced here.
 
 The Keystone 3 Pro's firmware runs on a Megahunt MH1903 microcontroller, and its secure elements
@@ -273,9 +272,9 @@ the Safe 7's Bluetooth is not priced here.
 
 | Device | Wallet<br>memory | Rounds<br>streamed | Memory used | Online | Idle time | Transfer of the response |
 |---|---|---:|---:|---:|---:|---|
-| Keystone 3 Pro | <!--fig:keystone_ram_kbytes-->200 kbytes<!--/fig-->, assumed | <!--fig:keystone_streamed-->3<!--/fig--> | <!--fig:keystone_memory_kbytes-->193 kbytes<!--/fig--> | <!--fig:keystone_online_s-->0.075<!--/fig--> s | <!--fig:qk_device_idle_mcu_s-->0.083<!--/fig--> s | <!--fig:qk_qr_current_s-->51<!--/fig--> s by<br>QR code |
-| Trezor Safe 3, 5, or 7 | <!--fig:trezor_ram_kbytes-->200 kbytes<!--/fig-->, assumed | <!--fig:trezor_streamed-->3<!--/fig--> | <!--fig:trezor_memory_kbytes-->193 kbytes<!--/fig--> | <!--fig:trezor_online_s-->0.099<!--/fig--> s | <!--fig:trezor_idle_s-->0.11<!--/fig--> s | <!--fig:qk_device_link_s-->2.4<!--/fig--> s<br>over USB |
-| Ledger Nano Gen5 or S+ | least the<br>wallet needs | all but<br>the last | <!--fig:wallet_least_kbytes-->44 kbytes<!--/fig--> | <!--fig:ledger_least_online_s-->1.1<!--/fig--> s | <!--fig:qk_device_idle_secure_element_s-->0.28<!--/fig--> s | <!--fig:qk_device_link_s-->2.4<!--/fig--> s<br>over USB |
+| Keystone 3 Pro | <!--fig:keystone_ram_kbytes-->200 kbytes<!--/fig-->, assumed | <!--fig:keystone_streamed-->3<!--/fig--> | <!--fig:keystone_memory_kbytes-->191 kbytes<!--/fig--> | <!--fig:keystone_online_s-->0.075<!--/fig--> s | <!--fig:qk_device_idle_mcu_s-->0.083<!--/fig--> s | <!--fig:qk_qr_current_s-->49<!--/fig--> s by<br>QR code |
+| Trezor Safe 3, 5, or 7 | <!--fig:trezor_ram_kbytes-->200 kbytes<!--/fig-->, assumed | <!--fig:trezor_streamed-->3<!--/fig--> | <!--fig:trezor_memory_kbytes-->191 kbytes<!--/fig--> | <!--fig:trezor_online_s-->0.099<!--/fig--> s | <!--fig:trezor_idle_s-->0.11<!--/fig--> s | <!--fig:qk_device_link_s-->2.3<!--/fig--> s<br>over USB |
+| Ledger Nano Gen5 or S+ | least the<br>wallet needs | all but<br>the last | <!--fig:wallet_least_kbytes-->44 kbytes<!--/fig--> | <!--fig:ledger_least_online_s-->1.1<!--/fig--> s | <!--fig:qk_device_idle_secure_element_s-->0.28<!--/fig--> s | <!--fig:qk_device_link_s-->2.3<!--/fig--> s<br>over USB |
 
 In the Keystone's and the Trezor's rows the mask is held in memory. In the Ledger's row it is
 regenerated from a seed, since the mask alone would take most of that chip's memory.
