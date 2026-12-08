@@ -8035,3 +8035,24 @@ proof-size page, where split accumulation is introduced; and the corrections lis
 long, and wait for the word, even for a rerun, since a check of the power source in the command
 does not tell the machine's owner; measure wherever a measurement is possible, and interpolate
 only between measured points; and one measured shape gives a point, not a line.
+
+## 2026-12-08, later: the fuller measurement's first run stopped at $2^{26}$
+
+The schedules are all planned: 56 cells, which are three bounded widths over the 64-bit field at
+eight lengths, the two dense presets at ten, and two bounded widths over the 128-bit field at
+six.
+
+The first run of the benchmark stopped at its first cell of $2^{26}$ coefficients, after the 21
+rows of one plane at $2^{19}$ to $2^{25}$. Akita's helper for a point's Lagrange weights refuses
+a table of more than $2^{25}$ entries. The benchmark now calls the routine beneath that helper.
+Whether the rest of Akita's prover accepts a polynomial of $2^{26}$ coefficients is not yet
+known. The script now leaves a cell that fails out of the table, with a line in its log, and
+goes on, so that one unsupported length does not cost the run.
+
+If $2^{26}$ cannot be measured, the step lengths above $2^{25}$ have no measured point above
+them. By the rule against extrapolating, those configurations would be left unpriced.
+
+To do next: run the benchmark again; then amend the commit in the Akita checkout, export the
+patch again, and commit it with the script and the table. The tracked patch, script, and table
+are still those of the first measurement, apart from the script, which is changed in the working
+tree.
