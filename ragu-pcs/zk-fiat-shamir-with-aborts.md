@@ -24,6 +24,14 @@ accumulation prover needs the witnesses of everything it folds, and in Tachyon t
 that prover. So the user has to hand over an accumulator whose witness does not depend on the user's
 secrets, and the intended mechanism is one fold by the user with a random partner.
 
+An accumulator is handed over as such only between provers on a fast local network ([where split
+accumulation is used](../book/src/proof-systems.md#where-split-accumulation-is-used)). A transaction
+that crosses a wide-area network carries a succinct proof, which its prover makes by opening the
+accumulator's commitment. The masked accumulator serves there too, and for the same reason: an
+opening sends a short vector computed from what it opens, so what the user opens must not depend on
+the user's secrets. Where this note says that the aggregator receives or proves something about the
+masked accumulator, read the user's own opening in that case.
+
 Ragu's fold is the PCS aggregation of its book. Take evaluation claims, each with the commitment it
 is about, $(\bar C_i, x_i, y_i)$ on polynomials $p_i$ with blinding factors $\gamma_i$. The prover
 commits to $f = \sum_i \alpha^i q_i$ with $q_i = (p_i - y_i)/(X - x_i)$ and sends the evaluations
@@ -670,9 +678,10 @@ nearly all of it.
   online. Extraction rewinds until two transcripts use the same index, $k + 1$ transcripts in the
   worst case instead of two, which costs about $\log_2 k$ bits of tightness. The merge circuit
   absorbs the $k$ compressed commitments, four atoms each, and derives $c$ from them.
-- Deferred obligations. The decomposition of $z$ into digit planes, their commitments, and the range
-  and norm proofs of step 7 need not be the user's. The aggregator's first fold decomposes its
-  inputs anyway, and it holds $z$. So the user hands over $z$ itself, with $C_z = C_y + c \cdot C_s$
+- Deferred obligations, where the masked accumulator is handed to another prover and not opened by
+  the user. The decomposition of $z$ into digit planes, their commitments, and the range and norm
+  proofs of step 7 need not then be the user's. The aggregator's first fold decomposes its inputs
+  anyway, and it holds $z$. So the user hands over $z$ itself, with $C_z = C_y + c \cdot C_s$
   computed homomorphically, and the aggregator commits the digit planes and proves the obligations
   in its own fold, whose merge circuit checks them as
   [§3.3](#33-what-the-verifier-checks-and-what-the-aggregator-receives) describes. The user's merge
@@ -687,11 +696,12 @@ nearly all of it.
 
 What remains online is $z = y + cs$: a ring product by a sparse ternary challenge, 32 additions per
 coordinate, and one vector addition, about $2^{27}$ additions, a tenth of a second on a phone core;
-the evaluations $u_i$ of the chosen mask at the evaluation points; and the transfer of $z$,
-about <!--fig:note_z_mb-->14 Mbytes<!--/fig--> at <!--fig:note_zinf_bits-->26<!--/fig--> bits per
-coordinate, 13 Mbytes at $\alpha = 12$ and 12 Mbytes with [§5.7](#57-masking-in-blocks)'s blocks.
-The transfer is the cost that does not move, since the information content of $z$ is set by the
-mask's width.
+the evaluations $u_i$ of the chosen mask at the evaluation points; and, where $z$ is handed over,
+its transfer, about <!--fig:note_z_mb-->14 Mbytes<!--/fig-->
+at <!--fig:note_zinf_bits-->26<!--/fig--> bits per coordinate, 13 Mbytes at $\alpha = 12$ and
+12 Mbytes with [§5.7](#57-masking-in-blocks)'s blocks. The transfer is the cost that does not move,
+since the information content of $z$ is set by the mask's width. A user who opens $z$ instead pays
+the opening, which [the frontier page](pareto-template.html#tx-opening) prices.
 
 ### 5.9 Two matrices: confining the rank to the zero-knowledge layer, and where that stalls
 

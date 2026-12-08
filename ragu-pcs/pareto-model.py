@@ -10195,6 +10195,64 @@ def define_figures():
         "tx_ironwood_joinsplit_level3_one_step_opening_s",
         secs(tx_parts(one170_p, js, HashPolicy.BLAKE3, 1, True)["opening"]),
     )
+    # Where split accumulation is used (the Proof Systems page): the bandwidth above which
+    # handing a masked accumulator to a helper that takes no time would beat opening it oneself,
+    # for the IronwoodJoinSplit in one step.
+    for tag, q in (("", one_p), ("level3_", one170_p)):
+        digits = accumulator_coefficients(LatticeVariant.KISHU, q["step_rank"], q["circuits"])
+        coordinate_bits = mask_coordinate_bits(
+            MASK_ALPHA,
+            challenge_l1(q["floor"]),
+            math.log2(digits),
+            DIGIT_MAX[LatticeVariant.KISHU],
+        )
+        response_bytes = digits * coordinate_bits / 8
+        fig(f"split_{tag}response_mb", mb(response_bytes))
+        fig(f"split_{tag}opening_s", secs(q["opening"]))
+        fig(
+            f"split_{tag}threshold_mbit",
+            sig((response_bytes - q["bytes"]) * 8 / (q["opening"] / RATE_PER_S) / 1e6, 2),
+        )
+    guard(
+        "opening_most_of_ironwood_joinsplit",
+        "the opening is more than half of Kishu's zero-knowledge IronwoodJoinSplit in one step, at the 147-bit floor and at the 170-bit floor",
+        one_p["opening"] > one_w / 2 and one170_p["opening"] > one170_w / 2,
+    )
+    # Which configurations have a measured opening.
+    fig("opening_shapes", len({(r["preset"], r["log2_coefficients"]) for r in AKITA_OPENING_ROWS}))
+    akita_own = [
+        p
+        for p in points
+        if p["family"] in (Family.AKITA_FP64, Family.AKITA_FP128) and "opening" in p
+    ]
+    akita_zk = [p for p in akita_own if p["zk"]]
+    fig("opening_akita_zk", len(akita_zk))
+    fig("opening_unpriced_zk", sum(p["opening"] is None for p in akita_zk))
+    fig("opening_unpriced_plain", sum(p["opening"] is None for p in akita_own if not p["zk"]))
+    guard(
+        "opening_measured_for_kishu",
+        "every Kishu configuration has an opening between measured shapes; some zero-knowledge configurations of Akita's 64-bit and 128-bit fields, and fewer of those without zero knowledge, have none; and the configurations of Akita over Pasta carry no opening",
+        all(p["opening"] is not None for p in points if p["family"] in KISHU)
+        and 0
+        < sum(p["opening"] is None for p in akita_own if not p["zk"])
+        < sum(p["opening"] is None for p in akita_zk)
+        < len(akita_zk)
+        and not any(
+            "opening" in p
+            for p in points
+            if p["family"] in (Family.AKITA_PASTA, Family.AKITA_PASTA_Q64, Family.AKITA_PASTA_SIS)
+        ),
+    )
+    # The fills of the measured polynomials agree, so the model reads the uniform one.
+    fills = {}
+    for r in AKITA_OPENING_ROWS:
+        fills.setdefault((r["preset"], r["log2_coefficients"]), []).append(float(r["prove_ms"]))
+    guard(
+        "opening_fill_does_not_matter",
+        "the opening's time for a polynomial filled uniformly and as a rounded Gaussian agrees to within a twentieth at every measured shape that has more than one fill",
+        all(max(v) < 1.05 * min(v) for v in fills.values() if len(v) > 1)
+        and sum(len(v) > 1 for v in fills.values()) >= 10,
+    )
     # The PLONK-FRI prototype: its measurements, and an estimate by this model's rates.
     pf = PLONK_FRI
     pf_columns = plonk_fri_columns()
@@ -12876,6 +12934,7 @@ PROSE_FILES = (
     "recovery-ironwood.md",
     "recovery-tachyon.md",
     "statement-ironwood-joinsplit.md",
+    "../book/src/proof-systems.md",
 )
 # Tracked files that cite revisions and carry no figures.
 REVISION_FILES = ("../book/src/proof-systems/regenerating.md",)
@@ -13198,7 +13257,7 @@ def write_book_files(page, data_json):
             m.group(1): mdbook_id(f"{m.group(1)} {m.group(2)}")
             for m in re.finditer(
                 r"^#{2,4} (\d+(?:\.\d+){0,2})\.? (.+)$",
-                pathlib.Path(__file__).with_name(source).read_text(),
+                (HERE / source).read_text(),
                 flags=re.M,
             )
         }

@@ -51,8 +51,9 @@ signature and the public key as witnesses, so the spends stay unlinkable.
 ### A Kishu leaf
 
 The handoff is the whole question. The host folds the wallet's leaf into the transaction's
-accumulator, and split accumulation needs the witness of whatever it folds. So the wallet hands over
-a masked witness: the response $z = y + cs$ of the [zero-knowledge
+accumulator, and split accumulation needs the witness of whatever it folds ([where split
+accumulation is used](../book/src/proof-systems.md#where-split-accumulation-is-used)). So the wallet
+hands over a masked witness: the response $z = y + cs$ of the [zero-knowledge
 note](zk-fiat-shamir-with-aborts.md) (the zk note), a Gaussian mask $y$ added to the leaf's digits
 $s$ under a challenge $c$. Rejection sampling makes the accepted $z$ independent of the secret. The
 mask covers the leaf's $2^{\text{step rank}}$ digits alone, since the wallet hands over no

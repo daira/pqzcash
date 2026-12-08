@@ -540,8 +540,9 @@ are <!--fig:whir_sweep_1_2_kb-->250 kbytes<!--/fig-->, <!--fig:whir_sweep_1_4_k
 and <!--fig:whir_sweep_1_8_kb-->126 kbytes<!--/fig--> at rates 1/2, 1/4 and 1/8,
 with <!--fig:whir_sweep_1_2_khashes-->2.7k<!--/fig-->, <!--fig:whir_sweep_1_4_khashes-->2.0k<!--/fig-->
 and <!--fig:whir_sweep_1_8_khashes-->1.7k<!--/fig--> verifier hashes. A hash commitment is not
-homomorphic, so split accumulation does not apply. ARC's verifier checks $2\lambda/\log_2(1/\rho)$
-Merkle openings per
+homomorphic, so split accumulation ([where it is
+used](../book/src/proof-systems.md#where-split-accumulation-is-used)) does not apply. ARC's verifier
+checks $2\lambda/\log_2(1/\rho)$ Merkle openings per
 input, <!--fig:arc_openings_1_2-->256<!--/fig-->, <!--fig:arc_openings_1_4-->128<!--/fig-->
 and <!--fig:arc_openings_1_8-->86<!--/fig--> at those rates, each a path through the accumulator's
 tree. At one Poseidon permutation per node that makes a merge

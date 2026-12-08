@@ -231,7 +231,7 @@ code { font-family: var(--mono); font-size: 0.92em; }
     <div class="group" id="txapp3-group"><span class="eyebrow"><a href="#transaction-prover">Transaction prover</a>, third<span class="proves">: the transaction proves</span></span>
       <label><select id="txapp3"></select></label>
     </div>
-    <label class="nopcd"><input type="checkbox" id="nopcd"><span><a href="#no-pcd">no proof-carrying data</a> (only one-step configurations; charge for opening proof if applicable)</span></label>
+    <label class="nopcd"><input type="checkbox" id="nopcd"><span><a href="#no-pcd">no proof-carrying data</a> (only one-step configurations)</span></label>
     </div>
     <div class="group wide two">
     <div class="stack spread">
@@ -459,7 +459,8 @@ code { font-family: var(--mono); font-size: 0.92em; }
   <p>The application is costed in each family's own arithmetization, so it takes more steps where
   Pallas arithmetic must be emulated. The measure charges each step at the family's per-step
   commitment cost and one merge per step at the configuration's accumulation prover. The zero-knowledge configurations
-  also pay the masking work at the handoff to the public aggregator.
+  also pay the masking work, once a transaction, and the lattice configurations whose opening is
+  measured pay <a href="#tx-opening">the opening</a> that makes the transaction's proof succinct.
   The <a href="#transaction-prover">Transaction prover section</a> below gives each application's
   cost in each arithmetization.</p>
   <h3 id="changes">Parameter changes against design changes</h3>
@@ -1555,7 +1556,7 @@ code { font-family: var(--mono); font-size: 0.92em; }
   every Kishu configuration.<!--/guard--> Its greatest chance
   is <!--fig:mask_tail_cut_max_pct-->1.2<!--/fig-->%, at the longest accumulators of the Akita
   variants over Pasta. The mask's expected attempts count it.</p>
-  <p>The length stays at the zero-knowledge layer. The aggregator's first fold on a masked
+  <p>The length stays at the zero-knowledge layer. A fold that takes in a masked
   accumulator range-checks its nine digit planes and folds them back to the ordinary length with its
   other inputs, as every lattice fold decomposes and folds. So the merges above that layer and the
   decider's opening see witnesses of the usual size. The extra module rank or degree stays with the
@@ -1570,8 +1571,8 @@ code { font-family: var(--mono); font-size: 0.92em; }
   Merges above the zero-knowledge layer pay the masked matrix's rate only, which the page does not
   show separately.</p>
   <p>The accumulator memory measure counts the ordinary accumulator, stored at the handoff's norm
-  bound. The masked accumulator is not in it, since it passes from the user to the aggregator rather
-  than into any proof: as base-8 digit planes it is
+  bound. The masked accumulator is not in it, since the prover that makes it opens it and
+  does not keep it: as base-8 digit planes it is
   about <!--fig:masked_accumulator_mb-->14 Mbytes<!--/fig-->,
   against <!--fig:accumulator_mb-->1.6 Mbytes<!--/fig--> for the ordinary accumulator's digits
   packed the same way. The first level's extra auxiliary digits are not modelled either. Three
@@ -1609,15 +1610,15 @@ code { font-family: var(--mono); font-size: 0.92em; }
   proof is 103.6 kbytes against 30.9 kbytes at $2^{16}$ and 110.1 kbytes against 37.5 kbytes at
   $2^{18}$: an additive 73 kbytes of mask spot checks. The prover takes 19 to 22 ms more, 15% at
   $2^{18}$ and halving per doubling.</p>
-  <p>Zero knowledge is paid once per transaction, at the handoff from the user's private
-  accumulation to the public aggregator. Under ARC the final accumulator carries the users' masked
+  <p>Zero knowledge is paid once per transaction, where the user's private
+  accumulation ends and the transaction's proof is made. Under ARC the final accumulator carries the users' masked
   configurations. So the configurations add 73 kbytes, scaled with the floor, to the decider's proof and about 1,300
   hash checks to its verifier. They put the masked prover's extra work, a few percent of one step at
   these sizes, in the transaction measure's fold. Under recursion the public merges and the
   decider's proof are of public data, so the configurations equal the plain configurations but for that fold.</p>
   <p>That difference between the two accumulation styles is structural, not an artefact of the
-  model. Recursion seals the private witness at the handoff, since the aggregator verifies the
-  user's proof and discards it. Accumulation carries the users' oracles onward, as a random
+  model. Recursion seals the private witness in the user's proof, since the aggregator verifies
+  that proof and discards it. Accumulation carries the users' oracles onward, as a random
   combination with everyone else's, until the decider opens the final accumulator, so the masks must
   still be there then. Akita's accumulation has the same shape, and more: the masked bound sizes the
   accumulation matrix that every step shares, which is why every Akita step pays the masked matrix's
@@ -1670,8 +1671,8 @@ code { font-family: var(--mono); font-size: 0.92em; }
   variants the ARC merge is left unchanged, as for WHIR.</p>
   <h4 id="zk-kishu">Kishu</h4>
   <p>Kishu's sum-check configurations carry Akita's mask as the lattice configurations do: the masked matrix's rate on
-  every step's digits, 18 more atoms in the zk-layer merge, and the user's masking fold at the
-  handoff. The fold's rejection sampling runs over the accumulator's digits: the whole step,
+  every step's digits, 18 more atoms in the zk-layer merge, and the user's masking fold, once a
+  transaction. The fold's rejection sampling runs over the accumulator's digits: the whole step,
   since the mask has to hide which application the step holds, and the
   stages' <!--fig:kishu_stage_digits-->26,000<!--/fig-->. For the recovery circuit Kishu's
   zero-knowledge optimum is
@@ -1760,12 +1761,11 @@ code { font-family: var(--mono); font-size: 0.92em; }
   top, <!--fig:kishu_zk_alpha_grid_top-->1,024<!--/fig--> (the device's statement alone, one
   compression, is left out too, since its transaction is its merges).<!--/guard--> The minimum is shallow: the recovery circuit is within
   two percent of it from $\alpha$ = <!--fig:kishu_zk_alpha_recovery_band_min-->110<!--/fig--> up.
-  What a wider mask costs is outside the measure: the coordinate
+  What a wider mask costs is partly in the measure: the opening is of the masked accumulator and is
+  charged by its digit planes, a tenth from $\alpha$ = <!--fig:mask_tenth_slice_alpha-->180<!--/fig-->. Outside the measure are the coordinate
   width, <!--fig:mask_bits_alpha48-->26<!--/fig--> bits at 48
-  and <!--fig:mask_bits_alpha1024-->30<!--/fig--> at 1,024, which sets the handed-over accumulator's
-  size and the peak memory's mask; a tenth digit plane
-  from <!--fig:mask_tenth_slice_alpha-->180<!--/fig-->, which the transfer and the aggregator's range
-  checks pay; and the rate of the public merges, which does not move
+  and <!--fig:mask_bits_alpha1024-->30<!--/fig--> at 1,024, which sets the masked accumulator's
+  size and the peak memory's mask, and the rate of the public merges, which does not move
   here. <!--guard:alpha_page_excess:915bef-->The page keeps <!--fig:mask_alpha-->48<!--/fig-->, nine
   digit planes a coordinate and <!--fig:mask_attempts-->1.3<!--/fig--> attempts,
   within <!--fig:kishu_zk_alpha_page_excess_pct-->5.5<!--/fig--> percent of the measure's least for
@@ -1984,17 +1984,14 @@ code { font-family: var(--mono); font-size: 0.92em; }
   transaction in one step is not dominated by one that takes more.</p>
   <p>The checkbox under the application lists selects such a deployment. It keeps only the
   configurations that prove each chosen transaction in one step. With no later step there is no
-  merge to pay for. There is also no aggregator to open the commitment, so the transaction prover
-  is charged the opening proof, where the configuration's own measure does not already include
-  it.</p>
+  merge to pay for.</p>
   <p>The model has a proof of a step alone for three families. Kishu's first step holds no merge
-  already, and is charged Akita's opening proof by the committed digit, which is an extrapolation
-  from one measurement of Akita's opening prover on a dense polynomial. BitZ and the
+  already, and its transaction pays <a href="#tx-opening">the opening</a> as every Kishu transaction does. BitZ and the
   $\mathbb{F}_2$ family are priced at a proof of the step's own witness, whose prover's time
   includes the opening, and are plotted at that proof's size. The
   <a href="#plonk-fri">PLONK with FRI prototype</a> is such a proof as it is. For every other family
   the model has no proof of a step alone, so the checkbox only selects their one-step
-  configurations, priced with a merge and without an opening proof.</p>
+  configurations, priced with a merge.</p>
   <p>With the checkbox ticked BitZ has one family, without ARC, in place of its two: a proof alone
   is the same under either, and a rate or floor whose merge is outside the measured sizes has a
   configuration all the same. BitZ's prover times are probably optimistic. They
@@ -2209,8 +2206,8 @@ code { font-family: var(--mono); font-size: 0.92em; }
   plus the handoff's merge. That merge is the small one that the zk
   note's <span class="noteref" data-section="5.8">§5.8</span> deferral leaves the user. It derives
   the challenge from the mask's commitments and its evaluations at the evaluation claims' points, checks the commitment identity on those images, and folds the evaluation claims, in whole slices of the step rank. The
-  decomposition of the response and the range and norm proofs are the aggregator's first fold's,
-  which the zero-knowledge-layer merge that the accumulation prover prices already carries. Each
+  decomposition of the response into digit planes and their range proofs are
+  in <a href="#tx-opening">the opening</a>. Each
   attempt is a commitment of a mask the size of the accumulator under the masked accumulation
   matrix, and as many Gaussian samples at about <!--fig:mask_sample_ns-->7.1<!--/fig--> nanoseconds
   a sample as a <a href="#zero-knowledge">rounded Gaussian with exact
@@ -2224,9 +2221,34 @@ code { font-family: var(--mono); font-size: 0.92em; }
   transaction; under recursion that is their only zero-knowledge cost, since the public merges and
   the decider's proof are of public data. Pedersen-IPA's blinding is free. This is total work, not
   latency: the zk note's <span class="noteref" data-section="5.8">§5.8</span> precomputes candidate
-  masks in idle time and defers the decomposition to the aggregator, which leaves the device a
-  sparse ring product and the transfer of the masked witness. An Orchard-style action has the
+  masks in idle time, which leaves the device a sparse ring product before the opening. An Orchard-style action has the
   recovery circuit's mix, with one path check and no BLAKE2b.</p>
+  <h4 id="tx-opening">The opening</h4>
+  <p>A transaction is sent with a succinct proof, so whoever proves it opens its final accumulator
+  (<a href="../proof-systems.html#where-split-accumulation-is-used">where split accumulation is
+  used</a>). For Kishu and for Akita over its 64‑bit and 128‑bit fields the measure charges that
+  opening once a transaction, from Akita's opening prover timed on one thread at
+  <!--fig:opening_shapes-->72<!--/fig--> shapes of polynomial, and interpolated between them: linearly in the number of
+  coefficients between two measured lengths, and linearly in the digit planes between two measured
+  counts. <!--guard:opening_fill_does_not_matter:9507d0-->How full the polynomial's digit planes are does
+  not change the time: one filled uniformly over its range and one filled as a rounded Gaussian
+  agree to within a twentieth.<!--/guard--> A Kishu step is opened as it is, one plane of 3‑bit digits, and Akita's own fields at
+  their dense presets. With zero knowledge what is opened is the masked accumulator, the response
+  of the masking fold, at the mask's width in planes: the opening sends a short vector computed
+  from what it opens, so it must open something that does not depend on the witness.
+  <!--guard:opening_most_of_ironwood_joinsplit:9694bd-->For the IronwoodJoinSplit in one Kishu step with zero knowledge the opening
+  is <!--fig:tx_ironwood_joinsplit_one_step_opening_s-->0.295<!--/fig-->&nbsp;s of <!--fig:tx_ironwood_joinsplit_one_step_s-->0.459<!--/fig-->&nbsp;s at the 147‑bit floor,
+  and <!--fig:tx_ironwood_joinsplit_level3_one_step_opening_s-->0.314<!--/fig-->&nbsp;s of <!--fig:tx_ironwood_joinsplit_level3_one_step_s-->0.540<!--/fig-->&nbsp;s at the 170‑bit floor: more than
+  half.<!--/guard--></p>
+  <p>The model does not extrapolate. <!--guard:opening_measured_for_kishu:3eca8b-->Every Kishu
+  configuration's opening is between measured shapes. A masked accumulator of Akita's own fields
+  has a coordinate for each digit of each coefficient, 22 or 43 times the accumulator's length, and
+  <!--fig:opening_unpriced_zk-->28<!--/fig--> of those families' <!--fig:opening_akita_zk-->52<!--/fig--> zero-knowledge configurations are past
+  the longest measured polynomial, as are <!--fig:opening_unpriced_plain-->3<!--/fig--> of their longest without zero
+  knowledge.<!--/guard--> Such a configuration has no transaction prover, and is not plotted under that measure.
+  Akita over Pasta has no modulus profile in Akita and cannot be measured, so its configurations
+  carry no opening, which flatters them. The opening is Akita's as planned for the smallest proof:
+  its chain of folds could be planned shallower, for a faster opening and a larger proof.</p>
   <h4 id="tx-results">Results</h4>
   <p><!--guard:bitz_recovery_one_step,pasta_q64_recovery_sumchecks:58afac-->For the recovery circuit, per
   note on one core, Kishu takes <!--fig:tx_recovery_kishu_s-->0.169<!--/fig--> s in a step of <!--fig:tx_recovery_kishu_rank-->$1.125 \times 2^{21}$<!--/fig--> digits,
@@ -3223,7 +3245,7 @@ function render() {
   // holds (step_units, the same unit), rounded up, at the family's per-step commitment cost, or at
   // the configuration's cost per unit where it has one (txWork); one merge per step at the
   // configuration's accumulation prover; and, for the zero-knowledge configurations, the masking
-  // work at the handoff to the public aggregator (Akita's masking fold; the hash-based families'
+  // work, once a transaction (Akita's masking fold; the hash-based families'
   // masked prover extra).
   // The policy for a configuration with no hashing of its own. Those are at the two lower
   // floors, where a hash that matches the floor is BLAKE3.

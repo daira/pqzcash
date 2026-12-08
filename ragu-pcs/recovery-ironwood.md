@@ -114,7 +114,8 @@ less. For two notes it is <!--fig:tx_recovery2_shared_kishu_zk_s-->0.382<!--/fig
 against <!--fig:tx_recovery2_separate_kishu_zk_s-->0.389<!--/fig--> s, <!--fig:tx_recovery2_shared_saving_pct-->2<!--/fig--> percent
 less. The saving is less than the key's share, since most of a transaction's time is the opening of
 its accumulator, which follows the step's length and not the circuit's digits.<!--/guard--> The
-saving approaches the key's share as the notes grow in number.
+saving approaches the key's share only as the notes grow in number until their circuits outweigh the
+opening.
 
 Notes that were sent to the same diversified address also share $[\mathsf{ivk}]\,g_d$, the
 circuit's one variable-base multiplication. That further saving is not counted here.
