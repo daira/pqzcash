@@ -652,9 +652,9 @@ of <!--fig:kishu21_blake3_prover-->2.2e7<!--/fig--> word multiplications for the
 commitments, and a merge of <!--fig:kishu21_blake3_digits-->1.2 million<!--/fig--> digits in the
 sum-check form; with
 Poseidon <!--fig:kishu21_poseidon_kb-->74 kbytes<!--/fig-->, <!--fig:kishu21_poseidon_prover-->1.3e7<!--/fig-->
-and <!--fig:kishu21_poseidon_digits-->0.72 million<!--/fig--> digits. The projection form's verifier
-scans <!--fig:bool_projection_scan-->3.1 million<!--/fig--> public coefficients, which recursion
-cannot afford. So against BitZ at step rank 17 its proof
+and <!--fig:kishu21_poseidon_digits-->0.72 million<!--/fig--> digits. The Booleanity projection's
+verifier scans <!--fig:bool_projection_scan-->3.1 million<!--/fig--> public coefficients, which
+recursion cannot afford. So against BitZ at step rank 17 its proof
 is <!--fig:kishu_vs_bitz_bytes-->7.3<!--/fig--> times smaller and its merge
 prover <!--fig:kishu_vs_bitz_prover_min-->51<!--/fig-->
 to <!--fig:kishu_vs_bitz_prover_max-->87<!--/fig-->

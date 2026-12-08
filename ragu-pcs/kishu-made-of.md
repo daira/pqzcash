@@ -39,24 +39,9 @@ and for the bits it is a Booleanity check, a sum-check of the same kind. [The ra
 check](#the-range-check) below describes the two together. So BitZ's exponent-lift
 GKR, <!--fig:bitz_gkr_share_pct-->80<!--/fig-->% of its prover, goes away.
 
-Where zero knowledge is not needed, the bits' check has a cheaper form, as an optimization. This is
-described in an internal research draft of September 2026, provisional and unreviewed. In the draft,
-the committed table's bits are certified by one unweighted quadratic identity plus an integer norm
-bound, which a structured random projection supplies by revealing 160 coordinates. The draft
-measures the reduction alone, single-threaded at $2^{27}$ bits over $2^{64} - 59$. The projection
-prover takes <!--fig:bool_projection_prover_ms-->113<!--/fig--> ms
-against <!--fig:bool_sumcheck_prover_ms-->438<!--/fig--> ms for the optimized conventional
-Booleanity sum-check, with verifiers of <!--fig:bool_projection_verify_ms-->0.85<!--/fig-->
-and <!--fig:bool_sumcheck_verify_ms-->0.023<!--/fig--> ms and payloads
-of <!--fig:bool_projection_kb-->2.6 kbytes<!--/fig-->
-and <!--fig:bool_sumcheck_kb-->1.7 kbytes<!--/fig-->. Neither includes the commitment opening or
-hiding.
-
-The projection reveals coordinates of the committed table. So the configurations that use it have no
-zero knowledge, and the zero-knowledge configurations, which the frontier page shows by default, use
-the sum-check. Whether the projection can be made zero-knowledge at all has not been examined. The
-draft's certificates are conditional and not yet formalized; [Kishu's Soundness
-Obligations](kishu-soundness.md) states what has to be proved.
+The bits' check has a potentially cheaper form that cannot be used with zero knowledge. [The
+Booleanity projection](#the-booleanity-projection) describes it and says why the rule of thumb
+leaves it out.
 
 Beneath the step interface, Kishu accumulates as Ragu does: each step's proof is folded into an
 accumulator rather than verified, and a step holds, beside the application's nodes, a circuit
@@ -65,6 +50,47 @@ arithmetization. The sections
 below give how the witness is committed and range-checked, and price the arithmetization's units and
 the merge. [Writing Kishu Circuits](kishu-circuits.md) prices hashes, arithmetic in a larger field,
 and an application.
+
+## The Booleanity projection
+
+The Booleanity check on witness bits has a form that in principle could have been cheaper, but turns
+out not to pay off in the vast majority of cases. This is described in an internal research draft of
+September 2026, provisional and unreviewed. In the draft, the committed table's bits are certified
+by one unweighted quadratic identity plus an integer norm bound, which a structured random
+projection supplies by revealing 160 coordinates. The draft measures the reduction alone,
+single-threaded at $2^{27}$ bits over $2^{64} - 59$. The Booleanity projection's prover
+takes <!--fig:bool_projection_prover_ms-->113<!--/fig--> ms
+against <!--fig:bool_sumcheck_prover_ms-->438<!--/fig--> ms for the optimized conventional
+Booleanity sum-check, with verifiers of <!--fig:bool_projection_verify_ms-->0.85<!--/fig-->
+and <!--fig:bool_sumcheck_verify_ms-->0.023<!--/fig--> ms and payloads
+of <!--fig:bool_projection_kb-->2.6 kbytes<!--/fig-->
+and <!--fig:bool_sumcheck_kb-->1.7 kbytes<!--/fig-->. Neither includes the commitment opening or
+hiding.
+
+The Booleanity projection reveals coordinates of the committed table, so it cannot be used with zero
+knowledge. The model prices it for configurations without zero knowledge, which the frontier page
+shows when zero knowledge is off; the zero-knowledge configurations, which the page shows by
+default, use the sum-check. Whether the Booleanity projection can be made zero-knowledge has not
+been examined. A masked projection with rejection sampling is the natural route. It is not expected
+to change the choice below to leave the Booleanity projection out of [the rule of
+thumb](#a-rough-cost-model), since its gain is in the digits and not in what
+a transaction pays once. The draft's certificates are conditional and not yet formalized; [Kishu's
+Soundness Obligations](kishu-soundness.md) states what has to be proved.
+
+By the Booleanity projection <!--guard:projection_digits_cheaper_merge_dearer:5a6802-->a bit
+costs <!--fig:projection_bit_mults-->8.1<!--/fig--> word multiplications where the sum-check's
+costs <!--fig:sumcheck_bit_mults-->15<!--/fig-->, and a
+tribit <!--fig:projection_tribit_mults-->20<!--/fig-->
+against <!--fig:sumcheck_tribit_mults-->28<!--/fig-->, and a merge costs
+about <!--fig:projection_merge_mults-->210 million<!--/fig-->, <!--fig:projection_merge_over_sumcheck-->2.8<!--/fig-->
+times the sum-check form's at the same step length.<!--/guard--> So it can only benefit a
+transaction that has neither zero knowledge nor proof-carrying data, which is not a case intended
+for deployment. <!--guard:projection_only_without_pcd:14b5a7-->Even there it gains little: the
+IronwoodJoinSplit in one step is <!--fig:projection_joinsplit_gain_pct-->4<!--/fig-->% cheaper by
+the Booleanity projection, and a recovery transaction of one input
+is <!--fig:projection_recovery_loss_pct-->23<!--/fig-->% dearer, since its shortest step is longer
+than that transaction needs.<!--/guard--> The rule of thumb and the tables of [Writing Kishu
+Circuits](kishu-circuits.md) therefore leave the Booleanity projection out.
 
 ## Committing the witness using Akita
 
@@ -219,16 +245,16 @@ to <!--fig:range_16_over_8_max-->4.5<!--/fig--> times as long a digit as at base
 64, <!--fig:range_64_over_8_min-->12<!--/fig--> to <!--fig:range_64_over_8_max-->22<!--/fig-->
 times.
 
-The table adds these up. A bit pays the measured commitment and one product, its Booleanity
-check. A digit of a wider base pays the measured commitment and Akita's measured range check at its
-base, which is the whole check. With zero knowledge it also pays the
-masked matrix's rate and the mask's share. A transaction pays for its mask once, on the digits of
-the step that it hands off, so the last column is for a digit of that step. In a transaction of
-one step that is every digit. A digit of an earlier step pays the masked matrix's rate and no
-mask, and its comparison is close to the one without zero knowledge. Each range is over the three
-table sizes measured.
+The table adds these up. A bit pays the measured commitment and one product, its Booleanity check. A
+digit of a wider base pays the measured commitment and Akita's measured range check at its base,
+which is the whole check. With zero knowledge it also pays the masked matrix's rate and the mask's
+share. A transaction pays for its mask once, at the length of its steps. The last column shares that
+payment over the digits of one step, the transaction's last, so it is for a digit of that step. In a
+transaction of one step that is every digit. A digit of an earlier step pays the masked matrix's
+rate and no mask, and its comparison is close to the one without zero knowledge. Each range is over
+the three table sizes measured.
 
-| Digit | Bits | Range check, a digit | A value bit | A value bit of the<br>handed-off step, zk |
+| Digit | Bits | Range check, a digit | A value bit | A value bit of the<br>last step, zk |
 |---|:---:|:---:|:---:|:---:|
 | a bit | 1 | none | <!--fig:per_bit_ns_2-->5.13<!--/fig--> ns | <!--fig:per_bit_ns_2_zk-->23.8<!--/fig--> ns |
 | base 4 | 2 | <!--fig:range_ns_4-->2.22 to 2.31<!--/fig--> ns | <!--fig:per_bit_ns_4-->2.04 to 2.09<!--/fig--> ns | <!--fig:per_bit_ns_4_zk-->11.4<!--/fig--> ns |
@@ -258,8 +284,8 @@ none.
 A digit pays for its range check as well as its commitment: one product for a bit, and the
 equivalent of 2.25 for a tribit ([The range check](#the-range-check)). A bit's product is its
 Booleanity check, at <!--fig:bool_projection_per_bit-->2.5<!--/fig-->
-or <!--fig:bool_sumcheck_per_bit-->9.8<!--/fig--> word multiplications by the projection or the
-sum-check form. Every step with zero knowledge uses the sum-check form.
+or <!--fig:bool_sumcheck_per_bit-->9.8<!--/fig--> word multiplications by the Booleanity projection
+or the sum-check form. Every step with zero knowledge uses the sum-check form.
 
 A step's constraints are charged as well as its digits. The constraint PIOP is a sum-check over the
 committed table, and costs about <!--fig:constraint_term_mults-->9.8<!--/fig--> word
@@ -284,9 +310,9 @@ Its claimed evaluations live in the 64-bit field itself, Akita's commitment modu
 is held as digits like any other value, and its arithmetic is a relation over them ([Pasta
 multiplication by two routes](kishu-circuits.md#pasta-multiplication-by-two-routes)). So Kishu does
 not use the decoupled commitment, and its soundness rests on Akita's own at the 64-bit profile and
-on the Booleanity check's: a sum-check's, or the draft's certificate where the projection is used.
-Its opening proof and decider are priced on the plan and measurement of Akita's 64‑bit variant, the
-same profile, at Kishu's digit count.
+on the Booleanity check's: a sum-check's, or the draft's certificate where the Booleanity projection
+is used. Its opening proof and decider are priced on the plan and measurement of Akita's 64‑bit
+variant, the same profile, at Kishu's digit count.
 
 ## Nodes, steps, and the fold
 
@@ -418,7 +444,7 @@ quotient. But every wire is committed as tribits: <!--fig:fp64_digits-->22<!--/f
 field element and <!--fig:e_mult_digits-->44<!--/fig--> for a product in the extension. So the
 sum-check's arithmetic is <!--fig:sumcheck_gates-->400<!--/fig--> such products, each step's
 evaluation claim <!--fig:claim_gates-->4<!--/fig--> and the Booleanity sum-check's verifier
-about <!--fig:bool_sumcheck_merge_mults-->3,000<!--/fig-->; the projection verifier
+about <!--fig:bool_sumcheck_merge_mults-->3,000<!--/fig-->; the Booleanity projection's verifier
 scans <!--fig:bool_projection_scan-->3.1 million<!--/fig--> sampled coefficients, a digit each. The
 transcript's elements and each step's claimed evaluation are elements of the
 extension, <!--fig:kishu_claim_bytes-->16<!--/fig--> bytes, and the Booleanity sum-check's own
@@ -450,19 +476,19 @@ The unit costs above, gathered. A digit is one committed bit or tribit. A term i
 product term of a constraint, or one product of the range check beyond the first. The word
 multiplications are native 64-bit ones on the prover.
 
-**A rule of thumb.** <!--guard:digit_cost_rule:660252-->Costs are counted in doodads, a unit of
+**A rule of thumb.** <!--guard:digit_cost_rule:d600b5-->Costs are counted in doodads, a unit of
 about <!--fig:digit_rule_unit_mults-->3.8<!--/fig--> word multiplications. A bit
 costs <!--fig:bit_doodads-->4<!--/fig--> doodads and a tribit <!--fig:tribit_doodads-->7<!--/fig-->:
 one for the digit's commitment, and three or six for its range check. With zero knowledge a digit
-costs half a doodad more. A transaction with zero knowledge also pays for its mask once: 14 doodads
-for each digit of the length of the step that it hands off, whatever that step holds. A product term
-of a constraint costs 4.5 doodads, which covers its coefficients.<!--/guard--> The 4.5 is a
-heuristic: it allows a term a few coefficients, as a hash's terms have. Where a constraint's linear
-combinations are very large, as in [selecting one of many fixed
-points](kishu-circuits.md#selecting-a-fixed-point), the count is precise instead: 2.5 doodads for
-each of the constraint's terms, and half a doodad for each of its nonzero coefficients, which is a
-nonzero's two word multiplications. The model's own costs, which the rule approximates to within a
-twentieth, are in the table.
+costs half a doodad more. A product term of a constraint costs 4.5 doodads, which covers its
+coefficients.<!--/guard--> The 4.5 is a heuristic: it allows a term a few coefficients, as a hash's
+terms have. Where a constraint's linear combinations are very large, as in [selecting one of many
+fixed points](kishu-circuits.md#selecting-a-fixed-point), the count is precise instead: 2.5 doodads
+for each of the constraint's terms, and half a doodad for each of its nonzero coefficients, which is
+a nonzero's two word multiplications. The model's own costs, which the rule approximates to within a
+twentieth, are in the table. What a transaction pays once, for its opening and its mask, and what
+its merges cost, have a rule of thumb of their own under [What the writer
+pays](kishu-circuits.md#what-the-writer-pays).
 
 | What | Digits | Terms | Prover work |
 |---|---|---|---|

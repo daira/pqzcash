@@ -12,24 +12,38 @@ its model prices. Every figure is the model's
 
 ## What the writer pays
 
-As a rule of thumb, <!--guard:digit_cost_rule:660252-->costs are counted in doodads, a unit of a
+As a rule of thumb, <!--guard:digit_cost_rule:d600b5-->costs are counted in doodads, a unit of a
 little under four word multiplications on the prover. A bit costs <!--fig:bit_doodads-->4<!--/fig-->
 doodads and a tribit <!--fig:tribit_doodads-->7<!--/fig-->: one for the digit's commitment, and
-three or six for its range check. With zero knowledge a digit costs half a doodad more. A
-transaction with zero knowledge also pays for its mask once: 14 doodads for each digit of the length
-of the step that it hands off, whatever that step holds. A product term of a constraint costs 4.5
-doodads, which covers its coefficients.<!--/guard--> Where a constraint's linear combinations are
-very large, its terms are counted at 2.5 doodads and its nonzero coefficients at half a doodad each.
-[A rough cost model](kishu-made-of.md#a-rough-cost-model) has the costs that the rule approximates,
-with those of a step and of the merge.
+three or six for its range check. With zero knowledge a digit costs half a doodad more. A product
+term of a constraint costs 4.5 doodads, which covers its coefficients.<!--/guard--> Where a
+constraint's linear combinations are very large, its terms are counted at 2.5 doodads and its
+nonzero coefficients at half a doodad each. [A rough cost
+model](kishu-made-of.md#a-rough-cost-model) has the costs that the rule approximates, with those of
+a step and of the merge.
 
-The rule is for a step that proves its digits' range by the sum-check, as every step with zero
-knowledge does. <!--guard:projection_digits_cheaper_merge_dearer:5a6802-->Without zero knowledge a
-configuration can use the projection instead. There a bit
-costs <!--fig:projection_bit_doodads-->2.1<!--/fig--> doodads and a
-tribit <!--fig:projection_tribit_doodads-->5.3<!--/fig-->, and a merge costs
-about <!--fig:projection_merge_doodads-->53 million<!--/fig-->, <!--fig:projection_merge_over_sumcheck-->2.8<!--/fig-->
-times the sum-check form's at the same step length.<!--/guard-->
+A transaction also pays once for the opening that makes its proof succinct, and with zero knowledge
+for its mask, at the length of its steps and whatever they
+hold. <!--guard:once_rule:915c3f-->Without zero knowledge that is
+about <!--fig:once_doodads_base-->100 million<!--/fig--> doodads at a step of $2^{21}$ digits,
+and <!--fig:once_doodads_doubling-->36 million<!--/fig--> more for each doubling of the step. With
+zero knowledge it is <!--fig:once_zk_doodads_digit-->19<!--/fig--> doodads for each digit of the
+step's length, <!--fig:doodads_per_mask_digit-->14<!--/fig--> of them the mask, plus
+about <!--fig:once_zk_doodads_base-->170 million<!--/fig--> at $2^{21}$ digits
+and <!--fig:once_zk_doodads_doubling-->19 million<!--/fig--> more for each doubling. A step of one
+and a half times a power of two counts as ~<!--fig:once_half_step-->0.58<!--/fig--> of a doubling
+(<!--fig:once_half_step_doodads-->21 million<!--/fig--> without
+zk, <!--fig:once_zk_half_step_doodads-->11 million<!--/fig--> with). A transaction of more than one
+step pays a merge in each step after the first:
+about <!--fig:merge_first_rule_doodads-->8 million<!--/fig--> doodads in the second step, and in
+each later one about <!--fig:merge_rule_doodads-->20 million<!--/fig-->
+and <!--fig:merge_in_use_doodads-->5.7<!--/fig--> for each digit in use in the step that it
+merges.<!--/guard--> A transaction without proof-carrying data is one step, long enough for all its
+circuits, and pays no merge. The table under [Filling a step](#filling-a-step) has the costs that
+these approximate: to within an eighth, and to within 3% for what is paid once with zero knowledge.
+The rule is for a range check by sum-check, which every step with zero knowledge uses; [The
+Booleanity projection](kishu-made-of.md#the-booleanity-projection) says why the other form is left
+out.
 
 At the frontier page's rate of <!--fig:word_mults_per_s_billions-->3<!--/fig--> billion word
 multiplications a second on one core, a doodad is about <!--fig:doodad_ns-->1.3<!--/fig--> ns, so a
@@ -58,12 +72,12 @@ is <!--fig:three_bits_doodads_zk-->13.5<!--/fig-->
 against <!--fig:tribit_doodads_zk-->7.5<!--/fig-->.
 
 A wider digit also helps zero knowledge indirectly, in a way that the rule's figures for a digit do
-not show. The mask's cost follows the step's length in digits, and three bits are three digits
-where a tribit is one. If circuits have fewer digits in general, a shorter step holds them without
-more merges, and the mask shrinks with the
-step. <!--guard:mask_digit_over_own:0f6bff-->Where the step's length follows the circuits' digits,
-that is up to <!--fig:doodads_per_mask_digit-->14<!--/fig--> doodads for each digit saved, which
-is more than any digit's own cost.<!--/guard-->
+not show. What a transaction pays once follows the step's length in digits, and three bits are three
+digits where a tribit is one. If circuits have fewer digits in general, a shorter step holds them
+without more merges, and the mask and the opening shrink with the
+step. <!--guard:mask_digit_over_own:69f280-->Where the step's length follows the circuits' digits,
+that is up to <!--fig:once_zk_doodads_digit-->19<!--/fig--> doodads for each digit saved, which is
+more than any digit's own cost.<!--/guard-->
 
 ## Words and integer arithmetic
 
@@ -96,15 +110,15 @@ Bitwise operations keep bits: tribits have no degree-two XOR.
 ## Costs
 
 The costs of the operations above and of the higher-level ones built from them, by the rule of thumb
-of [Kishu's cost model](kishu-made-of.md#a-rough-cost-model), each to a whole doodad.
-A digit is one committed bit or tribit. A term is one product term of a
+of [Kishu's cost model](kishu-made-of.md#a-rough-cost-model), each to a whole doodad. A digit is one
+committed bit or tribit. A term is one product term of a
 constraint. <!--guard:costs_table_order:1403db-->The rows are in increasing order of doodads without
 zero knowledge.<!--/guard--> The last column is a circuit's own cost with zero knowledge, in
-whichever step it sits. A transaction's mask is not in it: that is 14 doodads for each digit of the
-length of the step that is handed off, once. The sections after the table say how the higher-level
-counts are obtained.
+whichever step it sits. What a transaction pays once, its opening and its mask, is not in it: the
+rule of thumb under [What the writer pays](#what-the-writer-pays) gives that. The sections after the
+table say how the higher-level counts are obtained.
 
-| What | Digits | Terms | Doodads | With zk,<br>less the mask |
+| What | Digits | Terms | Doodads | With zk,<br>less what is<br>paid once |
 |---|:---:|:---:|---:|---:|
 | a 32-bit addition | 33 | 1 | <!--fig:add32_doodads-->136<!--/fig--> | <!--fig:add32_doodads_zk-->153<!--/fig--> |
 | a 32-bit addition of three addends | 34 | 1 | <!--fig:add32_three_doodads-->140<!--/fig--> | <!--fig:add32_three_doodads_zk-->158<!--/fig--> |
@@ -149,7 +163,7 @@ dash marks a length that has no configuration.
 <table>
 <thead>
 <tr><th rowspan="2">Step length,<br>digits</th><th colspan="2">Once a transaction,<br>doodads</th><th colspan="2">Merge of a first step,<br>doodads</th><th colspan="2">Any other merge,<br>doodads</th><th colspan="3">Fingerprint route</th></tr>
-<tr><th>without zk</th><th>with zk</th><th>without zk</th><th>with zk</th><th>without zk</th><th>with zk</th><th>digits</th><th>doodads</th><th>with zk, less mask</th></tr>
+<tr><th>without zk</th><th>with zk</th><th>without zk</th><th>with zk</th><th>without zk</th><th>with zk</th><th>digits</th><th>doodads</th><th>with zk, less what is paid once</th></tr>
 </thead>
 <tbody><!--fig:step_costs_rows-->
 <tr><td style="text-align: center">$1.5 \times 2^{20}$</td><td style="text-align: right">92,895,487</td><td style="text-align: right">–</td><td style="text-align: right">7,179,531</td><td style="text-align: right">–</td><td style="text-align: right">18,337,797</td><td style="text-align: right">–</td><td style="text-align: right">460,809</td><td style="text-align: right">2,082,425</td><td style="text-align: right">–</td></tr>
@@ -391,7 +405,7 @@ the nonzeros of the <!--fig:selection_limb_constraints-->18<!--/fig--> limb cons
 the two committed coordinates, and the constraints' terms and the committed subset products, which
 grow with the square root of the table size.
 
-| Bits | Points in the table | Doodads | With zk,<br>less the mask | Doodads<br>per point | With zk,<br>less the mask |
+| Bits | Points in the table | Doodads | With zk,<br>less what is<br>paid once | Doodads<br>per point | With zk,<br>less what is<br>paid once |
 |---:|---:|---:|---:|---:|---:|
 | 3 | <!--fig:selection_3_points-->8<!--/fig--> | <!--fig:selection_3_doodads-->1,406<!--/fig--> | <!--fig:selection_3_doodads_zk-->1,491<!--/fig--> | <!--fig:selection_3_doodads_per_point-->180<!--/fig--> | <!--fig:selection_3_doodads_per_point_zk-->190<!--/fig--> |
 | 6 | <!--fig:selection_6_points-->64<!--/fig--> | <!--fig:selection_6_doodads-->2,239<!--/fig--> | <!--fig:selection_6_doodads_zk-->2,328<!--/fig--> | <!--fig:selection_6_doodads_per_point-->35<!--/fig--> | <!--fig:selection_6_doodads_per_point_zk-->36<!--/fig--> |
@@ -430,7 +444,7 @@ are <!--fig:fingerprint_step_recovery_digits-->96,768<!--/fig--> digits, which
 is <!--fig:fingerprint_step_recovery_doodads-->663,552<!--/fig--> doodads,
 or <!--fig:fingerprint_step_recovery_doodads_zk-->711,936<!--/fig--> with zero knowledge.
 
-| Addition | Field muls | Doodads,<br>fingerprint route | With zk,<br>less the mask | Doodads,<br>limb route | With zk,<br>less the mask |
+| Addition | Field muls | Doodads,<br>fingerprint route | With zk,<br>less what is<br>paid once | Doodads,<br>limb route | With zk,<br>less what is<br>paid once |
 |---|---:|---:|---:|---:|---:|
 | [incomplete](https://zcash.github.io/halo2/design/gadgets/ecc/addition.html#incomplete-addition) | <!--fig:curve_incomplete_addition_mults_fingerprint-->3<!--/fig--> | <!--fig:curve_incomplete_addition_doodads_fingerprint-->3,610<!--/fig--> | <!--fig:curve_incomplete_addition_doodads_fingerprint_zk-->3,866<!--/fig--> | <!--fig:curve_incomplete_addition_doodads_limbs-->9,024<!--/fig--> | <!--fig:curve_incomplete_addition_doodads_limbs_zk-->9,585<!--/fig--> |
 | [complete](https://zcash.github.io/halo2/design/gadgets/ecc/addition.html#complete-addition) | <!--fig:curve_complete_addition_mults_fingerprint-->15<!--/fig--> | <!--fig:curve_complete_addition_doodads_fingerprint-->18,052<!--/fig--> | <!--fig:curve_complete_addition_doodads_fingerprint_zk-->19,328<!--/fig--> | <!--fig:curve_complete_addition_doodads_limbs-->45,120<!--/fig--> | <!--fig:curve_complete_addition_doodads_limbs_zk-->47,925<!--/fig--> |
@@ -442,7 +456,7 @@ The modelling assumptions:
 - A complete addition takes both slopes, with their inverses as multiplication checks; the selection
   between them; the sum's coordinates; and the identity cases.
 
-| Scalar multiplication | Field muls | Doodads,<br>fingerprint route | With zk,<br>less the mask | Doodads,<br>limb route | With zk,<br>less the mask |
+| Scalar multiplication | Field muls | Doodads,<br>fingerprint route | With zk,<br>less what is<br>paid once | Doodads,<br>limb route | With zk,<br>less what is<br>paid once |
 |---|---:|---:|---:|---:|---:|
 | [fixed-base, short](https://zcash.github.io/halo2/design/gadgets/ecc/fixed-base-scalar-mul.html#short-signed-scalar) | <!--fig:curve_fixed_base_short_mults_fingerprint-->105<!--/fig--> or <!--fig:curve_fixed_base_short_mults_limbs-->105<!--/fig--> | <!--fig:curve_fixed_base_short_doodads_fingerprint-->180,222<!--/fig--> | <!--fig:curve_fixed_base_short_doodads_fingerprint_zk-->189,910<!--/fig--> | <!--fig:curve_fixed_base_short_doodads_limbs-->369,694<!--/fig--> | <!--fig:curve_fixed_base_short_doodads_limbs_zk-->390,093<!--/fig--> |
 | [fixed-base, full-width](https://zcash.github.io/halo2/design/gadgets/ecc/fixed-base-scalar-mul.html#full-width-scalar) | <!--fig:curve_fixed_base_full_mults_fingerprint-->435<!--/fig--> or <!--fig:curve_fixed_base_full_mults_limbs-->390<!--/fig--> | <!--fig:curve_fixed_base_full_doodads_fingerprint-->709,401<!--/fig--> | <!--fig:curve_fixed_base_full_doodads_fingerprint_zk-->749,460<!--/fig--> | <!--fig:curve_fixed_base_full_doodads_limbs-->1,467,520<!--/fig--> | <!--fig:curve_fixed_base_full_doodads_limbs_zk-->1,543,426<!--/fig--> |
@@ -459,10 +473,10 @@ The modelling assumptions:
   scalar's bits are divided among the windows as evenly as they go, so that the widths differ by at
   most a bit. That costs less than equal windows with a short last one, since a selection's cost
   about doubles with each bit. The figures here take the number of windows of least cost with zero
-  knowledge, by the rule of thumb for a circuit's own digits; the mask does not enter, since the
-  step's length fixes it. That is the best for a circuit alone. A transaction can do better with
-  wider windows where fewer digits let it fit a shorter step or one step fewer, so on the frontier
-  page [a configuration's windows are chosen with its step
+  knowledge, by the rule of thumb for a circuit's own digits; what a transaction pays once does not
+  enter, since the step's length fixes it. That is the best for a circuit alone. A transaction can
+  do better with wider windows where fewer digits let it fit a shorter step or one step fewer, so on
+  the frontier page [a configuration's windows are chosen with its step
   length](pareto-template.html#transaction-prover). For a full-width scalar that
   is <!--fig:curve_fixed_base_full_windows_fingerprint-->29<!--/fig--> windows by the fingerprint
   route, <!--fig:curve_fixed_base_full_widths_fingerprint-->23 of 9 bits and 6 of 8 bits<!--/fig-->,

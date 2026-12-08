@@ -440,8 +440,8 @@ or Apache-2.0.
 ## Kishu
 
 `BOOL_CHECK` holds the Booleanity draft's measured reduction (prover and verifier times, payloads,
-the projection's scan). [`spike/`](../../../ragu-pcs/spike/) models the protocol and is not a source
-of page numbers.
+the Booleanity projection's scan). [`spike/`](../../../ragu-pcs/spike/) models the protocol and is
+not a source of page numbers.
 
 The figure of a transaction's nodes, steps, merges, and fold, on the page [What Kishu Is Made
 Of](kishu/made-of.md), is an inline SVG that

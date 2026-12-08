@@ -1732,10 +1732,24 @@ DOODADS_PER_BIT = 3  # a bit's range check, one product
 DOODADS_PER_TRIBIT = 6  # a tribit's range check, the equivalent of 2.25 products
 DOODADS_PER_DIGIT = 1  # a digit's commitment
 DOODADS_PER_DIGIT_ZK = 1 / 2  # more for a digit with zero knowledge: the masked matrix's rate
-DOODADS_PER_MASK_DIGIT = 14  # the masking fold, a digit of the handed-off step's length
+DOODADS_PER_MASK_DIGIT = 14  # the masking fold, a digit of the step's length
 DOODADS_PER_TERM = 4.5  # a product term of a constraint, with a few coefficients
 DOODADS_PER_WIDE_TERM = 2.5  # a product term alone, where coefficients are counted
 DOODADS_PER_NONZERO = 1 / 2  # a counted coefficient
+# What a transaction pays once, by the rule: the opening that makes its proof succinct, and with
+# zero knowledge the mask and the opening of the masked accumulator. It follows the step's
+# length: without zero knowledge its rank alone, counted in doublings from ONCE_RULE_RANK, and
+# with zero knowledge its digits as well. The merges are their own costs, before the digits in
+# use in the step that a merge with a fold takes in. The guard `once_rule` holds these to the
+# step table's costs.
+ONCE_RULE_RANK = 21
+DOODADS_ONCE = 100e6  # the opening at a step of 2^ONCE_RULE_RANK digits
+DOODADS_ONCE_DOUBLING = 36e6  # more for each doubling of the step
+DOODADS_ONCE_ZK = 170e6  # the mask and the opening at that step, less the digits' rate
+DOODADS_ONCE_ZK_DOUBLING = 19e6
+DOODADS_ONCE_ZK_DIGIT = 19  # a digit of the step's length: the mask, and the wider opening
+DOODADS_MERGE_FIRST = 8e6  # a merge of a first step, which has no fold
+DOODADS_MERGE = 20e6  # any other merge, before its digits in use
 
 
 def doodads(digits, piop, zk=False):
@@ -1761,8 +1775,21 @@ def doodads(digits, piop, zk=False):
 
 def mask_doodads(step_digits):
     """The masking fold's cost by the rule of thumb: a transaction with zero knowledge pays it
-    once, for each digit of the length of the step that it hands off."""
+    once, for each digit of the length of its steps."""
     return round(DOODADS_PER_MASK_DIGIT * step_digits)
+
+
+def once_doodads(step_digits, zk):
+    """What a transaction pays once by the rule of thumb, at the length of its steps: the
+    opening, and with zero knowledge the mask and the masked accumulator's opening."""
+    doublings = math.log2(step_digits) - ONCE_RULE_RANK
+    if zk:
+        return (
+            DOODADS_ONCE_ZK_DIGIT * step_digits
+            + DOODADS_ONCE_ZK
+            + DOODADS_ONCE_ZK_DOUBLING * doublings
+        )
+    return DOODADS_ONCE + DOODADS_ONCE_DOUBLING * doublings
 
 
 def blake2or3_piop(rounds, word_bits, output):
@@ -9743,7 +9770,59 @@ def define_figures():
         "of what a zero-knowledge transaction pays once, the mask's share grows with the step's length, from under a fifth to over a half across the table",
         mask_shares == sorted(mask_shares) and mask_shares[0] < 0.2 and mask_shares[-1] > 0.5,
     )
+    # The rule of thumb for what is paid once and for the merges, against the table.
+    table_qs = {
+        zk: [
+            (length, q)
+            for length in STEP_TABLE_LENGTHS
+            for q in [step_configuration(length, zk)]
+            if q is not None
+        ]
+        for zk in (False, True)
+    }
+    once_fits = {
+        zk: [
+            once_doodads(length, zk) / ((q["fold"] + q["opening"]) / rule_unit)
+            for length, q in table_qs[zk]
+        ]
+        for zk in (False, True)
+    }
+    merge_fits = [
+        rule / (q[field] / rule_unit)
+        for zk in (False, True)
+        for _, q in table_qs[zk]
+        for field, rule in (
+            ("accumulation_first", DOODADS_MERGE_FIRST),
+            ("accumulation_own", DOODADS_MERGE),
+        )
+    ]
+    rule_millions = lambda v: f"{v / 1e6:g}\u00a0million"
+    half_step = math.log2(1.5)
+    fig("once_doodads_base", rule_millions(DOODADS_ONCE))
+    fig("once_doodads_doubling", rule_millions(DOODADS_ONCE_DOUBLING))
+    fig("once_zk_doodads_base", rule_millions(DOODADS_ONCE_ZK))
+    fig("once_zk_doodads_doubling", rule_millions(DOODADS_ONCE_ZK_DOUBLING))
+    fig("once_zk_doodads_digit", DOODADS_ONCE_ZK_DIGIT)
+    fig("once_half_step", sig(half_step, 2))
+    fig("once_half_step_doodads", rule_millions(round(half_step * DOODADS_ONCE_DOUBLING, -6)))
+    fig(
+        "once_zk_half_step_doodads",
+        rule_millions(round(half_step * DOODADS_ONCE_ZK_DOUBLING, -6)),
+    )
+    fig("merge_first_rule_doodads", rule_millions(DOODADS_MERGE_FIRST))
+    fig("merge_rule_doodads", rule_millions(DOODADS_MERGE))
+    guard(
+        "once_rule",
+        "by the rule of thumb a transaction pays once, without zero knowledge, an amount at a step of 2^21 digits and more for each doubling of the step, and with zero knowledge a rate for each digit of the step's length, 14 doodads of it the mask, with an amount at 2^21 digits and more for each doubling; a merge of a first step and any other merge before its digits in use are an amount each; against the step table the rule is within an eighth at every step length without zero knowledge and for every merge, and within 3% with zero knowledge",
+        ONCE_RULE_RANK == 21
+        and DOODADS_PER_MASK_DIGIT == 14
+        and all(abs(fit - 1) < 1 / 8 for fit in once_fits[False] + merge_fits)
+        and all(abs(fit - 1) < 0.03 for fit in once_fits[True])
+        and len(once_fits[False]) >= 10
+        and len(once_fits[True]) >= 10,
+    )
     (merge_rate,) = merge_rates
+
     fig("merge_in_use_doodads", sig(merge_rate / rule_unit, 2))
     first_shares = [
         q["accumulation_first"] / q["accumulation_own"]
@@ -9797,9 +9876,12 @@ def define_figures():
     projection_tribit = (
         projection_bit + (RANGE_PRODUCTS[3] - 1) * CONSTRAINT_TERM_WORD_MULTS / rule_unit
     )
-    fig("projection_bit_doodads", sig(projection_bit, 2))
-    fig("projection_tribit_doodads", sig(projection_tribit, 2))
-    fig("projection_merge_doodads", millions(projection_q["accumulation_own"] / rule_unit, 2))
+    tribit_more = (RANGE_PRODUCTS[3] - 1) * CONSTRAINT_TERM_WORD_MULTS
+    fig("projection_bit_mults", sig(projection_q["unit_cost"], 2))
+    fig("projection_tribit_mults", sig(projection_q["unit_cost"] + tribit_more, 2))
+    fig("sumcheck_bit_mults", sig(sumcheck_same["unit_cost"], 2))
+    fig("sumcheck_tribit_mults", sig(sumcheck_same["unit_cost"] + tribit_more, 2))
+    fig("projection_merge_mults", millions(projection_q["accumulation_own"], 2))
     fig(
         "projection_merge_over_sumcheck",
         sig(projection_q["accumulation_own"] / sumcheck_same["accumulation_own"], 2),
@@ -9812,6 +9894,29 @@ def define_figures():
         and projection_bit < digit_rule(1, False)
         and projection_tribit < digit_rule(3, False)
         and projection_q["accumulation_own"] > 2 * sumcheck_same["accumulation_own"],
+    )
+    # Where the projection could be used at all: transactions without zero knowledge, by the
+    # projection against the sum-check form, with proof-carrying data allowed and without it.
+    projection_apps = (("recovery", 1), ("recovery", 2), ("ironwood_joinsplit", 1))
+    projection_over = {
+        (app, count, nopcd): kishu_best(app, check="projection", count=count, nopcd=nopcd)[1]
+        / kishu_best(app, check="sumcheck", count=count, nopcd=nopcd)[1]
+        for app, count in projection_apps
+        for nopcd in (False, True)
+    }
+    fig(
+        "projection_joinsplit_gain_pct",
+        round(100 * (1 - projection_over["ironwood_joinsplit", 1, True])),
+    )
+    fig("projection_recovery_loss_pct", round(100 * (projection_over["recovery", 1, True] - 1)))
+    guard(
+        "projection_only_without_pcd",
+        "without zero knowledge, for a recovery transaction of one input and of two and for the IronwoodJoinSplit, the projection's best transaction is no cheaper than the sum-check form's where proof-carrying data is allowed; with none it is under a twentieth cheaper for the IronwoodJoinSplit, and over a fifth dearer for one recovery input, whose projection step is longer than its sum-check step",
+        all(over >= 1 for (_, _, nopcd), over in projection_over.items() if not nopcd)
+        and 0.95 < projection_over["ironwood_joinsplit", 1, True] < 1
+        and projection_over["recovery", 1, True] > 1.2
+        and kishu_best("recovery", check="projection", nopcd=True)[0]["step_rank"]
+        > kishu_best("recovery", check="sumcheck", nopcd=True)[0]["step_rank"],
     )
     # Why digits are three bits wide (the page "What Kishu is made of"): what a bit of a value
     # costs the prover when it is held in a digit of each base that Akita's range check has,
@@ -9886,8 +9991,8 @@ def define_figures():
     fig("three_bits_doodads_zk", f"{3 * digit_rule(1, True):g}")
     guard(
         "mask_digit_over_own",
-        "the mask's doodads for a digit of the step's length are more than any digit's own cost by the rule, with zero knowledge",
-        DOODADS_PER_MASK_DIGIT > max(digit_rule(bits, True) for bits in (1, 3)),
+        "what a transaction with zero knowledge pays once for a digit of the step's length, by the rule, is more than any digit's own cost",
+        DOODADS_ONCE_ZK_DIGIT > max(digit_rule(bits, True) for bits in (1, 3)),
     )
     # A doodad as time on one core, at the page's rate of word multiplications.
     fig("word_mults_per_s_billions", round(WORD_MULTS_PER_MS / 1e6))
@@ -9908,7 +10013,7 @@ def define_figures():
     fig("selection_doodads_per_point", sig(2 * SELECTION_LIMBS * DOODADS_PER_NONZERO, 2))
     guard(
         "digit_cost_rule",
-        "a doodad is a little under four word multiplications; a bit costs four doodads and a tribit seven, one of them for the digit's commitment, with half a doodad more for a digit with zero knowledge; the mask costs 14 doodads for each digit of the handed-off step's length; a product term costs 4.5, or 2.5 and a half for each coefficient where they are counted; each digit's cost, the mask's, a counted term's and coefficient's, a BLAKE3 compression's, and a Keccak permutation's are within a twentieth of the rule",
+        "a doodad is a little under four word multiplications; a bit costs four doodads and a tribit seven, one of them for the digit's commitment, with half a doodad more for a digit with zero knowledge; the mask costs 14 doodads for each digit of the step's length; a product term costs 4.5, or 2.5 and a half for each coefficient where they are counted; each digit's cost, the mask's, a counted term's and coefficient's, a BLAKE3 compression's, and a Keccak permutation's are within a twentieth of the rule",
         all(
             within(digit_cost(bits, masked), digit_rule(bits, masked))
             for bits in (1, 3)

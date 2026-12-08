@@ -199,7 +199,7 @@ the 147-bit configurations, and not re-examined.<!--/guard-->
   of <!--fig:level3_rank_scale_q64-->1.31<!--/fig-->
   and <!--fig:level3_rank_scale_pallas-->1.02<!--/fig-->. Kishu's configurations and Akita's over
   its 64-bit field read the 64-bit modulus's.
-- Kishu's Booleanity check by projection has no configuration at this floor. Its certificate's error
+- Kishu's Booleanity projection has no configuration at this floor. Its certificate's error
   is <!--fig:projection_error-->$2^{-136}$<!--/fig-->, short of this floor, so its configurations
   use the sum-check form alone. At the 128- and 147-bit floors the configurations without zero
   knowledge keep the check. Akita's transcript is held
@@ -212,7 +212,7 @@ the 147-bit configurations, and not re-examined.<!--/guard-->
   learns from each proof it sees, which grows with the number of proofs and not with its work, so
   they need not follow this floor. An error that an adversary can retry against does: under
   Fiat–Shamir a challenge is a hash of the transcript, so each attempt at a sum-check round, or at
-  the projection, costs a hash, and the error is multiplied by the work.
+  the Booleanity projection, costs a hash, and the error is multiplied by the work.
 - A <!--guard:blake2b_gates_near_recovery_estimate:eb4553-->BLAKE2b compression's count of
   prime-field gates is an estimate, scaled from BLAKE3's count and not taken from a circuit. Its 96
   mixing functions on 64-bit words are each taken at twice the 262 gates of BLAKE3's on 32-bit
