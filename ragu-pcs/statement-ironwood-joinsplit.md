@@ -216,9 +216,9 @@ probably optimistic. It rests on its proof of concept's measured commitment and 
 PIOP's share taken from its paper's table for another workload.
 [Hinoki](pareto-template.html#hinoki), an implementation of BitZ with BEEP for a circuit of this
 statement with a BLAKE3 tree of <!--fig:hinoki_tree_levels-->32<!--/fig--> levels,
-takes <!--fig:hinoki_prove_s-->0.601<!--/fig--> s on one thread of the same machine, without zero
+takes <!--fig:hinoki_prove_s-->0.594<!--/fig--> s on one thread of the same machine, without zero
 knowledge, <!--guard:bitz_probably_optimistic:44e949-->which is over five times the model's figure
-for BitZ.<!--/guard--> Its proof is <!--fig:hinoki_proof_kb-->76 kbytes<!--/fig-->. Most of the
+for BitZ.<!--/guard--> Its proof is <!--fig:hinoki_proof_kb-->75 kbytes<!--/fig-->. Most of the
 circuit is arithmetic on the Pallas curve, for Ironwood's keys and commitments, and a Boolean
 circuit pays for that arithmetic gate by gate. The 170-bit floor is a lattice floor: BitZ and Flock
 are hash-based and have no level that matches it.

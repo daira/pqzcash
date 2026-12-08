@@ -1323,12 +1323,12 @@ code { font-family: var(--mono); font-size: 0.92em; }
   where zero knowledge is not required.</p>
   <p>Its circuit for the IronwoodJoinSplit
   (<a href="https://github.com/zcash/orchard/pull/605">zcash/orchard#605</a>, at
-  revision <!--fig:hinoki_orchard_rev-->c7d0bf3<!--/fig-->) has one signed net value, as the
-  statement has. Its tree is BLAKE3, of <!--fig:hinoki_tree_levels-->32<!--/fig--> levels where the
+  revision <!--fig:hinoki_orchard_rev-->05a7fc3<!--/fig-->) has one signed net value, as the
+  statement has, and its anchor is public in two limbs. Its tree is BLAKE3, of <!--fig:hinoki_tree_levels-->32<!--/fig--> levels where the
   statement's has <!--fig:recovery_tree_height-->27<!--/fig-->, and its BLAKE2b computations are
   checked in the binary field. The compiled relation
-  is <!--fig:hinoki_equations-->41,227<!--/fig--> equations
-  with <!--fig:hinoki_products-->73,205<!--/fig--> products,
+  is <!--fig:hinoki_equations-->40,719<!--/fig--> equations
+  with <!--fig:hinoki_products-->72,691<!--/fig--> products,
   on <!--fig:hinoki_witness_bits_m-->8.23 million<!--/fig--> witness bits,
   of which <!--fig:hinoki_binary_bits_m-->2.20 million<!--/fig--> are the hashes'. The opening is at
   rates <!--fig:hinoki_rate_first-->1/32<!--/fig--> and <!--fig:hinoki_rate_second-->1/256<!--/fig-->,
@@ -1340,23 +1340,25 @@ code { font-family: var(--mono); font-size: 0.92em; }
   own documentation says that it still needs a soundness analysis, and the frontier ranks it with
   the configurations derived from BEEP.</p>
   <p>Its figures are measured, on one thread of an Apple M4 Max, by the revision's own benchmark.
-  A proof takes <!--fig:hinoki_prove_s-->0.601<!--/fig-->&nbsp;s, the median of ten that agree to
-  within <!--fig:hinoki_prove_spread_pct-->2.3<!--/fig-->%,
-  and <!--fig:hinoki_prove_asm_s-->0.580<!--/fig-->&nbsp;s with the Pallas field's arithmetic in
-  assembly. The proof is <!--fig:hinoki_proof_kb-->76 kbytes<!--/fig-->, its verifier
-  takes <!--fig:hinoki_verify_ms-->128<!--/fig-->&nbsp;ms, and the peak
-  is <!--fig:hinoki_peak_mb-->1,239<!--/fig-->&nbsp;Mbytes. Synthesis of the circuit's advice,
-  <!--fig:hinoki_synthesis_ms-->48.8<!--/fig-->&nbsp;ms, is not in the prover's
-  time. <!--guard:hinoki_against_prototypes:4d500c-->That is under a hundredth of the PLONK with FRI
+  A proof takes <!--fig:hinoki_prove_s-->0.594<!--/fig-->&nbsp;s, the median of ten that agree to
+  within <!--fig:hinoki_prove_spread_pct-->2.8<!--/fig-->%,
+  and <!--fig:hinoki_prove_asm_s-->0.546<!--/fig-->&nbsp;s with the Pallas field's arithmetic in
+  assembly. The proof is <!--fig:hinoki_proof_kb-->75 kbytes<!--/fig-->, its verifier
+  takes <!--fig:hinoki_verify_ms-->130<!--/fig-->&nbsp;ms. The process's peak
+  is <!--fig:hinoki_peak_mb-->1,776<!--/fig-->&nbsp;Mbytes, which its preparation of the key sets, a
+  check of the circuit by a mock prover among it; the proofs that follow do not exceed that, so the
+  prover's own peak is at most this and is not measured. Synthesis of the circuit's advice,
+  <!--fig:hinoki_synthesis_ms-->47.3<!--/fig-->&nbsp;ms, is not in the prover's
+  time; the benchmark is patched to time the two apart. <!--guard:hinoki_against_prototypes:4d500c-->That is under a hundredth of the PLONK with FRI
   prototype's time, for a proof under a third of the size.<!--/guard--> The two circuits are not the
   same: this one hashes its tree and its BLAKE2b in the binary field, where the other's tree is
   Poseidon.</p>
-  <p>One traced proof gives the stages'
-  shares. <!--guard:hinoki_stages:18d057-->The largest is the product trees of the opening, by which
+  <p>Ten traced proofs give the stages'
+  shares, by their medians. <!--guard:hinoki_stages:18d057-->The largest is the product trees of the opening, by which
   BitZ lifts a claim over Pallas into the binary field, at <!--fig:hinoki_product_trees_pct-->30<!--/fig-->%.
   The commitment is <!--fig:hinoki_commitment_pct-->6<!--/fig-->%.<!--/guard--> The two sum-checks over
   Pallas are <!--fig:hinoki_sumchecks_pct-->24<!--/fig-->% and the hashes' sum-check over the binary
-  field <!--fig:hinoki_binary_pct-->20<!--/fig-->%. So the code's rate, which sets the commitment's
+  field <!--fig:hinoki_binary_pct-->21<!--/fig-->%. So the code's rate, which sets the commitment's
   cost, matters little to the prover, and a low rate buys a small proof cheaply.</p>
   <h3 id="bitz">BitZ</h3>
   <p>BitZ <a href="#ref-bgk26">[BGK+26]</a> removes that price. It is a hash-based commitment for
@@ -1998,9 +2000,9 @@ code { font-family: var(--mono); font-size: 0.92em; }
   rest on its proof of concept's measured commitment and opening, with the PIOP's share taken from
   its paper's table for SHA-256 and multiplications modulo $2^{32}$, where these circuits are
   arithmetic in a field of 255 bits. <a href="#hinoki">Hinoki</a>, an implementation of BitZ with
-  BEEP, takes <!--fig:hinoki_prove_s-->0.601<!--/fig-->&nbsp;s for the IronwoodJoinSplit on one thread of
+  BEEP, takes <!--fig:hinoki_prove_s-->0.594<!--/fig-->&nbsp;s for the IronwoodJoinSplit on one thread of
   the same machine, without zero knowledge, which
-  is <!--fig:hinoki_over_bitz_x-->5.6<!--/fig--> times the model's figure for BitZ with it.</p>
+  is <!--fig:hinoki_over_bitz_x-->5.5<!--/fig--> times the model's figure for BitZ with it.</p>
   <p>An application that hands over a hardware wallet's leaf, or takes one in, has no configuration
   with the checkbox ticked. Taking in a leaf is a merge. Its circuit holds the verifier of a fold,
   with that verifier's Fiat&ndash;Shamir hash inside a circuit, and that is what a deployment with

@@ -1,0 +1,37 @@
+--- a/halo2_proofs/src/plonk/bitz/proof.rs
++++ b/halo2_proofs/src/plonk/bitz/proof.rs
+@@ -190,6 +190,13 @@
+             relation.slots.len(),
+             relation.bits,
+             1usize << log,
++        );
++        println!(
++            "binary relation gates={} products={} bits={} inputs={}",
++            relation.binary.gates.len(),
++            relation.binary.products.len(),
++            relation.binary.bits,
++            relation.binary.inputs.len(),
+         );
+         if let Some(layout) = &factored {
+             println!(
+@@ -272,7 +279,9 @@
+         self.prove_inner_with_binary(&self.circuit_advice(circuit, instance)?, instance, inputs)
+     }
+ 
+-    fn circuit_advice<C: Circuit<Fp>>(
++    /// Synthesize a circuit's advice with the layout used to construct this key, as
++    /// [`Self::prove_circuit_with_binary`] does before it proves.
++    pub fn circuit_advice<C: Circuit<Fp>>(
+         &self,
+         circuit: &C,
+         instance: &[&[Fp]],
+@@ -299,7 +308,8 @@
+         self.prove_inner_with_binary(advice, instance, &[])
+     }
+ 
+-    fn prove_inner_with_binary(
++    /// Prove from advice that [`Self::circuit_advice`] synthesized.
++    pub fn prove_inner_with_binary(
+         &self,
+         advice: &[Vec<Fp>],
+         instance: &[&[Fp]],

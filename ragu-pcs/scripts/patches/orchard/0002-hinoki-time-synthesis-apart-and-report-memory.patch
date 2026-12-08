@@ -1,0 +1,148 @@
+diff --git a/Cargo.toml b/Cargo.toml
+index d2a0d8c..b919ce0 100644
+--- a/Cargo.toml
++++ b/Cargo.toml
+@@ -139,6 +139,6 @@ debug = true
+ 
+ # Halo 2 PR #1019 provides Hinoki and the recovery gadgets.
+ [patch.crates-io]
+-halo2_gadgets = { git = "https://github.com/zcash/halo2.git", rev = "63b32e688a2e77ef7b135a16ba9c9246d1764cef" }
+-halo2_poseidon = { git = "https://github.com/zcash/halo2.git", rev = "63b32e688a2e77ef7b135a16ba9c9246d1764cef" }
+-halo2_proofs = { git = "https://github.com/zcash/halo2.git", rev = "63b32e688a2e77ef7b135a16ba9c9246d1764cef" }
++halo2_gadgets = { path = "../halo2/halo2_gadgets" }
++halo2_poseidon = { path = "../halo2/halo2_poseidon" }
++halo2_proofs = { path = "../halo2/halo2_proofs" }
+diff --git a/benches/recovery.rs b/benches/recovery.rs
+index 2625b78..6fe36cf 100644
+--- a/benches/recovery.rs
++++ b/benches/recovery.rs
+@@ -29,6 +29,29 @@ fn peak_rss_bytes() -> Option<u64> {
+     }
+ }
+ 
++#[cfg(target_os = "macos")]
++/// The process's greatest physical footprint so far, which is what `time -l` reports as the
++/// peak memory footprint.
++fn peak_footprint_bytes() -> Option<u64> {
++    let mut info = std::mem::MaybeUninit::<libc::rusage_info_v4>::uninit();
++    // `proc_pid_rusage` initializes `info` on success, before it is read below.
++    let status = unsafe {
++        libc::proc_pid_rusage(
++            libc::getpid(),
++            libc::RUSAGE_INFO_V4,
++            info.as_mut_ptr().cast(),
++        )
++    };
++    (status == 0).then(|| unsafe { info.assume_init() }.ri_lifetime_max_phys_footprint)
++}
++
++#[cfg(target_os = "macos")]
++fn report_memory(stage: &str) {
++    if let (Some(rss), Some(footprint)) = (peak_rss_bytes(), peak_footprint_bytes()) {
++        println!("recovery memory after {stage}: peak RSS bytes={rss} peak footprint bytes={footprint}");
++    }
++}
++
+ fn main() {
+     // Rayon reads this when its global pool is first built. Set it before the
+     // fixture constructs or proves anything, and honor an explicit override.
+@@ -37,11 +60,17 @@ fn main() {
+     }
+ 
+     let fixture = RecoveryBenchmarkFixture::build();
++    #[cfg(target_os = "macos")]
++    report_memory("key preparation");
+     for run in 0..=BENCHMARK_SAMPLES {
+         let start = Instant::now();
+-        let proof = fixture.prove().expect("synthesize and prove recovery");
++        let advice = fixture.synthesize().expect("synthesize recovery");
++        let synthesis_ms = start.elapsed().as_secs_f64() * 1_000.0;
++
++        let start = Instant::now();
++        let proof = fixture.prove_advice(&advice).expect("prove recovery");
+         let proof = proof.to_bytes();
+-        let synthesis_prove_ms = start.elapsed().as_secs_f64() * 1_000.0;
++        let prove_ms = start.elapsed().as_secs_f64() * 1_000.0;
+ 
+         let start = Instant::now();
+         assert!(
+@@ -51,11 +80,14 @@ fn main() {
+         let decode_verify_ms = start.elapsed().as_secs_f64() * 1_000.0;
+ 
+         println!(
+-            "recovery run={run} bytes={} synthesis_prove_ms={synthesis_prove_ms:.3} decode_verify_ms={decode_verify_ms:.3}",
++            "recovery run={run} bytes={} synthesis_ms={synthesis_ms:.3} prove_ms={prove_ms:.3} decode_verify_ms={decode_verify_ms:.3}",
+             proof.len(),
+         );
+     }
+ 
++    #[cfg(target_os = "macos")]
++    report_memory("the proofs");
++
+     #[cfg(any(target_os = "macos", target_os = "linux"))]
+     if let Some(peak) = peak_rss_bytes() {
+         println!("recovery process peak RSS bytes={peak}");
+diff --git a/src/circuit/recovery/benchmark.rs b/src/circuit/recovery/benchmark.rs
+index 6df503c..856b162 100644
+--- a/src/circuit/recovery/benchmark.rs
++++ b/src/circuit/recovery/benchmark.rs
+@@ -55,6 +55,22 @@ impl RecoveryBenchmarkFixture {
+         )
+     }
+ 
++    /// Synthesize advice alone, as the prover does before it proves.
++    pub fn synthesize(&self) -> Result<Vec<Vec<Fp>>, String> {
++        self.key
++            .synthesize(&self.circuit, &self.instances.each_ref().map(Vec::as_slice))
++    }
++
++    /// Generate a proof from synthesized advice using the prepared key.
++    pub fn prove_advice(&self, advice: &[Vec<Fp>]) -> Result<Proof, String> {
++        self.key.prove_advice_with_paths(
++            &self.circuit,
++            advice,
++            &self.instances.each_ref().map(Vec::as_slice),
++            &self.paths,
++        )
++    }
++
+     /// Decode a proof and verify it against the public inputs and BLAKE3 anchor.
+     pub fn decode_and_verify(&self, bytes: &[u8]) -> bool {
+         let key = self.key.key();
+diff --git a/src/circuit/recovery/proof.rs b/src/circuit/recovery/proof.rs
+index fe2e9c9..bdd2faa 100644
+--- a/src/circuit/recovery/proof.rs
++++ b/src/circuit/recovery/proof.rs
+@@ -83,6 +83,32 @@ impl RecoveryKey {
+             .prove_circuit_with_binary(circuit, instances, &inputs)
+     }
+ 
++    /// Synthesize the circuit's advice alone, as the prover does before it proves.
++    pub(super) fn synthesize<const BINARY_BLAKE2B: bool>(
++        &self,
++        circuit: &IronwoodJoinSplit<BINARY_BLAKE2B>,
++        instances: &[&[Fp]],
++    ) -> Result<Vec<Vec<Fp>>, String> {
++        self.key.circuit_advice(circuit, instances)
++    }
++
++    /// Prove from advice that [`Self::synthesize`] made.
++    pub(super) fn prove_advice_with_paths<const BINARY_BLAKE2B: bool>(
++        &self,
++        circuit: &IronwoodJoinSplit<BINARY_BLAKE2B>,
++        advice: &[Vec<Fp>],
++        instances: &[&[Fp]],
++        paths: &[RecoveryPath; NOTES],
++    ) -> Result<Proof, String> {
++        let preimages = if BINARY_BLAKE2B {
++            preimages::capture(circuit)?
++        } else {
++            Vec::new()
++        };
++        let inputs = self.recipe.witness_inputs(paths, &preimages)?;
++        self.key.prove_inner_with_binary(advice, instances, &inputs)
++    }
++
+     /// Verify all public inputs, including the anchor encoded in the primary column.
+     pub(super) fn verify(&self, instance: &Instance, proof: &Proof) -> bool {
+         self.verify_instances(&instance.to_halo2_instance(), proof)

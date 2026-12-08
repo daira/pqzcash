@@ -363,29 +363,45 @@ the halo2 one.
 
 The measured configuration (`HINOKI` in the model) is of a second prototype, a BitZ with BEEP
 backend for Halo 2, zcash/halo2#1021, on its circuit of the IronwoodJoinSplit in zcash/orchard#605.
-The model names the orchard revision that was measured, and that revision pins the halo2 one.
+The model names the orchard revision and the halo2 revision that were measured.
 
-- **The times, the proof's size, and the circuit's counts** are printed by the revision's own
-  benchmark. With a clone of the orchard pull request's branch at that revision and Rust 1.97.1, on
-  mains with nothing else running,
+The prototype's benchmark times synthesis and proving together, and synthesis is a private step of
+the backend. Two patches time them apart, as the model's other families are timed:
+[`scripts/patches/halo2/0001-*`](../../../ragu-pcs/scripts/patches/halo2/) makes the backend's two
+steps public and has the key print the binary relation's size, and
+[`scripts/patches/orchard/0002-*`](../../../ragu-pcs/scripts/patches/orchard/) has the benchmark
+time the two steps, report the process's peak memory after the key is prepared and again after the
+proofs, and build against a halo2 checkout beside the orchard one. Neither changes what is proved.
+
+- **The times, the proof's size, and the circuit's counts.** With a clone of zcash/halo2 at the
+  model's halo2 revision, named `halo2`, beside a clone of the orchard pull request's branch at the
+  model's orchard revision, each with its patch applied, and Rust 1.97.1, on mains with nothing else
+  running, in the orchard clone:
 
   ```
-  RUSTFLAGS='-C target-cpu=native' cargo +1.97.1 bench --locked \
+  RUSTFLAGS='-C target-cpu=native' cargo +1.97.1 bench \
       --features recovery-circuit --bench recovery --no-run
   RAYON_NUM_THREADS=1 caffeinate -i -s /usr/bin/time -l target/release/deps/recovery-* --bench
   ```
 
-  The benchmark builds the key, which prints the compiled relation's counts, and then makes a
-  warm-up proof and ten measured ones, printing each one's bytes and its times to synthesize, to
-  prove, and to decode and verify. The model has the ten measured proofs' times. `time` gives the
-  peak memory footprint; the benchmark's own line for memory is the maximum resident set size,
-  which is larger and is not used.
+  The benchmark builds the key, which prints the compiled relation's counts and the binary
+  relation's, and then makes a warm-up proof and ten measured ones, printing each one's bytes and
+  its times to synthesize, to prove, and to decode and verify. The model has the ten measured
+  proofs' times.
+- **The peak memory** is the benchmark's line for the peak footprint, which `time` also gives. It
+  is the same after the key's preparation as after the proofs: the preparation sets it, a mock
+  prover's check of the circuit among it, and the proofs do not exceed it. So the figure bounds the
+  prover's own peak and does not measure it.
 - **The times with the field's arithmetic in assembly** are the same with
   `--features pasta_curves/asm` added to the build.
-- **The stages' shares** are one run's with `IRONWOOD_FULL_BITZ_TRACE=1` and
-  `IRONWOOD_BITZ_OPENING_TIMINGS=1` set, which make the prover print as each stage ends. The stages'
-  times are the differences of the times at which those lines appear, and are quoted as shares
-  alone.
+- **The stages' times** are from one more run, traced, read by
+  [`scripts/hinoki-stages.py`](../../../ragu-pcs/scripts/hinoki-stages.py), which takes the time at
+  which each stage's line arrives and prints the medians over the ten measured proofs:
+
+  ```
+  RAYON_NUM_THREADS=1 HALO2_FULL_BITZ_TRACE=1 HALO2_BITZ_OPENING_TIMINGS=1 \
+      target/release/deps/recovery-* --bench 2>&1 | python hinoki-stages.py
+  ```
 
 ## The 𝔽₂ family
 
