@@ -8163,3 +8163,64 @@ transaction and why, and the passage on the Proof Systems page on where split ac
 **How to work here**: a command shown to the user gets run, so show a benchmark's command only when
 everything that it needs exists; and after a here-document's last line a command runs whatever came
 before it, so a step that must follow a script's success goes on the here-document's own line.
+
+## 2026-12-08, evening: the prose corrected, and Hinoki at its newer revision
+
+Branch `hinoki`, not pushed since the cut at 7σ.
+
+**Committed since the entry above**: a family's name in the list set as markup and not as text; and
+the prose corrected for where split accumulation is used. The Proof Systems page has a section of
+that name, with the bandwidth above which handing a masked accumulator to a helper would beat
+opening it (over 510 Mbit/s at the 147-bit floor and 630 Mbit/s at the 170-bit floor, for the
+IronwoodJoinSplit in one Kishu step and a helper that takes no time). The frontier page has a
+section on the opening, which says which configurations have no transaction for want of a measured
+shape: 28 of the 52 zero-knowledge configurations of Akita's 64-bit and 128-bit fields, and 3
+without zero knowledge. The zk note still speaks of the aggregator in about thirty places; a
+paragraph in its first section says how to read them for a transaction sent over a wide-area
+network, and its body is not rewritten.
+
+**Not settled**: the measured opening's time leaves out the commitment of the opened polynomial, 45
+ms at nine planes and $2^{22}$ coefficients. The model is taken to charge that already, as the
+mask's commitment. That the two are the same commitment is not verified, and if they are not, a
+zero-knowledge transaction is undercharged by about that.
+
+**Hinoki moved.** Its pull request was rebuilt on a refactoring of Halo 2's interfaces for other
+backends (zcash/halo2#1023, with zcash/halo2#1020 and zcash/halo2#1022 as the tracking issues of the
+two backends), and the circuit's pull request has one commit more, which builds the binary relation
+in Orchard, makes the anchor public in two limbs, and regenerates the pinned circuit. Measured at
+that head, on one thread, ten proofs after a warm-up: 0.594 s a proof and 0.546 s with the field's
+arithmetic in assembly, where the revision before gave 0.601 s and 0.580 s; 47 ms of synthesis; a
+proof of 74,804 bytes; 130 ms to verify. The compiled relation has 40,719 equations, 107,720 linear
+terms, 72,691 products, and 83,678 slots on 8,234,480 witness bits, and the binary relation
+2,173,796 gates with 1,262,448 products on 2,200,320 bits.
+
+**Its peak memory is the key's preparation.** The process's peak footprint is 1,776 Mbytes after the
+key is prepared and the same after eleven proofs, so the proofs do not exceed it. The preparation
+includes a mock prover's check of the circuit. The figure the model carries bounds the prover's peak
+and does not measure it, which the page and the regeneration chapter say. It varies by run, between
+1,643 and 1,776 Mbytes in three runs.
+
+**Its stages**, medians of ten traced proofs, of 602 ms: packing the witness 41 ms; the commitment
+35 ms; the product sum-check over Pallas 32 ms; the lookup reduction under 1 ms; the bit sum-check
+114 ms; the binary sum-check of the hashes 128 ms; and the opening 259 ms, of which the integer
+product reduction is 185 ms and BEEP 32 ms. The stages that follow the witness's bits, the bit
+sum-check, the product reduction, and the commitment, are 56% of the proof, and the one that follows
+the Pallas products is 5%.
+
+**The benchmark is patched.** This revision times synthesis and proving together, and synthesis is
+private to the backend. Two tracked patches time them apart and report memory at both points, one
+for Halo 2 and one for Orchard, with a script that reads a traced run for the stages. The
+regeneration chapter has the recipe.
+
+**Next, for Hinoki** (the user: it must be possible to estimate its performance for other circuits).
+A cost per witness bit, per product, and per bit of the binary relation, from the stages above, each
+stage following mostly one of the three. One circuit cannot check such rates: the prototype's
+benchmark instructions describe a replay of the Ironwood Action circuit, a much smaller one, which
+has not been tried here. For a circuit that is not built, the counts would come from this study's
+own accounting of bits and multiplications, which is an approximation to state on the page. The
+model's BitZ charges 510 committed bits a Pallas multiplication, where Hinoki's products sit in bits
+that are mostly their operands.
+
+**Also open**: the run for the faster opening schedule, in the entry above; and the working draft
+that describes Hinoki for its author, which was written from the revision before this one and does
+not have the single opening of the witness, the lookups by indexed tables, or the anchor's limbs.
