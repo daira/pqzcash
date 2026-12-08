@@ -8224,3 +8224,62 @@ that are mostly their operands.
 **Also open**: the run for the faster opening schedule, in the entry above; and the working draft
 that describes Hinoki for its author, which was written from the revision before this one and does
 not have the single opening of the witness, the lookups by indexed tables, or the anchor's limbs.
+
+## 2026-12-08, night: what is paid once in the rule, the Booleanity projection, and Hinoki's rates
+
+Branch `hinoki`, not pushed since the cut at 7σ. Three commits since the entry above.
+
+**The doodad rule charges what a transaction pays once** (the user: the rule charged the mask
+alone, and has to serve with proof-carrying data and without). Fitted to the step table: without
+zero knowledge about 100 million doodads at a step of $2^{21}$ digits and 36 million more for each
+doubling; with zero knowledge 19 doodads for each digit of the step's length, 14 of them the mask,
+plus about 170 million at $2^{21}$ digits and 19 million more for each doubling. The plain opening
+follows the step's rank and not its length, and no smooth rule fits it better than about a tenth,
+since the planner's schedule changes depth at some lengths. The rule also states the merges: about 8
+million for a first step's, and about 20 million and 5.7 for each digit in use for any other. A
+guard holds the rule to the table. The phrase "the step that it hands off" is gone from the rule: it
+meant a handed-off accumulator, under the old reading.
+
+**The Booleanity projection** is what the projection form of the Booleanity check is now called on
+every page, to keep it apart from other uses of "projection" (the user). It has a section of its own
+on the cost model's page, and the rule of thumb leaves it out. The reason is that it cannot be used
+with zero knowledge. Two arguments tried on the way were wrong, and the user caught both. Its merge
+is dearer by an amount that hardly moves with the step, about 130 million word multiplications, so
+that is no argument against it at long steps. And it does win without zero knowledge for a large
+transaction: priced in the model, a recovery transaction of two inputs is 5.4% dearer by it, one of
+four inputs 4.5% cheaper, and one of 32 inputs 13% cheaper. At the crossover it pays no merge: it
+takes one longer step where the sum-check form takes two. A masked form, by rejection sampling over
+the projection's coordinates, is the natural route to zero knowledge and has not been examined.
+
+**Hinoki's rates** (the user: its performance must be estimable for other circuits). The prototype's
+archived benchmark was replayed at the earlier revision that it names: an Action circuit of 4.16
+million witness bits and 44,613 products with no binary relation, and an earlier recovery circuit. A
+tracked script does it, and every proof's digest is the published one. The model takes rates from
+the measured IronwoodJoinSplit alone: about 41 ns a witness bit, 0.44 μs a product over Pallas, 59
+ns a gate of the binary relation and 16 ns a bit of it, and 67 ms for the commitment and BEEP. Those
+give the Action circuit's proof 2.4% low and the earlier recovery circuit's 1.4% high. What the
+replay showed that one circuit could not: the commitment and BEEP follow the codeword, which is
+$2^{28}$ bits in all three circuits, the Action circuit's at a lower rate; the product trees of the
+opening take 22.4 to 22.9 ns a witness bit in all three; and what a proof takes beyond its timed
+stages follows the binary relation's bits. The binary sum-check's rate is the weak one, a fifth
+apart between the revisions. The limits are on the frontier page under "Estimating another circuit".
+
+**Counting other circuits, begun.** The prototype's compiler is general: it compiles any Halo 2
+circuit from static synthesis and prints the relation's counts, with no witness and no proof. A
+counting test in a clone of the prototype's branch compiles the Action circuit at the measured
+revision to exactly the archived fixture's counts, so the refactoring between the revisions did not
+change what is compiled. What is missing is the other applications as Halo 2 circuits. The plan:
+compile each gadget at two multiplicities and take the difference (fixed-base and variable-base
+scalar multiplication, the two additions, a Sinsemilla chunk, a Poseidon permutation, a range check;
+and for the binary relation a BLAKE2b and a BLAKE3 compression); check the sums against the compiled
+Action circuit and IronwoodJoinSplit; then count each application by this study's inventory of
+gadgets. The counting test is not yet a tracked patch.
+
+**Decided** (the user): estimated Hinoki configurations are to be plotted, ranked with the strongest
+assumption as the configurations derived from BEEP are, and only the estimated ones; the measured
+configuration keeps its rank. It is likely, and not decided, that every circuit of the interim
+protocol will be about the IronwoodJoinSplit's size, so that one opening profile serves.
+
+**How to work here**: a derived figure that lands near a priced one can still be wrong about why, so
+price the transaction in the model before quoting a break-even; and a count of checked links that
+does not move when links are added means that the checker is not reading the page.
