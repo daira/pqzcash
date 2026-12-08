@@ -88,12 +88,12 @@ about <!--fig:projection_merge_more_mults-->130 million<!--/fig--> word multipl
 moves with the step's length, while the saving grows with the circuits' digits. So the Booleanity
 projection is the dearer form for a small transaction and the cheaper one for a large one. Without
 zero knowledge, a recovery transaction of two
-inputs, <!--fig:projection_recovery2_digits-->4.4 million<!--/fig--> digits,
-is <!--fig:projection_recovery2_pct-->5.4<!--/fig-->% dearer by it; one of four
-inputs, <!--fig:projection_recovery4_digits-->8.9 million<!--/fig--> digits,
-is <!--fig:projection_recovery4_pct-->4.5<!--/fig-->% cheaper; and one of 32
-inputs, <!--fig:projection_recovery32_digits-->72 million<!--/fig--> digits,
-is <!--fig:projection_recovery32_pct-->13<!--/fig-->% cheaper.<!--/guard--> The saving has a
+inputs, <!--fig:projection_recovery2_digits-->2.7 million<!--/fig--> digits,
+is <!--fig:projection_recovery2_pct-->26<!--/fig-->% dearer by it; one of four
+inputs, <!--fig:projection_recovery4_digits-->5.4 million<!--/fig--> digits,
+is <!--fig:projection_recovery4_pct-->2.7<!--/fig-->% cheaper; and one of 32
+inputs, <!--fig:projection_recovery32_digits-->44 million<!--/fig--> digits,
+is <!--fig:projection_recovery32_pct-->11<!--/fig-->% cheaper.<!--/guard--> The saving has a
 ceiling, since a constraint's terms cost the same by either form: for a circuit of hashes it is
 about <!--fig:projection_blake3_saving_pct-->25<!--/fig-->% of a BLAKE3 compression's cost.
 
@@ -242,7 +242,7 @@ commits more bits of a value for the same work.
 
 **Nor does the mask, nearly.** With zero knowledge, the masking fold samples and commits one
 coordinate for each digit of the accumulator. That is the larger part of a digit's
-cost: <!--fig:mask_share_ns-->17.9<!--/fig--> ns a digit in the recovery transaction,
+cost: <!--fig:mask_share_ns-->18.0<!--/fig--> ns a digit in the recovery transaction,
 against <!--fig:bit_image_ns-->3.26<!--/fig--> ns for a product. A wider digit makes the coordinate
 a little wider, which the comparison below leaves out, in the wider digit's favour.
 
@@ -265,12 +265,12 @@ the three table sizes measured.
 
 | Digit | Bits | Range check, a digit | A value bit | A value bit of the<br>last step, zk |
 |---|:---:|:---:|:---:|:---:|
-| a bit | 1 | none | <!--fig:per_bit_ns_2-->5.13<!--/fig--> ns | <!--fig:per_bit_ns_2_zk-->23.8<!--/fig--> ns |
-| base 4 | 2 | <!--fig:range_ns_4-->2.22 to 2.31<!--/fig--> ns | <!--fig:per_bit_ns_4-->2.04 to 2.09<!--/fig--> ns | <!--fig:per_bit_ns_4_zk-->11.4<!--/fig--> ns |
-| base 8, a tribit | 3 | <!--fig:range_ns_8-->4.73 to 9.05<!--/fig--> ns | <!--fig:per_bit_ns_8-->2.20 to 3.64<!--/fig--> ns | <!--fig:per_bit_ns_8_zk-->8.41 to 9.86<!--/fig--> ns |
+| a bit | 1 | none | <!--fig:per_bit_ns_2-->5.13<!--/fig--> ns | <!--fig:per_bit_ns_2_zk-->23.9<!--/fig--> ns |
+| base 4 | 2 | <!--fig:range_ns_4-->2.22 to 2.31<!--/fig--> ns | <!--fig:per_bit_ns_4-->2.04 to 2.09<!--/fig--> ns | <!--fig:per_bit_ns_4_zk-->11.4 to 11.5<!--/fig--> ns |
+| base 8, a tribit | 3 | <!--fig:range_ns_8-->4.73 to 9.05<!--/fig--> ns | <!--fig:per_bit_ns_8-->2.20 to 3.64<!--/fig--> ns | <!--fig:per_bit_ns_8_zk-->8.45 to 9.89<!--/fig--> ns |
 | base 16 | 4 | <!--fig:range_ns_16-->20.6 to 21.8<!--/fig--> ns | <!--fig:per_bit_ns_16-->5.62 to 5.91<!--/fig--> ns | <!--fig:per_bit_ns_16_zk-->10.3 to 10.6<!--/fig--> ns |
 | base 32 | 5 | <!--fig:range_ns_32-->51.6 to 54.0<!--/fig--> ns | <!--fig:per_bit_ns_32-->10.7 to 11.2<!--/fig--> ns | <!--fig:per_bit_ns_32_zk-->14.4 to 14.9<!--/fig--> ns |
-| base 64 | 6 | <!--fig:range_ns_64-->106<!--/fig--> ns | <!--fig:per_bit_ns_64-->17.9 to 18.0<!--/fig--> ns | <!--fig:per_bit_ns_64_zk-->21.0 to 21.1<!--/fig--> ns |
+| base 64 | 6 | <!--fig:range_ns_64-->106<!--/fig--> ns | <!--fig:per_bit_ns_64-->17.9 to 18.0<!--/fig--> ns | <!--fig:per_bit_ns_64_zk-->21.1 to 21.2<!--/fig--> ns |
 
 The result is clear where the mask is paid and close where it is
 not. <!--guard:tribits_least_per_bit_zk:f4eaa5-->With zero knowledge, in a step that pays for the
@@ -553,8 +553,8 @@ Tachyon's circuits fits. Kishu differs in these ways:
   multiplication <!--fig:mult_fingerprint_digits-->170<!--/fig-->
   or <!--fig:mult_limbs_digits-->374<!--/fig--> digits by relation, since the field is not Pasta's.
   That is why the recovery circuit
-  is <!--fig:app_recovery_kishu_fingerprint-->2.3 million<!--/fig--> digits
-  against <!--fig:app_recovery_pasta_poseidon-->560,000<!--/fig--> Pasta gates, and why Zoodles,
+  is <!--fig:app_recovery_kishu_fingerprint-->1.4 million<!--/fig--> digits
+  against <!--fig:app_recovery_pasta_poseidon-->550,000<!--/fig--> Pasta gates, and why Zoodles,
   with no Pasta arithmetic, suits it. Kishu is not specialized to Pasta at all. Given that, it does
   well on Pasta in prover time, as the frontier page's transaction measure shows, and it would do as
   well on any large-field arithmetic.

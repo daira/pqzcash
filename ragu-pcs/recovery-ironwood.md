@@ -26,11 +26,11 @@ $\mathsf{SoK^{qsk}}$ as a signature scheme with key $\mathsf{qk}$, 1-of-$n$, whi
 adversary corrupting up to $t - 1$ wallets is bounded by re-randomized FROST; [Hardware
 wallets](hardware-wallets.md) sets out that model. The frontier page prices the recovery circuit as
 an application: in Kishu with zero knowledge it
-takes <!--fig:tx_recovery_kishu_zk_s-->0.319<!--/fig--> s on one core
-in <!--fig:tx_recovery_kishu_zk_steps-->2<!--/fig--> steps
-of <!--fig:tx_recovery_kishu_zk_rank-->$1.125 \times 2^{21}$<!--/fig--> digits. BitZ with zero
-knowledge takes <!--fig:tx_recovery_bitz_zk_s-->0.505<!--/fig--> s, and
-Flock <!--fig:tx_recovery_flock_zk_s-->87.8<!--/fig--> s.
+takes <!--fig:tx_recovery_kishu_zk_s-->0.285<!--/fig--> s on one core
+in <!--fig:tx_recovery_kishu_zk_steps-->1<!--/fig--> steps
+of <!--fig:tx_recovery_kishu_zk_rank-->$2^{21}$<!--/fig--> digits. BitZ with zero
+knowledge takes <!--fig:tx_recovery_bitz_zk_s-->0.443<!--/fig--> s, and
+Flock <!--fig:tx_recovery_flock_zk_s-->43.4<!--/fig--> s.
 
 ## The signature method as an arm of the Recovery Statement
 
@@ -79,7 +79,7 @@ or <!--fig:recovery_cap_kb-->262 kbytes<!--/fig-->, for each node and wallet to
 selection of <!--fig:recovery_cap_terms-->32,004<!--/fig--> terms. The path is then the leaf's hash
 and the levels below the cap, <!--fig:recovery_cap_path_hashes-->15<!--/fig--> compressions. With
 zero knowledge the cap saves <!--fig:recovery_cap_path_pct-->42<!--/fig-->% of what a path hashed
-all the way would cost, which is <!--fig:recovery_cap_tx_pct-->0.43<!--/fig-->% of the recovery
+all the way would cost, which is <!--fig:recovery_cap_tx_pct-->0.48<!--/fig-->% of the recovery
 transaction. Over Pasta, where a selection is the subset products of the index bits, the best cap
 is <!--fig:recovery_cap_levels_pasta_poseidon-->9<!--/fig--> levels under a Poseidon path
 and <!--fig:recovery_cap_levels_pasta_blake3-->14<!--/fig--> under a BLAKE3 one.
@@ -104,14 +104,14 @@ Each note still has its own note commitment, its nullifier, the variable-base mu
 $[\mathsf{ivk}]\,g_d$, and its Merkle path.
 
 In Kishu the key's part
-is <!--fig:recovery_key_digits-->0.469 million<!--/fig--> digits, <!--fig:recovery_key_digits_pct-->21<!--/fig--> percent
-of the circuit, and <!--fig:recovery_key_doodads_zk_pct-->22<!--/fig--> percent of its doodads with
+is <!--fig:recovery_key_digits-->0.365 million<!--/fig--> digits, <!--fig:recovery_key_digits_pct-->27<!--/fig--> percent
+of the circuit, and <!--fig:recovery_key_doodads_zk_pct-->28<!--/fig--> percent of its doodads with
 zero knowledge. <!--guard:recovery_shared_key_saves:cbb9d9-->A zero-knowledge recovery transaction
-of four notes under one key takes <!--fig:tx_recovery4_shared_kishu_zk_s-->0.485<!--/fig--> s, where
+of four notes under one key takes <!--fig:tx_recovery4_shared_kishu_zk_s-->0.388<!--/fig--> s, where
 four notes each with its own authorization
-take <!--fig:tx_recovery4_separate_kishu_zk_s-->0.520<!--/fig--> s: <!--fig:tx_recovery4_shared_saving_pct-->7<!--/fig--> percent
-less. For two notes it is <!--fig:tx_recovery2_shared_kishu_zk_s-->0.382<!--/fig--> s
-against <!--fig:tx_recovery2_separate_kishu_zk_s-->0.389<!--/fig--> s, <!--fig:tx_recovery2_shared_saving_pct-->2<!--/fig--> percent
+take <!--fig:tx_recovery4_separate_kishu_zk_s-->0.423<!--/fig--> s: <!--fig:tx_recovery4_shared_saving_pct-->8<!--/fig--> percent
+less. For two notes it is <!--fig:tx_recovery2_shared_kishu_zk_s-->0.322<!--/fig--> s
+against <!--fig:tx_recovery2_separate_kishu_zk_s-->0.337<!--/fig--> s, <!--fig:tx_recovery2_shared_saving_pct-->4<!--/fig--> percent
 less. The saving is less than the key's share, since most of a transaction's time is the opening of
 its accumulator, which follows the step's length and not the circuit's digits.<!--/guard--> The
 saving approaches the key's share only as the notes grow in number until their circuits outweigh the
@@ -127,9 +127,9 @@ under one key:
 
 | Scheme | Each note with its own authorization | The key's part proved once | Saving |
 |---|---:|---:|---:|
-| Kishu, zero knowledge | <!--fig:tx_recovery4_separate_kishu_zk_s-->0.520<!--/fig--> s | <!--fig:tx_recovery4_shared_kishu_zk_s-->0.485<!--/fig--> s | <!--fig:tx_recovery4_shared_saving_pct-->7<!--/fig-->% |
-| Flock with ARC | <!--fig:tx_recovery4_separate_flock_s-->351<!--/fig--> s | <!--fig:tx_recovery4_shared_flock_s-->314<!--/fig--> s | <!--fig:tx_recovery4_shared_flock_saving_pct-->11<!--/fig-->% |
-| BitZ with ARC, zero knowledge | <!--fig:tx_recovery4_separate_bitz_s-->1.25<!--/fig--> s | <!--fig:tx_recovery4_shared_bitz_s-->1.25<!--/fig--> s | <!--fig:tx_recovery4_shared_bitz_saving_pct-->0<!--/fig-->% |
+| Kishu, zero knowledge | <!--fig:tx_recovery4_separate_kishu_zk_s-->0.423<!--/fig--> s | <!--fig:tx_recovery4_shared_kishu_zk_s-->0.388<!--/fig--> s | <!--fig:tx_recovery4_shared_saving_pct-->8<!--/fig-->% |
+| Flock with ARC | <!--fig:tx_recovery4_separate_flock_s-->173<!--/fig--> s | <!--fig:tx_recovery4_shared_flock_s-->148<!--/fig--> s | <!--fig:tx_recovery4_shared_flock_saving_pct-->14<!--/fig-->% |
+| BitZ with ARC, zero knowledge | <!--fig:tx_recovery4_separate_bitz_s-->0.625<!--/fig--> s | <!--fig:tx_recovery4_shared_bitz_s-->0.625<!--/fig--> s | <!--fig:tx_recovery4_shared_bitz_saving_pct-->0<!--/fig-->% |
 
 ## The IronwoodJoinSplit
 

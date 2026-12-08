@@ -2042,20 +2042,51 @@ def kishu_route(arith):
 # witness, and the sum's two coordinates. A complete addition takes both slopes with their
 # inverses as multiplication checks, the selection between them, the sum's coordinates, and
 # the identity cases. A fixed-base multiplication has a window for each w bits of the scalar:
-# the window selects one of 2^w fixed points (`selection`) and adds it by a complete addition.
+# the window selects one of 2^w fixed points (`selection`) and adds it, by an incomplete
+# addition for every window but the last, whose addition is complete.
 # The estimate took the Orchard circuit's three-bit windows. Here a selection is cheap beside
 # an addition, so wider windows pay. The scalar's bits are divided among the windows as evenly
 # as they go, so that the widths differ by at most a bit, which costs less than equal windows
 # and a short last one, a selection's cost about doubling with each bit. The number of windows
 # is the one of least cost with zero knowledge, for each scalar length and multiplication
 # route (FIXED_BASE_WINDOW_CANDIDATES, which `--figures` lists). A
-# variable-base multiplication takes 21 multiplications a bit: a doubling, a complete addition,
-# and the selection between them. Every addition inside a scalar multiplication is complete.
-# The scalar's bits are committed. Not counted: a short multiplication's sign, and a
-# variable-base multiplication's overflow check.
+# variable-base multiplication takes 6 multiplications a bit, for a doubling and an addition by
+# incomplete additions that share a slope (five) and the bit's choice of sign (one), as the
+# Orchard circuit's double-and-add does. Its last bits take 21 each: a doubling, a complete
+# addition, and the selection between them. The incomplete additions inside a scalar
+# multiplication are sound without assuming that discrete logarithms are hard: the scalar's
+# range rules out their exceptional cases, which the Ironwood formalization proves for the
+# Orchard circuit. The additions that the argument does not cover are the complete ones here.
+# Sinsemilla's additions are complete, since there an exceptional case is excluded only by a
+# discrete logarithm relation. The scalar's bits are committed. Not counted: a short
+# multiplication's sign, and a variable-base multiplication's overflow check.
 INCOMPLETE_ADDITION_MULTS = 3
 COMPLETE_ADDITION_MULTS = 15
-VARIABLE_BASE_MULTS_PER_BIT = 21
+VARIABLE_BASE_MULTS_PER_BIT = 21  # a bit whose addition is complete
+VARIABLE_BASE_INCOMPLETE_MULTS_PER_BIT = 6
+VARIABLE_BASE_COMPLETE_BITS = 4  # the last bits, as in the Orchard circuit
+
+
+def variable_base_mults(bits, complete=False):
+    """A variable-base multiplication's Pasta multiplications over a scalar of `bits` bits;
+    with `complete`, as the recovery-circuit estimate had it, every addition complete."""
+    last = bits if complete else VARIABLE_BASE_COMPLETE_BITS
+    return (
+        bits - last
+    ) * VARIABLE_BASE_INCOMPLETE_MULTS_PER_BIT + last * VARIABLE_BASE_MULTS_PER_BIT
+
+
+def fixed_base_mults(windows, multiplications=1, complete=False):
+    """The Pasta multiplications of the additions of `multiplications` fixed-base
+    multiplications of `windows` windows each: incomplete but for each one's last; with
+    `complete`, as the recovery-circuit estimate had them, every addition complete."""
+    if complete:
+        return multiplications * windows * COMPLETE_ADDITION_MULTS
+    return multiplications * (
+        windows * INCOMPLETE_ADDITION_MULTS + COMPLETE_ADDITION_MULTS - INCOMPLETE_ADDITION_MULTS
+    )
+
+
 ESTIMATE_WINDOW_BITS = 3  # the recovery-circuit estimate's fixed-base windows, Orchard's
 SHORT_SCALAR_BITS = 64
 CURVE_OPERATIONS = (
@@ -2112,10 +2143,10 @@ def curve_counts(name, route, windows=None):
     if name == "complete_addition":
         return COMPLETE_ADDITION_MULTS, {}, 0
     if name == "variable_base_full":
-        return BITS_PER_VALUE * VARIABLE_BASE_MULTS_PER_BIT, {}, BITS_PER_VALUE
+        return variable_base_mults(BITS_PER_VALUE), {}, BITS_PER_VALUE
     bits = FIXED_BASE_SCALAR_BITS[name]
     windows = windows or fixed_base_windows_at(route, name, DIGIT_PRICE)
-    return windows * COMPLETE_ADDITION_MULTS, fixed_base_widths(bits, windows), bits
+    return fixed_base_mults(windows), fixed_base_widths(bits, windows), bits
 
 
 def curve_operation(name, route, windows=None):
@@ -2152,8 +2183,8 @@ def fixed_base_windows_at(route, name, price):
 
 
 # The recovery circuit has five fixed-base multiplications. In Kishu's digits each takes the
-# route's windows in place of the estimate's, so it has fewer complete additions than the
-# estimate's RECOVERY_MULTS counts, and its windows' selections are charged.
+# route's windows in place of the estimate's, so it has fewer additions than RECOVERY_MULTS
+# counts, and its windows' selections are charged.
 RECOVERY_FIXED_BASE_MULTIPLICATIONS = 5
 
 
@@ -2166,7 +2197,7 @@ def recovery_kishu_windows(route):
 def recovery_kishu_mults(route):
     estimate = RECOVERY_FIXED_BASE_MULTIPLICATIONS * ceil_div(BITS_PER_VALUE, ESTIMATE_WINDOW_BITS)
     windows = sum(recovery_kishu_windows(route).values())
-    return RECOVERY_MULTS - (estimate - windows) * COMPLETE_ADDITION_MULTS
+    return RECOVERY_MULTS - (estimate - windows) * INCOMPLETE_ADDITION_MULTS
 
 
 def fingerprint_step_sums(log_len):
@@ -2210,7 +2241,18 @@ def logic_unit(field):
     return CostUnit.BOOLEAN if field == Arithmetization.BITZ else bits_unit(field)
 
 
-RECOVERY_MULTS = 14_500
+# The recovery-circuit estimate's multiplications had every addition complete. Inside its five
+# fixed-base multiplications and its variable-base one the additions are incomplete here, but
+# for each multiplication's last (see the curve operations above).
+RECOVERY_MULTS_COMPLETE = 14_500
+RECOVERY_ESTIMATE_WINDOWS = ceil_div(BITS_PER_VALUE, ESTIMATE_WINDOW_BITS)
+RECOVERY_MULTS = (
+    RECOVERY_MULTS_COMPLETE
+    - fixed_base_mults(RECOVERY_ESTIMATE_WINDOWS, RECOVERY_FIXED_BASE_MULTIPLICATIONS, True)
+    + fixed_base_mults(RECOVERY_ESTIMATE_WINDOWS, RECOVERY_FIXED_BASE_MULTIPLICATIONS)
+    - variable_base_mults(BITS_PER_VALUE, True)
+    + variable_base_mults(BITS_PER_VALUE)
+)
 RECOVERY_CURVE_PASTA = (
     16_100  # the multiplications as native gates, with the selectors and identity cases
 )
@@ -2355,7 +2397,7 @@ def and_selection(window_bits):
 def recovery_mult(field):
     """A Pasta multiplication of the recovery circuit in `field`'s unit, off Kishu."""
     if field == Arithmetization.PASTA:
-        return RECOVERY_CURVE_PASTA / RECOVERY_MULTS
+        return RECOVERY_CURVE_PASTA / RECOVERY_MULTS_COMPLETE
     if field == Arithmetization.BOOLEAN:
         return (1 + BOOL_REDUCTION) * mult_ands(255)
     return RECOVERY_MULT[field]
@@ -2364,9 +2406,9 @@ def recovery_mult(field):
 def and_logic_window_candidates(field):
     """The cost of a full-width fixed-base multiplication in `field`'s unit, by its number of
     windows."""
-    addition = COMPLETE_ADDITION_MULTS * recovery_mult(field)
+    mult = recovery_mult(field)
     return {
-        windows: windows * addition
+        windows: fixed_base_mults(windows) * mult
         + sum(n * and_selection(w) for w, n in fixed_base_widths(BITS_PER_VALUE, windows).items())
         for windows in range(ceil_div(BITS_PER_VALUE, MAX_WINDOW_BITS), BITS_PER_VALUE + 1)
     }
@@ -2382,7 +2424,7 @@ def and_logic_windows(field):
 def and_logic_recovery_mults(field):
     estimate = RECOVERY_FIXED_BASE_MULTIPLICATIONS * ceil_div(BITS_PER_VALUE, ESTIMATE_WINDOW_BITS)
     windows = sum(and_logic_windows(field).values())
-    return RECOVERY_MULTS - (estimate - windows) * COMPLETE_ADDITION_MULTS
+    return RECOVERY_MULTS - (estimate - windows) * INCOMPLETE_ADDITION_MULTS
 
 
 def recovery_cost(field, hp):
@@ -3324,8 +3366,9 @@ def recovery_key_part(route):
     """The key's part of the recovery circuit in Kishu: its digits and constraint counts."""
     widths = curve_counts("fixed_base_full", route)[1]
     mults = (
-        RECOVERY_KEY_FIXED_BASE * sum(widths.values()) + RECOVERY_KEY_CHUNKS
-    ) * COMPLETE_ADDITION_MULTS
+        fixed_base_mults(sum(widths.values()), RECOVERY_KEY_FIXED_BASE)
+        + RECOVERY_KEY_CHUNKS * COMPLETE_ADDITION_MULTS
+    )
     mult_digits, mult_piop = MULT_ROUTES[route]
     selections = [(RECOVERY_KEY_FIXED_BASE * n, selection(w)) for w, n in widths.items()]
     return (
@@ -3354,8 +3397,9 @@ def and_logic_recovery_key(field):
         w: n // RECOVERY_FIXED_BASE_MULTIPLICATIONS for w, n in and_logic_windows(field).items()
     }
     mults = (
-        RECOVERY_KEY_FIXED_BASE * sum(per_mult.values()) + RECOVERY_KEY_CHUNKS
-    ) * COMPLETE_ADDITION_MULTS
+        fixed_base_mults(sum(per_mult.values()), RECOVERY_KEY_FIXED_BASE)
+        + RECOVERY_KEY_CHUNKS * COMPLETE_ADDITION_MULTS
+    )
     return (
         RECOVERY_KEY_BLAKE2B * BLAKE2B_ANDS
         + BLAKE3_ANDS
@@ -3391,9 +3435,9 @@ def recovery_key_units(field):
         + RECOVERY_REDUCTIONS_DIGITS
     )
     mults = (
-        RECOVERY_KEY_FIXED_BASE * ceil_div(BITS_PER_VALUE, ESTIMATE_WINDOW_BITS)
-        + RECOVERY_KEY_CHUNKS
-    ) * COMPLETE_ADDITION_MULTS
+        fixed_base_mults(ceil_div(BITS_PER_VALUE, ESTIMATE_WINDOW_BITS), RECOVERY_KEY_FIXED_BASE)
+        + RECOVERY_KEY_CHUNKS * COMPLETE_ADDITION_MULTS
+    )
     return key / whole * RECOVERY_BITS[logic_unit(field)] + mults * recovery_mult(field)
 
 
@@ -3452,7 +3496,10 @@ def sinsemilla_commit_part(route, chunks):
     """A Sinsemilla commitment of `chunks` chunks in Kishu, with its additions and the
     fixed-base multiplication of its randomness: its digits and constraint counts."""
     widths = curve_counts("fixed_base_full", route)[1]
-    mults = (IRONWOOD_OUTPUT_FIXED_BASE * sum(widths.values()) + chunks) * COMPLETE_ADDITION_MULTS
+    mults = (
+        fixed_base_mults(sum(widths.values()), IRONWOOD_OUTPUT_FIXED_BASE)
+        + chunks * COMPLETE_ADDITION_MULTS
+    )
     mult_digits, mult_piop = MULT_ROUTES[route]
     selections = [(IRONWOOD_OUTPUT_FIXED_BASE * n, selection(w)) for w, n in widths.items()]
     return (
@@ -3477,8 +3524,9 @@ def sinsemilla_commit_units(field, chunks):
             w: n // RECOVERY_FIXED_BASE_MULTIPLICATIONS for w, n in and_logic_windows(field).items()
         }
         mults = (
-            IRONWOOD_OUTPUT_FIXED_BASE * sum(per_mult.values()) + chunks
-        ) * COMPLETE_ADDITION_MULTS
+            fixed_base_mults(sum(per_mult.values()), IRONWOOD_OUTPUT_FIXED_BASE)
+            + chunks * COMPLETE_ADDITION_MULTS
+        )
         return (
             chunks * 162_000 / 160
             + mults * recovery_mult(field)
@@ -3491,8 +3539,9 @@ def sinsemilla_commit_units(field, chunks):
         + RECOVERY_REDUCTIONS_DIGITS
     )
     mults = (
-        IRONWOOD_OUTPUT_FIXED_BASE * ceil_div(BITS_PER_VALUE, ESTIMATE_WINDOW_BITS) + chunks
-    ) * COMPLETE_ADDITION_MULTS
+        fixed_base_mults(ceil_div(BITS_PER_VALUE, ESTIMATE_WINDOW_BITS), IRONWOOD_OUTPUT_FIXED_BASE)
+        + chunks * COMPLETE_ADDITION_MULTS
+    )
     gates = chunks * ESTIMATE_CHUNK_GATES
     return gates / whole * RECOVERY_BITS[logic_unit(field)] + mults * recovery_mult(field)
 
@@ -8640,8 +8689,8 @@ def define_figures():
     fig("recovery_sinsemilla_table_zk_pct", sig(100 * recovery_table_shares[1], 2))
     guard(
         "sinsemilla_table_share_small",
-        "the Sinsemilla table's nonzeros over the recovery circuit's chunks are under a tenth of the circuit's doodads by the fingerprint route, with and without zero knowledge",
-        max(recovery_table_shares) < 0.1,
+        "the Sinsemilla table's nonzeros over the recovery circuit's chunks are under a sixth of the circuit's doodads by the fingerprint route, with and without zero knowledge",
+        max(recovery_table_shares) < 1 / 6,
     )
     for name in CURVE_OPERATIONS:
         for route in MULT_ROUTES:
@@ -8659,22 +8708,24 @@ def define_figures():
                     fmt(doodads(*curve_operation(name, route), zk)),
                 )
     fig("curve_variable_base_mults_per_bit", VARIABLE_BASE_MULTS_PER_BIT)
+    fig("curve_variable_base_incomplete_mults_per_bit", VARIABLE_BASE_INCOMPLETE_MULTS_PER_BIT)
+    fig("curve_variable_base_complete_bits", VARIABLE_BASE_COMPLETE_BITS)
+    fig("recovery_estimate_mults_complete", fmt(RECOVERY_MULTS_COMPLETE))
     estimate_curve_mults = (
-        RECOVERY_FIXED_BASE_MULTIPLICATIONS
-        * ceil_div(BITS_PER_VALUE, ESTIMATE_WINDOW_BITS)
-        * COMPLETE_ADDITION_MULTS
-        + BITS_PER_VALUE * VARIABLE_BASE_MULTS_PER_BIT
+        fixed_base_mults(RECOVERY_ESTIMATE_WINDOWS, RECOVERY_FIXED_BASE_MULTIPLICATIONS, True)
+        + variable_base_mults(BITS_PER_VALUE, True)
         + 160 * COMPLETE_ADDITION_MULTS
     )
     guard(
         "curve_operations_match_recovery",
-        "the recovery circuit's field multiplications fall with its fixed-base windows, fewest in the Boolean circuits, then BitZ, then Kishu by the limb route, and Kishu by the fingerprint route, and most at the prime fields' windows of three bits, whose count is within a twentieth of five fixed-base multiplications, a variable-base one, and 160 complete additions at the curve operations' counts",
-        abs(estimate_curve_mults / RECOVERY_MULTS - 1) < 0.05
+        "the recovery circuit's field multiplications fall with its fixed-base windows, fewest in the Boolean circuits, no more in BitZ than in Kishu by the limb route, more in Kishu by the fingerprint route, and most at the prime fields' windows of three bits; the recovery-circuit estimate's count, which had every addition complete, is within a twentieth of five fixed-base multiplications, a variable-base one, and 160 complete additions at the curve operations' counts with every addition complete",
+        abs(estimate_curve_mults / RECOVERY_MULTS_COMPLETE - 1) < 0.05
+        and RECOVERY_MULTS < RECOVERY_MULTS_COMPLETE
         and all(recovery_kishu_mults(route) < RECOVERY_MULTS for route in MULT_ROUTES)
         and all(and_logic_recovery_mults(field) < RECOVERY_MULTS for field in AND_LOGIC_ARITHS)
         and and_logic_recovery_mults(Arithmetization.BOOLEAN)
         < and_logic_recovery_mults(Arithmetization.BITZ)
-        < recovery_kishu_mults(KishuMulRoute.LIMBS)
+        <= recovery_kishu_mults(KishuMulRoute.LIMBS)
         < recovery_kishu_mults(KishuMulRoute.FINGERPRINT),
     )
     for route in MULT_ROUTES:
@@ -10318,9 +10369,9 @@ def define_figures():
     )
     guard(
         "kishu_recovery_same_steps",
-        "Kishu's best configuration for the recovery circuit has the same step length and the same number of steps, more than one, with zero knowledge and without, and both use the sum-check",
+        "Kishu's best configuration for the recovery circuit has the same step length and the same number of steps with zero knowledge and without, and both use the sum-check",
         p["step_rank"] == plain["step_rank"]
-        and plain_steps == zk_steps > 1
+        and plain_steps == zk_steps
         and plain["check"] == p["check"] == "sumcheck",
     )
     fig("mask_alpha", MASK_ALPHA)
@@ -10790,8 +10841,8 @@ def define_figures():
     )
     guard(
         "bonsai_over_ironwood_joinsplit",
-        "in one step at the 170-bit floor a Bonsai verifier costs Kishu between one and a half and two times the IronwoodJoinSplit",
-        1.5 * one170_w < bonsai_w["bonsai", "level3_"] < 2 * one170_w,
+        "in one step at the 170-bit floor a Bonsai verifier costs Kishu between two and three times the IronwoodJoinSplit",
+        2 * one170_w < bonsai_w["bonsai", "level3_"] < 3 * one170_w,
     )
     guard(
         "ironwood_joinsplit_level3_dearer",
@@ -10809,8 +10860,8 @@ def define_figures():
     )
     guard(
         "ironwood_joinsplit_outputs_small",
-        "in Kishu the IronwoodJoinSplit's two outputs are under a quarter of its digits",
-        js_outputs < APP[js][js_p["arith"]][HashPolicy.BLAKE3] / 4,
+        "in Kishu the IronwoodJoinSplit's two outputs are under a third of its digits",
+        js_outputs < APP[js][js_p["arith"]][HashPolicy.BLAKE3] / 3,
     )
     guard(
         "ironwood_joinsplit_one_step",

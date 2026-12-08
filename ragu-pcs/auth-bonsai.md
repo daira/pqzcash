@@ -108,7 +108,7 @@ at each floor:
 | 147 bits | <!--fig:tx_bonsai_one_step_rank-->$2^{24}$<!--/fig--> digits | <!--fig:tx_bonsai_one_step_s-->0.864<!--/fig--> s | <!--fig:tx_bonsai_one_step_kb-->76 kbytes<!--/fig--> |
 
 At the 170-bit floor that
-is <!--guard:bonsai_over_ironwood_joinsplit:1f175f--><!--fig:bonsai_over_ironwood_joinsplit_x-->1.8<!--/fig-->
+is <!--guard:bonsai_over_ironwood_joinsplit:11323d--><!--fig:bonsai_over_ironwood_joinsplit_x-->2.1<!--/fig-->
 times Kishu's one proof of [the IronwoodJoinSplit](statement-ironwood-joinsplit.md).<!--/guard-->
 
 ## Other hashes

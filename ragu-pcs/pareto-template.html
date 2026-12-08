@@ -1019,10 +1019,10 @@ code { font-family: var(--mono); font-size: 0.92em; }
   <p>The decider is the measured verifier at the paper's
   slope, <!--fig:flock_akita_decider_ms-->5.40<!--/fig--> ms, where the $\mathbb{F}_2$ family's
   is <!--fig:f2_decider_ms_min-->0.404<!--/fig--> ms. In the transaction measure a Pasta gate of the
-  recovery circuit is about <!--fig:ands_per_pasta_gate-->1,460<!--/fig--> AND gates here, since a
+  recovery circuit is about <!--fig:ands_per_pasta_gate-->730<!--/fig--> AND gates here, since a
   Pallas multiplication in a Boolean circuit is about <!--fig:bool_mult_ands-->120,000<!--/fig--> of
   them. So the recovery circuit costs
-  about <!--fig:flock_akita_mults_per_pasta_gate-->16,000<!--/fig--> word multiplications per Pasta
+  about <!--fig:flock_akita_mults_per_pasta_gate-->7,900<!--/fig--> word multiplications per Pasta
   gate in this family, against <!--fig:pasta_q64_mults_per_pasta_gate-->1,900<!--/fig--> for Akita over Pasta with commitments over $\mathbb{F}_{2^{64} - 59}$. The family would suit an application that is a Boolean
   circuit in its own right, such as the batches of hashes that Flock targets; the recovery circuit,
   which is Pasta arithmetic, is not one.</p>
@@ -1263,7 +1263,7 @@ code { font-family: var(--mono); font-size: 0.92em; }
   small field, pays the embedding and simulation overhead that the small-field
   survey <a href="#ref-ska26">[Ska26, §5]</a> quantifies, and the Ironwood recovery circuit is Pasta
   arithmetic. The transaction measure prices that at
-  about <!--fig:ands_per_pasta_gate-->1,460<!--/fig--> AND gates per Pasta gate.</p>
+  about <!--fig:ands_per_pasta_gate-->730<!--/fig--> AND gates per Pasta gate.</p>
   <h3 id="plonk-fri">PLONK with FRI, a measured prototype</h3>
   <p>One hash-based configuration is not Ragu with another commitment scheme. It is a prototype by
   Tal Derei that proves a Halo 2 circuit with PLONK over the Pallas base field and masked FRI
@@ -1414,7 +1414,7 @@ code { font-family: var(--mono); font-size: 0.92em; }
   relation, <!--fig:bitz_gate_value_bits-->255<!--/fig--> bits of value and as many of
   quotient, <!--fig:bitz_gate_bits-->510<!--/fig--> committed bits. Bit logic is counted as a
   Boolean circuit's AND gates, one committed bit each, since XOR is linear over the binary field and
-  costs nothing. So the recovery circuit is about <!--fig:app_recovery_bitz-->5.8 million<!--/fig--> bits, as the <a href="#transaction-prover">Transaction prover section</a>
+  costs nothing. So the recovery circuit is about <!--fig:app_recovery_bitz-->3.1 million<!--/fig--> bits, as the <a href="#transaction-prover">Transaction prover section</a>
   counts. <!--guard:bitz_merge_mostly_hashing:66a186-->A step of step rank $r$ commits $2^r$ bits of
   application witness, beside the Merkle hashing of the merge, which is most of its
   witness.<!--/guard--> The merge is a hybrid circuit: the Merkle hashing over $\mathbb{F}_2$ as for
@@ -1719,30 +1719,30 @@ code { font-family: var(--mono); font-size: 0.92em; }
   since the mask has to hide which application the step holds, and the
   stages' <!--fig:kishu_stage_digits-->26,000<!--/fig-->. For the recovery circuit Kishu's
   zero-knowledge optimum is
-  a step of <!--fig:tx_recovery_kishu_zk_rank-->$1.125 \times 2^{21}$<!--/fig--> digits, <!--fig:tx_recovery_kishu_zk_s-->0.319<!--/fig--> s per note against <!--fig:tx_recovery_kishu_s-->0.169<!--/fig--> s
-  without, <!--fig:tx_recovery_kishu_zk_sampling_s-->0.0214<!--/fig--> s of it the sampling
+  a step of <!--fig:tx_recovery_kishu_zk_rank-->$2^{21}$<!--/fig--> digits, <!--fig:tx_recovery_kishu_zk_s-->0.285<!--/fig--> s per note against <!--fig:tx_recovery_kishu_s-->0.138<!--/fig--> s
+  without, <!--fig:tx_recovery_kishu_zk_sampling_s-->0.0191<!--/fig--> s of it the sampling
   at <!--fig:mask_sample_ns-->7.1<!--/fig--> ns a
   sample. <!--guard:kishu_projection_no_zk,drop_out_at_147:5ecce2-->Its configurations that use the Booleanity projection reveal
   coordinates and drop out, as the Flock-Akita family does at the 147‑bit lattice floor.<!--/guard--></p>
-  <p>Where that cost goes. Of the <!--fig:tx_recovery_kishu_zk_s-->0.319<!--/fig--> s, the fold
-  is <!--fig:tx_recovery_kishu_zk_fold_s-->0.0422<!--/fig--> s: the
-  sampling <!--fig:tx_recovery_kishu_zk_sampling_s-->0.0214<!--/fig--> s, the masks' commitments
-  under the masked matrix <!--fig:tx_recovery_kishu_zk_masks_s-->0.0192<!--/fig--> s
+  <p>Where that cost goes. Of the <!--fig:tx_recovery_kishu_zk_s-->0.285<!--/fig--> s, the fold
+  is <!--fig:tx_recovery_kishu_zk_fold_s-->0.0378<!--/fig--> s: the
+  sampling <!--fig:tx_recovery_kishu_zk_sampling_s-->0.0191<!--/fig--> s, the masks' commitments
+  under the masked matrix <!--fig:tx_recovery_kishu_zk_masks_s-->0.0171<!--/fig--> s
   (<!--fig:kishu_mask_passes-->2<!--/fig--> passes of the 16‑bit product for each coordinate, <!--fig:kishu_mask_coordinate_mults-->18.8<!--/fig--> word multiplications) and the
-  handoff's merge <!--fig:tx_recovery_kishu_zk_fold_merge_s-->0.00157<!--/fig--> s. <!--guard:kishu_recovery_opening_most,kishu_recovery_same_steps:6b57d2-->The fold is <!--fig:tx_recovery_kishu_zk_fold_pct-->13<!--/fig-->% of the transaction.
-  The opening of the masked accumulator, which makes the proof succinct, is <!--fig:tx_recovery_kishu_zk_opening_s-->0.234<!--/fig--> s,
-  <!--fig:tx_recovery_kishu_zk_opening_pct-->73<!--/fig-->% of it; without zero knowledge the accumulator is opened unmasked,
-  in <!--fig:tx_recovery_kishu_opening_s-->0.129<!--/fig--> s of that transaction's <!--fig:tx_recovery_kishu_s-->0.169<!--/fig--> s.
-  The rest, <!--fig:tx_recovery_kishu_zk_step_part_s-->0.0431<!--/fig--> s, is the steps themselves: their digits' commitment, their
-  constraints, and their range checks. Without zero knowledge they take <!--fig:tx_recovery_kishu_step_part_s-->0.0399<!--/fig--> s.
+  handoff's merge <!--fig:tx_recovery_kishu_zk_fold_merge_s-->0.00157<!--/fig--> s. <!--guard:kishu_recovery_opening_most,kishu_recovery_same_steps:2980f4-->The fold is <!--fig:tx_recovery_kishu_zk_fold_pct-->13<!--/fig-->% of the transaction.
+  The opening of the masked accumulator, which makes the proof succinct, is <!--fig:tx_recovery_kishu_zk_opening_s-->0.228<!--/fig--> s,
+  <!--fig:tx_recovery_kishu_zk_opening_pct-->80<!--/fig-->% of it; without zero knowledge the accumulator is opened unmasked,
+  in <!--fig:tx_recovery_kishu_opening_s-->0.119<!--/fig--> s of that transaction's <!--fig:tx_recovery_kishu_s-->0.138<!--/fig--> s.
+  The rest, <!--fig:tx_recovery_kishu_zk_step_part_s-->0.0198<!--/fig--> s, is the steps themselves: their digits' commitment, their
+  constraints, and their range checks. Without zero knowledge they take <!--fig:tx_recovery_kishu_step_part_s-->0.0184<!--/fig--> s.
   What zero knowledge adds to a step is the masked
   matrix, module rank 2 at degree 1,024 in place of module rank 1 at 512, which raises the
   commitment rate from <!--fig:kishu_digit_mults-->5.62<!--/fig-->
   to <!--fig:kishu_digit_mults_masked-->7.83<!--/fig--> word multiplications a digit. The opening sets the step's
   length either way, since a shorter accumulator is cheaper to open: with zero knowledge and without it the best
-  configuration is <!--fig:tx_recovery_kishu_zk_steps-->2<!--/fig--> steps
-  of <!--fig:tx_recovery_kishu_zk_rank-->$1.125 \times 2^{21}$<!--/fig--> digits.<!--/guard--> The constraint
-  PIOP is <!--fig:tx_recovery_kishu_zk_piop_ms-->13.0<!--/fig--> ms.</p>
+  configuration is <!--fig:tx_recovery_kishu_zk_steps-->1<!--/fig--> steps
+  of <!--fig:tx_recovery_kishu_zk_rank-->$2^{21}$<!--/fig--> digits.<!--/guard--> The constraint
+  PIOP is <!--fig:tx_recovery_kishu_zk_piop_ms-->8.63<!--/fig--> ms.</p>
   <p>Three things set it.</p>
   <h5 id="zk-sampler">The sampler</h5>
   <p>The sampler is the one term that is pure implementation. The
@@ -1769,8 +1769,8 @@ code { font-family: var(--mono); font-size: 0.92em; }
   about <!--fig:mask_karney_sample_ns-->300<!--/fig--> ns a coordinate, measured
   at <!--fig:karney_ns_min-->290<!--/fig--> to <!--fig:karney_ns_max-->470<!--/fig--> ns by Du, Fan
   and Wei <a href="#ref-dfw20">[DFW20]</a>. With it the recovery would
-  take <!--fig:tx_recovery_kishu_zk_karney_s-->1.18<!--/fig--> s in a step of <!--fig:tx_recovery_kishu_zk_karney_rank-->$2^{21}$<!--/fig--> digits, and
-  at <!--fig:mask_fast_sample_ns-->100<!--/fig--> ns <!--fig:tx_recovery_kishu_zk_fast_s-->0.604<!--/fig--> s in a step of <!--fig:tx_recovery_kishu_zk_fast_rank-->$1.125 \times 2^{21}$<!--/fig--> digits.</p>
+  take <!--fig:tx_recovery_kishu_zk_karney_s-->0.993<!--/fig--> s in a step of <!--fig:tx_recovery_kishu_zk_karney_rank-->$1.625 \times 2^{20}$<!--/fig--> digits, and
+  at <!--fig:mask_fast_sample_ns-->100<!--/fig--> ns <!--fig:tx_recovery_kishu_zk_fast_s-->0.516<!--/fig--> s in a step of <!--fig:tx_recovery_kishu_zk_fast_rank-->$1.75 \times 2^{20}$<!--/fig--> digits.</p>
   <h5 id="zk-width">The width of the mask</h5>
   <p>The Gaussian width $\alpha$ is the second. A wider mask needs fewer attempts,
   $\exp(12/\alpha + 1/(2\alpha^2))$ of them. But $\sigma = \alpha \|cs\|$ puts one more bit on the
@@ -1784,11 +1784,11 @@ code { font-family: var(--mono); font-size: 0.92em; }
   <div class="tablewrap narrow"><table><thead><tr>
     <th class="num">Width $\alpha$</th><th class="num">Attempts</th><th class="num">$\log_2 \beta_\infty$</th><th class="num">Matrix</th><th class="num">Word mults a digit</th><th class="num">Bits a coordinate</th><th class="num">Digit planes</th><th class="num">Recovery with zk</th><th class="num">Step, digits</th>
   </tr></thead><tbody>
-    <tr><td class="num">6</td><td class="num"><!--fig:mask_attempts_alpha6-->7.5<!--/fig--></td><td class="num"><!--fig:mask_log_beta_alpha6-->29.6<!--/fig--></td><td class="num"><!--fig:mask_matrix_alpha6-->2 × 1,024<!--/fig--></td><td class="num"><!--fig:kishu_digit_mults_alpha6-->7.83<!--/fig--></td><td class="num"><!--fig:mask_bits_alpha6-->23<!--/fig--></td><td class="num"><!--fig:mask_length_alpha6-->8<!--/fig--></td><td class="num"><!--fig:tx_recovery_kishu_zk_alpha6_s-->0.506<!--/fig--> s</td><td class="num"><!--fig:tx_recovery_kishu_zk_alpha6_rank-->$1.125 \times 2^{21}$<!--/fig--></td></tr>
-    <tr><td class="num">12</td><td class="num"><!--fig:mask_attempts_alpha12-->2.7<!--/fig--></td><td class="num"><!--fig:mask_log_beta_alpha12-->30.6<!--/fig--></td><td class="num"><!--fig:mask_matrix_alpha12-->2 × 1,024<!--/fig--></td><td class="num"><!--fig:kishu_digit_mults_alpha12-->7.83<!--/fig--></td><td class="num"><!--fig:mask_bits_alpha12-->24<!--/fig--></td><td class="num"><!--fig:mask_length_alpha12-->8<!--/fig--></td><td class="num"><!--fig:tx_recovery_kishu_zk_alpha12_s-->0.355<!--/fig--> s</td><td class="num"><!--fig:tx_recovery_kishu_zk_alpha12_rank-->$1.125 \times 2^{21}$<!--/fig--></td></tr>
-    <tr><td class="num">24</td><td class="num"><!--fig:mask_attempts_alpha24-->1.7<!--/fig--></td><td class="num"><!--fig:mask_log_beta_alpha24-->31.6<!--/fig--></td><td class="num"><!--fig:mask_matrix_alpha24-->2 × 1,024<!--/fig--></td><td class="num"><!--fig:kishu_digit_mults_alpha24-->7.83<!--/fig--></td><td class="num"><!--fig:mask_bits_alpha24-->25<!--/fig--></td><td class="num"><!--fig:mask_length_alpha24-->9<!--/fig--></td><td class="num"><!--fig:tx_recovery_kishu_zk_alpha24_s-->0.331<!--/fig--> s</td><td class="num"><!--fig:tx_recovery_kishu_zk_alpha24_rank-->$1.125 \times 2^{21}$<!--/fig--></td></tr>
-    <tr><td class="num">48</td><td class="num"><!--fig:mask_attempts_alpha48-->1.3<!--/fig--></td><td class="num"><!--fig:mask_log_beta_alpha48-->32.6<!--/fig--></td><td class="num"><!--fig:mask_matrix_alpha48-->2 × 1,024<!--/fig--></td><td class="num"><!--fig:kishu_digit_mults_alpha48-->7.83<!--/fig--></td><td class="num"><!--fig:mask_bits_alpha48-->26<!--/fig--></td><td class="num"><!--fig:mask_length_alpha48-->9<!--/fig--></td><td class="num"><!--fig:tx_recovery_kishu_zk_alpha48_s-->0.319<!--/fig--> s</td><td class="num"><!--fig:tx_recovery_kishu_zk_alpha48_rank-->$1.125 \times 2^{21}$<!--/fig--></td></tr>
-    <tr><td class="num">96</td><td class="num"><!--fig:mask_attempts_alpha96-->1.1<!--/fig--></td><td class="num"><!--fig:mask_log_beta_alpha96-->33.6<!--/fig--></td><td class="num"><!--fig:mask_matrix_alpha96-->2 × 1,024<!--/fig--></td><td class="num"><!--fig:kishu_digit_mults_alpha96-->7.83<!--/fig--></td><td class="num"><!--fig:mask_bits_alpha96-->27<!--/fig--></td><td class="num"><!--fig:mask_length_alpha96-->9<!--/fig--></td><td class="num"><!--fig:tx_recovery_kishu_zk_alpha96_s-->0.314<!--/fig--> s</td><td class="num"><!--fig:tx_recovery_kishu_zk_alpha96_rank-->$1.125 \times 2^{21}$<!--/fig--></td></tr>
+    <tr><td class="num">6</td><td class="num"><!--fig:mask_attempts_alpha6-->7.5<!--/fig--></td><td class="num"><!--fig:mask_log_beta_alpha6-->29.4<!--/fig--></td><td class="num"><!--fig:mask_matrix_alpha6-->2 × 1,024<!--/fig--></td><td class="num"><!--fig:kishu_digit_mults_alpha6-->7.83<!--/fig--></td><td class="num"><!--fig:mask_bits_alpha6-->23<!--/fig--></td><td class="num"><!--fig:mask_length_alpha6-->8<!--/fig--></td><td class="num"><!--fig:tx_recovery_kishu_zk_alpha6_s-->0.438<!--/fig--> s</td><td class="num"><!--fig:tx_recovery_kishu_zk_alpha6_rank-->$1.75 \times 2^{20}$<!--/fig--></td></tr>
+    <tr><td class="num">12</td><td class="num"><!--fig:mask_attempts_alpha12-->2.7<!--/fig--></td><td class="num"><!--fig:mask_log_beta_alpha12-->30.5<!--/fig--></td><td class="num"><!--fig:mask_matrix_alpha12-->2 × 1,024<!--/fig--></td><td class="num"><!--fig:kishu_digit_mults_alpha12-->7.83<!--/fig--></td><td class="num"><!--fig:mask_bits_alpha12-->24<!--/fig--></td><td class="num"><!--fig:mask_length_alpha12-->8<!--/fig--></td><td class="num"><!--fig:tx_recovery_kishu_zk_alpha12_s-->0.316<!--/fig--> s</td><td class="num"><!--fig:tx_recovery_kishu_zk_alpha12_rank-->$2^{21}$<!--/fig--></td></tr>
+    <tr><td class="num">24</td><td class="num"><!--fig:mask_attempts_alpha24-->1.7<!--/fig--></td><td class="num"><!--fig:mask_log_beta_alpha24-->31.5<!--/fig--></td><td class="num"><!--fig:mask_matrix_alpha24-->2 × 1,024<!--/fig--></td><td class="num"><!--fig:kishu_digit_mults_alpha24-->7.83<!--/fig--></td><td class="num"><!--fig:mask_bits_alpha24-->25<!--/fig--></td><td class="num"><!--fig:mask_length_alpha24-->9<!--/fig--></td><td class="num"><!--fig:tx_recovery_kishu_zk_alpha24_s-->0.296<!--/fig--> s</td><td class="num"><!--fig:tx_recovery_kishu_zk_alpha24_rank-->$2^{21}$<!--/fig--></td></tr>
+    <tr><td class="num">48</td><td class="num"><!--fig:mask_attempts_alpha48-->1.3<!--/fig--></td><td class="num"><!--fig:mask_log_beta_alpha48-->32.5<!--/fig--></td><td class="num"><!--fig:mask_matrix_alpha48-->2 × 1,024<!--/fig--></td><td class="num"><!--fig:kishu_digit_mults_alpha48-->7.83<!--/fig--></td><td class="num"><!--fig:mask_bits_alpha48-->26<!--/fig--></td><td class="num"><!--fig:mask_length_alpha48-->9<!--/fig--></td><td class="num"><!--fig:tx_recovery_kishu_zk_alpha48_s-->0.285<!--/fig--> s</td><td class="num"><!--fig:tx_recovery_kishu_zk_alpha48_rank-->$2^{21}$<!--/fig--></td></tr>
+    <tr><td class="num">96</td><td class="num"><!--fig:mask_attempts_alpha96-->1.1<!--/fig--></td><td class="num"><!--fig:mask_log_beta_alpha96-->33.5<!--/fig--></td><td class="num"><!--fig:mask_matrix_alpha96-->2 × 1,024<!--/fig--></td><td class="num"><!--fig:kishu_digit_mults_alpha96-->7.83<!--/fig--></td><td class="num"><!--fig:mask_bits_alpha96-->27<!--/fig--></td><td class="num"><!--fig:mask_length_alpha96-->9<!--/fig--></td><td class="num"><!--fig:tx_recovery_kishu_zk_alpha96_s-->0.281<!--/fig--> s</td><td class="num"><!--fig:tx_recovery_kishu_zk_alpha96_rank-->$2^{21}$<!--/fig--></td></tr>
   </tbody></table></div>
   <p><!--guard:kishu_zk_falls_with_alpha:4646d0-->The time falls at each doubling across the table,
   by <!--fig:kishu_zk_alpha_48_to_96_pct-->1.5<!--/fig--> percent from 48 to 96, since the matrix
@@ -1803,7 +1803,7 @@ code { font-family: var(--mono); font-size: 0.92em; }
   sampler rate, and for the recovery circuit at the grid's
   top, <!--fig:kishu_zk_alpha_grid_top-->1,024<!--/fig--> (the device's statement alone, one
   compression, is left out too, since its transaction is its merges).<!--/guard--> The minimum is shallow: the recovery circuit is within
-  two percent of it from $\alpha$ = <!--fig:kishu_zk_alpha_recovery_band_min-->110<!--/fig--> up.
+  two percent of it from $\alpha$ = <!--fig:kishu_zk_alpha_recovery_band_min-->130<!--/fig--> up.
   What a wider mask costs is partly in the measure: the opening is of the masked accumulator and is
   charged by its digit planes, a tenth from $\alpha$ = <!--fig:mask_tenth_slice_alpha-->180<!--/fig-->. Outside the measure are the coordinate
   width, <!--fig:mask_bits_alpha48-->26<!--/fig--> bits at 48
@@ -1811,7 +1811,7 @@ code { font-family: var(--mono); font-size: 0.92em; }
   size and the peak memory's mask, and the rate of the public merges, which does not move
   here. <!--guard:alpha_page_excess:915bef-->The page keeps <!--fig:mask_alpha-->48<!--/fig-->, nine
   digit planes a coordinate and <!--fig:mask_attempts-->1.3<!--/fig--> attempts,
-  within <!--fig:kishu_zk_alpha_page_excess_pct-->5.5<!--/fig--> percent of the measure's least for
+  within <!--fig:kishu_zk_alpha_page_excess_pct-->5.4<!--/fig--> percent of the measure's least for
   every transaction-sized application except those
   using <span class="noteref" data-note="auth-blincs" data-section="">BLINCS</span>
   or <span class="noteref" data-note="auth-slhdsa" data-section="">SLH-DSA at NIST Level 3</span>,
@@ -1821,7 +1821,7 @@ code { font-family: var(--mono); font-size: 0.92em; }
   open.</p>
   <h5 id="zk-shape">The transaction's shape</h5>
   <p>The fold is paid once per transaction, so a transaction with four recovery inputs
-  takes <!--fig:tx_recovery4_kishu_zk_note_s-->0.130<!--/fig--> s per note in a step of <!--fig:tx_recovery4_kishu_zk_rank-->$1.375 \times 2^{22}$<!--/fig--> digits. What does not help: the two-matrix design
+  takes <!--fig:tx_recovery4_kishu_zk_note_s-->0.106<!--/fig--> s per note in a step of <!--fig:tx_recovery4_kishu_zk_rank-->$1.875 \times 2^{21}$<!--/fig--> digits. What does not help: the two-matrix design
   of the zk note's <span class="noteref" data-section="5.9">§5.9</span>, whose switch costs an
   in-circuit opening; the bimodal variant, which needs a structure that hides a sign (the zk
   note's <span class="noteref" data-section="7">open point 9</span>); and masking in blocks
@@ -2043,7 +2043,7 @@ code { font-family: var(--mono); font-size: 0.92em; }
   arithmetic in a field of 255 bits. <a href="#hinoki">Hinoki</a>, an implementation of BitZ with
   BEEP, takes <!--fig:hinoki_prove_s-->0.594<!--/fig-->&nbsp;s for the IronwoodJoinSplit on one thread of
   the same machine, without zero knowledge, which
-  is <!--fig:hinoki_over_bitz_x-->5.5<!--/fig--> times the model's figure for BitZ with it.</p>
+  is <!--fig:hinoki_over_bitz_x-->8.1<!--/fig--> times the model's figure for BitZ with it.</p>
   <p>An application that hands over a hardware wallet's leaf, or takes one in, has no configuration
   with the checkbox ticked. Taking in a leaf is a merge. Its circuit holds the verifier of a fold,
   with that verifier's Fiat&ndash;Shamir hash inside a circuit, and that is what a deployment with
@@ -2070,16 +2070,16 @@ code { font-family: var(--mono); font-size: 0.92em; }
   windows of the circuits as written, and their circuits are not optimized again here.</p>
   <p><!--guard:window_choice_gains:451437-->Of
   the <!--fig:window_choice_apps-->15<!--/fig--> applications with such multiplications,
-  <!--fig:window_choice_wider_zk-->9<!--/fig--> take wider windows at their best configuration with zero knowledge, and gain
-  up to <!--fig:window_choice_gain_zk_pct_max-->2.7<!--/fig-->% over the circuit's own windows. Without zero
+  <!--fig:window_choice_wider_zk-->7<!--/fig--> take wider windows at their best configuration with zero knowledge, and gain
+  up to <!--fig:window_choice_gain_zk_pct_max-->3.1<!--/fig-->% over the circuit's own windows. Without zero
   knowledge the gain is at most <!--fig:window_choice_gain_plain_pct_max-->5.4<!--/fig-->%. The single recovery
   transaction keeps the circuit's own windows.<!--/guard--> Two recovery inputs proved separately
-  take <!--fig:window_choice_recovery2_windows-->24<!--/fig--> windows for a full-width
-  scalar, <!--fig:window_choice_recovery2_widths-->15 of 11 bits and 9 of 10 bits<!--/fig-->, in a step
-  of <!--fig:window_choice_recovery2_rank-->$1.625 \times 2^{21}$<!--/fig--> digits, <!--fig:window_choice_recovery2_gain_pct-->2.1<!--/fig-->% less
+  take <!--fig:window_choice_recovery2_windows-->37<!--/fig--> windows for a full-width
+  scalar, <!--fig:window_choice_recovery2_widths-->33 of 7 bits and 4 of 6 bits<!--/fig-->, in a step
+  of <!--fig:window_choice_recovery2_rank-->$1.25 \times 2^{21}$<!--/fig--> digits, <!--fig:window_choice_recovery2_gain_pct-->0<!--/fig-->% less
   work than at the circuit's own windows. Four notes under one key
-  take <!--fig:window_choice_recovery4_shared_windows-->29<!--/fig-->, <!--fig:window_choice_recovery4_shared_widths-->23 of 9 bits and 6 of 8 bits<!--/fig-->,
-  in two steps of <!--fig:window_choice_recovery4_shared_rank-->$1.25 \times 2^{22}$<!--/fig--> digits,
+  take <!--fig:window_choice_recovery4_shared_windows-->37<!--/fig-->, <!--fig:window_choice_recovery4_shared_widths-->33 of 7 bits and 4 of 6 bits<!--/fig-->,
+  in two steps of <!--fig:window_choice_recovery4_shared_rank-->$1.625 \times 2^{21}$<!--/fig--> digits,
   and <!--fig:window_choice_recovery4_shared_gain_pct-->0<!--/fig-->% less work.</p>
   <h4 id="application-costs">The application in each arithmetization</h4>
   <p>Off Pasta the recovery circuit's curve arithmetic is emulated, in the
@@ -2088,28 +2088,28 @@ code { font-family: var(--mono); font-size: 0.92em; }
   additions, 160 Sinsemilla chunk additions and the nullifier's Poseidon. Its seven BLAKE2b
   compressions, the chunks' generator selections and its Merkle path are bit operations and cost
   about the same gates in any prime field. Over Pasta the circuit
-  is <!--fig:app_recovery_pasta_poseidon-->560,000<!--/fig--> gates with a Poseidon path
-  and <!--fig:app_recovery_pasta_blake3-->0.783 million<!--/fig--> with a BLAKE3 one. Over a 64‑bit field
+  is <!--fig:app_recovery_pasta_poseidon-->550,000<!--/fig--> gates with a Poseidon path
+  and <!--fig:app_recovery_pasta_blake3-->0.773 million<!--/fig--> with a BLAKE3 one. Over a 64‑bit field
   a multiplication is about <!--fig:recovery_mult_goldilocks-->1,100<!--/fig--> gates, with nine
   29‑bit limbs and no lookups, so the circuit
-  is <!--fig:app_recovery_goldilocks_poseidon-->16.5<!--/fig-->
-  and <!--fig:app_recovery_goldilocks_blake3-->16.7<!--/fig--> million gates; at a 128‑bit field,
+  is <!--fig:app_recovery_goldilocks_poseidon-->6.82<!--/fig-->
+  and <!--fig:app_recovery_goldilocks_blake3-->7.04<!--/fig--> million gates; at a 128‑bit field,
   with 61‑bit limbs, about <!--fig:recovery_mult_field128-->700<!--/fig--> gates
-  give <!--fig:app_recovery_field128_poseidon-->10.7<!--/fig-->
-  and <!--fig:app_recovery_field128_blake3-->10.9<!--/fig--> million.</p>
+  give <!--fig:app_recovery_field128_poseidon-->4.54<!--/fig-->
+  and <!--fig:app_recovery_field128_blake3-->4.75<!--/fig--> million.</p>
   <p>In a Boolean circuit a multiplication is about <!--fig:bool_mult_ands-->120,000<!--/fig--> AND
   gates, the 255‑bit product by Karatsuba and Toom–Cook and a Montgomery reduction by a prime of no
   special form. A 64‑bit addition is 64 ANDs and an XOR is free, so the hashes cost half their Pasta
-  gates. The circuit is <!--fig:app_recovery_boolean-->1.14 billion<!--/fig--> AND gates, the
+  gates. The circuit is <!--fig:app_recovery_boolean-->0.564 billion<!--/fig--> AND gates, the
   multiplications nearly all of it.</p>
   <p>In BitZ's integer arithmetization a multiplication is <!--fig:bitz_gate_bits-->510<!--/fig-->
   committed bits, the value and the quotient, checked as one integer relation, while a hash gate is
   one bit and a 64‑bit addition 65, so the circuit
-  is <!--fig:app_recovery_bitz-->5.8 million<!--/fig--> bits. In Kishu over Akita the claimed evaluations are in one fixed field, so a multiplication is either <!--fig:mult_limbs_digits-->374<!--/fig--> digits
+  is <!--fig:app_recovery_bitz-->3.1 million<!--/fig--> bits. In Kishu over Akita the claimed evaluations are in one fixed field, so a multiplication is either <!--fig:mult_limbs_digits-->374<!--/fig--> digits
   by the limb route or <!--fig:mult_fingerprint_digits-->170<!--/fig--> by the fingerprint route,
   which pays per step instead. The circuit
-  is <!--fig:app_recovery_kishu_limbs-->4.3 million<!--/fig-->
-  or <!--fig:app_recovery_kishu_fingerprint-->2.3 million<!--/fig--> digits, plus its constraint
+  is <!--fig:app_recovery_kishu_limbs-->2.4 million<!--/fig-->
+  or <!--fig:app_recovery_kishu_fingerprint-->1.4 million<!--/fig--> digits, plus its constraint
   PIOP, which the <a href="#kishu">Kishu section</a> prices. The bit arithmetizations hash the path
   with BLAKE3 under either policy, since Poseidon over Pallas's field would cost them 240
   multiplications a node.</p>
@@ -2280,8 +2280,8 @@ code { font-family: var(--mono); font-size: 0.92em; }
   of the masking fold, at the mask's width in planes: the opening sends a short vector computed
   from what it opens, so it must open something that does not depend on the witness.
   <!--guard:opening_most_of_ironwood_joinsplit:9694bd-->For the IronwoodJoinSplit in one Kishu step with zero knowledge the opening
-  is <!--fig:tx_ironwood_joinsplit_one_step_opening_s-->0.295<!--/fig-->&nbsp;s of <!--fig:tx_ironwood_joinsplit_one_step_s-->0.459<!--/fig-->&nbsp;s at the 147‑bit floor,
-  and <!--fig:tx_ironwood_joinsplit_level3_one_step_opening_s-->0.314<!--/fig-->&nbsp;s of <!--fig:tx_ironwood_joinsplit_level3_one_step_s-->0.540<!--/fig-->&nbsp;s at the 170‑bit floor: more than
+  is <!--fig:tx_ironwood_joinsplit_one_step_opening_s-->0.275<!--/fig-->&nbsp;s of <!--fig:tx_ironwood_joinsplit_one_step_s-->0.393<!--/fig-->&nbsp;s at the 147‑bit floor,
+  and <!--fig:tx_ironwood_joinsplit_level3_one_step_opening_s-->0.295<!--/fig-->&nbsp;s of <!--fig:tx_ironwood_joinsplit_level3_one_step_s-->0.469<!--/fig-->&nbsp;s at the 170‑bit floor: more than
   half.<!--/guard--></p>
   <p>The model does not extrapolate. <!--guard:opening_measured_for_kishu:3eca8b-->Every Kishu
   configuration's opening is between measured shapes. A masked accumulator of Akita's own fields
@@ -2294,27 +2294,27 @@ code { font-family: var(--mono); font-size: 0.92em; }
   its chain of folds could be planned shallower, for a faster opening and a larger proof.</p>
   <h4 id="tx-results">Results</h4>
   <p><!--guard:bitz_recovery_one_step,pasta_q64_recovery_sumchecks:58afac-->For the recovery circuit, per
-  note on one core, Kishu takes <!--fig:tx_recovery_kishu_s-->0.169<!--/fig--> s in a step of <!--fig:tx_recovery_kishu_rank-->$1.125 \times 2^{21}$<!--/fig--> digits,
-  in <!--fig:tx_recovery_kishu_steps-->2<!--/fig--> merges by
+  note on one core, Kishu takes <!--fig:tx_recovery_kishu_s-->0.138<!--/fig--> s in a step of <!--fig:tx_recovery_kishu_rank-->$2^{21}$<!--/fig--> digits,
+  in <!--fig:tx_recovery_kishu_steps-->1<!--/fig--> merges by
   the <!--fig:tx_recovery_kishu_route-->fingerprint<!--/fig--> route, and BitZ with
-  ARC <!--fig:tx_recovery_bitz_s-->0.504<!--/fig--> s at
-  step rank <!--fig:tx_recovery_bitz_rank-->23<!--/fig-->, where one step holds the circuit; Akita over Pasta with commitments over $\mathbb{F}_{2^{64} - 59}$ takes about <!--fig:tx_recovery_pasta_q64_s-->24.4<!--/fig--> s at
+  ARC <!--fig:tx_recovery_bitz_s-->0.441<!--/fig--> s at
+  step rank <!--fig:tx_recovery_bitz_rank-->22<!--/fig-->, where one step holds the circuit; Akita over Pasta with commitments over $\mathbb{F}_{2^{64} - 59}$ takes about <!--fig:tx_recovery_pasta_q64_s-->23.0<!--/fig--> s at
   step rank <!--fig:tx_recovery_pasta_q64_rank-->17<!--/fig--> with Poseidon, nearly all of it the fold's
   sum-checks over the accumulator's <!--fig:digits_pasta_q64-->85<!--/fig--> digits per coefficient in
   Pasta's field, and <!--fig:tx_recovery_pasta_q64_blake3_s-->1,410<!--/fig--> s at
   step rank <!--fig:tx_recovery_pasta_q64_blake3_rank-->17<!--/fig--> under the default BLAKE3 trees; Akita
-  over its 64‑bit field <!--fig:tx_recovery_fp64_s-->13.6<!--/fig--> s with Poseidon; and
+  over its 64‑bit field <!--fig:tx_recovery_fp64_s-->5.72<!--/fig--> s with Poseidon; and
   Pedersen-IPA, at its 128‑bit floor and the checked-in configuration,
-  about <!--fig:tx_recovery_pedersen_minutes-->5.06<!--/fig--> minutes,
-  in <!--fig:tx_recovery_pedersen_steps-->276<!--/fig--> steps of step rank 13,
-  or <!--fig:tx_recovery_pedersen_best_minutes-->1.32<!--/fig--> minutes at
+  about <!--fig:tx_recovery_pedersen_minutes-->4.97<!--/fig--> minutes,
+  in <!--fig:tx_recovery_pedersen_steps-->271<!--/fig--> steps of step rank 13,
+  or <!--fig:tx_recovery_pedersen_best_minutes-->1.25<!--/fig--> minutes at
   step rank <!--fig:tx_recovery_pedersen_best_rank-->17<!--/fig-->
   with <!--fig:tx_recovery_pedersen_best_E-->74<!--/fig--> endoscalings per step.<!--/guard--></p>
   <p><!--guard:bitz_recovery_zk_unchanged:84fbf1-->With zero knowledge Kishu's best
-  is <!--fig:tx_recovery_kishu_zk_s-->0.319<!--/fig--> s in a step of <!--fig:tx_recovery_kishu_zk_rank-->$1.125 \times 2^{21}$<!--/fig--> digits by
-  the <!--fig:tx_recovery_kishu_zk_route-->fingerprint<!--/fig--> route, and Akita over Pasta with commitments over $\mathbb{F}_{2^{64} - 59}$ about <!--fig:tx_recovery_pasta_q64_zk_s-->24.9<!--/fig--> s at
+  is <!--fig:tx_recovery_kishu_zk_s-->0.285<!--/fig--> s in a step of <!--fig:tx_recovery_kishu_zk_rank-->$2^{21}$<!--/fig--> digits by
+  the <!--fig:tx_recovery_kishu_zk_route-->fingerprint<!--/fig--> route, and Akita over Pasta with commitments over $\mathbb{F}_{2^{64} - 59}$ about <!--fig:tx_recovery_pasta_q64_zk_s-->23.5<!--/fig--> s at
   step rank <!--fig:tx_recovery_pasta_q64_zk_rank-->17<!--/fig-->. BitZ stays
-  at <!--fig:tx_recovery_bitz_zk_s-->0.505<!--/fig--> s, having no rejection-sampling fold,
+  at <!--fig:tx_recovery_bitz_zk_s-->0.443<!--/fig--> s, having no rejection-sampling fold,
   with <!--fig:tx_recovery_bitz_zk_more_kb-->21 kbytes<!--/fig--> more proof.<!--/guard--></p>
   <h3 id="tachyon-transactions">Tachyon transactions</h3>
   <p>The transaction options of 2, 4, 8 or 16 tachyactions, half spends and half outputs, keep
