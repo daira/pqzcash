@@ -9882,6 +9882,7 @@ def define_figures():
     fig("sumcheck_bit_mults", sig(sumcheck_same["unit_cost"], 2))
     fig("sumcheck_tribit_mults", sig(sumcheck_same["unit_cost"] + tribit_more, 2))
     fig("projection_merge_mults", millions(projection_q["accumulation_own"], 2))
+    fig("projection_step", tex_step(step_label(round(2 ** projection_q["step_rank"]))))
     fig(
         "projection_merge_over_sumcheck",
         sig(projection_q["accumulation_own"] / sumcheck_same["accumulation_own"], 2),
@@ -9895,28 +9896,67 @@ def define_figures():
         and projection_tribit < digit_rule(3, False)
         and projection_q["accumulation_own"] > 2 * sumcheck_same["accumulation_own"],
     )
-    # Where the projection could be used at all: transactions without zero knowledge, by the
-    # projection against the sum-check form, with proof-carrying data allowed and without it.
-    projection_apps = (("recovery", 1), ("recovery", 2), ("ironwood_joinsplit", 1))
-    projection_over = {
-        (app, count, nopcd): kishu_best(app, check="projection", count=count, nopcd=nopcd)[1]
-        / kishu_best(app, check="sumcheck", count=count, nopcd=nopcd)[1]
-        for app, count in projection_apps
-        for nopcd in (False, True)
-    }
+    # The trade that the projection makes: each digit costs less, and each merge more, by an
+    # amount that hardly moves with the step. So a merge is repaid by enough digits of circuits.
+    projection_saving = sumcheck_same["unit_cost"] - projection_q["unit_cost"]
+    both_lengths = [
+        (plain, proj)
+        for length in STEP_TABLE_LENGTHS
+        for plain in [step_configuration(length, False)]
+        for proj in [
+            next(
+                (
+                    q
+                    for f in KISHU_DEFAULT
+                    for q in shown(
+                        f, HashPolicy.BLAKE3, check="projection", route=KishuMulRoute.FINGERPRINT
+                    )
+                    if round(2 ** q["step_rank"]) == length
+                ),
+                None,
+            )
+        ]
+        if plain is not None and proj is not None
+    ]
+    merge_more = [
+        proj["accumulation_own"] - plain["accumulation_own"] for plain, proj in both_lengths
+    ]
+    first_more = [
+        proj["accumulation_first"] - plain["accumulation_first"] for plain, proj in both_lengths
+    ]
+    fig("projection_merge_more_mults", millions(max(merge_more), 2))
     fig(
-        "projection_joinsplit_gain_pct",
-        round(100 * (1 - projection_over["ironwood_joinsplit", 1, True])),
+        "projection_blake3_saving_pct",
+        round(
+            100
+            * projection_saving
+            * BLAKE3_BITS
+            / (BLAKE3_BITS * sumcheck_same["unit_cost"] + piop_word_mults(BLAKE3_PIOP))
+        ),
     )
-    fig("projection_recovery_loss_pct", round(100 * (projection_over["recovery", 1, True] - 1)))
+
+    # Recovery transactions of growing size without zero knowledge, each form's best with
+    # proof-carrying data allowed: the projection's cost over the sum-check form's, and the
+    # transaction's digits.
+    def projection_over(count):
+        q, work = kishu_best("recovery", check="sumcheck", count=count)
+        index = tx_choice(q, "recovery", HashPolicy.BLAKE3, count)[2]
+        digits = count * app_sizings(q, "recovery", HashPolicy.BLAKE3)[index][0]
+        return kishu_best("recovery", check="projection", count=count)[1] / work, digits
+
+    projection_sizes = {count: projection_over(count) for count in (2, 4, 32)}
+    for count, (over, digits) in projection_sizes.items():
+        fig(f"projection_recovery{count}_digits", millions(digits, 2))
+        fig(f"projection_recovery{count}_pct", sig(100 * abs(over - 1), 2))
     guard(
-        "projection_only_without_pcd",
-        "without zero knowledge, for a recovery transaction of one input and of two and for the IronwoodJoinSplit, the projection's best transaction is no cheaper than the sum-check form's where proof-carrying data is allowed; with none it is under a twentieth cheaper for the IronwoodJoinSplit, and over a fifth dearer for one recovery input, whose projection step is longer than its sum-check step",
-        all(over >= 1 for (_, _, nopcd), over in projection_over.items() if not nopcd)
-        and 0.95 < projection_over["ironwood_joinsplit", 1, True] < 1
-        and projection_over["recovery", 1, True] > 1.2
-        and kishu_best("recovery", check="projection", nopcd=True)[0]["step_rank"]
-        > kishu_best("recovery", check="sumcheck", nopcd=True)[0]["step_rank"],
+        "projection_break_even",
+        "the Booleanity projection's merge costs more than the sum-check form's by an amount that varies by under a twentieth over the step lengths that have both forms, and a digit costs less by it; without zero knowledge, each form at its best with proof-carrying data allowed, a recovery transaction of two inputs is dearer by the projection, one of four inputs is cheaper, and one of 32 inputs is over a tenth cheaper",
+        len(both_lengths) >= 5
+        and max(merge_more) < 1.05 * min(merge_more)
+        and max(first_more) < 1.05 * min(first_more)
+        and projection_saving > 0
+        and projection_sizes[2][0] > 1 > projection_sizes[4][0] > projection_sizes[32][0]
+        and projection_sizes[32][0] < 0.9,
     )
     # Why digits are three bits wide (the page "What Kishu is made of"): what a bit of a value
     # costs the prover when it is held in a digit of each base that Akita's range check has,

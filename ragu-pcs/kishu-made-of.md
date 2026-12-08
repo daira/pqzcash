@@ -54,11 +54,11 @@ and an application.
 ## The Booleanity projection
 
 The Booleanity check on witness bits has a form that in principle could have been cheaper, but turns
-out not to pay off in the vast majority of cases. This is described in an internal research draft of
-September 2026, provisional and unreviewed. In the draft, the committed table's bits are certified
-by one unweighted quadratic identity plus an integer norm bound, which a structured random
-projection supplies by revealing 160 coordinates. The draft measures the reduction alone,
-single-threaded at $2^{27}$ bits over $2^{64} - 59$. The Booleanity projection's prover
+out not to pay off for the step sizes that Zcash will likely deploy. This is described in an
+internal research draft of September 2026, provisional and unreviewed. In the draft, the committed
+table's bits are certified by one unweighted quadratic identity plus an integer norm bound, which a
+structured random projection supplies by revealing 160 coordinates. The draft measures the reduction
+alone, single-threaded at $2^{27}$ bits over $2^{64} - 59$. The Booleanity projection's prover
 takes <!--fig:bool_projection_prover_ms-->113<!--/fig--> ms
 against <!--fig:bool_sumcheck_prover_ms-->438<!--/fig--> ms for the optimized conventional
 Booleanity sum-check, with verifiers of <!--fig:bool_projection_verify_ms-->0.85<!--/fig-->
@@ -71,26 +71,35 @@ The Booleanity projection reveals coordinates of the committed table, so it cann
 knowledge. The model prices it for configurations without zero knowledge, which the frontier page
 shows when zero knowledge is off; the zero-knowledge configurations, which the page shows by
 default, use the sum-check. Whether the Booleanity projection can be made zero-knowledge has not
-been examined. A masked projection with rejection sampling is the natural route. It is not expected
-to change the choice below to leave the Booleanity projection out of [the rule of
-thumb](#a-rough-cost-model), since its gain is in the digits and not in what
-a transaction pays once. The draft's certificates are conditional and not yet formalized; [Kishu's
-Soundness Obligations](kishu-soundness.md) states what has to be proved.
+been examined. A masked projection with rejection sampling is the natural route, and would be worth
+examining for large circuits of hashes, where the saving below is largest. The draft's certificates
+are conditional and not yet formalized; [Kishu's Soundness Obligations](kishu-soundness.md) states
+what has to be proved.
 
 By the Booleanity projection <!--guard:projection_digits_cheaper_merge_dearer:5a6802-->a bit
 costs <!--fig:projection_bit_mults-->8.1<!--/fig--> word multiplications where the sum-check's
 costs <!--fig:sumcheck_bit_mults-->15<!--/fig-->, and a
 tribit <!--fig:projection_tribit_mults-->20<!--/fig-->
-against <!--fig:sumcheck_tribit_mults-->28<!--/fig-->, and a merge costs
+against <!--fig:sumcheck_tribit_mults-->28<!--/fig-->. At a step
+of <!--fig:projection_step-->$1.625 \times 2^{22}$<!--/fig--> digits a merge costs
 about <!--fig:projection_merge_mults-->210 million<!--/fig-->, <!--fig:projection_merge_over_sumcheck-->2.8<!--/fig-->
-times the sum-check form's at the same step length.<!--/guard--> So it can only benefit a
-transaction that has neither zero knowledge nor proof-carrying data, which is not a case intended
-for deployment. <!--guard:projection_only_without_pcd:14b5a7-->Even there it gains little: the
-IronwoodJoinSplit in one step is <!--fig:projection_joinsplit_gain_pct-->4<!--/fig-->% cheaper by
-the Booleanity projection, and a recovery transaction of one input
-is <!--fig:projection_recovery_loss_pct-->23<!--/fig-->% dearer, since its shortest step is longer
-than that transaction needs.<!--/guard--> The rule of thumb and the tables of [Writing Kishu
-Circuits](kishu-circuits.md) therefore leave the Booleanity projection out.
+times the sum-check form's.<!--/guard--> <!--guard:projection_break_even:a4557f-->The difference,
+about <!--fig:projection_merge_more_mults-->130 million<!--/fig--> word multiplications, hardly
+moves with the step's length, while the saving grows with the circuits' digits. So the Booleanity
+projection is the dearer form for a small transaction and the cheaper one for a large one. Without
+zero knowledge, a recovery transaction of two
+inputs, <!--fig:projection_recovery2_digits-->4.4 million<!--/fig--> digits,
+is <!--fig:projection_recovery2_pct-->5.4<!--/fig-->% dearer by it; one of four
+inputs, <!--fig:projection_recovery4_digits-->8.9 million<!--/fig--> digits,
+is <!--fig:projection_recovery4_pct-->4.5<!--/fig-->% cheaper; and one of 32
+inputs, <!--fig:projection_recovery32_digits-->72 million<!--/fig--> digits,
+is <!--fig:projection_recovery32_pct-->13<!--/fig-->% cheaper.<!--/guard--> The saving has a
+ceiling, since a constraint's terms cost the same by either form: for a circuit of hashes it is
+about <!--fig:projection_blake3_saving_pct-->25<!--/fig-->% of a BLAKE3 compression's cost.
+
+The reason to leave the Booleanity projection out of [the rule of thumb](#a-rough-cost-model), and
+of the tables of [Writing Kishu Circuits](kishu-circuits.md), is that it cannot be used with zero
+knowledge, and a transaction without zero knowledge is not a case intended for deployment.
 
 ## Committing the witness using Akita
 
