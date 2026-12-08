@@ -24,8 +24,8 @@ very large, its terms are counted at 2.5 doodads and its nonzero coefficients at
 with those of a step and of the merge.
 
 The rule is for a step that proves its digits' range by the sum-check, as every step with zero
-knowledge does. <!--guard:projection_digits_cheaper_merge_dearer:12b032-->Without zero knowledge the
-frontier page's best configurations use the projection instead. There a bit
+knowledge does. <!--guard:projection_digits_cheaper_merge_dearer:5a6802-->Without zero knowledge a
+configuration can use the projection instead. There a bit
 costs <!--fig:projection_bit_doodads-->2.1<!--/fig--> doodads and a
 tribit <!--fig:projection_tribit_doodads-->5.3<!--/fig-->, and a merge costs
 about <!--fig:projection_merge_doodads-->53 million<!--/fig-->, <!--fig:projection_merge_over_sumcheck-->2.8<!--/fig-->
@@ -140,33 +140,39 @@ application's nodes fill the rest, as many as fit, as the [Zoodles](zoodles.md) 
 shows. Zero knowledge asks nothing of the circuit's writer: the scheme hides the witness, and no
 randomizer or blinding wire is needed.
 
-Three costs follow a step's length and not the circuits in it: the zk mask, the merge, and the
-fingerprint route's column sums. The table gives the model's costs for them in doodads, with BLAKE3
-as the merge's hash, for the step lengths that are a power of two or one and a half times one. A
-length between two of the table's can be interpolated. A dash marks a length that has no
-configuration.
+Four costs follow a step's length and not the circuits in it: the opening that makes a transaction's
+proof succinct, the zk mask, the merge, and the fingerprint route's column sums. The table gives the
+model's costs for them in doodads, with BLAKE3 as the merge's hash, for the step lengths that are a
+power of two or one and a half times one. A length between two of the table's can be interpolated. A
+dash marks a length that has no configuration.
 
 <table>
 <thead>
-<tr><th rowspan="2">Step length,<br>digits</th><th rowspan="2">Mask,<br>doodads</th><th colspan="2">Merge of a first step,<br>doodads</th><th colspan="2">Any other merge,<br>doodads</th><th colspan="3">Fingerprint route</th></tr>
-<tr><th>without zk</th><th>with zk</th><th>without zk</th><th>with zk</th><th>digits</th><th>doodads</th><th>with zk, less mask</th></tr>
+<tr><th rowspan="2">Step length,<br>digits</th><th colspan="2">Once a transaction,<br>doodads</th><th colspan="2">Merge of a first step,<br>doodads</th><th colspan="2">Any other merge,<br>doodads</th><th colspan="3">Fingerprint route</th></tr>
+<tr><th>without zk</th><th>with zk</th><th>without zk</th><th>with zk</th><th>without zk</th><th>with zk</th><th>digits</th><th>doodads</th><th>with zk, less mask</th></tr>
 </thead>
 <tbody><!--fig:step_costs_rows-->
-<tr><td style="text-align: center">$1.5 \times 2^{20}$</td><td style="text-align: right">–</td><td style="text-align: right">7,179,531</td><td style="text-align: right">–</td><td style="text-align: right">18,337,797</td><td style="text-align: right">–</td><td style="text-align: right">460,809</td><td style="text-align: right">2,082,425</td><td style="text-align: right">–</td></tr>
-<tr><td style="text-align: center">$2^{21}$</td><td style="text-align: right">29,434,956</td><td style="text-align: right">7,179,531</td><td style="text-align: right">7,802,898</td><td style="text-align: right">18,337,797</td><td style="text-align: right">19,788,403</td><td style="text-align: right">473,031</td><td style="text-align: right">2,168,288</td><td style="text-align: right">2,440,764</td></tr>
-<tr><td style="text-align: center">$1.5 \times 2^{21}$</td><td style="text-align: right">43,369,377</td><td style="text-align: right">7,309,890</td><td style="text-align: right">7,946,380</td><td style="text-align: right">18,598,352</td><td style="text-align: right">20,062,083</td><td style="text-align: right">510,858</td><td style="text-align: right">2,381,537</td><td style="text-align: right">2,675,802</td></tr>
-<tr><td style="text-align: center">$2^{22}$</td><td style="text-align: right">57,303,872</td><td style="text-align: right">7,309,890</td><td style="text-align: right">7,946,380</td><td style="text-align: right">18,598,352</td><td style="text-align: right">20,062,083</td><td style="text-align: right">528,120</td><td style="text-align: right">2,502,806</td><td style="text-align: right">2,807,015</td></tr>
-<tr><td style="text-align: center">$1.5 \times 2^{22}$</td><td style="text-align: right">85,173,088</td><td style="text-align: right">7,440,248</td><td style="text-align: right">8,089,863</td><td style="text-align: right">18,858,908</td><td style="text-align: right">20,335,762</td><td style="text-align: right">574,515</td><td style="text-align: right">2,776,248</td><td style="text-align: right">3,107,181</td></tr>
-<tr><td style="text-align: center">$2^{23}$</td><td style="text-align: right">113,042,603</td><td style="text-align: right">7,440,248</td><td style="text-align: right">8,089,863</td><td style="text-align: right">18,858,908</td><td style="text-align: right">20,335,762</td><td style="text-align: right">598,959</td><td style="text-align: right">2,947,973</td><td style="text-align: right">3,292,986</td></tr>
-<tr><td style="text-align: center">$1.5 \times 2^{23}$</td><td style="text-align: right">168,782,530</td><td style="text-align: right">7,570,607</td><td style="text-align: right">8,233,346</td><td style="text-align: right">19,119,464</td><td style="text-align: right">20,609,442</td><td style="text-align: right">657,324</td><td style="text-align: right">3,305,506</td><td style="text-align: right">3,684,139</td></tr>
-<tr><td style="text-align: center">$2^{24}$</td><td style="text-align: right">224,523,654</td><td style="text-align: right">7,732,170</td><td style="text-align: right">8,233,346</td><td style="text-align: right">19,332,474</td><td style="text-align: right">20,609,442</td><td style="text-align: right">691,848</td><td style="text-align: right">3,645,197</td><td style="text-align: right">3,946,565</td></tr>
-<tr><td style="text-align: center">$1.5 \times 2^{24}$</td><td style="text-align: right">336,009,492</td><td style="text-align: right">7,865,728</td><td style="text-align: right">8,376,828</td><td style="text-align: right">19,596,229</td><td style="text-align: right">20,883,122</td><td style="text-align: right">767,223</td><td style="text-align: right">4,132,814</td><td style="text-align: right">4,467,015</td></tr>
-<tr><td style="text-align: center">$2^{25}$</td><td style="text-align: right">447,500,118</td><td style="text-align: right">7,865,728</td><td style="text-align: right">8,376,828</td><td style="text-align: right">19,596,229</td><td style="text-align: right">20,883,122</td><td style="text-align: right">816,111</td><td style="text-align: right">4,483,128</td><td style="text-align: right">4,838,625</td></tr>
-<tr><td style="text-align: center">$1.5 \times 2^{25}$</td><td style="text-align: right">670,495,734</td><td style="text-align: right">7,999,286</td><td style="text-align: right">8,520,311</td><td style="text-align: right">19,859,984</td><td style="text-align: right">21,156,802</td><td style="text-align: right">915,489</td><td style="text-align: right">5,142,742</td><td style="text-align: right">5,541,528</td></tr><!--/fig--></tbody>
+<tr><td style="text-align: center">$1.5 \times 2^{20}$</td><td style="text-align: right">92,895,487</td><td style="text-align: right">–</td><td style="text-align: right">7,179,531</td><td style="text-align: right">–</td><td style="text-align: right">18,337,797</td><td style="text-align: right">–</td><td style="text-align: right">460,809</td><td style="text-align: right">2,082,425</td><td style="text-align: right">–</td></tr>
+<tr><td style="text-align: center">$2^{21}$</td><td style="text-align: right">93,075,841</td><td style="text-align: right">206,931,350</td><td style="text-align: right">7,179,531</td><td style="text-align: right">7,802,898</td><td style="text-align: right">18,337,797</td><td style="text-align: right">19,788,403</td><td style="text-align: right">473,031</td><td style="text-align: right">2,168,288</td><td style="text-align: right">2,440,764</td></tr>
+<tr><td style="text-align: center">$1.5 \times 2^{21}$</td><td style="text-align: right">123,115,466</td><td style="text-align: right">239,372,673</td><td style="text-align: right">7,309,890</td><td style="text-align: right">7,946,380</td><td style="text-align: right">18,598,352</td><td style="text-align: right">20,062,083</td><td style="text-align: right">510,858</td><td style="text-align: right">2,381,537</td><td style="text-align: right">2,675,802</td></tr>
+<tr><td style="text-align: center">$2^{22}$</td><td style="text-align: right">152,504,404</td><td style="text-align: right">271,610,224</td><td style="text-align: right">7,309,890</td><td style="text-align: right">7,946,380</td><td style="text-align: right">18,598,352</td><td style="text-align: right">20,062,083</td><td style="text-align: right">528,120</td><td style="text-align: right">2,502,806</td><td style="text-align: right">2,807,015</td></tr>
+<tr><td style="text-align: center">$1.5 \times 2^{22}$</td><td style="text-align: right">159,478,584</td><td style="text-align: right">319,856,514</td><td style="text-align: right">7,440,248</td><td style="text-align: right">8,089,863</td><td style="text-align: right">18,858,908</td><td style="text-align: right">20,335,762</td><td style="text-align: right">574,515</td><td style="text-align: right">2,776,248</td><td style="text-align: right">3,107,181</td></tr>
+<tr><td style="text-align: center">$2^{23}$</td><td style="text-align: right">166,479,975</td><td style="text-align: right">368,042,950</td><td style="text-align: right">7,440,248</td><td style="text-align: right">8,089,863</td><td style="text-align: right">18,858,908</td><td style="text-align: right">20,335,762</td><td style="text-align: right">598,959</td><td style="text-align: right">2,947,973</td><td style="text-align: right">3,292,986</td></tr>
+<tr><td style="text-align: center">$1.5 \times 2^{23}$</td><td style="text-align: right">184,869,992</td><td style="text-align: right">454,718,626</td><td style="text-align: right">7,570,607</td><td style="text-align: right">8,233,346</td><td style="text-align: right">19,119,464</td><td style="text-align: right">20,609,442</td><td style="text-align: right">657,324</td><td style="text-align: right">3,305,506</td><td style="text-align: right">3,684,139</td></tr>
+<tr><td style="text-align: center">$2^{24}$</td><td style="text-align: right">203,223,488</td><td style="text-align: right">541,383,205</td><td style="text-align: right">7,732,170</td><td style="text-align: right">8,233,346</td><td style="text-align: right">19,332,474</td><td style="text-align: right">20,609,442</td><td style="text-align: right">691,848</td><td style="text-align: right">3,645,197</td><td style="text-align: right">3,946,565</td></tr>
+<tr><td style="text-align: center">$1.5 \times 2^{24}$</td><td style="text-align: right">228,081,180</td><td style="text-align: right">718,606,600</td><td style="text-align: right">7,865,728</td><td style="text-align: right">8,376,828</td><td style="text-align: right">19,596,229</td><td style="text-align: right">20,883,122</td><td style="text-align: right">767,223</td><td style="text-align: right">4,132,814</td><td style="text-align: right">4,467,015</td></tr>
+<tr><td style="text-align: center">$2^{25}$</td><td style="text-align: right">252,910,049</td><td style="text-align: right">890,820,567</td><td style="text-align: right">7,865,728</td><td style="text-align: right">8,376,828</td><td style="text-align: right">19,596,229</td><td style="text-align: right">20,883,122</td><td style="text-align: right">816,111</td><td style="text-align: right">4,483,128</td><td style="text-align: right">4,838,625</td></tr>
+<tr><td style="text-align: center">$1.5 \times 2^{25}$</td><td style="text-align: right">283,806,835</td><td style="text-align: right">1,223,377,043</td><td style="text-align: right">7,999,286</td><td style="text-align: right">8,520,311</td><td style="text-align: right">19,859,984</td><td style="text-align: right">21,156,802</td><td style="text-align: right">915,489</td><td style="text-align: right">5,142,742</td><td style="text-align: right">5,541,528</td></tr><!--/fig--></tbody>
 </table>
 
-The mask is paid once by a transaction with zero knowledge, at the length of the step that it hands
-off, whatever that step holds and whichever route its multiplications take.
+A transaction pays once for the opening that makes its proof succinct, and with zero knowledge for
+one mask as well. The table gives the opening without zero knowledge, and the mask and the opening
+of the masked accumulator together with it. Both are at the length of the transaction's steps,
+whatever they hold and whichever route its multiplications
+take. <!--guard:once_mask_share_grows:508339-->The mask
+is <!--fig:once_mask_pct_min-->14<!--/fig-->% of the two at the table's shortest step
+and <!--fig:once_mask_pct_max-->55<!--/fig-->% at its longest.<!--/guard--> The opening's times are
+[measured](../book/src/proof-systems/regenerating.md), and the model interpolates between them.
 
 A merge is paid in each step after the first. The steps are a chain, so the first merge takes in a
 first step. That step's claim is carried on as it stands, and the merge has nothing to fold: it is
@@ -189,9 +195,9 @@ So a transaction's cost has four parts:
 - a merge in each step after the first: of a first step in the second, and in each later one a
   merge with a fold, with the digits in use in the step that it merges;
 - the fingerprint route's cost in each step that has multiplications by that route; and
-- with zero knowledge, one mask.
+- what is paid once: the opening, and with zero knowledge the mask.
 
-For a recovery transaction with zero knowledge, <!--guard:transaction_in_four_parts:da70cb-->of one,
+For a recovery transaction with zero knowledge, <!--guard:transaction_in_four_parts:241ba3-->of one,
 two, or four inputs proved separately, the four parts sum to within a twentieth of the model's
 transaction.<!--/guard-->
 

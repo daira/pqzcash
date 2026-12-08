@@ -283,11 +283,11 @@ A signature scheme at the 192-bit level compounds its cost with the proof system
 only, the frontier page's transaction list has a Zoodles transaction whose two spends are authorized
 by one SLH-DSA-SHAKE-192s signature, which the [SLH-DSA page](auth-slhdsa.md)
 describes: <!--fig:app_zoodles_slhdsa192s_kishu-->283 million<!--/fig--> of Kishu's digits, which
-Kishu proves with zero knowledge in <!--fig:sigtx_slhdsa_147_s-->6.70<!--/fig--> s on one core at
-the default floor with BLAKE3, and in <!--fig:sigtx_slhdsa_level3_blake2b_s-->9.66<!--/fig--> s at
+Kishu proves with zero knowledge in <!--fig:sigtx_slhdsa_147_s-->7.28<!--/fig--> s on one core at
+the default floor with BLAKE3, and in <!--fig:sigtx_slhdsa_level3_blake2b_s-->10.4<!--/fig--> s at
 this floor with BLAKE2b-384. With leanSPHINCS over BLAKE3 as the signature those
-are <!--fig:sigtx_leansphincs_147_s-->0.0990<!--/fig--> s
-and <!--fig:sigtx_leansphincs_level3_blake2b_s-->0.158<!--/fig--> s.
+are <!--fig:sigtx_leansphincs_147_s-->0.345<!--/fig--> s
+and <!--fig:sigtx_leansphincs_level3_blake2b_s-->0.453<!--/fig--> s.
 
 ## How much to trust the Module-SIS parameters
 
