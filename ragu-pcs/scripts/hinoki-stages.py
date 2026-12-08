@@ -54,8 +54,19 @@ def main():
             current["integer folds"] = float(m.group(1))
             current["product reduction"] = float(m.group(2))
             continue
-        elif m := re.match(r"beep_opening total_ms=([\d.]+)", text):
+        elif m := re.match(r"beep_opening total_ms=([\d.]+)(.*)", text):
             current["BEEP opening"] = float(m.group(1))
+            # The searches for the grinding nonces, whose times are random.
+            current["BEEP grinding"] = sum(
+                float(ms) for ms in re.findall(r"_grind_ms=([\d.]+)", m.group(2))
+            )
+            continue
+        elif m := re.match(
+            r"proof census checks=(\d+) arithmetic_reduction=(\d+) shared_opening=(\d+) total=(\d+)",
+            text,
+        ):
+            names = ("checks bytes", "reduction bytes", "opening bytes", "proof bytes")
+            current.update(zip(names, map(int, m.groups())))
             continue
         elif re.match(r"(recovery|action_bitz|full_bitz) run=\d+ ", text):
             for key in ("synthesis", "prove"):
@@ -75,9 +86,12 @@ def main():
     for stage in stages:
         ms = median(stage) - (median("synthesis") if stage == "witness" else 0)
         print(f"{stage}\t{ms:.1f}")
-    for part in ("integer folds", "product reduction", "BEEP opening"):
+    for part in ("integer folds", "product reduction", "BEEP opening", "BEEP grinding"):
         if all(part in r for r in runs):
             print(f"opening: {part}\t{median(part):.1f}")
+    for part in ("checks bytes", "reduction bytes", "opening bytes", "proof bytes"):
+        if all(part in r for r in runs):
+            print(f"{part}\t{median(part):.0f}")
 
 
 if __name__ == "__main__":

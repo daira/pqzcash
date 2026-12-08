@@ -402,22 +402,25 @@ proofs, and build against a halo2 checkout beside the orchard one. Neither chang
   RAYON_NUM_THREADS=1 HALO2_FULL_BITZ_TRACE=1 HALO2_BITZ_OPENING_TIMINGS=1 \
       target/release/deps/recovery-* --bench 2>&1 | python hinoki-stages.py
   ```
-- **The check of the rates** (`HINOKI_REPLAY` in the model) is a replay of the prototype's archived
-  benchmark, at the orchard and halo2 revisions that the record names:
+- **The check of the rates** is a replay of the prototype's archived benchmark, at the orchard and
+  halo2 revisions that `HINOKI_REPLAY` in the model names:
   [`scripts/hinoki-replay.sh`](../../../ragu-pcs/scripts/hinoki-replay.sh). Its `build` exports
   the archived revision from a clone of the pull request's branch into a new directory, pins Halo 2
   as the prototype's own replay does, and compiles. Its `bench`, on mains with nothing else
-  running, proves the Action circuit and the earlier recovery circuit six times each on one thread,
-  prints the relations' counts and the medians of the stages, and compares every proof with the
-  prototype's reference table of lengths and digests:
+  running, proves the Action circuit and the earlier recovery circuit at their own profiles on one
+  thread, prints the relations' counts and the medians of the stages, and compares every proof with
+  the prototype's reference table of lengths and digests. Its `sweep` proves the two at other
+  opening profiles, ten measured proofs each, and writes
+  [`estimates/hinoki-profiles.tsv`](../../../ragu-pcs/estimates/hinoki-profiles.tsv) through
+  [`scripts/hinoki-profiles.py`](../../../ragu-pcs/scripts/hinoki-profiles.py); the model reads
+  that table, and takes the IronwoodJoinSplit's own rates from its record (`hinoki_rates`):
 
   ```
   scripts/hinoki-replay.sh build ORCHARD_CLONE DIRECTORY
   caffeinate -i -s scripts/hinoki-replay.sh bench ORCHARD_CLONE DIRECTORY
+  caffeinate -i -s scripts/hinoki-replay.sh sweep ORCHARD_CLONE DIRECTORY \
+      > estimates/hinoki-profiles.tsv
   ```
-
-  The record's `rest` is the opening's time less its product reduction and BEEP, and its rates
-  are in the model (`hinoki_rates`).
 
 ## The 𝔽₂ family
 
