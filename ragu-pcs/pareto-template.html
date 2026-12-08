@@ -1360,6 +1360,47 @@ code { font-family: var(--mono); font-size: 0.92em; }
   Pallas are <!--fig:hinoki_sumchecks_pct-->24<!--/fig-->% and the hashes' sum-check over the binary
   field <!--fig:hinoki_binary_pct-->21<!--/fig-->%. So the code's rate, which sets the commitment's
   cost, matters little to the prover, and a low rate buys a small proof cheaply.</p>
+  <h4 id="hinoki-estimate">Estimating another circuit</h4>
+  <p>The stages give rates for a circuit of about this one's size, at this opening
+  profile. <!--guard:hinoki_rates_hold:4bb466-->A proof costs
+  about <!--fig:hinoki_rate_bit_ns-->41<!--/fig-->&nbsp;ns for each witness bit, in the bit sum-check
+  and the opening's product trees and folds; <!--fig:hinoki_rate_product_us-->0.44<!--/fig-->&nbsp;μs
+  for each product over Pallas; <!--fig:hinoki_rate_binary_gate_ns-->59<!--/fig-->&nbsp;ns for each
+  gate of the binary relation, and <!--fig:hinoki_rate_binary_bit_ns-->16<!--/fig-->&nbsp;ns for each
+  of its bits in packing the witness; and <!--fig:hinoki_rate_codeword_ms-->67<!--/fig-->&nbsp;ms
+  for the commitment and BEEP, which follow the codeword's length and not the circuit. These are
+  the measured IronwoodJoinSplit's rates alone. To check that they are rates, the prototype's
+  archived benchmark was replayed at an earlier revision
+  (orchard <!--fig:hinoki_replay_orchard_rev-->5050d27<!--/fig-->,
+  halo2 <!--fig:hinoki_replay_halo2_rev-->a88d251<!--/fig-->), with every proof's digest the published
+  one. Its Action circuit has <!--fig:hinoki_replay_action_bits_m-->4.16 million<!--/fig--> witness bits,
+  <!--fig:hinoki_replay_action_products-->44,613<!--/fig--> products, and no binary relation, and its
+  proof takes <!--fig:hinoki_replay_action_ms-->265<!--/fig-->&nbsp;ms: the rates give
+  that <!--fig:hinoki_replay_action_off_pct-->2.4<!--/fig-->% low. Its earlier recovery circuit's proof
+  takes <!--fig:hinoki_replay_recovery_ms-->553<!--/fig-->&nbsp;ms, which the rates
+  give <!--fig:hinoki_replay_recovery_off_pct-->1.4<!--/fig-->% high.<!--/guard--></p>
+  <p>An estimate by these rates has limits, which the replay does not remove:</p>
+  <ul>
+  <li>The binary relation's rate is the least sure. The earlier recovery circuit's binary sum-check
+  takes <!--fig:hinoki_replay_binary_gate_ns-->48<!--/fig-->&nbsp;ns a gate, and the rates
+  overestimate it by <!--fig:hinoki_replay_binary_over_pct-->21<!--/fig-->%. Each revision has one
+  circuit with a binary relation, so a rate that differs between the revisions cannot be told
+  from a relation that changed between them.</li>
+  <li>All three circuits commit a codeword of <!--fig:hinoki_codeword_log-->$2^{28}$<!--/fig--> bits: the
+  Action circuit's shorter witness is at a rate
+  of <!--fig:hinoki_replay_action_rate-->1/64<!--/fig-->. So the commitment and BEEP have no measured
+  rate, and the estimate is for that codeword alone.</li>
+  <li>All three fill <!--fig:hinoki_fill_pct_min-->93<!--/fig-->%
+  to <!--fig:hinoki_fill_pct_max-->99<!--/fig-->% of the power of two that their witness is padded to.
+  So the measurements do not say whether a cost follows the bits in use or the padded length, and a
+  circuit just over a power of two may cost up to twice its estimate.</li>
+  <li>The rates are of traced proofs, which take <!--fig:hinoki_trace_overhead_pct-->1.3<!--/fig-->%
+  longer than untraced ones. They are for one thread, leave out synthesis, and say nothing of memory
+  or of a proof with zero knowledge, which Hinoki does not have.</li>
+  <li>A circuit that the prototype does not build has no counts from its compiler. Counts taken
+  from this study's own accounting of bits and multiplications would be a further
+  approximation.</li>
+  </ul>
   <h3 id="bitz">BitZ</h3>
   <p>BitZ <a href="#ref-bgk26">[BGK+26]</a> removes that price. It is a hash-based commitment for
   multilinears over any finitely generated ring. The witness is bit-decomposed and committed packed

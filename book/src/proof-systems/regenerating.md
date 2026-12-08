@@ -402,6 +402,22 @@ proofs, and build against a halo2 checkout beside the orchard one. Neither chang
   RAYON_NUM_THREADS=1 HALO2_FULL_BITZ_TRACE=1 HALO2_BITZ_OPENING_TIMINGS=1 \
       target/release/deps/recovery-* --bench 2>&1 | python hinoki-stages.py
   ```
+- **The check of the rates** (`HINOKI_REPLAY` in the model) is a replay of the prototype's archived
+  benchmark, at the orchard and halo2 revisions that the record names:
+  [`scripts/hinoki-replay.sh`](../../../ragu-pcs/scripts/hinoki-replay.sh). Its `build` exports
+  the archived revision from a clone of the pull request's branch into a new directory, pins Halo 2
+  as the prototype's own replay does, and compiles. Its `bench`, on mains with nothing else
+  running, proves the Action circuit and the earlier recovery circuit six times each on one thread,
+  prints the relations' counts and the medians of the stages, and compares every proof with the
+  prototype's reference table of lengths and digests:
+
+  ```
+  scripts/hinoki-replay.sh build ORCHARD_CLONE DIRECTORY
+  caffeinate -i -s scripts/hinoki-replay.sh bench ORCHARD_CLONE DIRECTORY
+  ```
+
+  The record's `rest` is the opening's time less its product reduction and BEEP, and its rates
+  are in the model (`hinoki_rates`).
 
 ## The 𝔽₂ family
 

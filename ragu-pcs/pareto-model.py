@@ -6324,7 +6324,9 @@ HINOKI = dict(
     query_grinding_bits=16,
     tree_levels=32,
     # The medians of ten traced proofs' stages, in milliseconds (scripts/hinoki-stages.py).
-    # `rest` is what the opening takes beside its product trees and BEEP.
+    # `rest` is what the opening takes beside its product trees and BEEP. A traced proof takes a
+    # little longer than an untraced one; `traced_prove_ms` is the traced proofs' median.
+    traced_prove_ms=602.1,
     stage_ms=dict(
         witness=41.3,
         commitment=35.0,
@@ -6338,6 +6340,113 @@ HINOKI = dict(
     ),
 )
 HINOKI_PROVE_S = statistics.median(HINOKI["prove_ms"]) / 1000
+# The prototype's archived benchmark, replayed at the revision it names (scripts/hinoki-replay.sh):
+# its Action circuit, which has no binary relation, and an earlier recovery circuit, on one
+# thread, five traced proofs each after a warm-up, every proof's digest the published one. Typed
+# from the script's output, as HINOKI's stages are. They check that the rates below are rates.
+HINOKI_REPLAY = dict(
+    orchard_revision="5050d272bc9f7b9e6fce1c6044a7240a9c0d9444",
+    halo2_revision="a88d251e60702cea456ba9baf6235a5103730753",
+    circuits=dict(
+        action=dict(
+            witness_bits=4_159_049,
+            padded_log=22,
+            rate_logs=(6, 8),
+            products=44_613,
+            binary_gates=0,
+            binary_bits=0,
+            traced_prove_ms=265.4,
+            stage_ms=dict(
+                commitment=32.3,
+                products=18.5,
+                lookups=0.7,
+                bits=61.3,
+                binary=0.0,
+                product_trees=94.6,
+                rest=19.9,
+                beep=35.9,
+            ),
+        ),
+        recovery=dict(
+            witness_bits=7_834_960,
+            padded_log=23,
+            rate_logs=(5, 8),
+            products=77_755,
+            binary_gates=1_806_560,
+            binary_bits=1_829_344,
+            traced_prove_ms=552.9,
+            stage_ms=dict(
+                commitment=35.7,
+                products=32.2,
+                lookups=0.2,
+                bits=116.7,
+                binary=87.6,
+                product_trees=181.2,
+                rest=37.0,
+                beep=35.5,
+            ),
+        ),
+    ),
+)
+# The stages by what each follows. A proof's time beyond its timed stages, which is mostly the
+# packing of the witness, follows the binary relation's bits: the Action circuit has next to
+# none of it.
+HINOKI_BIT_STAGES = ("bits", "product_trees", "rest")
+HINOKI_CODEWORD_STAGES = ("commitment", "beep", "lookups")
+
+
+def hinoki_parts(record, rates=None):
+    """A traced proof's time in milliseconds by what it follows: the witness's bits, the
+    products over Pallas, the codeword, the binary relation's gates, and its bits. Measured,
+    from the record's stages, or estimated by `rates` from its counts."""
+    if rates is not None:
+        return dict(
+            bits=rates["bit_ns"] * record["witness_bits"] / 1e6,
+            products=rates["product_ns"] * record["products"] / 1e6,
+            codeword=rates["codeword_ms"],
+            binary=rates["binary_gate_ns"] * record["binary_gates"] / 1e6,
+            packing=rates["binary_bit_ns"] * record["binary_bits"] / 1e6,
+        )
+    stages = record["stage_ms"]
+    timed = sum(ms for stage, ms in stages.items() if stage != "witness")
+    return dict(
+        bits=sum(stages[s] for s in HINOKI_BIT_STAGES),
+        products=stages["products"],
+        codeword=sum(stages[s] for s in HINOKI_CODEWORD_STAGES),
+        binary=stages["binary"],
+        packing=record["traced_prove_ms"] - timed,
+    )
+
+
+def hinoki_rates(record):
+    """The rates that one traced measurement gives. The codeword's stages have no rate: they
+    are taken as they are, for a codeword of the same length."""
+    parts = hinoki_parts(record)
+    return dict(
+        bit_ns=parts["bits"] / record["witness_bits"] * 1e6,
+        product_ns=parts["products"] / record["products"] * 1e6,
+        codeword_ms=parts["codeword"],
+        binary_gate_ns=parts["binary"] / record["binary_gates"] * 1e6,
+        binary_bit_ns=parts["packing"] / record["binary_bits"] * 1e6,
+    )
+
+
+# The rates are the measured IronwoodJoinSplit's alone, at the model's revision.
+HINOKI_RATES = hinoki_rates(HINOKI)
+
+
+def hinoki_estimate_ms(witness_bits, products, binary_gates, binary_bits):
+    """A traced Hinoki proof's time on one thread for a circuit of these counts, in
+    milliseconds, at the measured circuit's opening profile and codeword length."""
+    counts = dict(
+        witness_bits=witness_bits,
+        products=products,
+        binary_gates=binary_gates,
+        binary_bits=binary_bits,
+    )
+    return sum(hinoki_parts(counts, HINOKI_RATES).values())
+
+
 BITZ_HYBRID_MS = {
     23: (35.4, 24.3),
     24: (57.1, 47.3),
@@ -10541,6 +10650,66 @@ def define_figures():
         "bitz_probably_optimistic",
         "Hinoki's measured time for the IronwoodJoinSplit, without zero knowledge, is over five times this model's time for BitZ in one proof with it",
         HINOKI_PROVE_S * RATE_PER_S > 5 * bitz_js[1],
+    )
+    # The rates, and the replay's check of them.
+    hr, replay = HINOKI_RATES, HINOKI_REPLAY["circuits"]
+    fig("hinoki_rate_bit_ns", sig(hr["bit_ns"], 2))
+    fig("hinoki_rate_product_us", sig(hr["product_ns"] / 1000, 2))
+    fig("hinoki_rate_codeword_ms", sig(hr["codeword_ms"], 2))
+    fig("hinoki_rate_binary_gate_ns", sig(hr["binary_gate_ns"], 2))
+    fig("hinoki_rate_binary_bit_ns", sig(hr["binary_bit_ns"], 2))
+    fig(
+        "hinoki_trace_overhead_pct",
+        sig(100 * (hk["traced_prove_ms"] / 1000 / HINOKI_PROVE_S - 1), 2),
+    )
+    fig("hinoki_replay_orchard_rev", HINOKI_REPLAY["orchard_revision"][:7])
+    fig("hinoki_replay_halo2_rev", HINOKI_REPLAY["halo2_revision"][:7])
+    estimates = {name: (hinoki_parts(c, hr), hinoki_parts(c)) for name, c in replay.items()}
+    off = {
+        name: sum(est.values()) / c["traced_prove_ms"] - 1
+        for (name, c), (est, _) in zip(replay.items(), estimates.values())
+    }
+    for name, c in replay.items():
+        fig(f"hinoki_replay_{name}_ms", round(c["traced_prove_ms"]))
+        fig(f"hinoki_replay_{name}_off_pct", sig(100 * abs(off[name]), 2))
+        fig(f"hinoki_replay_{name}_bits_m", millions(c["witness_bits"], 3))
+        fig(f"hinoki_replay_{name}_products", fmt(c["products"]))
+    binary_est, binary_measured = (parts["binary"] for parts in estimates["recovery"])
+    fig("hinoki_replay_binary_over_pct", round(100 * (binary_est / binary_measured - 1)))
+    fig(
+        "hinoki_replay_binary_gate_ns",
+        sig(binary_measured / replay["recovery"]["binary_gates"] * 1e6, 2),
+    )
+    fills = [c["witness_bits"] / 2 ** c["padded_log"] for c in (hk, *replay.values())]
+    fig("hinoki_fill_pct_min", round(100 * min(fills)))
+    fig("hinoki_fill_pct_max", round(100 * max(fills)))
+    codewords = {c["padded_log"] + c["rate_logs"][0] for c in (hk, *replay.values())}
+    (codeword_log,) = codewords
+    fig("hinoki_codeword_log", tex_pow2(codeword_log))
+    fig(
+        "hinoki_replay_action_rate",
+        f"1/{2 ** replay['action']['rate_logs'][0]}",
+    )
+    guard(
+        "hinoki_rates_hold",
+        "Hinoki's rates, which are its measured IronwoodJoinSplit's alone, give the traced proofs of the replayed Action circuit and earlier recovery circuit to within 3% each, the first low and the second high, and their stages that follow the witness's bits to within 5%; they overestimate the earlier recovery circuit's binary sum-check by between a tenth and three tenths; the Action circuit has no binary relation and about half the witness bits; and all three circuits commit a codeword of one length",
+        all(abs(x) < 0.03 for x in off.values())
+        and off["action"] < 0 < off["recovery"]
+        and all(
+            abs(est["bits"] / measured["bits"] - 1) < 0.05 for est, measured in estimates.values()
+        )
+        and 0.1 < binary_est / binary_measured - 1 < 0.3
+        and replay["action"]["binary_gates"] == 0
+        and 0.45 < replay["action"]["witness_bits"] / hk["witness_bits"] < 0.55
+        and len(codewords) == 1
+        and abs(sum(hinoki_parts(hk).values()) - hk["traced_prove_ms"]) < 0.05
+        and abs(
+            hinoki_estimate_ms(
+                hk["witness_bits"], hk["products"], hk["binary_gates"], hk["binary_bits"]
+            )
+            - hk["traced_prove_ms"]
+        )
+        < 0.05,
     )
     guard(
         "hinoki_stages",
