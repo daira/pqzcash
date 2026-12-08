@@ -8056,3 +8056,110 @@ To do next: run the benchmark again; then amend the commit in the Akita checkout
 patch again, and commit it with the script and the table. The tracked patch, script, and table
 are still those of the first measurement, apart from the script, which is changed in the working
 tree.
+
+## 2026-12-08, afternoon: the opening in the model, and what its schedule trades
+
+Branch `hinoki`. This entry supersedes the two before it where they differ.
+
+**The measurement is complete.** Akita's prover does accept a polynomial of $2^{26}$ coefficients.
+The table has 72 shapes from one run: one, five, seven, nine, and ten digit planes over the 64-bit
+field at $2^{19}$ to $2^{26}$ coefficients; nine and ten planes over the 128-bit field at $2^{21}$
+to $2^{26}$; and the dense presets of both fields at $2^{16}$ to $2^{25}$. Two runs of the 56 shapes
+that both have agree to 3%. The five-plane and seven-plane presets were added so that an opening
+between one plane and nine is priced between measured points: a straight line would have been low by
+up to 26 ms at short lengths, and within 6% from $2^{22}$ up.
+
+**The entry before last was wrong that the opening is mostly a fixed cost.** That held to $2^{23}$,
+which is as far as the first measurement went. At nine planes the time is 275 ms at $2^{22}$, 406 ms
+at $2^{24}$, and 837 ms at $2^{26}$. A plane is not worth a flat 10 ms either: from one plane to
+nine is about 10 ms a plane at $2^{22}$ and 54 ms a plane at $2^{26}$, and from nine to ten is next
+to nothing.
+
+**In the model.** Every transaction of Kishu and of Akita's 64-bit and 128-bit fields pays one
+opening, in either state of the page's checkbox for no proof-carrying data, interpolated linearly in
+the number of coefficients between measured lengths and linearly in planes between measured plane
+counts. A Kishu step is opened at one plane, Akita's own fields at their dense presets, and under
+zero knowledge the masked accumulator at the mask's planes, which for Akita's own fields has a
+coordinate for each digit and so is 22 or 43 times as long as the accumulator. A configuration whose
+opening is outside the measured shapes has no transaction: the longer zero-knowledge configurations
+of Akita's two fields, from about $2^{26.1}$ coordinates, and three of their longest without zero
+knowledge. Akita over Pasta carries no opening. A leaf that a hardware wallet hands over is not
+opened by the wallet. The plane count under zero knowledge takes the floor's own challenge weight;
+the stored mask width elsewhere in the model takes the catalog's weight at every floor, which
+differs at the 170-bit floor alone and is not reconciled.
+
+**What it did to the figures.** In Kishu with zero knowledge the IronwoodJoinSplit in one step is
+0.459 s at the 147-bit floor and 0.540 s at the 170-bit floor, where the pages said 0.214 s and
+0.283 s. A recovery transaction is 0.319 s with zero knowledge and 0.169 s without. The earlier
+figures were too low, since the opening was always to be paid. Small transactions change most: a
+Zoodles spend by preimage without zero knowledge goes from 1.7 ms to 121 ms.
+
+**What it overturned.** The opening is about three quarters of a recovery transaction, with zero
+knowledge and without. It follows the accumulator's length, so it sets the step's length as the mask
+did: the best recovery configuration is two steps of the same length either way, and without zero
+knowledge it uses the sum-check, not the projection in one step. With proof-carrying data allowed,
+the IronwoodJoinSplit takes two shorter steps and is 13% cheaper than in one step, where it was 51%.
+The step table on the Kishu circuits page gives what a transaction pays once, the opening and with
+zero knowledge the mask, in place of the mask alone.
+
+**Where the opening's time goes** (two traced openings). Akita's opening is a chain of folds, each
+of which makes a shorter witness of wider digits, down to a terminal witness that is sent in the
+clear. At nine planes and $2^{22}$ coefficients the root fold over the polynomial takes 44 ms of 279
+ms, and the five levels below it the rest. Within a sum-check each round halves, as it should.
+Across levels the falling length is offset by the digit base, which rises from $2^3$ to $2^6$: a row
+costs about 7 ns at base $2^4$ and 50 ns at base $2^6$. So the levels cost much the same, and every
+opening ends in the same last levels, which is why small openings have a floor of about 100 ms.
+There is no grinding cost to speak of, and the transforms of the public matrices are a few
+milliseconds.
+
+**The planner minimizes bytes.** Its score is proof bytes times $2^{18}$ plus the folds' output
+witness lengths, so a byte outweighs a whole level of the tail, and the work it counts ignores the
+digit base. Planned at lower weights, at $2^{22}$ coefficients and nine planes, and timed:
+
+| Weight | Folds | Opening | Proof |
+|---|---|---|---|
+| $2^{18}$, as measured in the table | 5 | 286 ms | 63.4 kbytes |
+| $2^{5}$ | 4 | 247 ms | 69.8 kbytes |
+| $2^{4}$ | 3 | 227 ms | 82.8 kbytes |
+| $2^{2}$ | 1 | 233 ms | 271.5 kbytes |
+
+By the product of the transaction's time and the proof's size, the first two are equal and the third
+is a step past the knee, under the ceiling of 100 kbytes that the user gave. One fold is no faster
+than three under zero knowledge. Capping the digit base at $2^5$ or $2^4$ saves about 6%, less than
+the trace suggested: narrower digits need more of them and leave longer witnesses. At one plane the
+same weights give other depths, so a variant is identified by its weight and not by a number of
+folds. The prover takes a schedule planned at another weight without complaint.
+
+**Another run is needed** (the user: skip it for now). The page should plot a Kishu configuration at
+the planner's own weight and again at $2^{4}$, the schedule that saves 59 ms of the opening above,
+so that the page's other axes choose between them. That needs the weight as an option of the planner
+in the patch for the Akita checkout (a variable read once in the planner's score, in place of its
+constant), the script planning and timing the 40 Kishu shapes at that weight, a column for the
+weight in the table, and the model's configurations doubled. Planning those shapes is an hour or
+two, which is why it waits. A variant's proof bytes would be the model's bytes times the measured
+ratio of the variant to the default at the same shape, since the model's bytes are planned at each
+floor's own policy and the measurements are at Akita's 128-bit policy. Akita's own two fields would
+stay at the default.
+
+**The lesson for the model's optimizer** (the user). Optimizing one phase's parameters apart from
+the others is premature: what a phase contributes depends on the rest of the proof system, as it did
+for the windows of fixed-base multiplications. For each phase or component with parameters of its
+own, keep several options near the knee of its frontier, then combine the phases' frontiers, by a
+sum of frontiers or by the page's dominance test, or plot the cross product where that is not
+cluttered. To find a knee on a log-log plot, sweep a line at 45 degrees, which is to minimize the
+product of the two measures; that is a rule of thumb, and the points either side are worth a look.
+And the planner should keep more of what it computes, so that a variant does not cost a run of
+hours.
+
+**Still to correct in the prose**, written under the reading that a masked accumulator is handed to
+an aggregator, or under the old charge: the checkbox's label, which says that the opening is charged
+if applicable; the section on no proof-carrying data, which describes a charge by the committed
+digit; the frontier page's zero-knowledge section and its masking fold; the zk note's section on the
+user's online cost; the reason given for a hardware wallet's handoff; and a sentence on the Ironwood
+recovery page that a key's shared part approaches its share of the circuit. Not yet written: a note
+on the frontier page that some zero-knowledge configurations of Akita's two fields have no
+transaction and why, and the passage on the Proof Systems page on where split accumulation is used.
+
+**How to work here**: a command shown to the user gets run, so show a benchmark's command only when
+everything that it needs exists; and after a here-document's last line a command runs whatever came
+before it, so a step that must follow a script's success goes on the here-document's own line.
