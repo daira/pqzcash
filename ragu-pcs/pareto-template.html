@@ -3256,7 +3256,7 @@ function render() {
   // is left out and the other is named for what it is; a configuration that exists only for
   // such a proof (nopcd_only) is shown only then.
   const famBox = document.querySelector('#fam-bitz_rec');
-  if (famBox) famBox.parentElement.lastElementChild.textContent = famName('bitz_rec');
+  if (famBox) famBox.parentElement.lastElementChild.innerHTML = famName('bitz_rec');
   const inMode = p => noPcd ? p.family !== 'bitz_arc' : !p.nopcd_only;
   for (const side of SIDES) {
     const [txKind, txCount] = txSelect(side).value.split(':');
