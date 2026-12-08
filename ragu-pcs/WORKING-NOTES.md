@@ -7931,3 +7931,107 @@ quote figures with proof-carrying data; a draft page on what is argued for zero 
 rewrite the same passages cannot be separated afterwards; record the working tree as a git tree
 object before splitting it into commits, and compare the index with it before the last one; and a
 book page that moves needs a redirect, since its old address is in circulation.
+
+## 2026-12-08: the opening measured, the cut at 7σ, and where split accumulation is used
+
+Branch `hinoki`, from main, pushed with four commits past the merge of the page redirects: Hinoki
+as a measured family; working notes; Akita's opening timed on bounded polynomials; and the cut of
+a masked response at 7σ. This entry corrects parts of the one before it.
+
+**A corrected reading** (the user). Split accumulation, handing over a masked response that is
+not succinct, is an optimization inside one prover, or between provers on a fast local network,
+such as an exchange aggregating its own outgoing transactions. It is not how a transaction
+normally reaches an aggregator. Over a wide-area network a transaction is sent compressed, at
+about 80 kbytes: megabytes are more exposed to a stall or to congestion, and the concern is
+reliability more than bandwidth. A hardware wallet's link to its host is not fast either. The
+wallet hands over a response because its leaf's response is smaller than a succinct proof would
+be, and the device cannot afford to compress.
+
+So a transaction's cost is for a succinct proof, with or without zero knowledge, and whether or
+not the page's checkbox for no proof-carrying data is ticked: the user's steps and local merges,
+the masking fold under zero knowledge, and the compression, which is Akita's opening, of the
+masked accumulator under zero knowledge. An aggregator's merge takes in succinct proofs. The
+entry before this one suggested a helper that compresses a response sent to it; that only saves
+latency where the reliable upload bandwidth exceeds the response's size less the proof's, over
+the user's own compression time less the helper's. With a helper that takes no time that is
+about 550 Mbit/s at the 147-bit floor and 660 Mbit/s at the 170-bit floor, for the
+IronwoodJoinSplit's step.
+
+Written under the old reading, and still to correct: the frontier page's zero-knowledge section
+and its masking fold, which speak of a handoff to a public aggregator and of a masked accumulator
+that passes to it; the zk note's section on the user's online cost, whose deferral of the
+decomposition is right for the local case and should be presented as that case; the reason
+given for the hardware wallet's handoff; and the checkbox's label, since the opening is charged
+in either state.
+
+**Akita's opening, measured** (a patch for the Akita checkout, a script, and a table, all
+tracked). One polynomial over the 64-bit field with bounded coefficients, on one thread, in
+milliseconds to prove:
+
+| Coefficients | One digit plane | Nine planes |
+|---|---|---|
+| $2^{20}$ | 118 | 195 |
+| $2^{22}$ | 191 | 263 |
+| $2^{23}$ | 208 | 313 |
+
+A dense polynomial, 22 planes, takes 226 ms at $2^{20}$. The fill does not matter: a polynomial
+that is 98% zeros, or one whose top plane is 92% zeros, takes the same time to within 3%. The
+commitment does get cheaper with zeros. So the opening is mostly a cost that does not grow with
+the polynomial, with 12 to 16 ns a coefficient and 10 to 13 ms a plane on top.
+
+That zeros do not help is mostly inherent. The first fold replaces the witness with random
+combinations of its blocks, which are dense, and every later level acts on those. Only the first
+pass reads the source, and the measurement prices that pass at about 1.4 ns a digit, so skipping
+the zeros of a masked response's top plane would save under 10 ms.
+
+**What the measurement overturns.** The model charges the opening by scaling one dense
+measurement by digits, which is wrong both ways. For the IronwoodJoinSplit's step at the 147-bit
+floor the unmasked opening is about 0.21 s where the model charges 0.050 s, and the masked one
+about 0.29 s where the entry before this one estimated 0.53 s. The user's whole time would be
+about 0.45 s with zero knowledge and 0.27 s without, where the pages say 0.214 s. A digit plane is
+worth about 10 ms, so the ways of narrowing a response in the entry before this one, blocks and a
+narrower Gaussian, save about 2% of the user's time and not 8% to 15%.
+
+**The cut at 7σ** (the user: a small saving is worth having where it is free once analysed). The
+prover rejects a response with a coordinate beyond 7 standard deviations, where the bound was
+14. The test is on the response alone. It takes a bit off every masked coordinate and off the
+masked bound. The mask's expected attempts count the cut, through a helper that takes the
+response's length.
+
+**The Gaussian's width** (the user's rule): choose it, for each configuration, to minimize the
+fold's cost plus the opening's cost by plane. After the cut, nine planes hold a Gaussian about
+twice as wide as the page's 48, and a wider one saves attempts at no cost in planes: about 12 ms
+for the IronwoodJoinSplit. It needs the opening in the model first.
+
+**The step table** on the Kishu circuits page is where the opening goes for circuit writers (the
+user). In place of its Mask column: what a transaction pays once, without zero knowledge, which
+is the opening, and with it, which is the mask and the opening together. The mask's share is to
+be given as a range. On the figures so far the sum is close to a line: about 170 million doodads
+and 22 for each digit of the step's length with zero knowledge, and about 140 million and 3 a
+digit without.
+
+**In progress: a fuller measurement**, so that the model interpolates and never extrapolates
+(the user). The patch gains bounded presets for ten planes and for the 128-bit field, the
+benchmark takes any preset by name, and the script has a mode to plan the schedules and a mode
+to run the benchmark. It covers one, nine, and ten planes at $2^{19}$ to $2^{26}$ coefficients,
+which spans every Kishu step with a measured length on each side of every row of the step table;
+the dense presets of both fields at $2^{16}$ to $2^{25}$; and nine and ten planes over the
+128-bit field. These changes are in the Akita checkout and the script, not yet committed: the
+tracked patch and table are those of the first measurement. When the benchmark has run, the
+checkout's commit is to be amended, the patch exported again, and the table committed with it.
+
+Not measurable: Akita over Pasta, which has no modulus profile, so those families carry no
+opening. A masked response of Akita's two fields beyond $2^{26}$ coordinates is to be left
+unpriced under zero knowledge, as a BitZ configuration outside its measured sizes is.
+
+**Then**, in order: the opening in the model, by interpolation in length and planes, charged to
+every transaction of Kishu and of Akita's two fields, masked under zero knowledge, with the width
+chosen by the rule above; the step table's columns and the rule of thumb's clause; a passage on
+the Proof Systems page on where split accumulation is used, with the bandwidth threshold as
+generated figures, referred to from the zk note, the hardware wallets page, and the Akita
+proof-size page, where split accumulation is introduced; and the corrections listed above.
+
+**How to work here**: before any command that times something, say what will run and for how
+long, and wait for the word, even for a rerun, since a check of the power source in the command
+does not tell the machine's owner; measure wherever a measurement is possible, and interpolate
+only between measured points; and one measured shape gives a point, not a line.
