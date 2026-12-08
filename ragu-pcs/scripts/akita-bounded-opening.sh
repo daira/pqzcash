@@ -4,8 +4,8 @@
 #
 # The presets are the dense ones of Akita's 64-bit and 128-bit fields, whose coefficients are
 # any field element, 22 and 43 balanced base-8 digits each; and presets that patch 0009 adds
-# (scripts/patches/akita/) for coefficients that are signed values of 3, 27, or 30 bits, which
-# are one, nine, or ten digits each. A Kishu step's digits are of the first kind, and a masked
+# (scripts/patches/akita/) for coefficients that are signed values of 3, 15, 21, 27, or 30 bits,
+# which are one, five, seven, nine, or ten digits each. A Kishu step's digits are of the first kind, and a masked
 # response's coordinates of the other two. The patch also adds the benchmark that this runs, in
 # work/akita-src, the clone that scripts/akita-checkout.sh makes.
 #
@@ -34,6 +34,8 @@ export RUSTUP_TOOLCHAIN="${RUSTUP_TOOLCHAIN:-1.96.0}"
 # digits and a masked response's coordinates, and the dense accumulators of Akita's two fields.
 shapes="
 fp64_bounded3    1  19,20,21,22,23,24,25,26  uniform,gauss14,gauss7
+fp64_bounded15   5  19,20,21,22,23,24,25,26  uniform
+fp64_bounded21   7  19,20,21,22,23,24,25,26  uniform
 fp64_bounded27   9  19,20,21,22,23,24,25,26  uniform,gauss14,gauss7
 fp64_bounded30   10 19,20,21,22,23,24,25,26  uniform
 fp64_dense       22 16,17,18,19,20,21,22,23,24,25  uniform

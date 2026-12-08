@@ -244,14 +244,15 @@ long-running jobs to run under `caffeinate -i` to stop the machine from sleeping
   ([`estimates/akita-bounded-opening.tsv`](../../../ragu-pcs/estimates/akita-bounded-opening.tsv)):
   [`scripts/akita-bounded-opening.sh`](../../../ragu-pcs/scripts/akita-bounded-opening.sh), in the
   clone, on one core of an otherwise idle machine. Patch `0009` adds presets whose coefficients are
-  bounded: for the 64-bit field, signed values of 3, 27, and 30 bits, which are one, nine, and ten
-  balanced base-8 digits; and for the 128-bit field, 27 and 30 bits. It also adds a benchmark that
-  commits one polynomial of a named preset and opens it. The script's `plan` mode plans a schedule
-  for each preset and length, from a quarter of a minute to a few minutes each, and its `bench` mode
-  runs the benchmark, some minutes in all. The bounded presets of the 64-bit field run at $2^{19}$
-  to $2^{26}$ coefficients, those of the 128-bit field at $2^{21}$ to $2^{26}$, and the two dense
-  presets at $2^{16}$ to $2^{25}$. The one-digit and nine-digit presets are filled three ways:
-  uniformly over the range, and as a rounded Gaussian with a range of 14 standard deviations and of
+  bounded: for the 64-bit field, signed values of 3, 15, 21, 27, and 30 bits, which are one, five,
+  seven, nine, and ten balanced base-8 digits; and for the 128-bit field, 27 and 30 bits. It also
+  adds a benchmark that commits one polynomial of a named preset and opens it. The script's `plan`
+  mode plans a schedule for each preset and length, from a quarter of a minute to a few minutes
+  each, and its `bench` mode runs the benchmark, some minutes in all. The bounded presets of the
+  64-bit field run at $2^{19}$ to $2^{26}$ coefficients, those of the 128-bit field at $2^{21}$ to
+  $2^{26}$, and the two dense presets at $2^{16}$ to $2^{25}$. The one-digit and nine-digit presets
+  are filled three ways: uniformly over the range, and as a rounded Gaussian with a range of 14
+  standard deviations and of
   7. The others are filled uniformly. The file has, for each preset, length, and fill, the share of
   coefficients whose top digit is nonzero, the times to commit, to prove, and to verify, and the
   proof's bytes.

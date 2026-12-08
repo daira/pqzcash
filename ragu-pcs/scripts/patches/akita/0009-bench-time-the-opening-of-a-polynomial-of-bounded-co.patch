@@ -4,11 +4,11 @@ Date: Mon, 7 Dec 2026 00:00:00 +0000
 Subject: [PATCH] bench: time the opening of a polynomial of bounded
  coefficients
 
-Presets whose coefficients are bounded: for the 64-bit field at a
-signed 3, 27, and 30 bits, which commit one, nine, and ten balanced
-base-8 digits in place of the dense preset's twenty-two, and for the
-128-bit field at 27 and 30 bits; their rows in the planner; and a
-benchmark that commits one such polynomial and opens it. The benchmark
+Presets whose coefficients are bounded: for the 64-bit field at a signed
+3, 15, 21, 27, and 30 bits, which commit one, five, seven, nine, and ten
+balanced base-8 digits in place of the dense preset's twenty-two, and
+for the 128-bit field at 27 and 30 bits; their rows in the planner; and
+a benchmark that commits one such polynomial and opens it. The benchmark
 takes its preset by name, the dense ones included, and a list of fills:
 uniform over the range, or a rounded Gaussian with a range of 14
 standard deviations or of 7, to show whether the opening's time depends
@@ -21,11 +21,11 @@ opened.
 Co-Authored-By: Claude Mythos 5.2 <noreply@anthropic.com>
 ---
  .../akita-config/src/proof_optimized/fp128.rs |  54 ++++
- .../akita-config/src/proof_optimized/fp64.rs  |  66 +++++
+ .../akita-config/src/proof_optimized/fp64.rs  | 108 ++++++++
  crates/akita-pcs/Cargo.toml                   |   4 +
- crates/akita-pcs/benches/bounded_opening.rs   | 233 ++++++++++++++++++
- .../akita-planner/src/generated_families.rs   |  23 ++
- 5 files changed, 380 insertions(+)
+ crates/akita-pcs/benches/bounded_opening.rs   | 235 ++++++++++++++++++
+ .../akita-planner/src/generated_families.rs   |  33 +++
+ 5 files changed, 434 insertions(+)
  create mode 100644 crates/akita-pcs/benches/bounded_opening.rs
 
 diff --git a/crates/akita-config/src/proof_optimized/fp128.rs b/crates/akita-config/src/proof_optimized/fp128.rs
@@ -94,10 +94,10 @@ index 3ee41cc..79a805b 100644
      OneHot,
      Field,
 diff --git a/crates/akita-config/src/proof_optimized/fp64.rs b/crates/akita-config/src/proof_optimized/fp64.rs
-index 139bc4c..1530e65 100644
+index 139bc4c..d1d408f 100644
 --- a/crates/akita-config/src/proof_optimized/fp64.rs
 +++ b/crates/akita-config/src/proof_optimized/fp64.rs
-@@ -28,6 +28,39 @@ pub struct Dense;
+@@ -28,6 +28,59 @@ pub struct Dense;
  #[derive(Clone, Copy, Debug, Default)]
  pub struct OneHot;
  
@@ -134,10 +134,30 @@ index 139bc4c..1530e65 100644
 +    pub const LOG_COMMIT_BOUND: u32 = 3;
 +}
 +
++/// Dense preset for coefficients known to fit a signed 15-bit range: five balanced base-8
++/// digits. The same kind of commitment as [`Bounded27`].
++#[derive(Clone, Copy, Debug, Default)]
++pub struct Bounded15;
++
++impl Bounded15 {
++    /// Committed-source bound as a signed bit width.
++    pub const LOG_COMMIT_BOUND: u32 = 15;
++}
++
++/// Dense preset for coefficients known to fit a signed 21-bit range: seven balanced base-8
++/// digits. The same kind of commitment as [`Bounded27`].
++#[derive(Clone, Copy, Debug, Default)]
++pub struct Bounded21;
++
++impl Bounded21 {
++    /// Committed-source bound as a signed bit width.
++    pub const LOG_COMMIT_BOUND: u32 = 21;
++}
++
  impl_proof_optimized_preset!(
      Dense,
      Field,
-@@ -39,6 +72,39 @@ impl_proof_optimized_preset!(
+@@ -39,6 +92,61 @@ impl_proof_optimized_preset!(
      schedule_family = "fp64_dense",
      ring_dimension_schedule = ADAPTIVE_RING_DIMENSION_SCHEDULE
  );
@@ -174,6 +194,28 @@ index 139bc4c..1530e65 100644
 +    schedule_family = "fp64_bounded3",
 +    ring_dimension_schedule = ADAPTIVE_RING_DIMENSION_SCHEDULE
 +);
++impl_proof_optimized_preset!(
++    Bounded15,
++    Field,
++    ExtensionField,
++    akita_params::SisModulusProfileId::Q64Offset59,
++    64,
++    Bounded15::LOG_COMMIT_BOUND,
++    source = balanced_digits,
++    schedule_family = "fp64_bounded15",
++    ring_dimension_schedule = ADAPTIVE_RING_DIMENSION_SCHEDULE
++);
++impl_proof_optimized_preset!(
++    Bounded21,
++    Field,
++    ExtensionField,
++    akita_params::SisModulusProfileId::Q64Offset59,
++    64,
++    Bounded21::LOG_COMMIT_BOUND,
++    source = balanced_digits,
++    schedule_family = "fp64_bounded21",
++    ring_dimension_schedule = ADAPTIVE_RING_DIMENSION_SCHEDULE
++);
  impl_proof_optimized_preset!(
      OneHot,
      Field,
@@ -194,18 +236,18 @@ index b0a1362..d41e46a 100644
  name = "fft_smooth"
 diff --git a/crates/akita-pcs/benches/bounded_opening.rs b/crates/akita-pcs/benches/bounded_opening.rs
 new file mode 100644
-index 0000000..1de2c01
+index 0000000..c2a400c
 --- /dev/null
 +++ b/crates/akita-pcs/benches/bounded_opening.rs
-@@ -0,0 +1,233 @@
+@@ -0,0 +1,235 @@
 +//! Times the opening of one polynomial, by its preset and by how its range is filled.
 +//!
 +//! The polynomial has 2^`AKITA_BOUNDED_NV` evaluations (default 20). `AKITA_OPENING_PRESET`
 +//! names its preset by its schedule family:
 +//!
-+//! - `fp64_bounded3`, `fp64_bounded27` (the default), `fp64_bounded30`: over the 64-bit field,
-+//!   with coefficients that are signed values of 3, 27, or 30 bits, committed as one, nine, or
-+//!   ten balanced base-8 digits each;
++//! - `fp64_bounded3`, `fp64_bounded15`, `fp64_bounded21`, `fp64_bounded27` (the default),
++//!   `fp64_bounded30`: over the 64-bit field, with coefficients that are signed values of 3, 15,
++//!   21, 27, or 30 bits, committed as one, five, seven, nine, or ten balanced base-8 digits each;
 +//! - `fp128_bounded27`, `fp128_bounded30`: the same widths over the 128-bit field;
 +//! - `fp64_dense`, `fp128_dense`: the dense presets, whose coefficients are any field element.
 +//!
@@ -422,6 +464,8 @@ index 0000000..1de2c01
 +        std::env::var("AKITA_OPENING_PRESET").unwrap_or_else(|_| "fp64_bounded27".to_string());
 +    match preset.as_str() {
 +        "fp64_bounded3" => bench!(fp64::Bounded3, 3, dir, nv, fills, reps),
++        "fp64_bounded15" => bench!(fp64::Bounded15, 15, dir, nv, fills, reps),
++        "fp64_bounded21" => bench!(fp64::Bounded21, 21, dir, nv, fills, reps),
 +        "fp64_bounded27" => bench!(fp64::Bounded27, 27, dir, nv, fills, reps),
 +        "fp64_bounded30" => bench!(fp64::Bounded30, 30, dir, nv, fills, reps),
 +        "fp64_dense" => bench!(fp64::Dense, 64, dir, nv, fills, reps),
@@ -432,7 +476,7 @@ index 0000000..1de2c01
 +    }
 +}
 diff --git a/crates/akita-planner/src/generated_families.rs b/crates/akita-planner/src/generated_families.rs
-index 915beee..21e09d2 100644
+index 915beee..60cf3ed 100644
 --- a/crates/akita-planner/src/generated_families.rs
 +++ b/crates/akita-planner/src/generated_families.rs
 @@ -221,6 +221,8 @@ const FP64_DENSE_RECURSIVE_KEYS: &[PolynomialGroupLayout] = &[
@@ -444,7 +488,7 @@ index 915beee..21e09d2 100644
  const FP64_DENSE_KEYS: &[PolynomialGroupLayout] = &[
      PolynomialGroupLayout::singleton(14),
      // Produces the frozen profile for the precommit half of
-@@ -763,6 +765,27 @@ pub const ALL_GENERATED_FAMILIES: &[GeneratedFamily] = &[
+@@ -763,6 +765,37 @@ pub const ALL_GENERATED_FAMILIES: &[GeneratedFamily] = &[
          no_grouped_requests
      ),
      family_row!(FP64_DENSE_KEYS, fp64::Dense, fp64_dense_grouped_requests),
@@ -454,6 +498,16 @@ index 915beee..21e09d2 100644
 +        no_grouped_requests
 +    ),
 +    family_row!(FP64_BOUNDED27_KEYS, fp64::Bounded3, no_grouped_requests),
++    family_row!(
++        FP64_BOUNDED27_KEYS,
++        fp64::Bounded15,
++        no_grouped_requests
++    ),
++    family_row!(
++        FP64_BOUNDED27_KEYS,
++        fp64::Bounded21,
++        no_grouped_requests
++    ),
 +    family_row!(
 +        FP64_BOUNDED27_KEYS,
 +        fp64::Bounded30,
