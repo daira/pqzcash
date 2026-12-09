@@ -6935,17 +6935,26 @@ _action_row, _recovery_row = (
     )
     for c in ("action", "recovery")
 )
+# A verifier's time on another circuit, from the measured circuit's stages: the opening's
+# verification as it is, since the grid's rows set it; the bit sum-check's replay by the
+# padded witness; the batching and the projection of the products by the products; and the
+# binary relation by its gates. The two replayed circuits, at another revision, check it.
 HINOKI_VERIFY_PRODUCT_MS = (
-    _action_row["verify_ms"] / HINOKI_REPLAY["circuits"]["action"]["products"]
+    sum(HINOKI_VERIFY_STAGE_MS[k] for k in ("batch", "products", "lookups", "project"))
+    / HINOKI["products"]
 )
-HINOKI_VERIFY_GATE_MS = (
-    _recovery_row["verify_ms"]
-    - HINOKI_VERIFY_PRODUCT_MS * HINOKI_REPLAY["circuits"]["recovery"]["products"]
-) / HINOKI_REPLAY["circuits"]["recovery"]["binary_gates"]
+HINOKI_VERIFY_GATE_MS = HINOKI_VERIFY_STAGE_MS["binary"] / HINOKI["binary_gates"]
 
 
-def hinoki_verify_ms(products, binary_gates):
-    return HINOKI_VERIFY_PRODUCT_MS * products + HINOKI_VERIFY_GATE_MS * binary_gates
+def hinoki_verify_ms(products, binary_gates, padded_log):
+    stages = HINOKI_VERIFY_STAGE_MS
+    return (
+        stages["opening_weights"]
+        + stages["opening"]
+        + stages["bits"] * 2 ** (padded_log - HINOKI["padded_log"])
+        + HINOKI_VERIFY_PRODUCT_MS * products
+        + HINOKI_VERIFY_GATE_MS * binary_gates
+    )
 
 
 # A circuit of hashes alone is priced by the AND gates of its Boolean circuit, which the model
@@ -6994,7 +7003,7 @@ def hinoki_application(app, design):
         prove_ms=traced * HINOKI_PROVE_S * 1000 / HINOKI["traced_prove_ms"],
         proof_bytes=HINOKI["proof_bytes"]
         + (padded_log - HINOKI["padded_log"]) * HINOKI_DOUBLING_BYTES,
-        verify_ms=hinoki_verify_ms(products, gates),
+        verify_ms=hinoki_verify_ms(products, gates, padded_log),
     )
 
 
@@ -11631,12 +11640,24 @@ def define_figures():
         for c in HINOKI_REPLAY["circuits"]
     }
     hk_verify = statistics.median(hk["verify_ms"])
-    hk_verify_est = hinoki_verify_ms(hk["products"], hk["binary_gates"])
+    verify_off = {
+        c: hinoki_verify_ms(r["products"], r["binary_gates"], r["padded_log"])
+        / statistics.median(verify_by_circuit[c])
+        - 1
+        for c, r in HINOKI_REPLAY["circuits"].items()
+    }
     fig("hinoki_verify_action_ms", sig(statistics.median(verify_by_circuit["action"]), 2))
     fig("hinoki_verify_recovery_ms", round(statistics.median(verify_by_circuit["recovery"])))
     fig("hinoki_verify_product_us", sig(1000 * HINOKI_VERIFY_PRODUCT_MS, 2))
     fig("hinoki_verify_gate_ns", sig(1e6 * HINOKI_VERIFY_GATE_MS, 2))
-    fig("hinoki_verify_off_pct", round(100 * (1 - hk_verify_est / hk_verify)))
+    fig("hinoki_verify_action_off_pct", round(100 * verify_off["action"]))
+    fig("hinoki_verify_recovery_off_pct", round(100 * verify_off["recovery"]))
+    guard(
+        "hinoki_verify_rule",
+        "the verifier's time of each replayed circuit varies by under a twentieth over the sweep's profiles of the measured shape; and the rule taken from the measured circuit's stages gives each replayed circuit's verifier high, by under a fifth",
+        all(max(v) < 1.05 * min(v) for v in verify_by_circuit.values())
+        and all(0 < off < 0.2 for off in verify_off.values()),
+    )
     fig("hinoki_and_bits_blake3", sig(HINOKI_AND_BITS["blake3"], 3))
     fig("hinoki_and_bits_blake2b", sig(HINOKI_AND_BITS["blake2b"], 3))
     fig("hinoki_priced_log_min", tex_pow2(min(HINOKI_PRICED_PADDED_LOGS)))
@@ -11647,10 +11668,8 @@ def define_figures():
     )
     guard(
         "hinoki_estimates",
-        "the verifier's time of each replayed circuit varies by under a twentieth over the sweep's profiles of the measured shape; the rates taken from the two at the measured profile's rate give the measured IronwoodJoinSplit's verifier low, by under a fifth; with the Orchard circuit's gadgets the IronwoodJoinSplit's estimated proof takes between a fifth and a third less time than the measured one and has under two thirds of its witness bits; every estimated witness of the two circuits with curve arithmetic pads to the measured circuit's length or half of it; the prototype's binary relation takes the same bits for each AND gate of BLAKE3's Boolean circuit and of BLAKE2b's within a twentieth; a Bonsai verifier and a leanSPHINCS verifier with BLAKE3 are priced, at padded lengths within the range that is",
-        all(max(v) < 1.05 * min(v) for v in verify_by_circuit.values())
-        and 0 < 1 - hk_verify_est / hk_verify < 0.2
-        and 1 / 5 < 1 - js_orchard["prove_ms"] / 1000 / HINOKI_PROVE_S < 1 / 3
+        "with the Orchard circuit's gadgets the IronwoodJoinSplit's estimated proof takes between a fifth and a third less time than the measured one and has under two thirds of its witness bits; every estimated witness of the two circuits with curve arithmetic pads to the measured circuit's length or half of it; the prototype's binary relation takes the same bits for each AND gate of BLAKE3's Boolean circuit and of BLAKE2b's within a twentieth; a Bonsai verifier and a leanSPHINCS verifier with BLAKE3 are priced, at padded lengths within the range that is",
+        1 / 5 < 1 - js_orchard["prove_ms"] / 1000 / HINOKI_PROVE_S < 1 / 3
         and js_orchard["witness_bits"] < 2 / 3 * hk["witness_bits"]
         and all(
             e["padded_log"] in (hk["padded_log"], hk["padded_log"] - 1)

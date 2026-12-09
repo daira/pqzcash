@@ -244,19 +244,19 @@ configuration from a frontier.
 <thead><tr><th>Circuit</th><th>Design</th><th>Witness bits</th><th>Products</th><th>Proof</th><th>Proof size</th><th>Verifier</th></tr></thead>
 <tbody><!--fig:hinoki_estimate_rows-->
 <tr><td>The IronwoodJoinSplit</td><td>as built, measured</td><td style="text-align: right">8.23 million</td><td style="text-align: right">72,691</td><td style="text-align: right">0.594 s</td><td style="text-align: right">75 kbytes</td><td style="text-align: right">130 ms</td></tr>
-<tr><td>The IronwoodJoinSplit</td><td>Orchard's gadgets</td><td style="text-align: right">5.26 million</td><td style="text-align: right">26,400</td><td style="text-align: right">0.445 s</td><td style="text-align: right">75 kbytes</td><td style="text-align: right">80 ms</td></tr>
-<tr><td>A recovery transaction of one input</td><td>as built</td><td style="text-align: right">3.66 million</td><td style="text-align: right">33,800</td><td style="text-align: right">0.272 s</td><td style="text-align: right">68 kbytes</td><td style="text-align: right">53 ms</td></tr>
-<tr><td>A recovery transaction of one input</td><td>Orchard's gadgets</td><td style="text-align: right">2.33 million</td><td style="text-align: right">12,400</td><td style="text-align: right">0.205 s</td><td style="text-align: right">68 kbytes</td><td style="text-align: right">36 ms</td></tr>
-<tr><td>A Bonsai verifier</td><td>hashes alone</td><td style="text-align: right">26.8 million</td><td style="text-align: right">0</td><td style="text-align: right">3.26 s</td><td style="text-align: right">88 kbytes</td><td style="text-align: right">716 ms</td></tr>
-<tr><td>A Bonsai verifier with BLAKE3 for BLAKE2s</td><td>hashes alone</td><td style="text-align: right">23.4 million</td><td style="text-align: right">0</td><td style="text-align: right">2.86 s</td><td style="text-align: right">88 kbytes</td><td style="text-align: right">625 ms</td></tr>
-<tr><td>A leanSPHINCS verifier with BLAKE3</td><td>hashes alone</td><td style="text-align: right">5.38 million</td><td style="text-align: right">0</td><td style="text-align: right">0.670 s</td><td style="text-align: right">75 kbytes</td><td style="text-align: right">144 ms</td></tr>
-<tr><td>A leanSPHINCS verifier with BLAKE2s</td><td>hashes alone</td><td style="text-align: right">7.68 million</td><td style="text-align: right">0</td><td style="text-align: right">0.937 s</td><td style="text-align: right">75 kbytes</td><td style="text-align: right">205 ms</td></tr>
-<tr><td>A leanSPHINCS verifier with SHA-3</td><td>hashes alone</td><td style="text-align: right">17.4 million</td><td style="text-align: right">0</td><td style="text-align: right">2.17 s</td><td style="text-align: right">88 kbytes</td><td style="text-align: right">466 ms</td></tr>
-<tr><td>Zoodles with Merkle paths, by preimage</td><td>hashes alone</td><td style="text-align: right">1.46 million</td><td style="text-align: right">0</td><td style="text-align: right">0.190 s</td><td style="text-align: right">61 kbytes</td><td style="text-align: right">39 ms</td></tr>
-<tr><td>Zoodles with Merkle paths, by Bonsai</td><td>hashes alone</td><td style="text-align: right">28.3 million</td><td style="text-align: right">0</td><td style="text-align: right">3.43 s</td><td style="text-align: right">88 kbytes</td><td style="text-align: right">756 ms</td></tr>
-<tr><td>Zoodles with Merkle paths, by leanSPHINCS (BLAKE3)</td><td>hashes alone</td><td style="text-align: right">6.88 million</td><td style="text-align: right">0</td><td style="text-align: right">0.844 s</td><td style="text-align: right">75 kbytes</td><td style="text-align: right">184 ms</td></tr>
-<tr><td>Zoodles with Merkle paths, by leanSPHINCS (BLAKE2s)</td><td>hashes alone</td><td style="text-align: right">9.18 million</td><td style="text-align: right">0</td><td style="text-align: right">1.15 s</td><td style="text-align: right">82 kbytes</td><td style="text-align: right">245 ms</td></tr>
-<tr><td>Zoodles with Merkle paths, by leanSPHINCS (SHA-3)</td><td>hashes alone</td><td style="text-align: right">18.9 million</td><td style="text-align: right">0</td><td style="text-align: right">2.35 s</td><td style="text-align: right">88 kbytes</td><td style="text-align: right">506 ms</td></tr><!--/fig--></tbody>
+<tr><td>The IronwoodJoinSplit</td><td>Orchard's gadgets</td><td style="text-align: right">5.26 million</td><td style="text-align: right">26,400</td><td style="text-align: right">0.445 s</td><td style="text-align: right">75 kbytes</td><td style="text-align: right">120 ms</td></tr>
+<tr><td>A recovery transaction of one input</td><td>as built</td><td style="text-align: right">3.66 million</td><td style="text-align: right">33,800</td><td style="text-align: right">0.272 s</td><td style="text-align: right">68 kbytes</td><td style="text-align: right">70 ms</td></tr>
+<tr><td>A recovery transaction of one input</td><td>Orchard's gadgets</td><td style="text-align: right">2.33 million</td><td style="text-align: right">12,400</td><td style="text-align: right">0.205 s</td><td style="text-align: right">68 kbytes</td><td style="text-align: right">66 ms</td></tr>
+<tr><td>A Bonsai verifier</td><td>hashes alone</td><td style="text-align: right">26.8 million</td><td style="text-align: right">0</td><td style="text-align: right">3.26 s</td><td style="text-align: right">88 kbytes</td><td style="text-align: right">1005 ms</td></tr>
+<tr><td>A Bonsai verifier with BLAKE3 for BLAKE2s</td><td>hashes alone</td><td style="text-align: right">23.4 million</td><td style="text-align: right">0</td><td style="text-align: right">2.86 s</td><td style="text-align: right">88 kbytes</td><td style="text-align: right">888 ms</td></tr>
+<tr><td>A leanSPHINCS verifier with BLAKE3</td><td>hashes alone</td><td style="text-align: right">5.38 million</td><td style="text-align: right">0</td><td style="text-align: right">0.670 s</td><td style="text-align: right">75 kbytes</td><td style="text-align: right">222 ms</td></tr>
+<tr><td>A leanSPHINCS verifier with BLAKE2s</td><td>hashes alone</td><td style="text-align: right">7.68 million</td><td style="text-align: right">0</td><td style="text-align: right">0.937 s</td><td style="text-align: right">75 kbytes</td><td style="text-align: right">301 ms</td></tr>
+<tr><td>A leanSPHINCS verifier with SHA-3</td><td>hashes alone</td><td style="text-align: right">17.4 million</td><td style="text-align: right">0</td><td style="text-align: right">2.17 s</td><td style="text-align: right">88 kbytes</td><td style="text-align: right">686 ms</td></tr>
+<tr><td>Zoodles with Merkle paths, by preimage</td><td>hashes alone</td><td style="text-align: right">1.46 million</td><td style="text-align: right">0</td><td style="text-align: right">0.190 s</td><td style="text-align: right">61 kbytes</td><td style="text-align: right">76 ms</td></tr>
+<tr><td>Zoodles with Merkle paths, by Bonsai</td><td>hashes alone</td><td style="text-align: right">28.3 million</td><td style="text-align: right">0</td><td style="text-align: right">3.43 s</td><td style="text-align: right">88 kbytes</td><td style="text-align: right">1056 ms</td></tr>
+<tr><td>Zoodles with Merkle paths, by leanSPHINCS (BLAKE3)</td><td>hashes alone</td><td style="text-align: right">6.88 million</td><td style="text-align: right">0</td><td style="text-align: right">0.844 s</td><td style="text-align: right">75 kbytes</td><td style="text-align: right">273 ms</td></tr>
+<tr><td>Zoodles with Merkle paths, by leanSPHINCS (BLAKE2s)</td><td>hashes alone</td><td style="text-align: right">9.18 million</td><td style="text-align: right">0</td><td style="text-align: right">1.15 s</td><td style="text-align: right">82 kbytes</td><td style="text-align: right">369 ms</td></tr>
+<tr><td>Zoodles with Merkle paths, by leanSPHINCS (SHA-3)</td><td>hashes alone</td><td style="text-align: right">18.9 million</td><td style="text-align: right">0</td><td style="text-align: right">2.35 s</td><td style="text-align: right">88 kbytes</td><td style="text-align: right">737 ms</td></tr><!--/fig--></tbody>
 </table>
 
 The same estimates by what each part of the time follows: the witness's bits, in
@@ -292,15 +292,23 @@ price the prototype as it is. A system for circuits with no Pallas arithmetic wo
 first column's work, and the prototype is not such a system: it is a prover for circuits that are
 mostly Pallas arithmetic with some hashing.
 
-With <!--guard:hinoki_estimates:56f56b-->the Orchard circuit's gadgets the IronwoodJoinSplit's
+With <!--guard:hinoki_estimates:e060da-->the Orchard circuit's gadgets the IronwoodJoinSplit's
 estimated proof takes <!--fig:hinoki_orchard_joinsplit_less_pct-->25<!--/fig-->% less time than the
-measured one. The verifier's time does not move with the opening's rates, arity, or grinding: it
-is <!--fig:hinoki_verify_action_ms-->35<!--/fig--> ms for the Action circuit
+measured one.<!--/guard-->
+
+The <!--guard:hinoki_verify_rule:691e50-->verifier's time does not move with the opening's rates,
+arity, or grinding: it is <!--fig:hinoki_verify_action_ms-->35<!--/fig--> ms for the Action circuit
 and <!--fig:hinoki_verify_recovery_ms-->110<!--/fig--> ms for the earlier recovery circuit at every
-such profile of the replay. It is taken to follow the products and the binary relation's gates,
-at <!--fig:hinoki_verify_product_us-->0.79<!--/fig--> μs
-and <!--fig:hinoki_verify_gate_ns-->27<!--/fig--> ns, which gives the measured IronwoodJoinSplit's
-verifier <!--fig:hinoki_verify_off_pct-->11<!--/fig-->% low.<!--/guard--> An estimated proof's size
+such profile of the replay. For another circuit it is taken from [the measured circuit's
+stages](#the-verifiers-stages): the opening's verification as it is, since the grid's rows set it;
+the bit sum-check's replay by the padded
+witness; <!--fig:hinoki_verify_product_us-->0.21<!--/fig--> μs for each product;
+and <!--fig:hinoki_verify_gate_ns-->34<!--/fig--> ns for each gate of the binary relation. That
+gives the Action circuit's verifier <!--fig:hinoki_verify_action_off_pct-->13<!--/fig-->% high and
+the earlier recovery circuit's <!--fig:hinoki_verify_recovery_off_pct-->7<!--/fig-->% high; both are
+at an earlier revision.<!--/guard-->
+
+An estimated proof's size
 is the measured one's, with the measured growth for each doubling of the padded witness. A circuit
 of hashes alone, such as a signature's verifier, is priced by the AND gates of its Boolean circuit,
 which the model counts for every hash: the prototype's binary relation
