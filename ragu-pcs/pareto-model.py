@@ -8090,13 +8090,11 @@ for p in points:
         f", {mul_route.value}" if mul_route else ""
     )
     p["pasta"] = PASTA_ARITH[p["family"]] in PASTA_COUNTS
-    # A configuration derived from an analysis that its measured implementation does not use (BitZ
-    # under BEEP) is
-    # ranked with the strongest assumption, so that it removes no certified configuration from the
-    # frontier. Configurations that no measurement or plan backs are ranked with the strongest
-    # assumption: the configurations derived from BEEP, and every configuration of the 170-bit
-    # level.
-    derived = p.get("profile") == "beep" or p["floor"] == LEVEL3_FLOOR
+    # A configuration derived from an analysis that its measured implementation does not use
+    # (BitZ under BEEP) is ranked with the strongest assumption, so that it removes no certified
+    # configuration from the frontier. The 170-bit floor's configurations keep their families'
+    # own assumptions (the user, 2026-12-09); every one of them needs design changes.
+    derived = p.get("profile") == "beep"
     p["assumption"] = 2 if derived else ASSUMPTION_LEVEL[p["family"]]
     p["basis"] = "estimated" if p.get("estimated") else TIME_BASIS[p["family"]]
     p["confidence"] = CONFIDENCE_BASES.index(p["basis"])

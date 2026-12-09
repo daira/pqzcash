@@ -99,7 +99,6 @@ classical core-SVP bits.
 
 ⚠️ This floor makes significant design changes to its schemes relative to Akita, including a
 three-stage map construction using larger module ranks that has not been fully reviewed or analysed.
-Therefore, it is ranked with the strongest [assumption](pareto-template.html#requirements).
 
 A scheme at this floor differs from its 147-bit form in four ways:
 

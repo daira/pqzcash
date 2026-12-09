@@ -1964,8 +1964,7 @@ code { font-family: var(--mono); font-size: 0.92em; }
   Its conventional hash is BLAKE2b-384 (<a href="#hashes-in-circuits">Hashes in circuits</a>;
   <span class="noteref" data-note="security-floors" data-section="#the-170-bit-floor">The 170‑bit floor</span>).</p>
   <p>⚠️ This floor makes significant design changes to its schemes relative to Akita, including a
-  three-stage map construction using larger module ranks that has not been fully reviewed or analysed.
-  Therefore, it is ranked with the strongest <a href="#requirements">assumption</a>.</p>
+  three-stage map construction using larger module ranks that has not been fully reviewed or analysed.</p>
   <p><!--guard:floor_is_lattice_assumption:507a8c-->For the lattice configurations the floor is the lattice
   assumption's. A proof's soundness has a second part that no lattice estimate enters: the chance
   that a challenge lets a false claim pass. That is a count over the challenge's field or set,
