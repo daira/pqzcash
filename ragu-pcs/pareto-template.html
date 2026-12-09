@@ -1442,6 +1442,50 @@ code { font-family: var(--mono); font-size: 0.92em; }
   to <!--fig:hinoki_doubling_bytes_max-->7,100<!--/fig--> bytes more of opening and arithmetic
   reduction at each of the three rates. Its sum-check messages are fewer bytes, since its products
   have a lower degree.<!--/guard--></p>
+  <p>The shape of the grid of bits is a parameter of the profile too. The witness is laid out in
+  rows and columns, and the opening treats the two directions differently. Down a column it
+  proves: a product tree shows that an integer, sent in the proof, is the sum of the rows' weights
+  over the column's set bits. Across the columns the verifier combines those integers itself. So a
+  column costs bytes of proof, <!--fig:hinoki_shape_fold_bytes-->16<!--/fig--> for each integer,
+  and a row costs work in the trees. Hinoki builds a tree for each of <!--fig:hinoki_shape_digits-->3<!--/fig--> digits of a row's weight over Pallas. A digit has 86 bits, so that its sum over a column stays
+  below the order of the 128-bit field's multiplicative group. The BitZ proof of concept, which is
+  the paper's own implementation and what the model's BitZ rests on, opens at a random prime of <!--fig:bitz_shape_prime_bits-->113<!--/fig--> bits instead and has one tree a column.</p>
+  <p><!--guard:hinoki_shape_gap:06d09a-->For <!--fig:hinoki_shape_bits-->$2^{23}$<!--/fig--> bits on one
+  thread the proof of concept's trees take <!--fig:bitz_shape_wide_ms-->20.7<!--/fig-->&nbsp;ms in
+  its own shape of <!--fig:hinoki_shape_wide_rows-->$2^{13}$<!--/fig--> rows, and the earlier recovery
+  circuit's take <!--fig:hinoki_shape_trees_ms-->189<!--/fig-->&nbsp;ms in Hinoki's shape of <!--fig:hinoki_shape_own_rows-->$2^{17}$<!--/fig-->
+  rows: <!--fig:hinoki_shape_over_bitz_x-->9.1<!--/fig--> times.<!--/guard--> The digits account for
+  three of that, and the shape for the rest. <!--guard:bitz_shape_tall:0af160-->In <!--fig:hinoki_shape_own_rows-->$2^{17}$<!--/fig-->
+  rows the proof of concept's trees take <!--fig:bitz_shape_own_ms-->86.7<!--/fig-->&nbsp;ms, <!--fig:bitz_shape_tall_x-->4.2<!--/fig-->
+  times what they take in its own shape, and more than the <!--fig:hinoki_shape_digit_ms-->63<!--/fig-->&nbsp;ms
+  of one of Hinoki's digits.<!--/guard--> <!--guard:hinoki_shape_flat:336e17-->Hinoki's trees take
+  the same time in any shape of up to <!--fig:hinoki_shape_flat_rows-->$2^{15}$<!--/fig--> rows, <!--fig:hinoki_shape_digit_wide_ms-->55<!--/fig-->&nbsp;ms
+  a digit at <!--fig:hinoki_shape_wide_rows-->$2^{13}$<!--/fig-->, and longer in each taller
+  one.<!--/guard--> So neither is slow: the proof of concept is built for a wide grid, where
+  Hinoki gains little.</p>
+  <p>The table gives both of Hinoki's circuits by shape, with the proof of concept's trees. <!--guard:hinoki_shape_bytes:7ec466-->A
+  proof grows with each halving of the rows, by nearly the bytes of the further columns'
+  integers.<!--/guard--> <!--guard:hinoki_shape_knee_recovery:fd87fe-->For the earlier recovery
+  circuit the product of a proof's time and its size is least at <!--fig:hinoki_shape_knee_recovery_rows-->$2^{16}$<!--/fig-->
+  rows, with <!--fig:hinoki_shape_own_rows-->$2^{17}$<!--/fig--> rows close behind.<!--/guard--> <!--guard:hinoki_shape_plotted:71a7e6-->The
+  IronwoodJoinSplit's proof takes the same time within <!--fig:hinoki_shape_js_spread_pct-->3.8<!--/fig-->%
+  from <!--fig:hinoki_shape_js_level_min_rows-->$2^{14}$<!--/fig--> to <!--fig:hinoki_shape_own_rows-->$2^{17}$<!--/fig-->
+  rows, and <!--fig:hinoki_shape_js_tall_pct-->13<!--/fig-->% longer at <!--fig:hinoki_shape_js_tall_rows-->$2^{18}$<!--/fig-->,
+  so its product is least at the prototype's own shape. Each shape whose product is within <!--fig:hinoki_shape_threshold_pct-->15<!--/fig-->%
+  of the least is a measured configuration of the family: the <!--fig:hinoki_shape_plotted-->4<!--/fig-->
+  shapes from <!--fig:hinoki_shape_plotted_min_rows-->$2^{15}$<!--/fig--> to <!--fig:hinoki_shape_plotted_max_rows-->$2^{18}$<!--/fig-->
+  rows.<!--/guard--> The estimated configurations keep the prototype's shape.</p>
+  <table>
+  <thead><tr><th rowspan="2">Rows</th><th colspan="2">Earlier recovery circuit</th><th colspan="5">The IronwoodJoinSplit</th><th rowspan="2">Proof of concept's trees</th></tr>
+  <tr><th>Proof</th><th>Proof size</th><th>Proof</th><th>Verifier</th><th>Proof size</th><th>Time × size</th><th>Plotted</th></tr></thead>
+  <tbody><!--fig:hinoki_shape_table_rows-->
+<tr><td>$2^{13}$</td><td style="text-align: right">536 ms</td><td style="text-align: right">120 kbytes</td><td style="text-align: right"></td><td style="text-align: right"></td><td style="text-align: right"></td><td style="text-align: right"></td><td style="text-align: right"></td><td style="text-align: right">20.7 ms</td></tr>
+<tr><td>$2^{14}$</td><td style="text-align: right">538 ms</td><td style="text-align: right">96.1 kbytes</td><td style="text-align: right">578 ms</td><td style="text-align: right">121 ms</td><td style="text-align: right">95.8 kbytes</td><td style="text-align: right">+24%</td><td style="text-align: right">no</td><td style="text-align: right">25.9 ms</td></tr>
+<tr><td>$2^{15}$</td><td style="text-align: right">537 ms</td><td style="text-align: right">83.8 kbytes</td><td style="text-align: right">593 ms</td><td style="text-align: right">125 ms</td><td style="text-align: right">84.3 kbytes</td><td style="text-align: right">+12%</td><td style="text-align: right">yes</td><td style="text-align: right">36.8 ms</td></tr>
+<tr><td>$2^{16}$</td><td style="text-align: right">545 ms</td><td style="text-align: right">78.1 kbytes</td><td style="text-align: right">600 ms</td><td style="text-align: right">126 ms</td><td style="text-align: right">78.2 kbytes</td><td style="text-align: right">+5.4%</td><td style="text-align: right">yes</td><td style="text-align: right">50.8 ms</td></tr>
+<tr><td>$2^{17}$</td><td style="text-align: right">574 ms</td><td style="text-align: right">75.7 kbytes</td><td style="text-align: right">595 ms</td><td style="text-align: right">130 ms</td><td style="text-align: right">74.8 kbytes</td><td style="text-align: right">least</td><td style="text-align: right">yes</td><td style="text-align: right">86.7 ms</td></tr>
+<tr><td>$2^{18}$</td><td style="text-align: right">611 ms</td><td style="text-align: right">73.9 kbytes</td><td style="text-align: right">672 ms</td><td style="text-align: right">148 ms</td><td style="text-align: right">74.4 kbytes</td><td style="text-align: right">+12%</td><td style="text-align: right">yes</td><td style="text-align: right">175 ms</td></tr><!--/fig--></tbody>
+  </table>
   <p><!--guard:hinoki_inventory:4fbd29-->A circuit that the prototype does not build is priced
   by its inventory of gadgets, each at what the census shows it to compile to. The model's
   inventory of the IronwoodJoinSplit agrees with the census of the prototype's circuit in every
@@ -1507,12 +1551,12 @@ code { font-family: var(--mono); font-size: 0.92em; }
   price the prototype as it is. A system for circuits with no Pallas arithmetic would not need the
   first column's work, and the prototype is not such a system: it is a prover for circuits that are
   mostly Pallas arithmetic with some hashing.</p>
-  <p><!--guard:hinoki_estimates:dbb211-->With the Orchard circuit's gadgets the IronwoodJoinSplit's
+  <p><!--guard:hinoki_estimates:56f56b-->With the Orchard circuit's gadgets the IronwoodJoinSplit's
   estimated proof takes <!--fig:hinoki_orchard_joinsplit_less_pct-->25<!--/fig-->% less time than the
-  measured one. The verifier's time does not move with the opening's profile:
+  measured one. The verifier's time does not move with the opening's rates, arity, or grinding:
   it is <!--fig:hinoki_verify_action_ms-->35<!--/fig-->&nbsp;ms for the Action circuit
   and <!--fig:hinoki_verify_recovery_ms-->110<!--/fig-->&nbsp;ms for the earlier recovery circuit at
-  every profile of the replay. It is taken to follow the products and the binary relation's
+  every such profile of the replay. It is taken to follow the products and the binary relation's
   gates, at <!--fig:hinoki_verify_product_us-->0.79<!--/fig-->&nbsp;μs
   and <!--fig:hinoki_verify_gate_ns-->27<!--/fig-->&nbsp;ns, which gives the measured
   IronwoodJoinSplit's verifier <!--fig:hinoki_verify_off_pct-->11<!--/fig-->% low.<!--/guard--> An

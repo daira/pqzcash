@@ -6413,6 +6413,7 @@ HINOKI = dict(
     products=72_691,
     slots=83_678,
     rate_logs=(5, 8),
+    rows_log=17,
     queries=(47, 30),
     query_grinding_bits=16,
     tree_levels=32,
@@ -6434,6 +6435,170 @@ HINOKI = dict(
     ),
 )
 HINOKI_PROVE_S = statistics.median(HINOKI["prove_ms"]) / 1000
+# The same benchmark with the witness grid's row count set, by its logarithm: ten measured
+# proofs on one thread for each (scripts/patches/orchard/0004-*, HINOKI_ROW_LOG). The
+# prototype's own shape is among them as a control. A shape is a configuration of the family
+# where the product of its proof's time and size is within HINOKI_SHAPE_THRESHOLD of the least.
+HINOKI_SHAPES = {
+    14: dict(
+        prove_ms=(
+            572.488,
+            577.032,
+            577.611,
+            579.335,
+            581.353,
+            587.411,
+            577.601,
+            575.458,
+            583.335,
+            584.802,
+        ),
+        verify_ms=(
+            119.703,
+            118.800,
+            121.759,
+            121.186,
+            120.619,
+            122.896,
+            121.443,
+            120.803,
+            121.691,
+            120.566,
+        ),
+        proof_bytes=95_832,
+    ),
+    15: dict(
+        prove_ms=(
+            594.032,
+            592.459,
+            592.687,
+            591.294,
+            587.755,
+            588.141,
+            594.152,
+            597.299,
+            592.207,
+            607.319,
+        ),
+        verify_ms=(
+            125.189,
+            125.443,
+            125.515,
+            122.038,
+            124.168,
+            124.142,
+            126.375,
+            125.434,
+            124.893,
+            127.513,
+        ),
+        proof_bytes=84_302,
+    ),
+    16: dict(
+        prove_ms=(
+            598.413,
+            587.927,
+            594.284,
+            599.818,
+            596.968,
+            603.670,
+            600.583,
+            604.793,
+            602.281,
+            601.402,
+        ),
+        verify_ms=(
+            126.296,
+            125.534,
+            125.625,
+            127.990,
+            126.790,
+            126.298,
+            125.358,
+            129.765,
+            125.581,
+            128.477,
+        ),
+        proof_bytes=78_210,
+    ),
+    17: dict(
+        prove_ms=(
+            586.719,
+            587.324,
+            588.370,
+            596.974,
+            594.192,
+            592.122,
+            596.669,
+            597.103,
+            603.845,
+            601.290,
+        ),
+        verify_ms=(
+            128.304,
+            128.280,
+            129.510,
+            131.496,
+            129.843,
+            132.336,
+            129.663,
+            131.942,
+            128.946,
+            131.726,
+        ),
+        proof_bytes=74_804,
+    ),
+    18: dict(
+        prove_ms=(
+            665.394,
+            668.804,
+            671.635,
+            672.022,
+            673.733,
+            668.372,
+            675.983,
+            676.147,
+            672.202,
+            673.586,
+        ),
+        verify_ms=(
+            149.587,
+            148.052,
+            150.201,
+            147.803,
+            145.643,
+            148.521,
+            146.870,
+            148.286,
+            145.142,
+            146.166,
+        ),
+        proof_bytes=74_372,
+    ),
+}
+HINOKI_SHAPE_THRESHOLD = 1.15
+HINOKI_SHAPE_MEDIANS = {
+    rows: dict(
+        prove_ms=statistics.median(r["prove_ms"]),
+        verify_ms=statistics.median(r["verify_ms"]),
+        proof_bytes=r["proof_bytes"],
+    )
+    for rows, r in HINOKI_SHAPES.items()
+}
+
+
+def hinoki_shape_product(rows):
+    """The product of a proof's time and its size, at a shape of the IronwoodJoinSplit's grid."""
+    r = HINOKI_SHAPE_MEDIANS[rows]
+    return r["prove_ms"] * r["proof_bytes"]
+
+
+HINOKI_PLOTTED_SHAPES = [
+    rows
+    for rows in sorted(HINOKI_SHAPES)
+    if hinoki_shape_product(rows)
+    <= HINOKI_SHAPE_THRESHOLD * min(map(hinoki_shape_product, HINOKI_SHAPES))
+]
 # The prototype's archived benchmark, replayed at the revision it names (scripts/hinoki-replay.sh):
 # its Action circuit, which has no binary relation, and an earlier recovery circuit, whose
 # compiled relations' counts these are. The replay's sweep proves each at several opening
@@ -6465,6 +6630,17 @@ with (HERE / "estimates" / "hinoki-profiles.tsv").open() as f:
         {k: (v if k == "circuit" else float(v)) for k, v in row.items()}
         for row in csv.DictReader(f, delimiter="\t")
     ]
+# The BitZ proof of concept's opening of 2^23 bits in three shapes of its grid, on one thread
+# (estimates/bitz-shapes.tsv, by scripts/bitz-shape.sh): the grand products are its GKR over
+# the product trees, one tree for each column. The sweep above has the earlier recovery
+# circuit, whose witness pads to the same length, in the same three shapes.
+with (HERE / "estimates" / "bitz-shapes.tsv").open() as f:
+    BITZ_SHAPE_ROWS = {
+        int(row["rows_log"]): {k: float(v) for k, v in row.items()}
+        for row in csv.DictReader(f, delimiter="\t")
+    }
+HINOKI_OPENING_DIGITS = 3  # of a row's weight over Pallas, in radix 2^86: a tree for each
+HINOKI_FOLD_BYTES = 16  # a column's integer sum for one digit, in the proof
 # The sweep's rows that differ from the measured circuit's profile in the first rate alone.
 HINOKI_PROFILE = dict(fold_arity_log=4, grinding_bits=16, rows_log=17)
 # What the prototype's two circuits compile to, by the Halo 2 region that each gate and lookup
@@ -7965,13 +8141,32 @@ points.append(
         folded=0,
         frontier=False,  # it is in no frontier of the model's own, which are over a merge's measures
         measured={"ironwood_joinsplit": round(HINOKI_PROVE_S * 1000 * WORD_MULTS_PER_MS)},
-        label=f"2^{HINOKI['padded_log']} witness bits, rates 1/{2 ** HINOKI['rate_logs'][0]} and 1/{2 ** HINOKI['rate_logs'][1]}, {HINOKI['queries'][0]} and {HINOKI['queries'][1]} queries, {HINOKI['query_grinding_bits']}-bit grinding, BLAKE3 tree, measured, no zero knowledge",
+        label=f"2^{HINOKI['padded_log']} witness bits in 2^{HINOKI['rows_log']} rows, rates 1/{2 ** HINOKI['rate_logs'][0]} and 1/{2 ** HINOKI['rate_logs'][1]}, {HINOKI['queries'][0]} and {HINOKI['queries'][1]} queries, {HINOKI['query_grinding_bits']}-bit grinding, BLAKE3 tree, measured, no zero knowledge",
     )
 )
 # Hinoki's estimated configurations: one for each design and padded length, carrying the
 # applications whose witnesses pad to that length. Each has a transaction's time, a proof's
 # size, and a verifier's time, and no memory; it is plotted against those alone (`measures`).
 _hinoki_measured = points[-1]
+# The measured circuit at the other shapes of its grid that are near the knee.
+for _rows in HINOKI_PLOTTED_SHAPES:
+    if _rows != HINOKI["rows_log"]:
+        _r = HINOKI_SHAPE_MEDIANS[_rows]
+        _work = round(_r["prove_ms"] * WORD_MULTS_PER_MS)
+        points.append(
+            dict(
+                _hinoki_measured,
+                bytes=_r["proof_bytes"],
+                prover=_work,
+                step_prover=_work,
+                verify=round(_r["verify_ms"] * WORD_MULTS_PER_MS),
+                measured={"ironwood_joinsplit": _work},
+                label=_hinoki_measured["label"].replace(
+                    f"in 2^{HINOKI['rows_log']} rows", f"in 2^{_rows} rows"
+                ),
+            )
+        )
+        assert points[-1]["label"] != _hinoki_measured["label"]
 for _design, _name in HINOKI_DESIGNS.items():
     _by_length = {}
     for (_app, _d), _e in HINOKI_ESTIMATES.items():
@@ -11231,7 +11426,11 @@ def define_figures():
         and round(js_built[2]) == hk["binary_bits"],
     )
     verify_by_circuit = {
-        c: [r["verify_ms"] for r in HINOKI_PROFILE_ROWS if r["circuit"] == c]
+        c: [
+            r["verify_ms"]
+            for r in HINOKI_PROFILE_ROWS
+            if r["circuit"] == c and r["rows_log"] == HINOKI_PROFILE["rows_log"]
+        ]
         for c in HINOKI_REPLAY["circuits"]
     }
     hk_verify = statistics.median(hk["verify_ms"])
@@ -11251,7 +11450,7 @@ def define_figures():
     )
     guard(
         "hinoki_estimates",
-        "the verifier's time of each replayed circuit varies by under a twentieth over the sweep's profiles; the rates taken from the two at the measured profile's rate give the measured IronwoodJoinSplit's verifier low, by under a fifth; with the Orchard circuit's gadgets the IronwoodJoinSplit's estimated proof takes between a fifth and a third less time than the measured one and has under two thirds of its witness bits; every estimated witness of the two circuits with curve arithmetic pads to the measured circuit's length or half of it; the prototype's binary relation takes the same bits for each AND gate of BLAKE3's Boolean circuit and of BLAKE2b's within a twentieth; a Bonsai verifier and a leanSPHINCS verifier with BLAKE3 are priced, at padded lengths within the range that is",
+        "the verifier's time of each replayed circuit varies by under a twentieth over the sweep's profiles of the measured shape; the rates taken from the two at the measured profile's rate give the measured IronwoodJoinSplit's verifier low, by under a fifth; with the Orchard circuit's gadgets the IronwoodJoinSplit's estimated proof takes between a fifth and a third less time than the measured one and has under two thirds of its witness bits; every estimated witness of the two circuits with curve arithmetic pads to the measured circuit's length or half of it; the prototype's binary relation takes the same bits for each AND gate of BLAKE3's Boolean circuit and of BLAKE2b's within a twentieth; a Bonsai verifier and a leanSPHINCS verifier with BLAKE3 are priced, at padded lengths within the range that is",
         all(max(v) < 1.05 * min(v) for v in verify_by_circuit.values())
         and 0 < 1 - hk_verify_est / hk_verify < 0.2
         and 1 / 5 < 1 - js_orchard["prove_ms"] / 1000 / HINOKI_PROVE_S < 1 / 3
@@ -11472,6 +11671,153 @@ def define_figures():
             for e in (4, 5, 6)
         )
         and replay["recovery"]["padded_log"] == replay["action"]["padded_log"] + 1,
+    )
+    # The grid's shape: the product trees in Hinoki and in the BitZ proof of concept, and the
+    # shapes of the measured circuit that are plotted.
+    shapes = {
+        round(r["rows_log"]): r
+        for r in HINOKI_PROFILE_ROWS
+        if r["circuit"] == "recovery"
+        and all(r[k] == v for k, v in dict(HINOKI_PROFILE, rows_log=r["rows_log"]).items())
+        and r["first_rate_log"] == hk["rate_logs"][0]
+    }
+    own, wide = hk["rows_log"], min(BITZ_SHAPE_ROWS)
+    flat = 15  # the earlier recovery circuit's time is level in any shape of up to these rows
+    padded = replay["recovery"]["padded_log"]
+    trees = {e: shapes[e]["product_reduction_ms"] for e in shapes}
+    poc = {e: BITZ_SHAPE_ROWS[e]["prove_gp_ms"] for e in BITZ_SHAPE_ROWS}
+    js_shapes = HINOKI_SHAPE_MEDIANS
+    js_least = min(map(hinoki_shape_product, js_shapes))
+    recovery_product = {e: r["prove_ms"] * r["proof_bytes"] for e, r in shapes.items()}
+    fig("hinoki_shape_bits", tex_pow2(padded))
+    fig("hinoki_shape_own_rows", tex_pow2(own))
+    fig("hinoki_shape_wide_rows", tex_pow2(wide))
+    fig("hinoki_shape_flat_rows", tex_pow2(flat))
+    fig("hinoki_shape_digits", HINOKI_OPENING_DIGITS)
+    fig("hinoki_shape_trees_ms", round(trees[own]))
+    fig("hinoki_shape_digit_ms", round(trees[own] / HINOKI_OPENING_DIGITS))
+    fig("hinoki_shape_digit_wide_ms", round(trees[wide] / HINOKI_OPENING_DIGITS))
+    fig("bitz_shape_wide_ms", sig(poc[wide], 3))
+    fig("bitz_shape_own_ms", sig(poc[own], 3))
+    fig("hinoki_shape_over_bitz_x", sig(trees[own] / poc[wide], 2))
+    fig("bitz_shape_tall_x", sig(poc[own] / poc[wide], 2))
+    fig("hinoki_shape_fold_bytes", HINOKI_FOLD_BYTES)
+    fig("bitz_shape_prime_bits", round(126 - wide))
+    fig(
+        "hinoki_shape_knee_recovery_rows", tex_pow2(min(recovery_product, key=recovery_product.get))
+    )
+    fig("hinoki_shape_threshold_pct", round(100 * (HINOKI_SHAPE_THRESHOLD - 1)))
+    fig("hinoki_shape_plotted_min_rows", tex_pow2(min(HINOKI_PLOTTED_SHAPES)))
+    fig("hinoki_shape_plotted_max_rows", tex_pow2(max(HINOKI_PLOTTED_SHAPES)))
+    fig("hinoki_shape_plotted", len(HINOKI_PLOTTED_SHAPES))
+    level = [e for e in js_shapes if e <= own]
+    fig("hinoki_shape_js_level_min_rows", tex_pow2(min(level)))
+    fig(
+        "hinoki_shape_js_spread_pct",
+        sig(
+            100
+            * (
+                max(js_shapes[e]["prove_ms"] for e in level)
+                / min(js_shapes[e]["prove_ms"] for e in level)
+                - 1
+            ),
+            2,
+        ),
+    )
+    fig("hinoki_shape_js_tall_rows", tex_pow2(own + 1))
+    fig(
+        "hinoki_shape_js_tall_pct",
+        round(100 * (js_shapes[own + 1]["prove_ms"] / js_shapes[own]["prove_ms"] - 1)),
+    )
+    right = lambda c: f'<td style="text-align: right">{c}</td>'
+    ms, kbs = lambda x: f"{round(x)} ms", lambda x: f"{sig(x / 1000, 3)} kbytes"
+    shape_rows = []
+    for e in sorted(set(shapes) | set(js_shapes) | set(poc)):
+        r, j = shapes.get(e), js_shapes.get(e)
+        cells = [
+            ms(r["prove_ms"]) if r else "",
+            kbs(r["proof_bytes"]) if r else "",
+            ms(j["prove_ms"]) if j else "",
+            ms(j["verify_ms"]) if j else "",
+            kbs(j["proof_bytes"]) if j else "",
+            (
+                "least"
+                if hinoki_shape_product(e) == js_least
+                else f"+{sig(100 * (hinoki_shape_product(e) / js_least - 1), 2)}%"
+            )
+            if j
+            else "",
+            "yes" if e in HINOKI_PLOTTED_SHAPES else ("no" if j else ""),
+            f"{sig(poc[e], 3)} ms" if e in poc else "",
+        ]
+        shape_rows.append(f"<tr><td>{tex_pow2(e)}</td>" + "".join(map(right, cells)) + "</tr>")
+    fig("hinoki_shape_table_rows", "\n" + "\n".join(shape_rows))
+    guard(
+        "hinoki_shape_gap",
+        "for the same number of bits, Hinoki's product trees in its own shape take between 8 and 10 times the BitZ proof of concept's in its own, wider shape",
+        all(BITZ_SHAPE_ROWS[e]["log_bits"] == padded for e in poc)
+        and own in shapes
+        and 8 < trees[own] / poc[wide] < 10,
+    )
+    guard(
+        "bitz_shape_tall",
+        "the BitZ proof of concept's product trees take longer in each taller shape; in Hinoki's shape they take over 3.5 times what they take in its own, and more than one digit's share of Hinoki's",
+        [poc[e] for e in sorted(poc)] == sorted(poc.values())
+        and poc[own] > 3.5 * poc[wide]
+        and poc[own] > trees[own] / HINOKI_OPENING_DIGITS,
+    )
+    guard(
+        "hinoki_shape_flat",
+        "Hinoki's product trees take the same time within a twentieth in every measured shape of up to 2^15 rows, and longer in each taller one; one digit's share in the proof of concept's shape is over twice the proof of concept's time",
+        max(trees[e] for e in trees if e <= flat) < 1.05 * min(trees[e] for e in trees if e <= flat)
+        and [trees[e] for e in sorted(trees) if e >= flat]
+        == sorted(trees[e] for e in trees if e >= flat)
+        and trees[max(trees)] > 1.2 * trees[flat]
+        and trees[wide] / HINOKI_OPENING_DIGITS > 2 * poc[wide],
+    )
+    guard(
+        "hinoki_shape_bytes",
+        "both circuits' proofs grow with each halving of the rows; the earlier recovery circuit's arithmetic reduction grows by over nine tenths of the bytes of the further columns' sums for the three digits, at each halving from 2^17 rows down",
+        all(
+            0.9
+            < (shapes[e - 1]["reduction_bytes"] - shapes[e]["reduction_bytes"])
+            / (HINOKI_OPENING_DIGITS * HINOKI_FOLD_BYTES * 2 ** (padded - e))
+            < 1
+            for e in shapes
+            if e - 1 in shapes and e <= own
+        )
+        and all(
+            [t[e]["proof_bytes"] for e in sorted(t)]
+            == sorted((r["proof_bytes"] for r in t.values()), reverse=True)
+            for t in (shapes, js_shapes)
+        ),
+    )
+    guard(
+        "hinoki_shape_knee_recovery",
+        "for the earlier recovery circuit the product of a traced proof's time and its size is least at 2^16 rows, with 2^17 rows within a thirtieth of it and every other measured shape over a twentieth above",
+        min(recovery_product, key=recovery_product.get) == 16
+        and recovery_product[17] < recovery_product[16] * 31 / 30
+        and all(
+            v > 1.05 * recovery_product[16]
+            for e, v in recovery_product.items()
+            if e not in (16, 17)
+        ),
+    )
+    guard(
+        "hinoki_shape_plotted",
+        "the IronwoodJoinSplit's second run at the prototype's own shape gives the measured proof's size and its time within a hundredth; its proof takes the same time within a twentieth in every measured shape of up to the prototype's rows and over a tenth longer at twice the rows; the product of its time and size is least at the prototype's own shape; and the shapes within the threshold of the least are four consecutive ones, each a configuration of the Hinoki family",
+        js_shapes[own]["proof_bytes"] == hk["proof_bytes"]
+        and abs(js_shapes[own]["prove_ms"] / (1000 * HINOKI_PROVE_S) - 1) < 0.01
+        and max(js_shapes[e]["prove_ms"] for e in level)
+        < 1.05 * min(js_shapes[e]["prove_ms"] for e in level)
+        and js_shapes[own + 1]["prove_ms"] > 1.1 * js_shapes[own]["prove_ms"]
+        and hinoki_shape_product(own) == js_least
+        and HINOKI_PLOTTED_SHAPES == list(range(own - 2, own + 2))
+        and sum(
+            p["family"] == Family.HINOKI_PASTA and "estimated" not in p and "in 2^" in p["label"]
+            for p in points
+        )
+        == len(HINOKI_PLOTTED_SHAPES),
     )
     guard(
         "hinoki_stages",
