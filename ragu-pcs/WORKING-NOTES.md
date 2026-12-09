@@ -8283,3 +8283,74 @@ protocol will be about the IronwoodJoinSplit's size, so that one opening profile
 **How to work here**: a derived figure that lands near a priced one can still be wrong about why, so
 price the transaction in the model before quoting a break-even; and a count of checked links that
 does not move when links are added means that the checker is not reading the page.
+
+## 2026-12-09: cheaper additions, Hinoki's profiles, and a census of its circuits
+
+Branch `hinoki`, not pushed since the cut at 7σ. Four commits since the entry above.
+
+**The additions.** The model made every curve addition of the recovery circuits complete, and the
+IronwoodJoinSplit's statement required it, which the user called an overspecification. What is
+required is that no curve operation's soundness rest on discrete logarithms. Two changes follow.
+
+- Inside a scalar multiplication the additions are incomplete, but for a fixed-base
+  multiplication's last window and a variable-base multiplication's last four bits. The scalar's
+  range rules out the exceptional cases there with no assumption, which the Ironwood formalization
+  proves for the Orchard circuit (the user). A variable-base bit takes 6 field multiplications, by
+  the optimization of Eisenträger, Lauter, and Montgomery for $2P + Q$, where it took 21.
+- Sinsemilla's additions, which do rest on discrete logarithms in the specification, are incomplete
+  additions with a check that the operands' x-coordinates differ. A chunk takes 7 field
+  multiplications where it took 15 (the user agrees, and found nothing better for Kishu). The
+  argument for the identity is by induction on the chain and rests on the check alone: that the
+  table's points are not the identity does not give it, since with discrete logarithms a sum that
+  meets the identity is a subset-sum problem (the user's correction).
+
+For the IronwoodJoinSplit in Kishu with zero knowledge at the 147-bit floor, the digits go from 4.98
+million to 3.23 million to 2.57 million, and one step from 0.459 s to 0.393 s to 0.355 s.
+
+**Spendability under exclusion** (the user's argument, on the statement page). An exceptional case
+has no proof. Such messages can be constructed, so the argument rests on who has to hash them: a
+note's creator proved its commitment with the checks, or created it with the Orchard circuit before
+discrete logarithms could be found; a spend repeats that message exactly; the viewing keys'
+commitments are over the spender's own keys; and the trees are rehashed, which the user expects for
+Sapling and Orchard recovery too. One case is left, a sender's: a recipient's address can probably
+be made to meet an exceptional case in its own chunks, so that no output to it has a proof, which a
+sender can detect before proving. Whether such an address should be invalid when decoded is not
+decided. ZIP 2005 asks for complete additions throughout and is to be revised separately.
+
+**Hinoki's opening profiles.** The replay script has a sweep, and its table is tracked: both
+fixtures at first rates of 1/16 to 1/128, with the query grinding and the fold arity varied apart.
+The commitment is proportional to the codeword, 0.12 to 0.14 ns a bit. BEEP's own work follows the
+witness, 2.4 to 2.8 ns a bit, and the rest of BEEP is grinding, which grows as the rate falls. I had
+attributed BEEP to the codeword from two profiles that also differed in grinding. Sixteen bits of
+query grinding cost 1.3% of the Action circuit's proof and save 4.9 kbytes. The product of time and
+size is least at a first rate of 1/32 for the earlier recovery circuit. A doubling of the witness at
+one profile adds 6,600 to 7,100 bytes; for Kishu a doubling of the step adds 662 bytes at the
+147-bit floor. The estimator charges the commitment by the codeword's bits and takes the grinding as
+the profile's, and gives the six replayed proofs 2.2% to 4.6% low. Runs in different sessions
+differed by up to 4%.
+
+**On grinding** (the user). It is legitimate where it is a small proportion of the proving time. In
+the case considered it is in one phase: the attacker pays its factor on every attempt at that phase,
+which would otherwise cost a hash, and the honest prover pays it once beside a whole proof.
+
+**A census of the prototype's circuits by region**, not yet tracked. A change to the compiler
+records what each gate and lookup row adds to the relation, by the advice cell that owns it, and a
+test sums that by the name of the region. The sums are exact for both circuits. The
+IronwoodJoinSplit's witness outside the binary relation is 6.03 million bits, of which 2,565
+complete additions are 4.82 million, at 1,881 bits and 20 products each; they divide as 576
+fixed-base windows, about 1,020 in two variable-base multiplications, and about 970 in Sinsemilla.
+The Action circuit has the same cost for a complete addition and for a Poseidon permutation. So the
+prototype's circuit would gain from the same two changes as the model, by an estimated quarter of
+its proving time, though its witness would still be padded to $2^{23}$ bits. Its arithmetization
+takes products of higher degree, so its best form of these additions is not Kishu's and is to be
+counted by compiling it, not by multiplications.
+
+**Not done, for Hinoki**: a tracked patch, table, and recipe for the census; the binary relation's
+gates by hash; the mapping from this study's inventory of gadgets to the prototype's regions; a rule
+for a proof's size at another length; and then the estimated configurations, ranked with the
+strongest assumption. A draft comment for the prototype's pull request, on the census and the
+additions, is written and not posted.
+
+**How to work here**: commit at each logical boundary without asking, since a commit can be revised;
+but once the user has suggested an edit, more are likely, so batch a run of edits and use the
+quickest build that suffices. Vary one parameter at a time before saying what a stage follows.
