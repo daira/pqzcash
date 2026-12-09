@@ -8224,3 +8224,269 @@ that are mostly their operands.
 **Also open**: the run for the faster opening schedule, in the entry above; and the working draft
 that describes Hinoki for its author, which was written from the revision before this one and does
 not have the single opening of the witness, the lookups by indexed tables, or the anchor's limbs.
+
+## 2026-12-08, night: what is paid once in the rule, the Booleanity projection, and Hinoki's rates
+
+Branch `hinoki`, not pushed since the cut at 7σ. Three commits since the entry above.
+
+**The doodad rule charges what a transaction pays once** (the user: the rule charged the mask
+alone, and has to serve with proof-carrying data and without). Fitted to the step table: without
+zero knowledge about 100 million doodads at a step of $2^{21}$ digits and 36 million more for each
+doubling; with zero knowledge 19 doodads for each digit of the step's length, 14 of them the mask,
+plus about 170 million at $2^{21}$ digits and 19 million more for each doubling. The plain opening
+follows the step's rank and not its length, and no smooth rule fits it better than about a tenth,
+since the planner's schedule changes depth at some lengths. The rule also states the merges: about 8
+million for a first step's, and about 20 million and 5.7 for each digit in use for any other. A
+guard holds the rule to the table. The phrase "the step that it hands off" is gone from the rule: it
+meant a handed-off accumulator, under the old reading.
+
+**The Booleanity projection** is what the projection form of the Booleanity check is now called on
+every page, to keep it apart from other uses of "projection" (the user). It has a section of its own
+on the cost model's page, and the rule of thumb leaves it out. The reason is that it cannot be used
+with zero knowledge. Two arguments tried on the way were wrong, and the user caught both. Its merge
+is dearer by an amount that hardly moves with the step, about 130 million word multiplications, so
+that is no argument against it at long steps. And it does win without zero knowledge for a large
+transaction: priced in the model, a recovery transaction of two inputs is 5.4% dearer by it, one of
+four inputs 4.5% cheaper, and one of 32 inputs 13% cheaper. At the crossover it pays no merge: it
+takes one longer step where the sum-check form takes two. A masked form, by rejection sampling over
+the projection's coordinates, is the natural route to zero knowledge and has not been examined.
+
+**Hinoki's rates** (the user: its performance must be estimable for other circuits). The prototype's
+archived benchmark was replayed at the earlier revision that it names: an Action circuit of 4.16
+million witness bits and 44,613 products with no binary relation, and an earlier recovery circuit. A
+tracked script does it, and every proof's digest is the published one. The model takes rates from
+the measured IronwoodJoinSplit alone: about 41 ns a witness bit, 0.44 μs a product over Pallas, 59
+ns a gate of the binary relation and 16 ns a bit of it, and 67 ms for the commitment and BEEP. Those
+give the Action circuit's proof 2.4% low and the earlier recovery circuit's 1.4% high. What the
+replay showed that one circuit could not: the commitment and BEEP follow the codeword, which is
+$2^{28}$ bits in all three circuits, the Action circuit's at a lower rate; the product trees of the
+opening take 22.4 to 22.9 ns a witness bit in all three; and what a proof takes beyond its timed
+stages follows the binary relation's bits. The binary sum-check's rate is the weak one, a fifth
+apart between the revisions. The limits are on the frontier page under "Estimating another circuit".
+
+**Counting other circuits, begun.** The prototype's compiler is general: it compiles any Halo 2
+circuit from static synthesis and prints the relation's counts, with no witness and no proof. A
+counting test in a clone of the prototype's branch compiles the Action circuit at the measured
+revision to exactly the archived fixture's counts, so the refactoring between the revisions did not
+change what is compiled. What is missing is the other applications as Halo 2 circuits. The plan:
+compile each gadget at two multiplicities and take the difference (fixed-base and variable-base
+scalar multiplication, the two additions, a Sinsemilla chunk, a Poseidon permutation, a range check;
+and for the binary relation a BLAKE2b and a BLAKE3 compression); check the sums against the compiled
+Action circuit and IronwoodJoinSplit; then count each application by this study's inventory of
+gadgets. The counting test is not yet a tracked patch.
+
+**Decided** (the user): estimated Hinoki configurations are to be plotted, ranked with the strongest
+assumption as the configurations derived from BEEP are, and only the estimated ones; the measured
+configuration keeps its rank. It is likely, and not decided, that every circuit of the interim
+protocol will be about the IronwoodJoinSplit's size, so that one opening profile serves.
+
+**How to work here**: a derived figure that lands near a priced one can still be wrong about why, so
+price the transaction in the model before quoting a break-even; and a count of checked links that
+does not move when links are added means that the checker is not reading the page.
+
+## 2026-12-09: cheaper additions, Hinoki's profiles, and a census of its circuits
+
+Branch `hinoki`, not pushed since the cut at 7σ. Four commits since the entry above.
+
+**The additions.** The model made every curve addition of the recovery circuits complete, and the
+IronwoodJoinSplit's statement required it, which the user called an overspecification. What is
+required is that no curve operation's soundness rest on discrete logarithms. Two changes follow.
+
+- Inside a scalar multiplication the additions are incomplete, but for a fixed-base
+  multiplication's last window and a variable-base multiplication's last four bits. The scalar's
+  range rules out the exceptional cases there with no assumption, which the Ironwood formalization
+  proves for the Orchard circuit (the user). A variable-base bit takes 6 field multiplications, by
+  the optimization of Eisenträger, Lauter, and Montgomery for $2P + Q$, where it took 21.
+- Sinsemilla's additions, which do rest on discrete logarithms in the specification, are incomplete
+  additions with a check that the operands' x-coordinates differ. A chunk takes 7 field
+  multiplications where it took 15 (the user agrees, and found nothing better for Kishu). The
+  argument for the identity is by induction on the chain and rests on the check alone: that the
+  table's points are not the identity does not give it, since with discrete logarithms a sum that
+  meets the identity is a subset-sum problem (the user's correction).
+
+For the IronwoodJoinSplit in Kishu with zero knowledge at the 147-bit floor, the digits go from 4.98
+million to 3.23 million to 2.57 million, and one step from 0.459 s to 0.393 s to 0.355 s.
+
+**Spendability under exclusion** (the user's argument, on the statement page). An exceptional case
+has no proof. Such messages can be constructed, so the argument rests on who has to hash them: a
+note's creator proved its commitment with the checks, or created it with the Orchard circuit before
+discrete logarithms could be found; a spend repeats that message exactly; the viewing keys'
+commitments are over the spender's own keys; and the trees are rehashed, which the user expects for
+Sapling and Orchard recovery too. One case is left, a sender's: a recipient's address can probably
+be made to meet an exceptional case in its own chunks, so that no output to it has a proof, which a
+sender can detect before proving. Whether such an address should be invalid when decoded is not
+decided. ZIP 2005 asks for complete additions throughout and is to be revised separately.
+
+**Hinoki's opening profiles.** The replay script has a sweep, and its table is tracked: both
+fixtures at first rates of 1/16 to 1/128, with the query grinding and the fold arity varied apart.
+The commitment is proportional to the codeword, 0.12 to 0.14 ns a bit. BEEP's own work follows the
+witness, 2.4 to 2.8 ns a bit, and the rest of BEEP is grinding, which grows as the rate falls. I had
+attributed BEEP to the codeword from two profiles that also differed in grinding. Sixteen bits of
+query grinding cost 1.3% of the Action circuit's proof and save 4.9 kbytes. The product of time and
+size is least at a first rate of 1/32 for the earlier recovery circuit. A doubling of the witness at
+one profile adds 6,600 to 7,100 bytes; for Kishu a doubling of the step adds 662 bytes at the
+147-bit floor. The estimator charges the commitment by the codeword's bits and takes the grinding as
+the profile's, and gives the six replayed proofs 2.2% to 4.6% low. Runs in different sessions
+differed by up to 4%.
+
+**On grinding** (the user). It is legitimate where it is a small proportion of the proving time. In
+the case considered it is in one phase: the attacker pays its factor on every attempt at that phase,
+which would otherwise cost a hash, and the honest prover pays it once beside a whole proof.
+
+**A census of the prototype's circuits by region**, not yet tracked. A change to the compiler
+records what each gate and lookup row adds to the relation, by the advice cell that owns it, and a
+test sums that by the name of the region. The sums are exact for both circuits. The
+IronwoodJoinSplit's witness outside the binary relation is 6.03 million bits, of which 2,565
+complete additions are 4.82 million, at 1,881 bits and 20 products each; they divide as 576
+fixed-base windows, about 1,020 in two variable-base multiplications, and about 970 in Sinsemilla.
+The Action circuit has the same cost for a complete addition and for a Poseidon permutation. So the
+prototype's circuit would gain from the same two changes as the model, by an estimated quarter of
+its proving time, though its witness would still be padded to $2^{23}$ bits. Its arithmetization
+takes products of higher degree, so its best form of these additions is not Kishu's and is to be
+counted by compiling it, not by multiplications.
+
+**Not done, for Hinoki**: a tracked patch, table, and recipe for the census; the binary relation's
+gates by hash; the mapping from this study's inventory of gadgets to the prototype's regions; a rule
+for a proof's size at another length; and then the estimated configurations, ranked with the
+strongest assumption. A draft comment for the prototype's pull request, on the census and the
+additions, is written and not posted.
+
+**How to work here**: commit at each logical boundary without asking, since a commit can be revised;
+but once the user has suggested an edit, more are likely, so batch a run of edits and use the
+quickest build that suffices. Vary one parameter at a time before saying what a stage follows.
+
+## 2026-12-09, later: a live tree, the census, and estimated Hinoki configurations
+
+Branch `hinoki`, pushed by the user at the commit that restated the sender's case; seven commits
+since, not pushed.
+
+**The IronwoodJoinSplit's tree is live.** The model had priced an input's path as the recovery
+circuit's, 27 levels with a static cap, which is right for a frozen pool. The Ironwood pool still
+takes notes, so no level can come from a cap, and the depth is a choice: 32, the depth of the
+Orchard and Ironwood trees (the user). A level costs under 1% of the circuit and doubles the
+capacity. As a very conservative bound, blocks of 100 Mbytes every 10 seconds holding nothing but
+these proofs would fill 32 levels in 186 days; the user does not take that load as one to plan
+for. The statement page has a "Design rationale" section, with "Note commitment tree" and "Elliptic
+curve operations", and links the formalization's files where the scalar multiplications'
+incomplete additions are proved sound.
+
+**The census is tracked.** Two patches, a script, and a table: the prototype's compiler records
+what each gate and lookup row adds to the relation, by the advice cell that owns it, and tests sum
+that by the Halo 2 region's name; the binary relation's builder reports its bits by path and by
+hash call. The sums are the compiled totals exactly. A BLAKE3 compression is about 18,400 bits of
+the binary relation and a BLAKE2b compression about 61,800, the same within 1% whatever the call's
+length. The prototype's fixed-base windows are of four bits, selected by a gate; its Sinsemilla
+generators are bound by a lookup.
+
+**Estimated configurations.** A circuit is priced by its inventory of gadgets, each at the census's
+unit cost, and the measured circuit's rates. The inventory is the model's own and agrees with the
+census of the prototype's IronwoodJoinSplit in every kind: nine fixed-base and two variable-base
+multiplications, 487 Sinsemilla chunks, two Poseidon permutations, 16 BLAKE2b compressions, two
+paths. Two designs: as the prototype builds, and with the Orchard circuit's gadgets and Sinsemilla
+that excludes exceptions. With the second the IronwoodJoinSplit is estimated at 0.445 s against the
+measured 0.594 s. The estimates are configurations of the Hinoki family, one for each design and
+padded length, plotted against the transaction's time and the verifier's alone. The verifier's time
+does not move with the profile; it is taken to follow products and binary gates, and gives the
+measured circuit's 11% low. Choosing a window width for Hinoki would need a new gadget and is left
+out (the user: fine for now). Only the IronwoodJoinSplit and a recovery transaction of one input
+have inventories.
+
+**Hinoki's native relation** is not Plonkish: a witness of bits; slots, which are intervals of
+those bits read as integers of a declared width; equations over Pallas that are sums of products of
+linear forms in the slots, of high degree; indexed lookups; and a relation of XOR and AND gates over
+the binary field on further bits, bound to slots.
+
+**A possible direction** (the user: record it, not for now). Hinoki's relation and Kishu's are close
+enough for a shared model in the manner of CCS: constraints as sums of products of matrix-vector
+products, with three additions that both systems have in some form. Variables are typed by a
+declared range, with a cost of proving the range in each system; constraint sets over several
+fields share one witness through bindings; and a lookup is a kind of constraint that a system
+without a lookup argument lowers to constraints. It would have two levels: an application as an
+inventory of gadgets, which now exists for Hinoki, and each gadget in such a form over its natural
+field, with lowering rules to a target for the degree and for arithmetic emulated in another field.
+The choices that are now inside cost formulas, windows and multiplication routes, would become
+choices among lowerings, and one description of a gadget would price every family.
+
+**Open for Hinoki**: inventories for the other applications, with the hashes that the prototype has
+no binary circuit for scaled from BLAKE2b and BLAKE3; whether costs follow the padded length; and
+the binary sum-check's rate.
+
+## 2026-12-09, evening: the figures' basis as a requirement, and Hinoki on hashes
+
+Branch `hinoki`. This entry follows the one above; the branch is ready for a pull request.
+
+**A fault of mine, found by the user.** The estimated Hinoki configurations removed the measured one
+from the page's data for a day. The model prunes, within a family, any configuration that another
+beats on all its own measures, which is sound where those measures do not depend on the
+application. A one-proof configuration's measures are those of the circuit it carries, so two that
+carry different circuits must not prune each other. They no longer do. The check that would have
+caught it is to ask the page, at the settings a change is for, which configurations it plots.
+
+**How well figures are founded is a requirement of its own** (the user), beside the assumption:
+measured, calibrated, modelled, and last estimated, by configuration. A configuration is dominated
+only by one whose figures are at least as well founded. The frontier table's column gives each
+configuration's own basis. The 170-bit floor's configurations keep their families' assumptions (the
+user: the figures are better founded now; they are all still design changes); the configurations
+derived from BEEP are still ranked with the strongest assumption.
+
+**Hinoki on circuits of hashes alone.** Such a circuit is priced by the AND gates of its Boolean
+circuit: the prototype's binary relation takes 1.76 bits a gate of BLAKE3 and 1.70 of BLAKE2b.
+Ten applications have estimates, where the witness pads to $2^{21}$ to $2^{25}$ bits; the longer
+ones extrapolate the rates by up to two doublings, against the rule to interpolate only, because a
+Bonsai verifier pads to $2^{25}$. It is estimated at 3.26 s, where Kishu's is 0.378 s without zero
+knowledge and the model's BitZ 0.107 s. A table on the page gives each estimate by part. Why Hinoki
+is dear there: every witness bit, those of the binary relation among them, is carried through the
+Pallas side, the bit sum-check and the product trees, which a circuit with no Pallas arithmetic
+would not need; and the binary sum-check's rate is the least sure.
+
+**What the product trees are.** They are the exponent lift that joins a claim over Pallas to a
+commitment of bits in the binary field: each bit's Pallas weight is split into three integer
+digits, and for each digit a product tree with leaves $1 + (g^{d_i} - 1) b_i$ has root $g^s$ for the
+integer sum $s$. GKR runs down the trees. It is not the lookups' argument, which is LogUp over
+Pallas and takes under a millisecond, and it is no part of the binary relation's proof. Kishu has
+none of it, since its commitment and its constraints share one field; it pays a range check on
+every digit and emulates Pallas arithmetic instead.
+
+**Why the model's BitZ is probably optimistic, more exactly.** Its 6 to 7 ns a committed bit is the
+proof of concept's measured opening with the paper's share for the PIOP, on witnesses of SHA-256
+and multiplications modulo $2^{32}$, applied to any circuit. Hinoki's Pallas side is 44 ns a bit:
+its bit sum-check over Pallas has no counterpart in those figures, and its product trees are six
+times the proof of concept's, which the three wide digits of a Pallas weight would explain. Not
+confirmed in either code base. Running the proof of concept on a witness modulo a 255-bit prime
+would settle whether BitZ's rows for Pallas circuits should move.
+
+**Spread tables** (the user). A lookup from a value to its spread form, zeros between its bits, does
+bit logic by integer addition in the arithmetic part, as Halo 2's SHA-256 gadget does. In Hinoki it
+would trade the binary relation, where XOR is free and an addition costs about 32 gates at 118 ns
+a bit, for the arithmetic part, where an addition is nearly free and an XOR costs lookups at 44 ns
+a bit over three or four times the bits. By rough arithmetic that is about level for BLAKE2 and
+BLAKE3, and better for SHA-2's and SHA-3's wide bit logic. It cannot be counted yet: the
+prototype's compiler has indexed lookups for Sinsemilla's table alone, and any other table costs a
+selector bit a row at each use.
+
+## 2026-12-09, last: two pull requests, and where things stand
+
+The work of the entries since 2026-12-07 is in two pull requests. The first is merged, and the
+second is a draft.
+
+- zcash/pqzcash#51, merged, from the branch `what-a-transaction-pays`: Hinoki as a measured family
+  at both revisions, the opening measured and charged to every transaction, the cut at 7σ, the
+  doodad rule, and the Booleanity projection's section. It ends at the commit that gives the
+  Booleanity projection its section.
+- zcash/pqzcash#50, from the branch `hinoki`: everything after that. Its description was written for
+  the whole and is to be trimmed of the first part's sections.
+
+The cut is along the history as it was, with no commit changed, because the themes are interleaved
+and nearly every commit regenerates figures in the same files: a split by theme would be a rebase
+with a conflict at almost every step. The working-notes commit that covers the doodad rule and the
+Booleanity projection is in the second part.
+
+The comment on the census and the additions is posted on the prototype's pull request,
+zcash/orchard#605. It offers a pull request for the compiler's counting change.
+
+**Open**, none of it blocking either pull request: whether the BitZ proof of concept can be run on a
+witness modulo a 255-bit prime, which would say whether the model's BitZ rows for Pallas circuits
+should move; inventories for the other applications with curve arithmetic; whether Hinoki's costs
+follow the bits in use or the padded length; the binary sum-check's rate; the planning run for the
+faster opening schedule; whether the opening's commitment time is already charged as the mask's;
+and the zk note's body, which still speaks of the aggregator.

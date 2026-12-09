@@ -1,0 +1,168 @@
+diff --git a/src/circuit.rs b/src/circuit.rs
+index bc4bb20..fa1a62d 100644
+--- a/src/circuit.rs
++++ b/src/circuit.rs
+@@ -1424,6 +1424,9 @@ pub use recovery::RecoveryBenchmarkFixture;
+ #[cfg(test)]
+ mod benchmark;
+ 
++#[cfg(all(test, feature = "recovery-circuit"))]
++mod hinoki_counts;
++
+ #[cfg(test)]
+ mod tests {
+     use alloc::vec::Vec;
+diff --git a/src/circuit/recovery/proof/binary.rs b/src/circuit/recovery/proof/binary.rs
+index e989294..788cf07 100644
+--- a/src/circuit/recovery/proof/binary.rs
++++ b/src/circuit/recovery/proof/binary.rs
+@@ -88,9 +88,19 @@ pub(super) fn compile(
+     }) {
+         return Err("BLAKE2b preimage must contain the declared number of whole bytes");
+     }
++    // With the compiler's counting switched on, say how many bits of the binary relation,
++    // inputs and gates together, each path and each BLAKE2b call takes.
++    let counting = std::env::var_os("HALO2_BITZ_COUNTS").is_some();
+     let mut builder = Builder::default();
+     for ([cmx, rho, _], roots) in leaves.into_iter().zip(roots) {
++        let before = builder.circuit.bit_count();
+         let digest = builder.path([cmx, rho])?;
++        if counting {
++            std::println!(
++                "binary\tBLAKE3 path of {DEPTH} levels\t{}",
++                builder.circuit.bit_count() - before
++            );
++        }
+         let digest: Vec<_> = digest.into_iter().flatten().collect();
+         for (cell, bits) in roots.into_iter().zip(digest.chunks_exact(ROOT_LIMB_BITS)) {
+             builder.circuit.bind(cell, bits)?;
+@@ -99,7 +109,14 @@ pub(super) fn compile(
+     let mut hash_bytes = Vec::with_capacity(hashes.len());
+     for hash in hashes {
+         let bytes = hash.preimage.len() / NIBBLES_PER_BYTE;
++        let before = builder.circuit.bit_count();
+         builder.blake2b(hash)?;
++        if counting {
++            std::println!(
++                "binary\tBLAKE2b of {bytes} bytes\t{}",
++                builder.circuit.bit_count() - before
++            );
++        }
+         hash_bytes.push(bytes);
+     }
+     let circuit = builder.circuit.build();
+diff --git a/src/circuit/recovery/tests.rs b/src/circuit/recovery/tests.rs
+index 4b299b0..4689166 100644
+--- a/src/circuit/recovery/tests.rs
++++ b/src/circuit/recovery/tests.rs
+@@ -25,6 +25,16 @@ use super::{
+ mod fixtures;
+ mod rigidity;
+ 
++#[test]
++#[ignore = "prints counts"]
++fn count_join_split() {
++    let (circuit, _) = join_split_fixture();
++    let circuit = circuit.with_blake2b::<true>();
++    crate::circuit::hinoki_counts::census("joinsplit", ROW_LOG, &circuit, || {
++        RecoveryKey::from_circuit(&circuit).unwrap();
++    });
++}
++
+ #[test]
+ fn joinsplits_inputs_from_both_address_scopes() {
+     let (circuit, instance) = join_split_fixture();
+diff --git a/src/circuit/hinoki_counts.rs b/src/circuit/hinoki_counts.rs
+new file mode 100644
+index 0000000..92de6f6
+--- /dev/null
++++ b/src/circuit/hinoki_counts.rs
+@@ -0,0 +1,88 @@
++//! Counts of the BitZ relation that circuits compile to, for estimating Hinoki's prover on
++//! circuits that it has not been run on. Each test compiles a key and proves nothing. With the
++//! counting patch for Halo 2, the compiler writes what each gate and lookup row added, by the
++//! advice cell that owns it; `census` sums those by the name of the region that holds the cell.
++
++use std::{
++    collections::{BTreeMap, BTreeSet},
++    format, println,
++    string::String,
++    vec::Vec,
++};
++
++use halo2_proofs::plonk::{
++    self,
++    bitz::{CircuitLayout, Key, OpeningProfile},
++};
++use pasta_curves::pallas;
++
++use super::{Circuit, OrchardCircuitVersion, K};
++
++const PROFILE: OpeningProfile<'static> = OpeningProfile {
++    ladder: "beep:5-8",
++    recursive_k: 4,
++    query_grinding: 16,
++    row_log: None,
++    final_log: 0,
++};
++
++/// Compile `circuit` with `compile`, and print the witness bits, products, and equations that
++/// each kind of region added, with the number of regions of the kind. `HINOKI_COUNTS_DIR` names
++/// a directory for the compiler's own table.
++pub(crate) fn census<C: plonk::Circuit<pallas::Base>>(
++    name: &str,
++    k: u32,
++    circuit: &C,
++    compile: impl FnOnce(),
++) {
++    let mut regions = BTreeMap::new();
++    CircuitLayout::from_circuit(k, circuit, |index, region, cell| {
++        regions.insert(cell, (index, String::from(region)));
++    })
++    .unwrap();
++    let directory = std::env::var("HINOKI_COUNTS_DIR").expect("HINOKI_COUNTS_DIR");
++    let path = format!("{directory}/{name}.tsv");
++    std::env::set_var("HALO2_BITZ_COUNTS", &path);
++    println!("circuit {name}");
++    compile();
++    let mut kinds: BTreeMap<String, (BTreeSet<usize>, [usize; 3])> = BTreeMap::new();
++    for line in std::fs::read_to_string(&path).unwrap().lines().skip(1) {
++        let fields: Vec<_> = line.split('\t').collect();
++        let (kind, index) = match (fields[0].parse::<usize>(), fields[1].parse::<usize>()) {
++            (Ok(column), Ok(row)) => match regions.get(&(column, row)) {
++                Some((index, region)) => (region.clone(), Some(*index)),
++                None => (String::from("(outside any region)"), None),
++            },
++            _ => (format!("({})", fields[0]), None),
++        };
++        let entry = kinds.entry(kind).or_default();
++        entry.0.extend(index);
++        for (total, field) in entry.1.iter_mut().zip(&fields[2..]) {
++            *total += field.parse::<usize>().unwrap();
++        }
++    }
++    println!("census\tregion\tregions\tbits\tproducts\tequations");
++    let mut total = [0; 3];
++    for (kind, (indexes, counts)) in &kinds {
++        println!(
++            "census\t{kind}\t{}\t{}\t{}\t{}",
++            indexes.len(),
++            counts[0],
++            counts[1],
++            counts[2]
++        );
++        for (sum, count) in total.iter_mut().zip(counts) {
++            *sum += count;
++        }
++    }
++    println!("census\t(total)\t\t{}\t{}\t{}", total[0], total[1], total[2]);
++}
++
++#[test]
++#[ignore = "prints counts"]
++fn count_action() {
++    let circuit = Circuit::empty(OrchardCircuitVersion::PostNu6_3);
++    census("action", K, &circuit, || {
++        Key::from_circuit(K, &circuit, b"hinoki-counts/action", PROFILE).unwrap();
++    });
++}

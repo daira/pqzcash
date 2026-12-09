@@ -301,12 +301,12 @@ accumulator, and the handoff's fold beside the fold of the host's own accumulato
 circuit's first step instead would lengthen the step that the mask covers, and costs more.
 
 The frontier page has this as an application. With zero knowledge it
-takes <!--fig:tx_recovery_wallet_kishu_zk_s-->0.381<!--/fig--> s in Kishu,
+takes <!--fig:tx_recovery_wallet_kishu_zk_s-->0.314<!--/fig--> s in Kishu,
 in <!--fig:tx_recovery_wallet_kishu_zk_steps-->2<!--/fig--> steps
-of <!--fig:tx_recovery_wallet_kishu_zk_rank-->$1.5 \times 2^{21}$<!--/fig--> digits. <!--guard:wallet_handoff_costs:611950-->That
-is <!--fig:tx_recovery_wallet_over_alone_pct-->20<!--/fig--> percent more than the recovery
+of <!--fig:tx_recovery_wallet_kishu_zk_rank-->$1.875 \times 2^{20}$<!--/fig--> digits. <!--guard:wallet_handoff_costs:611950-->That
+is <!--fig:tx_recovery_wallet_over_alone_pct-->13<!--/fig--> percent more than the recovery
 transaction alone.<!--/guard--> Most of the difference is the merge, whose sum-checks run over the
-recovery circuit's digits: it is <!--fig:tx_recovery_wallet_merge_s-->0.0423<!--/fig--> s of that,
+recovery circuit's digits: it is <!--fig:tx_recovery_wallet_merge_s-->0.0338<!--/fig--> s of that,
 and the handoff's fold <!--fig:tx_recovery_wallet_fold_leaf_s-->0.00213<!--/fig--> s. The handoff's
 fold is taken over a whole step's digits, as the device statement's is, which is more than the
 wallet's vector. So the figure is an upper estimate.

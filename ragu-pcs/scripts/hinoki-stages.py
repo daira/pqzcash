@@ -9,6 +9,10 @@ input as it runs, takes the time at which each line arrives, and prints the medi
 each stage over the measured proofs, in milliseconds. The warm-up proof is left out. A line
 that begins with a time in milliseconds, as a saved trace's may, is read at that time.
 
+It also reads the fixtures of the prototype's archived benchmark (scripts/hinoki-replay.sh),
+whose switches begin IRONWOOD_ and whose lines differ a little. A circuit with no binary
+relation, as the Action circuit's, has no stage for it.
+
 Usage, in the orchard checkout, on one thread of an idle machine:
 
     RAYON_NUM_THREADS=1 HALO2_FULL_BITZ_TRACE=1 HALO2_BITZ_OPENING_TIMINGS=1 \
@@ -29,6 +33,7 @@ STAGES = (
     "binary sumcheck",
     "opening",
 )
+OPTIONAL = "binary sumcheck"  # a circuit without hashes in the binary field has none
 
 
 def main():
@@ -41,22 +46,36 @@ def main():
         if m := re.match(r"(\d+\.\d+) (.*)", text):
             now, text = float(m.group(1)), m.group(2)
         if m := re.match(r"full_bitz completed (.+)", text):
+            stage = m.group(1).replace("binary hash sumcheck", "binary sumcheck")
             # A stage's time is from the line before it. The first stage of a proof follows
             # that proof's synthesis, which the benchmark times and which is taken off below.
-            current[m.group(1)] = None if last is None else now - last
+            current[stage] = None if last is None else now - last
         elif m := re.match(r"bitz_integer folds_ms=([\d.]+) product_reduction_ms=([\d.]+)", text):
             current["integer folds"] = float(m.group(1))
             current["product reduction"] = float(m.group(2))
             continue
-        elif m := re.match(r"beep_opening total_ms=([\d.]+)", text):
+        elif m := re.match(r"beep_opening total_ms=([\d.]+)(.*)", text):
             current["BEEP opening"] = float(m.group(1))
+            # The searches for the grinding nonces, whose times are random.
+            current["BEEP grinding"] = sum(
+                float(ms) for ms in re.findall(r"_grind_ms=([\d.]+)", m.group(2))
+            )
             continue
-        elif m := re.match(r"recovery run=\d+ .*synthesis_ms=([\d.]+) prove_ms=([\d.]+)", text):
-            current["synthesis"], current["prove"] = float(m.group(1)), float(m.group(2))
+        elif m := re.match(
+            r"proof census checks=(\d+) arithmetic_reduction=(\d+) shared_opening=(\d+) total=(\d+)",
+            text,
+        ):
+            names = ("checks bytes", "reduction bytes", "opening bytes", "proof bytes")
+            current.update(zip(names, map(int, m.groups())))
+            continue
+        elif re.match(r"(recovery|action_bitz|full_bitz) run=\d+ ", text):
+            for key in ("synthesis", "prove"):
+                current[key] = float(re.search(rf"{key}_ms=([\d.]+)", text).group(1))
             runs.append(current)
             current = {}
         last = now
-    runs = [r for r in runs[1:] if all(r.get(s) is not None for s in STAGES)]
+    stages = [s for s in STAGES if s != OPTIONAL or all(s in r for r in runs)]
+    runs = [r for r in runs[1:] if all(r.get(s) is not None for s in stages)]
     if not runs:
         sys.exit("no traced proofs: set HALO2_FULL_BITZ_TRACE and merge standard error in")
 
@@ -64,11 +83,15 @@ def main():
         return statistics.median(r[key] for r in runs)
 
     print(f"{len(runs)} measured proofs; proof {median('prove'):.1f} ms")
-    for stage in STAGES:
+    for stage in stages:
         ms = median(stage) - (median("synthesis") if stage == "witness" else 0)
         print(f"{stage}\t{ms:.1f}")
-    for part in ("integer folds", "product reduction", "BEEP opening"):
-        print(f"opening: {part}\t{median(part):.1f}")
+    for part in ("integer folds", "product reduction", "BEEP opening", "BEEP grinding"):
+        if all(part in r for r in runs):
+            print(f"opening: {part}\t{median(part):.1f}")
+    for part in ("checks bytes", "reduction bytes", "opening bytes", "proof bytes"):
+        if all(part in r for r in runs):
+            print(f"{part}\t{median(part):.0f}")
 
 
 if __name__ == "__main__":
