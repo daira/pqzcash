@@ -133,7 +133,7 @@ and doubles the tree's capacity. As a very conservative bound on how long the le
 of <!--fig:ijs_tree_bound_block_mb-->100<!--/fig--> Mbytes came
 every <!--fig:ijs_tree_bound_block_s-->10<!--/fig--> seconds and held nothing but proofs of this
 statement, each adding its two commitments, the tree would fill
-in <!--fig:ijs_tree_bound_days-->186<!--/fig--> days. That is not a load to plan for: a chain that
+in <!--fig:ijs_tree_bound_days-->185<!--/fig--> days. That is not a load to plan for: a chain that
 had reduced its block time and raised its block size so far would also have changed the circuit, or
 moved to another shielded pool.
 
@@ -266,7 +266,7 @@ its best configuration, at the 147-bit floor with BLAKE3 and with zero knowledge
 
 | Proof system | Circuit | Steps | Time | Proof |
 |---|---|---|---|---|
-| Kishu, in one proof | <!--fig:app_ironwood_joinsplit_kishu-->2.98 million<!--/fig--> digits | 1 | <!--fig:tx_ironwood_joinsplit_one_step_s-->0.380<!--/fig--> s | <!--fig:tx_ironwood_joinsplit_one_step_kb-->75 kbytes<!--/fig--> |
+| Kishu, in one proof | <!--fig:app_ironwood_joinsplit_kishu-->2.98 million<!--/fig--> digits | 1 | <!--fig:tx_ironwood_joinsplit_one_step_s-->0.346<!--/fig--> s | <!--fig:tx_ironwood_joinsplit_one_step_kb-->75 kbytes<!--/fig--> |
 | BitZ, in one proof | <!--fig:app_ironwood_joinsplit_bitz-->6.08 million<!--/fig--> bits | <!--fig:tx_ironwood_joinsplit_bitz_zk_steps-->1<!--/fig--> | <!--fig:tx_ironwood_joinsplit_bitz_zk_s-->0.0732<!--/fig--> s | <!--fig:tx_ironwood_joinsplit_bitz_zk_kb-->315 kbytes<!--/fig--> |
 | Flock with ARC | <!--fig:app_ironwood_joinsplit_flock-->957 million<!--/fig--> AND gates | <!--fig:tx_ironwood_joinsplit_flock_zk_steps-->229<!--/fig--> | <!--fig:tx_ironwood_joinsplit_flock_zk_s-->73.6<!--/fig--> s | <!--fig:tx_ironwood_joinsplit_flock_zk_kb-->378 kbytes<!--/fig--> |
 
@@ -292,23 +292,23 @@ the opening proof itself. Kishu so at each floor, with zero knowledge, on one co
 
 | Floor and hash | Step | Time | Proof |
 |---|---|---|---|
-| 170 bits, BLAKE2b-384 | <!--fig:tx_ironwood_joinsplit_level3_one_step_rank-->$1.5 \times 2^{22}$<!--/fig--> digits | <!--fig:tx_ironwood_joinsplit_level3_one_step_s-->0.495<!--/fig--> s | <!--fig:tx_ironwood_joinsplit_level3_one_step_kb-->88 kbytes<!--/fig--> |
-| 147 bits, BLAKE3 | <!--fig:tx_ironwood_joinsplit_one_step_rank-->$1.875 \times 2^{21}$<!--/fig--> digits | <!--fig:tx_ironwood_joinsplit_one_step_s-->0.380<!--/fig--> s | <!--fig:tx_ironwood_joinsplit_one_step_kb-->75 kbytes<!--/fig--> |
+| 170 bits, BLAKE2b-384 | <!--fig:tx_ironwood_joinsplit_level3_one_step_rank-->$1.25 \times 2^{22}$<!--/fig--> digits | <!--fig:tx_ironwood_joinsplit_level3_one_step_s-->0.457<!--/fig--> s | <!--fig:tx_ironwood_joinsplit_level3_one_step_kb-->88 kbytes<!--/fig--> |
+| 147 bits, BLAKE3 | <!--fig:tx_ironwood_joinsplit_one_step_rank-->$1.5 \times 2^{21}$<!--/fig--> digits | <!--fig:tx_ironwood_joinsplit_one_step_s-->0.346<!--/fig--> s | <!--fig:tx_ironwood_joinsplit_one_step_kb-->75 kbytes<!--/fig--> |
 
 The proof's size is the frontier page's for that configuration. At the 170-bit floor the
 step <!--guard:ironwood_joinsplit_level3_dearer:3adc97-->takes <!--fig:tx_ironwood_joinsplit_level3_one_step_x-->1.3<!--/fig-->
 times as long as at the 147-bit floor, and its proof is larger.<!--/guard--> Of that time the
-opening proof is <!--fig:tx_ironwood_joinsplit_level3_one_step_opening_s-->0.301<!--/fig--> s at the
-170-bit floor and <!--fig:tx_ironwood_joinsplit_one_step_opening_s-->0.269<!--/fig--> s at the
+opening proof is <!--fig:tx_ironwood_joinsplit_level3_one_step_opening_s-->0.288<!--/fig--> s at the
+170-bit floor and <!--fig:tx_ironwood_joinsplit_one_step_opening_s-->0.252<!--/fig--> s at the
 147-bit floor. That is an extrapolation, by the committed digit, from one measurement of Akita's
 opening prover on a dense polynomial.
 
 With proof-carrying data, Kishu's best configuration at the 147-bit floor
-is <!--guard:ironwood_joinsplit_one_step:dea781--><!--fig:tx_ironwood_joinsplit_kishu_zk_steps-->2<!--/fig-->
+is <!--guard:ironwood_joinsplit_one_step:319b41--><!--fig:tx_ironwood_joinsplit_kishu_zk_steps-->2<!--/fig-->
 steps of <!--fig:tx_ironwood_joinsplit_kishu_zk_rank-->$1.375 \times 2^{21}$<!--/fig--> digits,
 which take <!--fig:tx_ironwood_joinsplit_kishu_zk_s-->0.352<!--/fig--> s up to the handoff. The one
-proof takes <!--fig:tx_ironwood_joinsplit_one_step_pct-->8<!--/fig-->% longer than
-that.<!--/guard--> The two are not the same work: the steps' time leaves the opening proof to an
+proof takes <!--fig:tx_ironwood_joinsplit_one_step_less_pct-->1.6<!--/fig-->% less time than that,
+and it makes the opening proof as well.<!--/guard--> The steps' time leaves the opening proof to an
 aggregator.
 
 ## What is not settled

@@ -7610,8 +7610,11 @@ def kishu_costs(
     route,
     alpha=MASK_ALPHA,
     sample=MASK_SAMPLE_WORD_MULTS,
+    alone=False,
 ):
-    """A Kishu configuration's work, and the parts of its masking fold. The merge's commitments, its
+    """A Kishu configuration's work, and the parts of its masking fold. With `alone` the step
+    may be too short to hold a merge beside an application: such a configuration is for one
+    proof with no proof-carrying data, and its step has no room as a step with a merge. The merge's commitments, its
     own digits and the step's transcript digits, are the prover measure; with its constraint PIOP
     and the fold's sum-checks over the slot they are the accumulation prover. The application's
     digits are charged per digit (unit_cost), and the step's capacity for them is step_units,
@@ -7664,7 +7667,11 @@ def kishu_costs(
     step_log = step_rank + math.log2(circuits)  # the whole step's length, for its own transcript
     overhead = kishu_step_overhead_digits(step_log, hp)
     capacity = math.floor(circuits * 2**step_rank - digits - overhead)
-    assert capacity > 0, (step_rank, circuits, digits, overhead)
+    assert capacity > 0 or alone, (step_rank, circuits, digits, overhead)
+    # A step with no room for an application beside its merge is a step of no chain: its room is
+    # None, and it serves one proof with no proof-carrying data alone.
+    chained = capacity > 0 and not alone
+    capacity = max(capacity, 0)
     route_extra = (
         fingerprint_step_extra_digits(step_log, hp) if route == KishuMulRoute.FINGERPRINT else 0
     )
@@ -7692,17 +7699,38 @@ def kishu_costs(
         accumulation_first=round((first_digits + overhead) * per_step_digit + first_piop),
         second_extra=math.floor(digits - first_digits),
         # A step with no merge in it, a leaf, has the merge's digits as room too.
-        leaf_units=math.floor(capacity + digits),
+        leaf_units=math.floor(capacity + digits) if chained else None,
         leaf_units_mults=(
-            math.floor(capacity + digits - route_extra) if capacity + digits > route_extra else None
+            math.floor(capacity + digits - route_extra)
+            if chained and capacity + digits > route_extra
+            else None
         ),
         step_prover=round(capacity * per_step_digit),
         unit_cost=per_step_digit,
         opening=opening_work(LatticeVariant.KISHU, accumulator, floor, zk, alpha),
-        step_units=capacity,
-        step_units_mults=math.floor(capacity - route_extra) if capacity > route_extra else None,
+        step_units=capacity if chained else None,
+        step_units_mults=(
+            math.floor(capacity - route_extra) if chained and capacity > route_extra else None
+        ),
         route_step=(
             round(route_extra * per_step_digit + fingerprint_step_range_mults(step_log))
+            if route == KishuMulRoute.FINGERPRINT
+            else 0
+        ),
+        # A proof with no proof-carrying data has no merge above it, so its step holds no
+        # merge and neither its own transcript's digits nor the fingerprint route's, which
+        # are absorbed and verified in that merge. The whole step is the application's room,
+        # less the route's column sums where the application has multiplications.
+        nopcd_units=math.floor(circuits * 2**step_rank),
+        nopcd_units_mults=math.floor(
+            circuits * 2**step_rank
+            - (fingerprint_step_digits(step_log) if route == KishuMulRoute.FINGERPRINT else 0)
+        ),
+        nopcd_route_step=(
+            round(
+                fingerprint_step_digits(step_log) * per_step_digit
+                + fingerprint_step_range_mults(step_log)
+            )
             if route == KishuMulRoute.FINGERPRINT
             else 0
         ),
@@ -7742,8 +7770,12 @@ for (check, (_, bool_bytes, bool_verify_ms, bool_mults, bool_bits)), hp in itert
                     )
                     - kishu_step_overhead_digits(step_rank, hp)
                 )
-                if not KISHU_APPLICATION_SHARE[0] <= room / length <= KISHU_APPLICATION_SHARE[1]:
+                if room / length > KISHU_APPLICATION_SHARE[1]:
                     continue  # the application's share of the step is outside the range
+                # A step that is nearly all merge, or shorter than a merge, is no step of a
+                # chain. It is still a proof's whole witness where there is no proof-carrying
+                # data, so the configuration exists for that alone (nopcd_only).
+                alone = room / length < KISHU_APPLICATION_SHARE[0]
                 atoms = akita_atoms(LatticeVariant.KISHU, K, circuits, zk)
                 # Kishu's claims are at the 64-bit profile in a small extension, as the Goldilocks
                 # variant's are, so its opening and decider follow that variant's plan and
@@ -7760,7 +7792,9 @@ for (check, (_, bool_bytes, bool_verify_ms, bool_mults, bool_bits)), hp in itert
                 )
                 accumulator = accumulator_coefficients(LatticeVariant.KISHU, step_rank, circuits)
                 for route in MULT_ROUTES:
-                    fields, _ = kishu_costs(K, circuits, step_rank, hp, check, floor, zk, route)
+                    fields, _ = kishu_costs(
+                        K, circuits, step_rank, hp, check, floor, zk, route, alone=alone
+                    )
                     points.append(
                         dict(
                             family=Family.KISHU_FP64_POSEIDON
@@ -7807,12 +7841,18 @@ for (check, (_, bool_bytes, bool_verify_ms, bool_mults, bool_bits)), hp in itert
                             )
                             + round(bool_verify_ms * WORD_MULTS_PER_MS),
                             folded=K,
-                            label=f"step of {step_label(length)} digits, {fields['gates'] / 1e6:.1f}M of them the merge, {K} groups, Booleanity by {check}, multiplication by {route.value}"
+                            label=(
+                                f"step of {step_label(length)} digits with no merge"
+                                if alone
+                                else f"step of {step_label(length)} digits, {fields['gates'] / 1e6:.1f}M of them the merge"
+                            )
+                            + f", {K} groups, Booleanity by {check}, multiplication by {route.value}"
                             + claim_field_label(LatticeVariant.KISHU, hp)
                             + HASH_LABEL[hp]
                             + (", ZK" if zk else "")
                             + floor_label(floor),
                             **fields,
+                            **({"nopcd_only": True, "frontier": False} if alone else {}),
                         )
                     )
 
@@ -8348,6 +8388,8 @@ for p in points:
     p["arith"] = p.get("arith") or FIELD[p["family"]]
     if p.get("step_units") is not None:
         continue
+    if "nopcd_units" in p:
+        continue  # a Kishu step of no chain: its room as a step with a merge is None
     if p["step_rank"] is None:
         p["step_units"] = BOOL_STEP_BITS  # a Boolean step, in AND gates
     elif p["arith"] == Arithmetization.BITZ or p["arith"] in KISHU_ARITHS:
@@ -8674,10 +8716,15 @@ def app_sizings(p, app, policy):
     return [(APPLICATIONS[app][p["arith"]][hp], work)]
 
 
-def packing_of(p, app, units, count):
+def packing_of(p, app, units, count, nopcd=False):
     """(steps, packed steps) of a sizing's units on the configuration: the steps in all, and those
     of them that hold the application's units, the rest being steps of their own; None where the
     configuration's step has no room left for the application's units."""
+    if nopcd and "nopcd_units" in p:
+        # One proof with no merge above it: the whole step is the application's (nopcd_units).
+        room = p["nopcd_units_mults"] if APPLICATION_MULTS[app] else p["nopcd_units"]
+        total = sum(units) if isinstance(units, list) else units * count
+        return (1, 1) if total <= room else None
     cap = step_capacity(p, app)
     if cap is None:
         return None
@@ -8707,7 +8754,7 @@ def parts_of(p, app, units, piop, count, nopcd=False):
     A configuration that prices a step alone (nopcd_step, BitZ and the 𝔽₂ family) pays that,
     whose prover's time includes the opening, and its own masks. The other configurations have
     no proof of a step alone in this model and are priced as with proof-carrying data."""
-    packing = packing_of(p, app, units, count)
+    packing = packing_of(p, app, units, count, nopcd)
     if packing is None:
         return None
     steps, packed = packing
@@ -8747,7 +8794,11 @@ def parts_of(p, app, units, piop, count, nopcd=False):
     parts = dict(
         application=application,
         merges=merge,
-        route=(packed if app in WALLET_HANDOFF else steps) * p.get("route_step", 0)
+        route=(
+            p["nopcd_route_step"]
+            if nopcd and "nopcd_route_step" in p
+            else (packed if app in WALLET_HANDOFF else steps) * p.get("route_step", 0)
+        )
         if APPLICATION_MULTS[app]
         else 0,
         fold=p["nopcd_fold"] if alone else app_fold(p, app),
@@ -10784,14 +10835,17 @@ def define_figures():
     )
     guard(
         "kishu_step_room",
-        "Kishu's step lengths are eight to each doubling, and every Kishu configuration leaves the application at least a sixteenth of its step",
+        "Kishu's step lengths are eight to each doubling, and every Kishu configuration for a chain of steps leaves the application at least a sixteenth of its step; a shorter step is a configuration for one proof with no proof-carrying data alone, and has no room as a step of a chain",
         KISHU_STEP_MULTIPLES == tuple(1 + k / 8 for k in range(8))
         and KISHU_APPLICATION_SHARE[0] == 1 / 16
         and all(
-            configuration["step_units"] >= 2 ** configuration["step_rank"] / 16
+            configuration["step_units"] is None
+            if configuration.get("nopcd_only")
+            else configuration["step_units"] >= 2 ** configuration["step_rank"] / 16
             for configuration in points
             if configuration["family"] in KISHU
-        ),
+        )
+        and any(p.get("nopcd_only") for p in points if p["family"] in KISHU),
     )
     # The windows that a Kishu configuration chooses with its step length (app_sizings), against
     # every configuration taking the circuit's own least-cost windows: which applications' best
@@ -11042,7 +11096,7 @@ def define_figures():
     fig("tx_ironwood_joinsplit_one_step_s", secs(one_w))
     fig("tx_ironwood_joinsplit_one_step_rank", tex_step(step_rank_text(one_p)))
     fig("tx_ironwood_joinsplit_one_step_kb", kb(one_p["bytes"]))
-    fig("tx_ironwood_joinsplit_one_step_pct", round(100 * (one_w / js_w - 1)))
+    fig("tx_ironwood_joinsplit_one_step_less_pct", sig(100 * (1 - one_w / js_w), 2))
     fig(
         "tx_ironwood_joinsplit_one_step_opening_s",
         secs(tx_parts(one_p, js, HashPolicy.BLAKE3, 1, True)["opening"]),
@@ -11922,8 +11976,8 @@ def define_figures():
     )
     guard(
         "ironwood_joinsplit_one_step",
-        "at the 147-bit floor, with proof-carrying data Kishu's best configuration for the IronwoodJoinSplit takes two steps, and one proof with no proof-carrying data, which makes the opening proof too, takes longer than those steps",
-        js_w < one_w and tx_steps(js_p, js, HashPolicy.BLAKE3) == 2,
+        "at the 147-bit floor, with proof-carrying data Kishu's best configuration for the IronwoodJoinSplit takes two steps, and one proof with no proof-carrying data, which makes the opening proof too, takes less time than those steps, by under a twentieth",
+        0.95 * js_w < one_w < js_w and tx_steps(js_p, js, HashPolicy.BLAKE3) == 2,
     )
     # The IronwoodJoinSplit by part, in Kishu's digits by its best configuration's route.
     js_a = js_p["arith"]
@@ -13843,7 +13897,7 @@ def define_figures():
     fig("kishu21_poseidon_prover", sci(k_p["prover"]))
     sum_bytes, sum_mults, sum_bits = (BOOL_CHECK["sumcheck"][i] for i in (1, 3, 4))
     for f in KISHU:
-        least = min(p["step_rank"] for p in points if p["family"] == f)
+        least = min(p["step_rank"] for p in points if p["family"] == f and not p.get("nopcd_only"))
         fig(f"{f.value}_min_step", tex_step(step_label(round(2**least))))
     fig("pasta_q64_17_blake3_prover", sci(q_b["prover"]))
     fig("kishu_vs_pasta_q64_blake3_prover", sig(q_b["prover"] / k_b["prover"]))

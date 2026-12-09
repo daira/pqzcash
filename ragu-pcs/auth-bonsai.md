@@ -104,7 +104,7 @@ at each floor:
 
 | Floor | Step | Time | Proof |
 |---|---|---|---|
-| 170 bits | <!--fig:tx_bonsai_level3_one_step_rank-->$1.125 \times 2^{24}$<!--/fig--> digits | <!--fig:tx_bonsai_level3_one_step_s-->0.982<!--/fig--> s | <!--fig:tx_bonsai_level3_one_step_kb-->89 kbytes<!--/fig--> |
+| 170 bits | <!--fig:tx_bonsai_level3_one_step_rank-->$2^{24}$<!--/fig--> digits | <!--fig:tx_bonsai_level3_one_step_s-->0.927<!--/fig--> s | <!--fig:tx_bonsai_level3_one_step_kb-->89 kbytes<!--/fig--> |
 | 147 bits | <!--fig:tx_bonsai_one_step_rank-->$2^{24}$<!--/fig--> digits | <!--fig:tx_bonsai_one_step_s-->0.864<!--/fig--> s | <!--fig:tx_bonsai_one_step_kb-->76 kbytes<!--/fig--> |
 
 At the 170-bit floor that
@@ -133,10 +133,10 @@ and Flock at its best configuration:
 
 | Hashes | Kishu, 170 bits | Kishu, 147 bits | BitZ, 147 bits | Flock, 147 bits |
 |---|---|---|---|---|
-| BLAKE2s and BLAKE2b-512: Bonsai | <!--fig:tx_bonsai_level3_one_step_s-->0.982<!--/fig--> s | <!--fig:tx_bonsai_one_step_s-->0.864<!--/fig--> s | <!--fig:tx_bonsai_bitz_zk_s-->0.108<!--/fig--> s | <!--fig:tx_bonsai_flock_zk_s-->1.29<!--/fig--> s |
-| SHA-256 and SHA-512 | <!--fig:tx_bonsai_sha2_level3_one_step_s-->1.02<!--/fig--> s, <!--fig:tx_bonsai_sha2_level3_more_pct-->4<!--/fig-->% more | <!--fig:tx_bonsai_sha2_one_step_s-->0.900<!--/fig--> s, <!--fig:tx_bonsai_sha2_more_pct-->4<!--/fig-->% more | <!--fig:tx_bonsai_sha2_bitz_zk_s-->1.25<!--/fig--> s | <!--fig:tx_bonsai_sha2_flock_zk_s-->1.93<!--/fig--> s |
-| BLAKE3 and BLAKE2b-512 | <!--fig:tx_bonsai_blake3_level3_one_step_s-->0.869<!--/fig--> s, <!--fig:tx_bonsai_blake3_level3_saving_pct-->12<!--/fig-->% less | <!--fig:tx_bonsai_blake3_one_step_s-->0.786<!--/fig--> s, <!--fig:tx_bonsai_blake3_saving_pct-->9<!--/fig-->% less | <!--fig:tx_bonsai_blake3_bitz_zk_s-->0.108<!--/fig--> s | <!--fig:tx_bonsai_blake3_flock_zk_s-->1.29<!--/fig--> s |
-| BLAKE2b-256 and BLAKE2b-512 | <!--fig:tx_bonsai_blake2b_level3_one_step_s-->1.33<!--/fig--> s, <!--fig:tx_bonsai_blake2b_level3_more_pct-->36<!--/fig-->% more | <!--fig:tx_bonsai_blake2b_one_step_s-->1.25<!--/fig--> s, <!--fig:tx_bonsai_blake2b_more_pct-->44<!--/fig-->% more | <!--fig:tx_bonsai_blake2b_bitz_zk_s-->1.25<!--/fig--> s | <!--fig:tx_bonsai_blake2b_flock_zk_s-->1.93<!--/fig--> s |
+| BLAKE2s and BLAKE2b-512: Bonsai | <!--fig:tx_bonsai_level3_one_step_s-->0.927<!--/fig--> s | <!--fig:tx_bonsai_one_step_s-->0.864<!--/fig--> s | <!--fig:tx_bonsai_bitz_zk_s-->0.108<!--/fig--> s | <!--fig:tx_bonsai_flock_zk_s-->1.29<!--/fig--> s |
+| SHA-256 and SHA-512 | <!--fig:tx_bonsai_sha2_level3_one_step_s-->0.963<!--/fig--> s, <!--fig:tx_bonsai_sha2_level3_more_pct-->4<!--/fig-->% more | <!--fig:tx_bonsai_sha2_one_step_s-->0.900<!--/fig--> s, <!--fig:tx_bonsai_sha2_more_pct-->4<!--/fig-->% more | <!--fig:tx_bonsai_sha2_bitz_zk_s-->1.25<!--/fig--> s | <!--fig:tx_bonsai_sha2_flock_zk_s-->1.93<!--/fig--> s |
+| BLAKE3 and BLAKE2b-512 | <!--fig:tx_bonsai_blake3_level3_one_step_s-->0.837<!--/fig--> s, <!--fig:tx_bonsai_blake3_level3_saving_pct-->10<!--/fig-->% less | <!--fig:tx_bonsai_blake3_one_step_s-->0.786<!--/fig--> s, <!--fig:tx_bonsai_blake3_saving_pct-->9<!--/fig-->% less | <!--fig:tx_bonsai_blake3_bitz_zk_s-->0.108<!--/fig--> s | <!--fig:tx_bonsai_blake3_flock_zk_s-->1.29<!--/fig--> s |
+| BLAKE2b-256 and BLAKE2b-512 | <!--fig:tx_bonsai_blake2b_level3_one_step_s-->1.33<!--/fig--> s, <!--fig:tx_bonsai_blake2b_level3_more_pct-->44<!--/fig-->% more | <!--fig:tx_bonsai_blake2b_one_step_s-->1.25<!--/fig--> s, <!--fig:tx_bonsai_blake2b_more_pct-->44<!--/fig-->% more | <!--fig:tx_bonsai_blake2b_bitz_zk_s-->1.25<!--/fig--> s | <!--fig:tx_bonsai_blake2b_flock_zk_s-->1.93<!--/fig--> s |
 
 In Kishu <!--guard:bonsai_variants_kishu:a250c7-->the variant with BLAKE3 costs less than Bonsai,
 the one with SHA-256 and SHA-512 more, and the one with BLAKE2b-256 more again.<!--/guard--> In BitZ
