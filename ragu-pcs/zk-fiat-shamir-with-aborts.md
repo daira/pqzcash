@@ -435,11 +435,11 @@ attempts per fold.
   fold is a migration, which [the frontier page](pareto-template.html#transaction-prover) prices
   with Kishu, whose commitments are at a 64-bit modulus. Recovering one or four Tachyon or Ironwood
   notes into a Zoodles note takes <!--fig:zk_note_migration_min_s-->0.142<!--/fig-->
-  to <!--fig:zk_note_migration_max_s-->0.254<!--/fig--> s of prover there without zero knowledge,
+  to <!--fig:zk_note_migration_max_s-->0.247<!--/fig--> s of prover there without zero knowledge,
   and <!--fig:zk_note_migration_zk_min_s-->0.291<!--/fig-->
-  to <!--fig:zk_note_migration_zk_max_s-->0.420<!--/fig--> s with
+  to <!--fig:zk_note_migration_zk_max_s-->0.405<!--/fig--> s with
   it. <!--guard:kishu_migration_zk_overhead:b6f488-->So zero knowledge
-  adds <!--fig:zk_note_zk_over_plain_pct_min-->66<!--/fig-->
+  adds <!--fig:zk_note_zk_over_plain_pct_min-->63<!--/fig-->
   to <!--fig:zk_note_zk_over_plain_pct_max-->100<!--/fig--> percent to such a transaction: the mask,
   and an opening of the masked accumulator, whose coordinates are several times as wide as the
   unmasked digits.<!--/guard--> [§5.8](#58-the-users-online-cost) moves the attempts and the

@@ -2051,20 +2051,25 @@ def kishu_route(arith):
 # is the one of least cost with zero knowledge, for each scalar length and multiplication
 # route (FIXED_BASE_WINDOW_CANDIDATES, which `--figures` lists). A
 # variable-base multiplication takes 6 multiplications a bit, for a doubling and an addition by
-# incomplete additions that share a slope (five) and the bit's choice of sign (one), as the
-# Orchard circuit's double-and-add does. Its last bits take 21 each: a doubling, a complete
+# incomplete additions that share a slope (five) and the bit's choice of sign (one): the
+# optimization of Eisenträger, Lauter, and Montgomery, which the Orchard circuit's
+# double-and-add uses, computes 2P + Q as (P + Q) + P without the middle point's y-coordinate. Its last bits take 21 each: a doubling, a complete
 # addition, and the selection between them. The incomplete additions inside a scalar
 # multiplication are sound without assuming that discrete logarithms are hard: the scalar's
 # range rules out their exceptional cases, which the Ironwood formalization proves for the
 # Orchard circuit. The additions that the argument does not cover are the complete ones here.
-# Sinsemilla's additions are complete, since there an exceptional case is excluded only by a
-# discrete logarithm relation. The scalar's bits are committed. Not counted: a short
+# In Sinsemilla an exceptional case is excluded only by a discrete logarithm relation, so each
+# of a chunk's two additions carries a check that its operands' x-coordinates differ, by a
+# committed inverse of the difference: a chunk takes five multiplications for the two
+# incomplete additions, which share a slope as a variable-base bit's do, and two for the checks.
+# The scalar's bits are committed. Not counted: a short
 # multiplication's sign, and a variable-base multiplication's overflow check.
 INCOMPLETE_ADDITION_MULTS = 3
 COMPLETE_ADDITION_MULTS = 15
 VARIABLE_BASE_MULTS_PER_BIT = 21  # a bit whose addition is complete
 VARIABLE_BASE_INCOMPLETE_MULTS_PER_BIT = 6
 VARIABLE_BASE_COMPLETE_BITS = 4  # the last bits, as in the Orchard circuit
+SINSEMILLA_CHUNK_MULTS = 7  # two incomplete additions sharing a slope, and their two checks
 
 
 def variable_base_mults(bits, complete=False):
@@ -2243,7 +2248,8 @@ def logic_unit(field):
 
 # The recovery-circuit estimate's multiplications had every addition complete. Inside its five
 # fixed-base multiplications and its variable-base one the additions are incomplete here, but
-# for each multiplication's last (see the curve operations above).
+# for each multiplication's last, and its 160 Sinsemilla chunks are incomplete additions with
+# their checks (see the curve operations above).
 RECOVERY_MULTS_COMPLETE = 14_500
 RECOVERY_ESTIMATE_WINDOWS = ceil_div(BITS_PER_VALUE, ESTIMATE_WINDOW_BITS)
 RECOVERY_MULTS = (
@@ -2252,6 +2258,7 @@ RECOVERY_MULTS = (
     + fixed_base_mults(RECOVERY_ESTIMATE_WINDOWS, RECOVERY_FIXED_BASE_MULTIPLICATIONS)
     - variable_base_mults(BITS_PER_VALUE, True)
     + variable_base_mults(BITS_PER_VALUE)
+    - 160 * (COMPLETE_ADDITION_MULTS - SINSEMILLA_CHUNK_MULTS)
 )
 RECOVERY_CURVE_PASTA = (
     16_100  # the multiplications as native gates, with the selectors and identity cases
@@ -3367,7 +3374,7 @@ def recovery_key_part(route):
     widths = curve_counts("fixed_base_full", route)[1]
     mults = (
         fixed_base_mults(sum(widths.values()), RECOVERY_KEY_FIXED_BASE)
-        + RECOVERY_KEY_CHUNKS * COMPLETE_ADDITION_MULTS
+        + RECOVERY_KEY_CHUNKS * SINSEMILLA_CHUNK_MULTS
     )
     mult_digits, mult_piop = MULT_ROUTES[route]
     selections = [(RECOVERY_KEY_FIXED_BASE * n, selection(w)) for w, n in widths.items()]
@@ -3398,7 +3405,7 @@ def and_logic_recovery_key(field):
     }
     mults = (
         fixed_base_mults(sum(per_mult.values()), RECOVERY_KEY_FIXED_BASE)
-        + RECOVERY_KEY_CHUNKS * COMPLETE_ADDITION_MULTS
+        + RECOVERY_KEY_CHUNKS * SINSEMILLA_CHUNK_MULTS
     )
     return (
         RECOVERY_KEY_BLAKE2B * BLAKE2B_ANDS
@@ -3436,7 +3443,7 @@ def recovery_key_units(field):
     )
     mults = (
         fixed_base_mults(ceil_div(BITS_PER_VALUE, ESTIMATE_WINDOW_BITS), RECOVERY_KEY_FIXED_BASE)
-        + RECOVERY_KEY_CHUNKS * COMPLETE_ADDITION_MULTS
+        + RECOVERY_KEY_CHUNKS * SINSEMILLA_CHUNK_MULTS
     )
     return key / whole * RECOVERY_BITS[logic_unit(field)] + mults * recovery_mult(field)
 
@@ -3498,7 +3505,7 @@ def sinsemilla_commit_part(route, chunks):
     widths = curve_counts("fixed_base_full", route)[1]
     mults = (
         fixed_base_mults(sum(widths.values()), IRONWOOD_OUTPUT_FIXED_BASE)
-        + chunks * COMPLETE_ADDITION_MULTS
+        + chunks * SINSEMILLA_CHUNK_MULTS
     )
     mult_digits, mult_piop = MULT_ROUTES[route]
     selections = [(IRONWOOD_OUTPUT_FIXED_BASE * n, selection(w)) for w, n in widths.items()]
@@ -3525,7 +3532,7 @@ def sinsemilla_commit_units(field, chunks):
         }
         mults = (
             fixed_base_mults(sum(per_mult.values()), IRONWOOD_OUTPUT_FIXED_BASE)
-            + chunks * COMPLETE_ADDITION_MULTS
+            + chunks * SINSEMILLA_CHUNK_MULTS
         )
         return (
             chunks * 162_000 / 160
@@ -3540,7 +3547,7 @@ def sinsemilla_commit_units(field, chunks):
     )
     mults = (
         fixed_base_mults(ceil_div(BITS_PER_VALUE, ESTIMATE_WINDOW_BITS), IRONWOOD_OUTPUT_FIXED_BASE)
-        + chunks * COMPLETE_ADDITION_MULTS
+        + chunks * SINSEMILLA_CHUNK_MULTS
     )
     gates = chunks * ESTIMATE_CHUNK_GATES
     return gates / whole * RECOVERY_BITS[logic_unit(field)] + mults * recovery_mult(field)
@@ -8734,6 +8741,7 @@ def define_figures():
     fig("curve_variable_base_mults_per_bit", VARIABLE_BASE_MULTS_PER_BIT)
     fig("curve_variable_base_incomplete_mults_per_bit", VARIABLE_BASE_INCOMPLETE_MULTS_PER_BIT)
     fig("curve_variable_base_complete_bits", VARIABLE_BASE_COMPLETE_BITS)
+    fig("sinsemilla_chunk_mults", SINSEMILLA_CHUNK_MULTS)
     fig("recovery_estimate_mults_complete", fmt(RECOVERY_MULTS_COMPLETE))
     estimate_curve_mults = (
         fixed_base_mults(RECOVERY_ESTIMATE_WINDOWS, RECOVERY_FIXED_BASE_MULTIPLICATIONS, True)
@@ -10128,19 +10136,19 @@ def define_figures():
         digits = count * app_sizings(q, "recovery", HashPolicy.BLAKE3)[index][0]
         return kishu_best("recovery", check="projection", count=count)[1] / work, digits
 
-    projection_sizes = {count: projection_over(count) for count in (2, 4, 32)}
+    projection_sizes = {count: projection_over(count) for count in (2, 8, 32)}
     for count, (over, digits) in projection_sizes.items():
         fig(f"projection_recovery{count}_digits", millions(digits, 2))
         fig(f"projection_recovery{count}_pct", sig(100 * abs(over - 1), 2))
     guard(
         "projection_break_even",
-        "the Booleanity projection's merge costs more than the sum-check form's by an amount that varies by under a twentieth over the step lengths that have both forms, and a digit costs less by it; without zero knowledge, each form at its best with proof-carrying data allowed, a recovery transaction of two inputs is dearer by the projection, one of four inputs is cheaper, and one of 32 inputs is over a tenth cheaper",
+        "the Booleanity projection's merge costs more than the sum-check form's by an amount that varies by under a twentieth over the step lengths that have both forms, and a digit costs less by it; without zero knowledge, each form at its best with proof-carrying data allowed, a recovery transaction of two inputs is dearer by the projection, one of eight inputs is cheaper, and one of 32 inputs is over a twentieth cheaper",
         len(both_lengths) >= 5
         and max(merge_more) < 1.05 * min(merge_more)
         and max(first_more) < 1.05 * min(first_more)
         and projection_saving > 0
-        and projection_sizes[2][0] > 1 > projection_sizes[4][0] > projection_sizes[32][0]
-        and projection_sizes[32][0] < 0.9,
+        and projection_sizes[2][0] > 1 > projection_sizes[8][0] > projection_sizes[32][0]
+        and projection_sizes[32][0] < 0.95,
     )
     # Why digits are three bits wide (the page "What Kishu is made of"): what a bit of a value
     # costs the prover when it is held in a digit of each base that Akita's range check has,

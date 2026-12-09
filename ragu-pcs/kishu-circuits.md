@@ -138,8 +138,8 @@ table say how the higher-level counts are obtained.
 | a BLAKE2b compression with all eight words output, as BLAKE2b-512's | <!--fig:blake2b_bits_kishu-->38,528<!--/fig--> | <!--fig:blake2b_piop_terms-->25,472<!--/fig--> | <!--fig:blake2b_doodads-->294,336<!--/fig--> | <!--fig:blake2b_doodads_zk-->313,600<!--/fig--> |
 | a SHA-512 compression | <!--fig:sha512_bits-->38,608<!--/fig--> | <!--fig:sha512_piop_terms-->33,928<!--/fig--> | <!--fig:sha512_doodads-->355,544<!--/fig--> | <!--fig:sha512_doodads_zk-->374,848<!--/fig--> |
 | a Keccak-f[1600] permutation, as in SHA-3 | <!--fig:keccak_bits-->92,160<!--/fig--> | <!--fig:keccak_piop_terms-->122,880<!--/fig--> | <!--fig:keccak_doodads-->1,032,960<!--/fig--> | <!--fig:keccak_doodads_zk-->1,079,040<!--/fig--> |
-| the recovery circuit by the fingerprint route | <!--fig:app_recovery_kishu_fingerprint-->1.4 million<!--/fig--> | | <!--fig:app_recovery_kishu_fingerprint_doodads-->12.1 million<!--/fig--> | <!--fig:app_recovery_kishu_fingerprint_doodads_zk-->12.8 million<!--/fig--> |
-| the recovery circuit by the limb route | <!--fig:app_recovery_kishu_limbs-->2.4 million<!--/fig--> | | <!--fig:app_recovery_kishu_limbs_doodads-->21.0 million<!--/fig--> | <!--fig:app_recovery_kishu_limbs_doodads_zk-->22.2 million<!--/fig--> |
+| the recovery circuit by the fingerprint route | <!--fig:app_recovery_kishu_fingerprint-->1.2 million<!--/fig--> | | <!--fig:app_recovery_kishu_fingerprint_doodads-->10.6 million<!--/fig--> | <!--fig:app_recovery_kishu_fingerprint_doodads_zk-->11.1 million<!--/fig--> |
+| the recovery circuit by the limb route | <!--fig:app_recovery_kishu_limbs-->1.9 million<!--/fig--> | | <!--fig:app_recovery_kishu_limbs_doodads-->17.2 million<!--/fig--> | <!--fig:app_recovery_kishu_limbs_doodads_zk-->18.1 million<!--/fig--> |
 
 So the circuits that suit Kishu are the hash-heavy ones.
 
@@ -363,19 +363,19 @@ column sums' cost by step length.
 #### The recovery circuit by each route
 
 The recovery circuit
-is <!--fig:app_recovery_kishu_limbs-->2.4 million<!--/fig--> digits by the limb route
-and <!--fig:app_recovery_kishu_fingerprint-->1.4 million<!--/fig--> by the fingerprint
-route: <!--fig:app_recovery_kishu_limbs_doodads-->21.0 million<!--/fig-->
-and <!--fig:app_recovery_kishu_fingerprint_doodads-->12.1 million<!--/fig--> doodads,
-or <!--fig:app_recovery_kishu_limbs_doodads_zk-->22.2 million<!--/fig-->
-and <!--fig:app_recovery_kishu_fingerprint_doodads_zk-->12.8 million<!--/fig--> with zero knowledge.
-The mask adds <!--fig:recovery_mask_doodads-->29.4 million<!--/fig--> doodads for a step
-of <!--fig:tx_recovery_kishu_zk_rank-->$2^{21}$<!--/fig--> digits, the length that is
+is <!--fig:app_recovery_kishu_limbs-->1.9 million<!--/fig--> digits by the limb route
+and <!--fig:app_recovery_kishu_fingerprint-->1.2 million<!--/fig--> by the fingerprint
+route: <!--fig:app_recovery_kishu_limbs_doodads-->17.2 million<!--/fig-->
+and <!--fig:app_recovery_kishu_fingerprint_doodads-->10.6 million<!--/fig--> doodads,
+or <!--fig:app_recovery_kishu_limbs_doodads_zk-->18.1 million<!--/fig-->
+and <!--fig:app_recovery_kishu_fingerprint_doodads_zk-->11.1 million<!--/fig--> with zero knowledge.
+The mask adds <!--fig:recovery_mask_doodads-->27.5 million<!--/fig--> doodads for a step
+of <!--fig:tx_recovery_kishu_zk_rank-->$1.875 \times 2^{20}$<!--/fig--> digits, the length that is
 best for the recovery transaction by the fingerprint route. Its constraint PIOPs
-take <!--fig:piop_recovery_kishu_limbs_s-->0.00790<!--/fig-->
-and <!--fig:piop_recovery_kishu_fingerprint_s-->0.00494<!--/fig--> s on one core. The range checks
-of its tribits take <!--fig:range_recovery_kishu_limbs_s-->0.00735<!--/fig-->
-and <!--fig:range_recovery_kishu_fingerprint_s-->0.00369<!--/fig--> s more, beyond the one product a
+take <!--fig:piop_recovery_kishu_limbs_s-->0.00717<!--/fig-->
+and <!--fig:piop_recovery_kishu_fingerprint_s-->0.00492<!--/fig--> s on one core. The range checks
+of its tribits take <!--fig:range_recovery_kishu_limbs_s-->0.00549<!--/fig-->
+and <!--fig:range_recovery_kishu_fingerprint_s-->0.00280<!--/fig--> s more, beyond the one product a
 digit that every digit pays.
 
 ### Selecting a fixed point
@@ -438,11 +438,11 @@ implementation. Each operation's name links to its description in the Halo 2 boo
 [\[Halo2\]](#ref-halo2), which says how the Orchard circuit implements it. A field multiplication is
 costed as a Pasta multiplication by either route above. The fingerprint route's further price for
 each step that has multiplications, its column sums, is not in these figures. For a step
-of <!--fig:tx_recovery_kishu_zk_rank-->$2^{21}$<!--/fig--> digits, the length that is
+of <!--fig:tx_recovery_kishu_zk_rank-->$1.875 \times 2^{20}$<!--/fig--> digits, the length that is
 best for the Ironwood recovery transaction with zero knowledge, the column sums
-are <!--fig:fingerprint_step_recovery_digits-->91,287<!--/fig--> digits, which
-is <!--fig:fingerprint_step_recovery_doodads-->625,968<!--/fig--> doodads,
-or <!--fig:fingerprint_step_recovery_doodads_zk-->671,612<!--/fig--> with zero knowledge.
+are <!--fig:fingerprint_step_recovery_digits-->88,389<!--/fig--> digits, which
+is <!--fig:fingerprint_step_recovery_doodads-->606,096<!--/fig--> doodads,
+or <!--fig:fingerprint_step_recovery_doodads_zk-->650,290<!--/fig--> with zero knowledge.
 
 | Addition | Field muls | Doodads,<br>fingerprint route | With zk,<br>less what is<br>paid once | Doodads,<br>limb route | With zk,<br>less what is<br>paid once |
 |---|---:|---:|---:|---:|---:|
@@ -496,23 +496,25 @@ The modelling assumptions:
   last <!--fig:curve_variable_base_complete_bits-->4<!--/fig--> bits: a doubling, a complete
   addition, and the selection between them. Every other bit
   takes <!--fig:curve_variable_base_incomplete_mults_per_bit-->6<!--/fig-->: a doubling and an
-  addition by incomplete additions that share a slope, and the bit's choice of sign, as in the
-  Orchard circuit. Its overflow check is not counted.
+  addition by incomplete additions that share a slope, which is the optimization of
+  [\[ELM03\]](#ref-elm03) for computing $2P + Q$ as $(P + Q) + P$ without the middle point's
+  y-coordinate, and the bit's choice of sign, as in the Orchard circuit. Its overflow check is not
+  counted.
 - The scalar's bits are committed.
 
 The recovery circuit's curve arithmetic is five full-width fixed-base multiplications, one
-variable-base multiplication, and 160 complete additions for its Sinsemilla chunks. Each window of a
+variable-base multiplication, and the additions of its 160 Sinsemilla chunks. Each window of a
 fixed-base multiplication costs it an incomplete addition, and each multiplication one complete
 addition. <!--guard:curve_operations_match_recovery:63d471-->So its count of field multiplications
 falls with the number of windows, which differs by arithmetization.<!--/guard-->
 
 | Arithmetization | Windows for a full-width scalar | Field muls in the recovery circuit |
 |---|---|---:|
-| Boolean circuits, the Flock configurations | <!--fig:recovery_boolean_windows-->19<!--/fig-->: <!--fig:recovery_boolean_widths-->8 of 14 bits and 11 of 13 bits<!--/fig--> | <!--fig:recovery_boolean_mults-->4,705<!--/fig--> |
-| BitZ | <!--fig:recovery_bitz_windows-->32<!--/fig-->: <!--fig:recovery_bitz_widths-->31 of 8 bits and 1 of 7 bits<!--/fig--> | <!--fig:recovery_bitz_mults-->4,900<!--/fig--> |
-| Kishu, limb route | <!--fig:curve_fixed_base_full_windows_limbs-->32<!--/fig-->: <!--fig:curve_fixed_base_full_widths_limbs-->31 of 8 bits and 1 of 7 bits<!--/fig--> | <!--fig:recovery_kishu_mults_limbs-->4,900<!--/fig--> |
-| Kishu, fingerprint route | <!--fig:curve_fixed_base_full_windows_fingerprint-->37<!--/fig-->: <!--fig:curve_fixed_base_full_widths_fingerprint-->33 of 7 bits and 4 of 6 bits<!--/fig--> | <!--fig:recovery_kishu_mults_fingerprint-->4,975<!--/fig--> |
-| over a prime field | <!--fig:recovery_estimate_windows-->85<!--/fig--> of <!--fig:estimate_window_bits-->3<!--/fig--> bits | <!--fig:recovery_estimate_mults-->5,695<!--/fig--> |
+| Boolean circuits, the Flock configurations | <!--fig:recovery_boolean_windows-->19<!--/fig-->: <!--fig:recovery_boolean_widths-->8 of 14 bits and 11 of 13 bits<!--/fig--> | <!--fig:recovery_boolean_mults-->3,425<!--/fig--> |
+| BitZ | <!--fig:recovery_bitz_windows-->32<!--/fig-->: <!--fig:recovery_bitz_widths-->31 of 8 bits and 1 of 7 bits<!--/fig--> | <!--fig:recovery_bitz_mults-->3,620<!--/fig--> |
+| Kishu, limb route | <!--fig:curve_fixed_base_full_windows_limbs-->32<!--/fig-->: <!--fig:curve_fixed_base_full_widths_limbs-->31 of 8 bits and 1 of 7 bits<!--/fig--> | <!--fig:recovery_kishu_mults_limbs-->3,620<!--/fig--> |
+| Kishu, fingerprint route | <!--fig:curve_fixed_base_full_windows_fingerprint-->37<!--/fig-->: <!--fig:curve_fixed_base_full_widths_fingerprint-->33 of 7 bits and 4 of 6 bits<!--/fig--> | <!--fig:recovery_kishu_mults_fingerprint-->3,695<!--/fig--> |
+| over a prime field | <!--fig:recovery_estimate_windows-->85<!--/fig--> of <!--fig:estimate_window_bits-->3<!--/fig--> bits | <!--fig:recovery_estimate_mults-->4,415<!--/fig--> |
 
 In a Boolean circuit and in BitZ a selection costs only the subset products of a window's bits, as
 AND gates. Their windows are capped at <!--fig:max_window_bits-->14<!--/fig--> bits, the widest that
@@ -536,16 +538,19 @@ coordinates, <!--fig:sinsemilla_chunk_terms-->610<!--/fig--> terms,
 and <!--fig:sinsemilla_chunk_nonzeros-->18,612<!--/fig--> nonzeros, which
 is <!--fig:sinsemilla_chunk_doodads-->12,333<!--/fig--> doodads.
 
-The chunk's point is then added to the running sum by a complete addition, as [Curve
-operations](#curve-operations) costs it.
+The chunk's point is then added to the running sum, and the running sum added to the result, by two
+incomplete additions that share a slope [\[ELM03\]](#ref-elm03). Each carries a check that its
+operands' x-coordinates differ, since nothing else excludes an exceptional case when discrete
+logarithms may be found. That is <!--fig:sinsemilla_chunk_mults-->7<!--/fig--> field multiplications
+a chunk: five for the two additions and two for the checks.
 
 Every chunk selects from the same table, and each pays for it again. The table's part of a chunk,
 the nonzeros of its limb constraints, is <!--fig:sinsemilla_chunk_table_doodads-->9,216<!--/fig-->
 doodads, so the recovery circuit's 160 chunks
 pay <!--fig:recovery_sinsemilla_table_doodads-->1,474,560<!--/fig--> doodads for one table, which a
 lookup argument would pay for once. <!--guard:sinsemilla_table_share_small:3ef7b3-->That
-is <!--fig:recovery_sinsemilla_table_pct-->12<!--/fig--> percent of the recovery circuit by the
-fingerprint route, or <!--fig:recovery_sinsemilla_table_zk_pct-->12<!--/fig--> percent with zero
+is <!--fig:recovery_sinsemilla_table_pct-->14<!--/fig--> percent of the recovery circuit by the
+fingerprint route, or <!--fig:recovery_sinsemilla_table_zk_pct-->13<!--/fig--> percent with zero
 knowledge.<!--/guard--> It is the only table in these circuits that is used many times. A window of
 a fixed-base multiplication uses its table once, or twice where two multiplications share a base,
 and the Zoodles circuits themselves have no curve arithmetic. So a lookup argument would gain little
@@ -562,15 +567,18 @@ decomposition per operation, with range checks free. Costed component by compone
 arithmetization, with a committed bit at <!--fig:bit_doodads-->4<!--/fig--> doodads and a
 multiplication at <!--fig:mult_limbs_doodads-->3,008<!--/fig--> doodads by the limb route
 or <!--fig:mult_fingerprint_doodads-->1,204<!--/fig--> by the fingerprint route, the recovery
-circuit is <!--fig:app_recovery_kishu_limbs_doodads-->21.0 million<!--/fig-->
-or <!--fig:app_recovery_kishu_fingerprint_doodads-->12.1 million<!--/fig--> doodads,
-in <!--fig:app_recovery_kishu_limbs-->2.4 million<!--/fig-->
-or <!--fig:app_recovery_kishu_fingerprint-->1.4 million<!--/fig--> digits. In Pasta arithmetic it
+circuit is <!--fig:app_recovery_kishu_limbs_doodads-->17.2 million<!--/fig-->
+or <!--fig:app_recovery_kishu_fingerprint_doodads-->10.6 million<!--/fig--> doodads,
+in <!--fig:app_recovery_kishu_limbs-->1.9 million<!--/fig-->
+or <!--fig:app_recovery_kishu_fingerprint-->1.2 million<!--/fig--> digits. In Pasta arithmetic it
 is <!--fig:app_recovery_pasta_poseidon-->550,000<!--/fig--> gates. The frontier page's transaction
 measure uses those counts together with the constraint PIOP's work.
 
 ## References
 
+- <a id="ref-elm03"></a>[ELM03] Kirsten Eisenträger, Kristin Lauter, Peter L. Montgomery. Fast
+  Elliptic Curve Arithmetic and Improved Weil Pairing Evaluation. CT-RSA
+  2003. <https://eprint.iacr.org/2002/112>
 - <a id="ref-halo2"></a>[Halo2] Zcash developers. The halo2 Book. <https://zcash.github.io/halo2/>
 - <a id="ref-zip2005"></a>[ZIP-2005] Daira-Emma Hopwood, Jack Grigg. ZIP 2005: Ironwood Quantum
   Recoverability. <https://zips.z.cash/zip-2005>
