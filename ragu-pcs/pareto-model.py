@@ -6437,6 +6437,18 @@ HINOKI = dict(
     ),
 )
 HINOKI_PROVE_S = statistics.median(HINOKI["prove_ms"]) / 1000
+# The verifier's stages for the same circuit, in milliseconds: the medians of ten
+# verifications on one thread, timed inside the verifier (scripts/patches/halo2/0003-*).
+HINOKI_VERIFY_STAGE_MS = dict(
+    batch=3.48,  # the transcript, and the weights that batch the equations
+    products=0.02,  # the products' sum-check, replayed
+    lookups=0.07,
+    project=11.79,  # the products' forms and the lookups, as claims on slots
+    bits=17.63,  # the bit sum-check, replayed, and the batched weights at its point
+    binary=74.91,  # the binary relation, its gates projected onto the witness
+    opening_weights=3.31,  # the rows' and columns' weights, and their digits
+    opening=18.28,  # the lift's GKR and BEEP
+)
 # The same benchmark with the witness grid's row count set, by its logarithm: ten measured
 # proofs on one thread for each (scripts/patches/orchard/0004-*, HINOKI_ROW_LOG). The
 # prototype's own shape is among them as a control. A shape is a configuration of the family
@@ -7086,8 +7098,32 @@ def tanuki_application(app, route, hp=HashPolicy.BLAKE3):
     )
 
 
+def tanuki_verify_parts(app, route, hp=HashPolicy.BLAKE3):
+    """An estimate of Tanuki's verifier by part, in milliseconds. The opening is Hinoki's
+    measured stage for the IronwoodJoinSplit, the part that the lift's digits set taken at two
+    digits of three; it is not scaled with the witness, since the rows set it and Tanuki's
+    grid has Hinoki's rows. The constraints are one pass over Kishu's coefficients for the
+    circuit, at the prover's cost for a coefficient, and a field multiplication for each
+    product term: a verifier that evaluates the constraints at a point itself, as Hinoki's
+    does, with no commitment to them."""
+    piop = TANUKI_COUNTS[app][1](route, hp)
+    terms, small, field, _, wide_terms, wide_nonzeros = (*piop, 0, 0, 0)[:PIOP_PARTS]
+    stages = HINOKI_VERIFY_STAGE_MS
+    return dict(
+        opening=stages["opening_weights"]
+        + stages["opening"] * TANUKI_OPENING_DIGITS / HINOKI_OPENING_DIGITS,
+        constraints=(
+            (small + wide_nonzeros) * NONZERO_SMALL_WORD_MULTS
+            + (field + terms + wide_terms) * NONZERO_FIELD_WORD_MULTS
+        )
+        / WORD_MULTS_PER_MS,
+    )
+
+
 TANUKI_ESTIMATES = {
-    (app, route): tanuki_application(app, route) for app in TANUKI_APPS for route in MULT_ROUTES
+    (app, route): dict(tanuki_application(app, route), verify_parts=tanuki_verify_parts(app, route))
+    for app in TANUKI_APPS
+    for route in MULT_ROUTES
 }
 
 
@@ -8307,7 +8343,8 @@ for _design, _name in HINOKI_DESIGNS.items():
 FIELD[Family.HINOKI_PASTA] = Arithmetization.PASTA
 # Tanuki's configurations, all estimated: one for each padded length of the witness, carrying
 # the applications whose witnesses pad to it. Each has a transaction's time and a proof's
-# size, and no verifier's time or memory, so it is plotted against the transaction alone.
+# size, and a verifier's time, and no memory; it is plotted against the transaction and the
+# verifier alone.
 _tanuki_by_length = {}
 for (_app, _route), _e in TANUKI_ESTIMATES.items():
     if _route == TANUKI_ROUTE:
@@ -8322,9 +8359,11 @@ for _padded_log, _apps in sorted(_tanuki_by_length.items()):
             peak_memory=0,
             prover=max(_work.values()),
             step_prover=max(_work.values()),
-            verify=0,
+            verify=round(
+                max(sum(e["verify_parts"].values()) for e in _apps.values()) * WORD_MULTS_PER_MS
+            ),
             measured=_work,
-            measures=("transaction",),
+            measures=("transaction", "verify"),
             estimated="tanuki",
             label=f"2^{_padded_log} witness bits in 2^{HINOKI['rows_log']} rows, Pallas by fingerprint, estimated from Hinoki's measured rates and Kishu's counts, no zero knowledge",
         )
@@ -12036,6 +12075,41 @@ def define_figures():
     fig("tanuki_kishu_recovery_ms", round(tanuki_kishu_recovery_ms))
     fig("tanuki_recovery_ms", round(tanuki_recovery["prove_ms"]))
     fig("tanuki_over_kishu_pct", round(100 * (tanuki_js["prove_ms"] / tanuki_kishu_ms - 1)))
+    # The verifier: Hinoki's stages, and Tanuki's estimate from them.
+    vstages = HINOKI_VERIFY_STAGE_MS
+    vtotal = sum(vstages.values())
+    fig("hinoki_verify_stages_ms", sig(vtotal, 3))
+    fig("hinoki_verify_binary_ms", sig(vstages["binary"], 3))
+    fig("hinoki_verify_binary_pct", round(100 * vstages["binary"] / vtotal))
+    fig("hinoki_verify_binary_gate_ns", round(1e6 * vstages["binary"] / hk["binary_gates"]))
+    fig("hinoki_verify_opening_ms", sig(vstages["opening"] + vstages["opening_weights"], 3))
+    fig("hinoki_verify_bits_ms", sig(vstages["bits"], 3))
+    fig("hinoki_verify_products_ms", sig(vstages["project"] + vstages["batch"], 3))
+    fig(
+        "hinoki_verify_fixed_ms",
+        round(vstages["opening"] + vstages["opening_weights"] + vstages["bits"]),
+    )
+    guard(
+        "hinoki_verify_stages",
+        "the stages of Hinoki's verifier sum to the benchmark's own median for decoding and verifying within a fiftieth; the binary relation is over half of it; and the opening with the bit sum-check, which follow neither the products nor the gates, are over a quarter",
+        abs(vtotal / hk_verify - 1) < 0.02
+        and vstages["binary"] > vtotal / 2
+        and vstages["opening"] + vstages["opening_weights"] + vstages["bits"] > vtotal / 4,
+    )
+    tanuki_v = tanuki_js["verify_parts"]
+    tanuki_v_ms = sum(tanuki_v.values())
+    fig("tanuki_verify_ms", round(tanuki_v_ms))
+    fig("tanuki_verify_opening_ms", sig(tanuki_v["opening"], 3))
+    fig("tanuki_verify_constraints_ms", sig(tanuki_v["constraints"], 2))
+    fig(
+        "tanuki_verify_recovery_ms",
+        round(sum(TANUKI_ESTIMATES["recovery", TANUKI_ROUTE]["verify_parts"].values())),
+    )
+    guard(
+        "tanuki_verify",
+        "Tanuki's estimated verifier for the IronwoodJoinSplit takes under a third of Hinoki's measured one, and the opening is over half of it",
+        tanuki_v_ms < hk_verify / 3 and tanuki_v["opening"] > tanuki_v_ms / 2,
+    )
     guard(
         "tanuki_route",
         "for the IronwoodJoinSplit the limb route takes over one and a half times the witness bits of the fingerprint route, and its estimated proof takes longer in every part but the grinding; Tanuki's configurations take the fingerprint route",

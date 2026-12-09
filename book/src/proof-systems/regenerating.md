@@ -402,6 +402,15 @@ proofs, and build against a halo2 checkout beside the orchard one. Neither chang
   RAYON_NUM_THREADS=1 HALO2_FULL_BITZ_TRACE=1 HALO2_BITZ_OPENING_TIMINGS=1 \
       target/release/deps/recovery-* --bench 2>&1 | python hinoki-stages.py
   ```
+- **The verifier's stages** (`HINOKI_VERIFY_STAGE_MS`) are the medians over the ten measured
+  proofs of one more run, with a third patch to halo2,
+  [`scripts/patches/halo2/0003-*`](../../../ragu-pcs/scripts/patches/halo2/), which times each
+  stage inside the verifier and prints a line for each verification:
+
+  ```
+  RAYON_NUM_THREADS=1 HALO2_BITZ_VERIFY_TIMINGS=1 caffeinate -i -s \
+      target/release/deps/recovery-* --bench 2>&1 | grep '^bitz_verify'
+  ```
 - **The other shapes of the witness's grid** (`HINOKI_SHAPES`) are the first of these commands
   again with the row count's logarithm set, after one more patch,
   [`scripts/patches/orchard/0004-*`](../../../ragu-pcs/scripts/patches/orchard/), which reads it

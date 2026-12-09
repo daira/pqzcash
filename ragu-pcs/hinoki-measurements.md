@@ -51,6 +51,22 @@ are <!--fig:hinoki_sumchecks_pct-->23<!--/fig-->% and the hashes' sum-check over
 field <!--fig:hinoki_binary_pct-->21<!--/fig-->%. So the code's rate, which sets the commitment's
 cost, matters little to the prover, and a low rate buys a small proof cheaply.
 
+## The verifier's stages
+
+The verifier was timed inside its own stages, for the same circuit: the medians of ten verifications
+on one thread. <!--guard:hinoki_verify_stages:a58f84-->The stages sum
+to <!--fig:hinoki_verify_stages_ms-->129<!--/fig--> ms, which is the benchmark's own figure. The
+binary relation is <!--fig:hinoki_verify_binary_ms-->74.9<!--/fig--> ms of
+that, <!--fig:hinoki_verify_binary_pct-->58<!--/fig-->%,
+or <!--fig:hinoki_verify_binary_gate_ns-->34<!--/fig--> ns for each of its gates: the verifier
+projects every gate's forms onto the witness. The opening's verification
+is <!--fig:hinoki_verify_opening_ms-->21.6<!--/fig--> ms and the bit sum-check's replay, with the
+evaluation of the batched weights at its point, <!--fig:hinoki_verify_bits_ms-->17.6<!--/fig--> ms;
+those two follow the witness's layout and neither the products nor the gates.<!--/guard--> The
+batching of the equations and the projection of the products' forms
+are <!--fig:hinoki_verify_products_ms-->15.3<!--/fig--> ms, and the sum-checks' own replay is next
+to nothing.
+
 ## What the circuits are made of
 
 The prototype's compiler can be made to record what each gate and lookup row adds to the relation,

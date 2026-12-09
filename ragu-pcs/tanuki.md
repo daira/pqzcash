@@ -72,10 +72,30 @@ not shrink with the circuit, and Tanuki's cost is nearly proportional to the wit
 relatively better on a smaller circuit.<!--/guard--> Its proof
 is <!--fig:tanuki_ijs_kb-->74 kbytes<!--/fig-->, and its assumptions are a hash function's.
 
+## Its verifier
+
+Hinoki's verifier was timed by stage for the IronwoodJoinSplit, and
+[most of it](hinoki-measurements.md#the-verifiers-stages) is work that Tanuki does not have: the
+binary relation and the products over Pallas. What Tanuki keeps is the opening's verification,
+which is taken from that measurement with the part that the lift's digits set at two digits of
+three: <!--fig:tanuki_verify_opening_ms-->15.5<!--/fig--> ms. To that is added the evaluation of
+the constraints at a point, as one pass over Kishu's coefficients for the circuit and a
+multiplication for each product term, <!--fig:tanuki_verify_constraints_ms-->11<!--/fig--> ms
+for the IronwoodJoinSplit. That is a verifier that evaluates the constraints itself, as Hinoki's
+does, with no commitment to them.
+
+So <!--guard:tanuki_verify:b239b2-->the estimate is <!--fig:tanuki_verify_ms-->27<!--/fig--> ms for
+the IronwoodJoinSplit, under a third of Hinoki's
+measured <!--fig:hinoki_verify_ms-->130<!--/fig--> ms, and the opening is the larger part of
+it.<!--/guard--> For a recovery transaction of one input it
+is <!--fig:tanuki_verify_recovery_ms-->20<!--/fig--> ms.
+
+The deciders that the frontier page gives the other families leave the constraints' evaluation
+out, Kishu's among them: they are the verification of a commitment's opening. So Tanuki's figure
+and Hinoki's are not on the same terms as those, and are the larger for it.
+
 ## What is not priced
 
-- **The verifier.** There is no basis for its time yet, so Tanuki's configurations are plotted
-  against a transaction's time alone.
 - **Zero knowledge**, which neither Hinoki nor this design has.
 - **Other circuits.** Only the IronwoodJoinSplit and a recovery transaction of one input are
   priced.

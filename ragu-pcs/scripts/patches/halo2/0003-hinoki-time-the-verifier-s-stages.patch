@@ -1,0 +1,73 @@
+diff --git a/halo2_proofs/src/plonk/bitz/proof.rs b/halo2_proofs/src/plonk/bitz/proof.rs
+--- a/halo2_proofs/src/plonk/bitz/proof.rs
++++ b/halo2_proofs/src/plonk/bitz/proof.rs
+@@ -451,10 +451,13 @@
+         {
+             return None;
+         }
++        // Timers for the verifier's stages, printed where HALO2_BITZ_VERIFY_TIMINGS is set.
++        let mut marks = vec![("start", Instant::now())];
+         let mut transcript = self.transcript(instance, proof.root, &proof.witness_binding);
+         check_work(&mut transcript, proof.batch_nonce)?;
+         let mut batch = self.batch(instance, &mut transcript);
+         absorb(&mut transcript, proof.linear);
++        marks.push(("batch", Instant::now()));
+         let initial = Fp::ZERO - batch.constant - proof.linear;
+         let product_point = match (&self.factored, &proof.products) {
+             (Some(layout), ProductProof::Factored(proof)) => {
+@@ -479,6 +482,7 @@
+             }
+             _ => return None,
+         };
++        marks.push(("products", Instant::now()));
+         let lookup_claims = self
+             .relation
+             .lookups
+@@ -486,6 +490,7 @@
+             .zip(&proof.lookups)
+             .map(|(lookup, proof)| proof.verify(lookup, &mut transcript))
+             .collect::<Option<Vec<_>>>()?;
++        marks.push(("lookups", Instant::now()));
+         check_work(&mut transcript, proof.combine_nonce)?;
+         let eta = sample(&mut transcript);
+         let initial = self.project_products(
+@@ -502,12 +507,14 @@
+                 &mut transcript,
+                 &mut batch,
+             )?;
++        marks.push(("project", Instant::now()));
+         let (claim, point) = replay(&proof.bits, self.shape.log_bits(), initial, &mut transcript)?;
+         let weights = self.chunks.word_weights(&batch.words);
+         if self.chunks.evaluate(&weights, &point) * proof.evaluation != claim {
+             return None;
+         }
+         absorb(&mut transcript, proof.evaluation);
++        marks.push(("bits", Instant::now()));
+         let binary_claim = match &proof.binary {
+             Some(binary) => Some(binary.verify(
+                 &self.relation.binary,
+@@ -517,7 +524,9 @@
+             )?),
+             None => None,
+         };
++        marks.push(("binary", Instant::now()));
+         let (weights, columns, context) = self.opening(&point, &mut transcript);
++        marks.push(("opening_weights", Instant::now()));
+         let folds = Opening {
+             shape: self.shape,
+             policy: &self.beep,
+@@ -527,6 +536,14 @@
+             compact_work: !self.relation.lookups.is_empty(),
+         }
+         .verify(&weights, binary_claim, &proof.opening)?;
++        marks.push(("opening", Instant::now()));
++        if std::env::var_os("HALO2_BITZ_VERIFY_TIMINGS").is_some() {
++            let line: Vec<_> = marks
++                .windows(2)
++                .map(|w| format!("{}_ms={:.3}", w[1].0, (w[1].1 - w[0].1).as_secs_f64() * 1e3))
++                .collect();
++            eprintln!("bitz_verify {}", line.join(" "));
++        }
+         let radix = Fp::from_u128(OPENING_RADIX);
+         let evaluation = columns
+             .iter()
