@@ -8546,3 +8546,75 @@ above but for the first.
 **How to work here**: the proof of concept's benchmark needs `RAYON_NUM_THREADS=1` as well as its
 own flag for one thread; vary one parameter in both programs before calling a gap unexplained; and
 measure the circuit that is plotted, since another circuit's curve has its knee elsewhere.
+
+## 2026-12-09, night: to do later, a planner that prices a row by its digit base
+
+Recorded at the user's word, for later. Akita's opening has a floor of about 110 ms for a Kishu step
+of up to $2^{21}$ digits, and is about four fifths of a Kishu proof at every size. The floor is the
+tail of the fold chain: every opening ends in the same last levels, and a row there costs several
+times what it does at the top, since the digit base rises from $2^3$ to $2^6$ as the witness
+shortens. The planner's score is proof bytes at a weight of $2^{18}$ plus the folds' output
+lengths, with no account of the digit base, so it always folds to the end.
+
+Two things follow, the second of which is the new one.
+
+- **The run already deferred**: plan and time the Kishu shapes at a lower weight, $2^4$, and plot
+  each configuration at both weights. At nine planes and $2^{22}$ coefficients that weight saved 21%
+  of the opening for 19 kbytes. A Kishu step with no zero knowledge is opened at one plane, which
+  has not been timed at another weight.
+- **Change the planner's objective** (the user: we can change the planner). A score that prices a
+  row of a fold by its digit base, from the measured costs of a row at each base, would let the
+  planner find schedules that are both small and fast, where a lower weight can only trade bytes
+  for time. It needs the planner's cost of a level made a function of its base, in the patch for
+  the Akita checkout; the rows' measured costs by base, of which two are in the entry of
+  2026-12-08, afternoon; and then the same planning and timing run as above.
+
+The comparison that this bears on: with no zero knowledge the IronwoodJoinSplit in one proof is
+195 ms in Kishu against an estimated 217 ms in Tanuki, so a fifth of Kishu's opening decides which
+is ahead.
+
+## 2026-12-09, night: Tanuki, and Kishu's one proof
+
+zcash/pqzcash#52 is merged. Branch `tanuki`, from the merged `main`, three commits, not pushed.
+
+**Tanuki** (the user's design and name) is Kishu's arithmetization over Hinoki's commitment and
+opening: a variable is an integer of a declared width, committed as its bits, so no range check is
+proved; constraints of degree two over the 64-bit field's extension; Pallas by the fingerprint
+route; hashes in the arithmetization; and a lift of two digits. The other reading, a hash-based
+commitment to field elements, was set aside: such a code gains nothing from a digit being small,
+and a field element costs about a hundred times a bit to commit. It has a page of the book and is
+a family on the plot, estimated from parts with stated sources. For the IronwoodJoinSplit it is
+217 ms, with the product trees 42% of that and the two transplanted parts, the trees at two digits
+and the bit sum-check, 51%. It has no verifier's time yet, so it is plotted only where both
+measures are the transaction prover; the decider's cost is the next thing to estimate (the user).
+
+**The arithmetization is shared** (the user). Kishu's witness is defined for the writer of a
+circuit as integers of declared widths below the modulus, which are then split into as many
+tribits as possible with the remainder as bits; the model's `word_digits` already did this. So a
+word of $k$ bits is $k$ bits in both designs, and one description of a gadget serves both.
+
+**Hinoki's hashes are 45% of its proof**, 268 ms: the binary sum-check, the same bits' share of the
+Pallas side, and packing. In Kishu's arithmetization the same hashes are fewer bits by 1.6 times,
+since an addition is linear over a prime field and a carry chain over the binary one. The hash
+bits pay the Pallas side for nothing, which could be avoided: the comment posted on zcash/halo2#1021
+suggests columns of their own for the binary relation's bits and bindings in the binary field.
+
+**Kishu's one proof was overcharged.** A step's room left out the step's own transcript and the
+fingerprint route's, which are verified in a merge above; one proof has no merge above it. With
+that corrected the IronwoodJoinSplit in one proof with zero knowledge is 0.346 s at the 147-bit
+floor, from 0.380 s, and is 2% cheaper than two steps with proof-carrying data, where it was 8%
+dearer. Shorter steps with no merge are offered for one proof alone; they change nothing, because
+Akita's opening is nearly flat below $2^{21}$ digits, at about 110 ms. That floor is why Tanuki
+is ahead on a recovery transaction of one input, 98 ms against 133 ms, and behind on the
+IronwoodJoinSplit, 217 ms against 195 ms: Kishu has a floor and Tanuki a slope.
+
+**Open**: Tanuki's decider; whether Hinoki's costs follow the bits in use or the padded length,
+on which Tanuki's standing against Kishu for a small circuit depends; the other applications in
+Tanuki, which need each application's constraint counts kept as counts; hashes in a binary
+relation that skips the lift; the planner, in the entry above; and the older guard on Hinoki's
+estimates, which still bundles six claims.
+
+**How to work here**: a configuration that is in the page's data and selected may still be drawn
+at no setting, so ask the page for the table's rows at the settings a reader would use; and read
+the code before explaining a label, since "of them the merge" described the configuration and not
+what one proof used of it.
