@@ -8463,3 +8463,30 @@ a bit over three or four times the bits. By rough arithmetic that is about level
 BLAKE3, and better for SHA-2's and SHA-3's wide bit logic. It cannot be counted yet: the
 prototype's compiler has indexed lookups for Sinsemilla's table alone, and any other table costs a
 selector bit a row at each use.
+
+## 2026-12-09, last: two pull requests, and where things stand
+
+The work of the entries since 2026-12-07 is in two pull requests. The first is merged, and the
+second is a draft.
+
+- zcash/pqzcash#51, merged, from the branch `what-a-transaction-pays`: Hinoki as a measured family
+  at both revisions, the opening measured and charged to every transaction, the cut at 7σ, the
+  doodad rule, and the Booleanity projection's section. It ends at the commit that gives the
+  Booleanity projection its section.
+- zcash/pqzcash#50, from the branch `hinoki`: everything after that. Its description was written for
+  the whole and is to be trimmed of the first part's sections.
+
+The cut is along the history as it was, with no commit changed, because the themes are interleaved
+and nearly every commit regenerates figures in the same files: a split by theme would be a rebase
+with a conflict at almost every step. The working-notes commit that covers the doodad rule and the
+Booleanity projection is in the second part.
+
+The comment on the census and the additions is posted on the prototype's pull request,
+zcash/orchard#605. It offers a pull request for the compiler's counting change.
+
+**Open**, none of it blocking either pull request: whether the BitZ proof of concept can be run on a
+witness modulo a 255-bit prime, which would say whether the model's BitZ rows for Pallas circuits
+should move; inventories for the other applications with curve arithmetic; whether Hinoki's costs
+follow the bits in use or the padded length; the binary sum-check's rate; the planning run for the
+faster opening schedule; whether the opening's commitment time is already charged as the mask's;
+and the zk note's body, which still speaks of the aggregator.
