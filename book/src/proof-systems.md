@@ -46,12 +46,12 @@ masked accumulator's bytes, $s$ for the proof's, $T$ for the time that the openi
 and $f$ for how many times as fast the helper is. Handing over saves time only where the reliable
 upload bandwidth exceeds $(S - s)/(T(1 - 1/f))$. For [the
 IronwoodJoinSplit](../../ragu-pcs/statement-ironwood-joinsplit.md) in one Kishu step, the masked
-accumulator is <!--fig:split_response_mb-->11 Mbytes<!--/fig--> and the opening
-takes <!--fig:split_opening_s-->0.257<!--/fig--> s at the 147-bit floor. Even a helper that takes no
-time then needs more than <!--fig:split_threshold_mbit-->340<!--/fig--> Mbit/s. At the 170-bit floor
+accumulator is <!--fig:split_response_mb-->13 Mbytes<!--/fig--> and the opening
+takes <!--fig:split_opening_s-->0.269<!--/fig--> s at the 147-bit floor. Even a helper that takes no
+time then needs more than <!--fig:split_threshold_mbit-->380<!--/fig--> Mbit/s. At the 170-bit floor
 the figures
-are <!--fig:split_level3_response_mb-->18 Mbytes<!--/fig-->, <!--fig:split_level3_opening_s-->0.288<!--/fig--> s,
-and <!--fig:split_level3_threshold_mbit-->490<!--/fig--> Mbit/s.
+are <!--fig:split_level3_response_mb-->21 Mbytes<!--/fig-->, <!--fig:split_level3_opening_s-->0.301<!--/fig--> s,
+and <!--fig:split_level3_threshold_mbit-->560<!--/fig--> Mbit/s.
 
 A [hardware wallet](../../ragu-pcs/hardware-wallets.md) is the other case of a handoff. Its link to
 its host is slow, and it hands over a masked response all the same: the response of its one small

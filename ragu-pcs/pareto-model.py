@@ -2467,6 +2467,22 @@ def path_cost(field, hp):
     return PATH_HASHES * study_cost(field, hp, "node")
 
 
+# The IronwoodJoinSplit spends notes of the Ironwood pool, whose tree is not frozen: notes are
+# still added to it. So no level of an input's path can be selected from a static cap, and the
+# tree has to have room for the notes to come: 32 levels (the user, 2026-12-09), as the Orchard
+# tree has. A level costs the circuit a hash for each input, under 1% of it. The bound below is
+# of how long the levels would last at a load that the user takes as very conservative, since a
+# chain with such blocks would also have changed the circuit or the pool.
+IRONWOOD_JOINSPLIT_TREE_HEIGHT = 32
+TREE_BOUND_BLOCK_BYTES, TREE_BOUND_BLOCK_S = 100e6, 10
+
+
+def ironwood_joinsplit_path(field, hp):
+    """An IronwoodJoinSplit input's Merkle path in the unit of `field`'s arithmetization: the
+    leaf and every level, hashed."""
+    return (IRONWOOD_JOINSPLIT_TREE_HEIGHT + 1) * path_cost(field, hp) / PATH_HASHES
+
+
 # ---- The hardware wallet's part of the Recovery Statement, as applications ----------------
 # ZIP 2005's SoK^qsk is made on the device that holds qsk (its Option A), and the host's
 # Recovery Statement proves the rest. Two shapes of that part are priced as applications on
@@ -3613,6 +3629,8 @@ def ironwood_joinsplit_cost(field, hp):
     """The IronwoodJoinSplit circuit in the unit of `field`'s arithmetization."""
     return (
         recovery_shared_cost(field, hp, IRONWOOD_JOINSPLIT_INPUTS)
+        + IRONWOOD_JOINSPLIT_INPUTS
+        * (ironwood_joinsplit_path(field, hp) - recovery_path(field, hp))  # a live tree
         - recovery_qk_units(field)
         - IRONWOOD_JOINSPLIT_INPUTS * sinsemilla_commit_units(field, 0)  # [alpha] G
         + IRONWOOD_JOINSPLIT_CHECK_MULTS * recovery_mult(field)  # ak, dummy inputs, points
@@ -3624,8 +3642,13 @@ def ironwood_joinsplit_cost(field, hp):
 
 
 def ironwood_joinsplit_piop(route, hp=HashPolicy.BLAKE3):
-    """The IronwoodJoinSplit circuit's constraint counts in Kishu."""
+    """The IronwoodJoinSplit circuit's constraint counts in Kishu. Its inputs' paths are in a
+    tree that is not frozen: every level is hashed, and there is no cap."""
+    cap = kishu_cap_levels(hp)
+    hashed_more = IRONWOOD_JOINSPLIT_TREE_HEIGHT + 1 - (RECOVERY_PATH_HASHES - cap)
     return piop_sum(
+        (IRONWOOD_JOINSPLIT_INPUTS * hashed_more, HASH_PIOPS[STUDY_HASH[hp]]),
+        (-IRONWOOD_JOINSPLIT_INPUTS, kishu_cap_piop(cap, cap_limbs(hp))),
         (1, recovery_key_part(route)[1]),
         (IRONWOOD_JOINSPLIT_INPUTS, recovery_note_piop(route, hp)),
         (-1, BLAKE3_PIOP),
@@ -11039,8 +11062,8 @@ def define_figures():
     )
     guard(
         "bonsai_over_ironwood_joinsplit",
-        "in one step at the 170-bit floor a Bonsai verifier costs Kishu between two and three times the IronwoodJoinSplit",
-        2 * one170_w < bonsai_w["bonsai", "level3_"] < 3 * one170_w,
+        "in one step at the 170-bit floor a Bonsai verifier costs Kishu more than the IronwoodJoinSplit, and under three times it",
+        one170_w < bonsai_w["bonsai", "level3_"] < 3 * one170_w,
     )
     guard(
         "ironwood_joinsplit_level3_dearer",
@@ -11077,8 +11100,14 @@ def define_figures():
     ) + IRONWOOD_JOINSPLIT_INPUTS * range_digits(js_a, BITS_PER_VALUE)
     js_rest = set()
     for tag, hp in (("", HashPolicy.BLAKE3), ("level3_", LEVEL3_BLAKE2B)):
-        js_path = recovery_path(js_a, hp)
-        js_input = recovery_cost(js_a, hp) - recovery_key_part(js_route)[0] - js_fixed
+        js_path = ironwood_joinsplit_path(js_a, hp)
+        js_input = (
+            recovery_cost(js_a, hp)
+            - recovery_key_part(js_route)[0]
+            - js_fixed
+            + js_path
+            - recovery_path(js_a, hp)
+        )
         js_total = (
             js_keys
             + js_fixed
@@ -11098,6 +11127,27 @@ def define_figures():
     fig("ijs_second_ivk_digits", fmt(round(js_fixed)))
     fig("ijs_balance_digits", fmt(round(js_balance)))
     fig("ijs_check_mults", IRONWOOD_JOINSPLIT_CHECK_MULTS)
+    fig("ironwood_joinsplit_tree_height", IRONWOOD_JOINSPLIT_TREE_HEIGHT)
+    # How long the tree's levels would last at a load far beyond any expected: blocks of
+    # TREE_BOUND_BLOCK_BYTES every TREE_BOUND_BLOCK_S seconds that hold nothing but one-step
+    # proofs of this statement, each adding its two outputs' commitments.
+    tree_rate = (
+        IRONWOOD_JOINSPLIT_OUTPUTS * TREE_BOUND_BLOCK_BYTES / one_p["bytes"] / TREE_BOUND_BLOCK_S
+    )
+    fig("ijs_tree_bound_block_mb", round(TREE_BOUND_BLOCK_BYTES / 1e6))
+    fig("ijs_tree_bound_block_s", TREE_BOUND_BLOCK_S)
+    fig("ijs_tree_bound_days", round(2**IRONWOOD_JOINSPLIT_TREE_HEIGHT / tree_rate / 86400))
+    fig(
+        "ijs_tree_level_pct",
+        sig(
+            100
+            * IRONWOOD_JOINSPLIT_INPUTS
+            * ironwood_joinsplit_path(js_a, HashPolicy.BLAKE3)
+            / (IRONWOOD_JOINSPLIT_TREE_HEIGHT + 1)
+            / APP[js][js_a][HashPolicy.BLAKE3],
+            2,
+        ),
+    )
     fig("ijs_checks_digits", fmt(round(js_checks)))
     shared_others = {
         "flock": best_for(Family.FLOCK_ARC, "recovery_shared4")[1],
