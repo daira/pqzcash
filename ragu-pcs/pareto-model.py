@@ -6336,6 +6336,20 @@ for p in points:
 # less one, on every committed bit, the merge's as well as the application's. The hybrid's
 # proof is 33 kbytes more than the PCS's at 2^23 bits and its verifier 1.5 ms more, which the
 # allowances below cover.
+BITZ_HYBRID_MS = {
+    23: (35.4, 24.3),
+    24: (57.1, 47.3),
+    25: (108, 79.9),
+    26: (199, 151),
+    27: (390, 298),
+    28: (794, 537),
+    29: (1509, 1094),
+}
+BITZ_PIOP = dict(
+    prover=round(statistics.mean(a / b for a, b in BITZ_HYBRID_MS.values()) - 1, 2),
+    verify_ms=2.0,
+    bytes=36000,
+)
 # Hinoki, measured: Tal Derei's BitZ with BEEP backend for Halo 2 (zcash/halo2#1021), on its
 # circuit of the IronwoodJoinSplit (zcash/orchard#605 at the revision below, which pins the halo2
 # one). The circuit has one signed net value, a BLAKE3 tree of 32 levels, and its BLAKE2b
@@ -6824,20 +6838,6 @@ HINOKI_APP_TITLES = {
 }
 
 
-BITZ_HYBRID_MS = {
-    23: (35.4, 24.3),
-    24: (57.1, 47.3),
-    25: (108, 79.9),
-    26: (199, 151),
-    27: (390, 298),
-    28: (794, 537),
-    29: (1509, 1094),
-}
-BITZ_PIOP = dict(
-    prover=round(statistics.mean(a / b for a, b in BITZ_HYBRID_MS.values()) - 1, 2),
-    verify_ms=2.0,
-    bytes=36000,
-)
 # The measurements behind BitZ's configurations, by profile, rate exponent, and the logarithm of the
 # committed bits. Each entry is (commit ms, prove ms, the grand-product GKR's part of the prove
 # ms, verify ms, non-Ligerito bytes, Ligerito bytes). They are the proof of concept's
