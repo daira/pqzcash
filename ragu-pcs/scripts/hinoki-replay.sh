@@ -36,11 +36,13 @@ ACTION_PROFILE='beep:6-8/3/19/17/0'
 RECOVERY_PROFILE='beep:5-8/4/16/17/0'
 # The sweep: each fixture at first rates 1/16 to 1/128 with the rest as the recovery
 # fixture's profile, and the Action fixture with less and with no grinding, and with the
-# Action profile's fold arity.
+# Action profile's fold arity; and the recovery fixture with other row counts of the matrix.
 SWEEP="action:beep:4-8/4/16/17/0 action:beep:5-8/4/16/17/0 action:beep:6-8/4/16/17/0
 action:beep:7-8/4/16/17/0 action:beep:5-8/4/0/17/0 action:beep:5-8/4/8/17/0
 action:beep:5-8/3/16/17/0 action:beep:6-8/3/19/17/0 recovery:beep:4-8/4/16/17/0
-recovery:beep:5-8/4/16/17/0 recovery:beep:6-8/4/16/17/0"
+recovery:beep:5-8/4/16/17/0 recovery:beep:6-8/4/16/17/0
+recovery:beep:5-8/4/16/13/0 recovery:beep:5-8/4/16/14/0 recovery:beep:5-8/4/16/15/0
+recovery:beep:5-8/4/16/16/0 recovery:beep:5-8/4/16/18/0"
 
 mode=$1
 orchard=$(cd "$2" && pwd)

@@ -1,0 +1,40 @@
+diff --git a/src/circuit/recovery/proof.rs b/src/circuit/recovery/proof.rs
+--- a/src/circuit/recovery/proof.rs
++++ b/src/circuit/recovery/proof.rs
+@@ -29,6 +29,18 @@
+     row_log: Some(17),
+     final_log: 0,
+ };
++
++/// The profile, with the witness grid's row count taken from `HINOKI_ROW_LOG` where that is
++/// set: for measuring the proof at other shapes of the grid. Unset, the proof is the pinned one.
++fn profile() -> OpeningProfile<'static> {
++    let row_log = std::env::var("HINOKI_ROW_LOG")
++        .ok()
++        .map(|log| log.parse().expect("HINOKI_ROW_LOG is a row count's logarithm"));
++    OpeningProfile {
++        row_log: row_log.or(PROFILE.row_log),
++        ..PROFILE
++    }
++}
+ 
+ /// The compiled Orchard recovery relation, including every delegated hash.
+ #[derive(Debug)]
+@@ -50,7 +62,7 @@
+             TRANSCRIPT_DOMAIN,
+             Some(instance_shape()),
+             binary,
+-            PROFILE,
++            profile(),
+         )?;
+         Ok(Self { key, recipe })
+     }
+@@ -199,7 +211,7 @@
+             TRANSCRIPT_DOMAIN,
+             Some(instance_shape()),
+             binary,
+-            PROFILE,
++            profile(),
+         )
+         .unwrap();
+         let inputs = recipe

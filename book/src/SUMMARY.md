@@ -10,6 +10,9 @@
     - [Writing Kishu Circuits](proof-systems/kishu/circuits.md)
     - [Zero Knowledge for a Lattice Accumulation Step](proof-systems/kishu/zk-fiat-shamir-with-aborts.md) <!-- todo -->
     - [Kishu's Soundness Obligations](proof-systems/kishu/kishu-soundness.md) <!-- todo -->
+  - [Hinoki](proof-systems/hinoki.md)
+    - [Hinoki's Arithmetization](proof-systems/hinoki/arithmetization.md)
+    - [Hinoki's Measurements and Estimates](proof-systems/hinoki/measurements.md)
   - [Other Schemes](proof-systems/other-schemes.md)
     - [Akita Proof Sizes at a Pasta Modulus](proof-systems/other-schemes/pasta-proof-size.md) <!-- todo -->
   - [Regenerating the Study's Numbers](proof-systems/regenerating.md)

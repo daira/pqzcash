@@ -402,6 +402,18 @@ proofs, and build against a halo2 checkout beside the orchard one. Neither chang
   RAYON_NUM_THREADS=1 HALO2_FULL_BITZ_TRACE=1 HALO2_BITZ_OPENING_TIMINGS=1 \
       target/release/deps/recovery-* --bench 2>&1 | python hinoki-stages.py
   ```
+- **The other shapes of the witness's grid** (`HINOKI_SHAPES`) are the first of these commands
+  again with the row count's logarithm set, after one more patch,
+  [`scripts/patches/orchard/0004-*`](../../../ragu-pcs/scripts/patches/orchard/), which reads it
+  from the environment. Unset, the proof is the pinned one, and the run at 17 is a control that
+  reproduces it:
+
+  ```
+  for rows in 14 15 16 17 18; do
+      RAYON_NUM_THREADS=1 HINOKI_ROW_LOG=$rows caffeinate -i -s \
+          target/release/deps/recovery-* --bench
+  done
+  ```
 - **The census of the circuits by region**
   ([`estimates/hinoki-census.tsv`](../../../ragu-pcs/estimates/hinoki-census.tsv)) needs two more
   patches, the second of each directory:
@@ -464,6 +476,16 @@ pool of every core unless that variable is set. The script also refuses to start
 where it can tell. [`scripts/bitz-pcs-sweep.sh`](../../../ragu-pcs/scripts/bitz-pcs-sweep.sh) and
 [`scripts/bitz-overnight.sh`](../../../ragu-pcs/scripts/bitz-overnight.sh) are earlier sweeps of
 the same benchmark that do not set the variable; their times are not used.
+
+`BITZ_SHAPE_ROWS` is the same benchmark at one length in several shapes of its grid of bits, for
+the comparison of its product trees with Hinoki's:
+[`scripts/bitz-shape.sh`](../../../ragu-pcs/scripts/bitz-shape.sh) writes
+[`estimates/bitz-shapes.tsv`](../../../ragu-pcs/estimates/bitz-shapes.tsv), which the model reads.
+Hinoki's side of that comparison is the rows of its own sweep with fewer rows in the matrix.
+
+```
+scripts/bitz-shape.sh run 23 18 17 16 15 14 13 > estimates/bitz-shapes.tsv
+```
 
 The patch is a diagnostic, not a sound configuration: it lets the Johnson profile run at a 128-bit
 target by dropping three checks, which the model's comment on `BITZ_MEASURED` lists. It quotes

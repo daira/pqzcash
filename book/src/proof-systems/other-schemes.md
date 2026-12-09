@@ -1,7 +1,7 @@
 # Other Schemes
 
 The frontier page prices every candidate on the same measures; this section holds the longer
-write-ups on the ones other than Kishu. [Akita Proof Sizes at a Pasta
+write-ups on the ones other than Kishu and Hinoki. [Akita Proof Sizes at a Pasta
 Modulus](other-schemes/pasta-proof-size.md) asks what an Akita opening would cost if the commitment
 modulus were Pallas's base field, which Tachyon and the Ironwood recovery circuit want, and what a
 native Pasta profile of Akita would need. The knowledge-soundness theorem that Akita over Pasta with
