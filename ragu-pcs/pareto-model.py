@@ -11157,6 +11157,56 @@ def define_figures():
                 + "</tr>"
             )
     fig("hinoki_estimate_rows", "\n" + "\n".join(estimate_rows))
+    # Each estimate's time by what it follows, in milliseconds, untraced.
+    untraced = HINOKI_PROVE_S * 1000 / hk["traced_prove_ms"]
+    part_names = ("bits", "products", "binary", "packing", "codeword", "profile")
+
+    def estimate_parts(e):
+        record = dict(
+            witness_bits=e["witness_bits"],
+            products=e["products"],
+            binary_gates=e["binary_bits"] * hk["binary_gates"] / hk["binary_bits"],
+            binary_bits=e["binary_bits"],
+            padded_log=e["padded_log"] + hk["rate_logs"][0],
+            rate_logs=(0,),
+        )
+        return hinoki_parts(record, HINOKI_RATES)
+
+    part_rows, hash_bit_shares = [], []
+    for app in sorted(estimated_apps, key=list(HINOKI_APP_TITLES).index):
+        for design in HINOKI_DESIGNS:
+            if (app, design) == ("ironwood_joinsplit", "built"):
+                parts, name = hinoki_parts(hk), "as built, measured"
+            elif (app, design) in HINOKI_ESTIMATES:
+                parts = estimate_parts(HINOKI_ESTIMATES[app, design])
+                name = {
+                    "built": "as built",
+                    "orchard": "Orchard's gadgets",
+                    "hashes": "hashes alone",
+                }[design]
+            else:
+                continue
+            if design == "hashes":
+                hash_bit_shares.append(parts["bits"] / sum(parts.values()))
+            cells = [round(parts[k] * untraced) for k in part_names]
+            part_rows.append(
+                f"<tr><td>{HINOKI_APP_TITLES[app]}</td><td>{name}</td>"
+                + "".join(f'<td style="text-align: right">{fmt(c)}</td>' for c in cells)
+                + f'<td style="text-align: right">{fmt(round(sum(parts.values()) * untraced))}</td></tr>'
+            )
+    fig("hinoki_parts_rows", "\n" + "\n".join(part_rows))
+    fig("hinoki_hash_bits_share_pct", round(100 * statistics.mean(hash_bit_shares)))
+    guard(
+        "hinoki_hash_rows_pallas_side",
+        "in every estimate of a circuit of hashes alone, the work that follows the witness's bits, which is the Pallas side's and the opening's, is between a third and two fifths of the proof's time, and the binary sum-check is the largest part",
+        all(1 / 3 < share < 2 / 5 for share in hash_bit_shares)
+        and all(
+            max(parts, key=parts.get) == "binary"
+            for (_, design), e in HINOKI_ESTIMATES.items()
+            if design == "hashes"
+            for parts in [estimate_parts(e)]
+        ),
+    )
     js_orchard = HINOKI_ESTIMATES["ironwood_joinsplit", "orchard"]
     fig(
         "hinoki_orchard_joinsplit_less_pct",
