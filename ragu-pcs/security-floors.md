@@ -17,7 +17,7 @@ configuration's bound, with the configuration's accumulator as the width, from t
 width tables at the catalog's bound ladder, the bound rounded up to the ladder. The bound is the one
 the zk note's [extraction argument](zk-fiat-shamir-with-aborts.md#52-the-module-sis-bound) needs:
 without the mask a fold's output, the two children at the challenge's weight and the step's own
-digits, and with the mask the response's width $14\sigma$ at the configuration's own accumulator,
+digits, and with the mask the response's width $7\sigma$ at the configuration's own accumulator,
 times the extraction's slack. [The zero-knowledge section](pareto-template.html#zk-akita-mask) says
 what the mask adds; without it every configuration is at module rank 1, as the catalog's own
 accumulation matrix is.
@@ -36,19 +36,20 @@ catalog's geometry its first map, at ring dimension 16 and width 4,096, certifie
 150-bit floor allows that map a width of 3,806, so the chain itself would have to change, as it does
 at the [170-bit floor](#the-170-bit-floor).
 
-The <!--guard:matrix_moves_147_blake3_wide,kishu_masked_matrix_same_at_150,matrix_moves_150_unmasked:18b24c-->accumulation
+The <!--guard:matrix_moves_147_blake3_wide,kishu_masked_matrix_same_at_150,matrix_moves_150_unmasked:0f0c57-->accumulation
 matrix agrees about where the floor's cost begins. Of
 the <!--fig:matrix_configurations_both_floors-->574<!--/fig--> lattice configurations shown at both
-floors, <!--fig:matrix_moves_147-->154<!--/fig--> take a larger matrix at 147 bits than at 128:
+floors, <!--fig:matrix_moves_147-->153<!--/fig--> take a larger matrix at 147 bits than at 128:
 BLAKE3 configurations of the Akita variants, whose merges' many slices make wide accumulators,
 and <!--fig:matrix_moves_147_kishu-->144<!--/fig--> Kishu configurations of $2^{23}$ digits or more
 without zero knowledge, the longest accumulators of all. At
-150 bits <!--fig:matrix_moves_150-->26<!--/fig--> more would move, each an unmasked matrix from
-degree 512 to 1,024: those of the configurations of Akita over Pasta with commitments over
-$\mathbb{F}_{2^{64} - 59}$, and <!--fig:matrix_moves_150_kishu-->24<!--/fig--> of Kishu's
-configurations without zero knowledge, from a step
-of <!--fig:matrix_moves_150_kishu_from-->$1.375 \times 2^{23}$<!--/fig--> digits. Kishu's masked
-matrices are the same at 147 and 150 bits.<!--/guard-->
+150 bits <!--fig:matrix_moves_150-->27<!--/fig--> more would move. One is a masked matrix, that of
+Akita over Pasta with commitments over $\mathbb{F}_{2^{64} - 59}$ and BLAKE3 at step rank 17. The
+other <!--fig:matrix_moves_150_unmasked-->26<!--/fig--> are unmasked matrices, each from degree 512
+to 1,024: those of the configurations of Akita over Pasta with those commitments,
+and <!--fig:matrix_moves_150_kishu-->24<!--/fig--> of Kishu's configurations without zero knowledge,
+from a step of <!--fig:matrix_moves_150_kishu_from-->$1.375 \times 2^{23}$<!--/fig--> digits.
+Kishu's masked matrices are the same at 147 and 150 bits.<!--/guard-->
 
 The planner does not give the prover's rows term or the verifier's inner-image share. For those the
 model takes the weakest Module-SIS instance of each of the <!--fig:rank_instances-->115<!--/fig-->
@@ -198,7 +199,7 @@ the 147-bit configurations, and not re-examined.<!--/guard-->
   of <!--fig:level3_rank_scale_q64-->1.31<!--/fig-->
   and <!--fig:level3_rank_scale_pallas-->1.02<!--/fig-->. Kishu's configurations and Akita's over
   its 64-bit field read the 64-bit modulus's.
-- Kishu's Booleanity check by projection has no configuration at this floor. Its certificate's error
+- Kishu's Booleanity projection has no configuration at this floor. Its certificate's error
   is <!--fig:projection_error-->$2^{-136}$<!--/fig-->, short of this floor, so its configurations
   use the sum-check form alone. At the 128- and 147-bit floors the configurations without zero
   knowledge keep the check. Akita's transcript is held
@@ -211,7 +212,7 @@ the 147-bit configurations, and not re-examined.<!--/guard-->
   learns from each proof it sees, which grows with the number of proofs and not with its work, so
   they need not follow this floor. An error that an adversary can retry against does: under
   Fiat–Shamir a challenge is a hash of the transcript, so each attempt at a sum-check round, or at
-  the projection, costs a hash, and the error is multiplied by the work.
+  the Booleanity projection, costs a hash, and the error is multiplied by the work.
 - A <!--guard:blake2b_gates_near_recovery_estimate:eb4553-->BLAKE2b compression's count of
   prime-field gates is an estimate, scaled from BLAKE3's count and not taken from a circuit. Its 96
   mixing functions on 64-bit words are each taken at twice the 262 gates of BLAKE3's on 32-bit
@@ -282,11 +283,11 @@ A signature scheme at the 192-bit level compounds its cost with the proof system
 only, the frontier page's transaction list has a Zoodles transaction whose two spends are authorized
 by one SLH-DSA-SHAKE-192s signature, which the [SLH-DSA page](auth-slhdsa.md)
 describes: <!--fig:app_zoodles_slhdsa192s_kishu-->283 million<!--/fig--> of Kishu's digits, which
-Kishu proves with zero knowledge in <!--fig:sigtx_slhdsa_147_s-->6.70<!--/fig--> s on one core at
-the default floor with BLAKE3, and in <!--fig:sigtx_slhdsa_level3_blake2b_s-->9.66<!--/fig--> s at
+Kishu proves with zero knowledge in <!--fig:sigtx_slhdsa_147_s-->7.28<!--/fig--> s on one core at
+the default floor with BLAKE3, and in <!--fig:sigtx_slhdsa_level3_blake2b_s-->10.4<!--/fig--> s at
 this floor with BLAKE2b-384. With leanSPHINCS over BLAKE3 as the signature those
-are <!--fig:sigtx_leansphincs_147_s-->0.0990<!--/fig--> s
-and <!--fig:sigtx_leansphincs_level3_blake2b_s-->0.158<!--/fig--> s.
+are <!--fig:sigtx_leansphincs_147_s-->0.345<!--/fig--> s
+and <!--fig:sigtx_leansphincs_level3_blake2b_s-->0.453<!--/fig--> s.
 
 ## How much to trust the Module-SIS parameters
 

@@ -58,6 +58,7 @@ class Family(enum.Enum):
     KISHU_FP64_POSEIDON = "kishu_fp64_poseidon"
     FLOCK_AKITA_Q128 = "flock_akita_q128"
     PLONK_FRI_PASTA = "plonk_fri_pasta"
+    HINOKI_PASTA = "hinoki_pasta"
 
 
 class LatticeVariant(enum.Enum):
@@ -612,7 +613,16 @@ def accumulator_bytes(variant, coefficients, digits=None):
 # grows as the square of the bound's log against the unmasked 2^27, stays for its figures.
 MASK_ALPHA = 48
 MASK_CHALLENGE_L1 = 20
-MASK_TAIL = 14
+MASK_TAIL = 7  # the prover rejects a response with a coordinate beyond this many σ
+
+
+def mask_tail_cut(log_n, tail=MASK_TAIL):
+    """The chance that a response of 2^log_n Gaussian coordinates has one beyond `tail` σ, which
+    the prover rejects. The test is on the response alone, so an accepted response's
+    distribution stays independent of the witness."""
+    return -math.expm1(2**log_n * math.log1p(-math.erfc(tail / math.sqrt(2))))
+
+
 MASK_LOG_N = 22
 DIGIT_MAX = {v: 4 for v in DIGITS} | {LatticeVariant.KISHU: 4}
 EXTRACTION_SLACK = 2 * (2 * MASK_CHALLENGE_L1) * 2
@@ -812,8 +822,11 @@ def pedersen_per_coefficient(step_rank):
 # alternative, Karney's method, is KARNEY_SAMPLE_WORD_MULTS, 300 ns a coordinate (Du, Fan and
 # Wei measured Karney's RandomLib sampler at 2.1 to 3.5 million samples a second on an
 # i7-8550U, arXiv 2008.03855 Table 1); the note's §5.4 quotes it as the alternative.
-def mask_attempts(alpha=MASK_ALPHA):
-    return math.exp(12 / alpha + 1 / (2 * alpha**2))
+def mask_attempts(alpha=MASK_ALPHA, log_n=MASK_LOG_N):
+    """The expected attempts at a mask for a response of 2^log_n coordinates: the rejection
+    test's, at the Gaussian's width α times the norm, over the chance that the response passes
+    the cut of its tail (mask_tail_cut)."""
+    return math.exp(12 / alpha + 1 / (2 * alpha**2)) / (1 - mask_tail_cut(log_n))
 
 
 MASK_ATTEMPTS = mask_attempts()
@@ -833,7 +846,85 @@ def mask_fold(variant, coefficients, floor):
         ajtai_per_coefficient(variant, True, floor, log_n=math.log2(digits), mask=True)
         / DIGITS[variant]
     )
-    return MASK_ATTEMPTS * digits * (per_digit + MASK_SAMPLE_WORD_MULTS)
+    return mask_attempts(log_n=math.log2(digits)) * digits * (per_digit + MASK_SAMPLE_WORD_MULTS)
+
+
+# Akita's opening prover by the opened polynomial's shape, measured
+# (estimates/akita-bounded-opening.tsv, by scripts/akita-bounded-opening.sh): the time to prove
+# an evaluation of one committed polynomial, on one thread, by the field, the balanced base-8
+# digits a coefficient (its digit planes), and the length. The rows read are those of a
+# polynomial filled uniformly over its range, which every shape has; the fill does not change the
+# time (opening_fill_does_not_matter).
+with (HERE / "estimates" / "akita-bounded-opening.tsv").open() as f:
+    AKITA_OPENING_ROWS = list(csv.DictReader(f, delimiter="\t"))
+AKITA_OPENING_TABLE = {}
+for _r in AKITA_OPENING_ROWS:
+    if _r["fill"] == "uniform":
+        _field = _r["preset"].split("_")[0]
+        AKITA_OPENING_TABLE.setdefault(_field, {}).setdefault(int(_r["digits"]), {})[
+            int(_r["log2_coefficients"])
+        ] = float(_r["prove_ms"])
+
+
+def akita_opening_ms(field, planes, log_n):
+    """Akita's opening of a polynomial of 2^log_n coefficients of `planes` digits each over
+    `field` ("fp64" or "fp128"), in milliseconds on one thread, interpolated between measured
+    shapes: linearly in the number of coefficients between the two measured lengths that
+    bracket it, and linearly in the planes between the two measured plane counts that bracket
+    them. None outside the measured shapes, in either direction: the model does not
+    extrapolate."""
+    table = AKITA_OPENING_TABLE[field]
+
+    def at_planes(digits):
+        by_log = table[digits]
+        low, high = math.floor(log_n), math.ceil(log_n)
+        if low not in by_log or high not in by_log:
+            return None
+        if low == high:
+            return by_log[low]
+        share = (2**log_n - 2**low) / (2**high - 2**low)
+        return by_log[low] + share * (by_log[high] - by_log[low])
+
+    below = max((d for d in table if d <= planes), default=None)
+    above = min((d for d in table if d >= planes), default=None)
+    if below is None or above is None:
+        return None
+    low_ms, high_ms = at_planes(below), at_planes(above)
+    if low_ms is None or high_ms is None:
+        return None
+    if below == above:
+        return low_ms
+    return low_ms + (planes - below) / (above - below) * (high_ms - low_ms)
+
+
+# The lattice variants whose opening is measured, each with the field that its accumulator is
+# committed over. Akita over Pasta has no modulus profile in Akita, so it has no measurement and
+# its configurations carry no opening.
+OPENING_FIELD = {
+    LatticeVariant.KISHU: "fp64",
+    LatticeVariant.FP64: "fp64",
+    LatticeVariant.FP128: "fp128",
+}
+
+
+def opening_work(variant, coefficients, floor, zk, alpha=MASK_ALPHA):
+    """The word multiplications of Akita's opening of a configuration's accumulator, which makes
+    a transaction's proof succinct; None where the opened polynomial is outside the measured
+    shapes. Without zero knowledge the accumulator itself is opened: for Kishu its digits, one
+    digit plane each, and for Akita's own fields its coefficients at the dense preset's planes.
+    With zero knowledge the masked accumulator is opened, the response of the masking fold: a
+    coordinate for each of the accumulator's digits, at the mask's width in planes."""
+    field = OPENING_FIELD[variant]
+    digits = coefficients * (1 if variant == LatticeVariant.KISHU else DIGITS[variant])
+    if zk:
+        log_n = math.log2(digits)
+        planes = mask_length(alpha, challenge_l1(floor), log_n, DIGIT_MAX[variant])
+    elif variant == LatticeVariant.KISHU:
+        log_n, planes = math.log2(coefficients), 1
+    else:
+        log_n, planes = math.log2(coefficients), DIGITS[variant]
+    ms = akita_opening_ms(field, planes, log_n)
+    return None if ms is None else round(ms * WORD_MULTS_PER_MS)
 
 
 # The accumulation prover: the fold's two norm and range sum-checks run over the accumulator,
@@ -1254,6 +1345,7 @@ LABEL = {
     Family.KISHU_FP64_POSEIDON: "Kishu over 𝔽<sub>2<sup>64</sup> − 59</sub>, Poseidon hashes (draft)",
     Family.FLOCK_AKITA_Q128: "Flock-Akita experiment over 𝔽<sub>2</sub> (Akita commitments over 𝔽<sub>2<sup>128</sup> − 2<sup>32</sup> + 22537</sub>)",
     Family.PLONK_FRI_PASTA: "PLONK with FRI over Pasta 𝔽<sub>q<sub>ℙ</sub></sub>, one proof (prototype)",
+    Family.HINOKI_PASTA: "Hinoki: BitZ with BEEP over Pasta 𝔽<sub>q<sub>ℙ</sub></sub>, one proof (prototype, no zero knowledge)",
 }
 
 # The page's fonts lack the double-struck letters, so a browser takes each from whichever
@@ -1640,10 +1732,24 @@ DOODADS_PER_BIT = 3  # a bit's range check, one product
 DOODADS_PER_TRIBIT = 6  # a tribit's range check, the equivalent of 2.25 products
 DOODADS_PER_DIGIT = 1  # a digit's commitment
 DOODADS_PER_DIGIT_ZK = 1 / 2  # more for a digit with zero knowledge: the masked matrix's rate
-DOODADS_PER_MASK_DIGIT = 14  # the masking fold, a digit of the handed-off step's length
+DOODADS_PER_MASK_DIGIT = 14  # the masking fold, a digit of the step's length
 DOODADS_PER_TERM = 4.5  # a product term of a constraint, with a few coefficients
 DOODADS_PER_WIDE_TERM = 2.5  # a product term alone, where coefficients are counted
 DOODADS_PER_NONZERO = 1 / 2  # a counted coefficient
+# What a transaction pays once, by the rule: the opening that makes its proof succinct, and with
+# zero knowledge the mask and the opening of the masked accumulator. It follows the step's
+# length: without zero knowledge its rank alone, counted in doublings from ONCE_RULE_RANK, and
+# with zero knowledge its digits as well. The merges are their own costs, before the digits in
+# use in the step that a merge with a fold takes in. The guard `once_rule` holds these to the
+# step table's costs.
+ONCE_RULE_RANK = 21
+DOODADS_ONCE = 100e6  # the opening at a step of 2^ONCE_RULE_RANK digits
+DOODADS_ONCE_DOUBLING = 36e6  # more for each doubling of the step
+DOODADS_ONCE_ZK = 170e6  # the mask and the opening at that step, less the digits' rate
+DOODADS_ONCE_ZK_DOUBLING = 19e6
+DOODADS_ONCE_ZK_DIGIT = 19  # a digit of the step's length: the mask, and the wider opening
+DOODADS_MERGE_FIRST = 8e6  # a merge of a first step, which has no fold
+DOODADS_MERGE = 20e6  # any other merge, before its digits in use
 
 
 def doodads(digits, piop, zk=False):
@@ -1669,8 +1775,21 @@ def doodads(digits, piop, zk=False):
 
 def mask_doodads(step_digits):
     """The masking fold's cost by the rule of thumb: a transaction with zero knowledge pays it
-    once, for each digit of the length of the step that it hands off."""
+    once, for each digit of the length of its steps."""
     return round(DOODADS_PER_MASK_DIGIT * step_digits)
+
+
+def once_doodads(step_digits, zk):
+    """What a transaction pays once by the rule of thumb, at the length of its steps: the
+    opening, and with zero knowledge the mask and the masked accumulator's opening."""
+    doublings = math.log2(step_digits) - ONCE_RULE_RANK
+    if zk:
+        return (
+            DOODADS_ONCE_ZK_DIGIT * step_digits
+            + DOODADS_ONCE_ZK
+            + DOODADS_ONCE_ZK_DOUBLING * doublings
+        )
+    return DOODADS_ONCE + DOODADS_ONCE_DOUBLING * doublings
 
 
 def blake2or3_piop(rounds, word_bits, output):
@@ -5000,6 +5119,11 @@ for variant, hp in itertools.product(
                         else 0,
                         accumulation=atoms,
                         gates=gates,
+                        **(
+                            dict(opening=opening_work(variant, accumulator, floor, zk))
+                            if variant in OPENING_FIELD
+                            else {}
+                        ),
                         verify=akita_verify(
                             variant,
                             log_len,
@@ -6133,16 +6257,87 @@ for p in points:
 # less one, on every committed bit, the merge's as well as the application's. The hybrid's
 # proof is 33 kbytes more than the PCS's at 2^23 bits and its verifier 1.5 ms more, which the
 # allowances below cover.
-# What an implementation reports, for comparison: Hinoki, Tal Derei's BitZ with BEEP backend for
-# Halo 2 (zcash/halo2#1021), by that pull request's description at the revision below, for its
-# circuit of the IronwoodJoinSplit with a BLAKE3 tree, on one thread of an Apple M3 Pro, with and
-# without assembly for the Pallas field, and without zero knowledge. It was not measured for
-# this study, and no configuration here is made from it.
-HINOKI_REPORTED = dict(
-    halo2_revision="c4f3541f591d1e3a7d3910c74bcb091b0551cc69",
-    prove_s=(0.705, 0.785),
-    proof_bytes=75_628,
+# Hinoki, measured: Tal Derei's BitZ with BEEP backend for Halo 2 (zcash/halo2#1021), on its
+# circuit of the IronwoodJoinSplit (zcash/orchard#605 at the revision below, which pins the halo2
+# one). The circuit has one signed net value, a BLAKE3 tree of 32 levels, and its BLAKE2b
+# computations in the backend's binary trace. The proof is not zero-knowledge. The times are of
+# 2026-12-07, on one thread of an Apple M4 Max on mains, by the revision's own benchmark
+# (benches/recovery.rs): ten proofs after a warm-up, in one process, with the field arithmetic
+# portable and in ARM64 assembly. The configuration is the portable build's medians. The
+# stages' times are one traced run's, for shares alone.
+HINOKI = dict(
+    orchard_revision="05a7fc3d2ba8375915528bc2ac4e4e13077c87e5",
+    halo2_revision="63b32e688a2e77ef7b135a16ba9c9246d1764cef",
+    prove_ms=(
+        588.920,
+        590.697,
+        587.315,
+        599.478,
+        592.811,
+        596.309,
+        598.600,
+        595.419,
+        592.682,
+        604.043,
+    ),
+    prove_asm_ms=(
+        540.635,
+        545.091,
+        537.866,
+        545.505,
+        540.393,
+        547.147,
+        549.833,
+        547.454,
+        552.982,
+        545.686,
+    ),
+    verify_ms=(
+        130.768,
+        129.300,
+        129.400,
+        128.057,
+        131.028,
+        132.174,
+        131.400,
+        128.781,
+        131.935,
+        128.540,
+    ),
+    synthesis_ms=(45.366, 47.277, 48.929, 47.193, 47.744, 47.309, 49.236, 46.758, 47.607, 46.838),
+    proof_bytes=74_804,
+    # The process's peak footprint, which the preparation of the key sets (a mock prover's
+    # check of the circuit, and the key's compilation): the proofs that follow do not exceed
+    # it, so the prover's own peak is at most this and is not measured.
+    peak_bytes=1_776_176_296,
+    witness_bits=8_234_480,
+    padded_log=23,
+    binary_bits=2_200_320,
+    binary_gates=2_173_796,
+    binary_products=1_262_448,
+    equations=40_719,
+    linear_terms=107_720,
+    products=72_691,
+    slots=83_678,
+    rate_logs=(5, 8),
+    queries=(47, 30),
+    query_grinding_bits=16,
+    tree_levels=32,
+    # The medians of ten traced proofs' stages, in milliseconds (scripts/hinoki-stages.py).
+    # `rest` is what the opening takes beside its product trees and BEEP.
+    stage_ms=dict(
+        witness=41.3,
+        commitment=35.0,
+        products=32.0,
+        lookups=0.2,
+        bits=113.6,
+        binary=127.7,
+        product_trees=184.6,
+        rest=42.4,
+        beep=32.2,
+    ),
 )
+HINOKI_PROVE_S = statistics.median(HINOKI["prove_ms"]) / 1000
 BITZ_HYBRID_MS = {
     23: (35.4, 24.3),
     24: (57.1, 47.3),
@@ -6736,25 +6931,6 @@ def handoff_merge_digits(K, circuits, hp):
 # their own number (unit_cost per digit), since a zero digit costs the Ajtai hash and the range
 # sum-check nothing, while the fold's sum-checks and the mask run over the whole slot, the
 # accumulator's length (accumulator_coefficients: circuits × 2^(step rank) and the stages' values).
-#
-# Akita's opening prover, measured: the proof of an evaluation of one committed group, a dense
-# polynomial of 2^20 evaluations over the 64-bit field, on one thread
-# (estimates/akita-group-batch.tsv, by scripts/akita-group-batch.sh). A deployment with no
-# proof-carrying data has no aggregator, so whoever proves a transaction makes this proof too.
-# It is charged by the committed digit: the measured group's are its coefficients' digits, and a
-# Kishu witness's are its own. That is an extrapolation in the witness's shape, since Kishu's
-# digits are not a dense polynomial's, and in its size; the measurement is at Akita's own
-# parameters, so the floor's larger ranks are not in it.
-AKITA_OPENING_GROUP_LOG = 20
-with (HERE / "estimates" / "akita-group-batch.tsv").open() as f:
-    AKITA_OPENING_MS = next(
-        float(r["prove_ms"]) for r in csv.DictReader(f, delimiter="\t") if r["groups"] == "1"
-    )
-AKITA_OPENING_PER_DIGIT = (
-    AKITA_OPENING_MS
-    * WORD_MULTS_PER_MS
-    / (2**AKITA_OPENING_GROUP_LOG * DIGITS[LatticeVariant.FP64])
-)
 
 
 # Zero knowledge for Kishu is Akita's, as the lattice configurations have it: the masked rank on
@@ -6831,7 +7007,7 @@ def kishu_costs(
         fingerprint_step_extra_digits(step_log, hp) if route == KishuMulRoute.FINGERPRINT else 0
     )
     commitments = (digits + overhead) * per_step_digit
-    attempts = mask_attempts(alpha) if zk else 0
+    attempts = mask_attempts(alpha, log_n) if zk else 0
     handoff_digits, handoff_piop = handoff_merge_digits(K, circuits, hp)
     handoff = handoff_digits * per_step_digit + handoff_piop * in_field
     parts = dict(
@@ -6860,7 +7036,7 @@ def kishu_costs(
         ),
         step_prover=round(capacity * per_step_digit),
         unit_cost=per_step_digit,
-        opening_unit=AKITA_OPENING_PER_DIGIT,
+        opening=opening_work(LatticeVariant.KISHU, accumulator, floor, zk, alpha),
         step_units=capacity,
         step_units_mults=math.floor(capacity - route_extra) if capacity > route_extra else None,
         route_step=(
@@ -7273,6 +7449,41 @@ points.append(
 )
 FIELD[Family.PLONK_FRI_PASTA] = Arithmetization.PASTA
 
+# Hinoki's measured configuration. Like the PLONK-FRI prototype it is one proof with no
+# accumulation. It is not zero-knowledge, so it is shown only where zero knowledge is not
+# required. Its opening is BEEP's, so it is ranked with the configurations derived from BEEP.
+points.append(
+    dict(
+        family=Family.HINOKI_PASTA,
+        profile="beep",
+        pq=True,
+        step_rank=None,
+        E=None,
+        binders=None,
+        floor=128,
+        groups=None,
+        packing=None,
+        circuits=None,
+        change="design",
+        zk=False,
+        bytes=HINOKI["proof_bytes"],
+        memory=0,
+        peak_memory=HINOKI["peak_bytes"],
+        prover=round(HINOKI_PROVE_S * 1000 * WORD_MULTS_PER_MS),
+        accumulation_prover=0,
+        step_prover=round(HINOKI_PROVE_S * 1000 * WORD_MULTS_PER_MS),
+        fold=0,
+        accumulation=0,
+        gates=0,
+        verify=round(statistics.median(HINOKI["verify_ms"]) * WORD_MULTS_PER_MS),
+        folded=0,
+        frontier=False,  # it is in no frontier of the model's own, which are over a merge's measures
+        measured={"ironwood_joinsplit": round(HINOKI_PROVE_S * 1000 * WORD_MULTS_PER_MS)},
+        label=f"2^{HINOKI['padded_log']} witness bits, rates 1/{2 ** HINOKI['rate_logs'][0]} and 1/{2 ** HINOKI['rate_logs'][1]}, {HINOKI['queries'][0]} and {HINOKI['queries'][1]} queries, {HINOKI['query_grinding_bits']}-bit grinding, BLAKE3 tree, measured, no zero knowledge",
+    )
+)
+FIELD[Family.HINOKI_PASTA] = Arithmetization.PASTA
+
 # Endoscaling capacity beyond the points to walk changes nothing; keep the smallest E of
 # each set of identical Pedersen-IPA results.
 for p in points:
@@ -7335,6 +7546,7 @@ PASTA_ARITH = {
     Family.KISHU_FP64_POSEIDON: PastaArithmetic.RELATION,
     Family.FLOCK_AKITA_Q128: PastaArithmetic.BITS,
     Family.PLONK_FRI_PASTA: PastaArithmetic.NATIVE,
+    Family.HINOKI_PASTA: PastaArithmetic.NATIVE,
 }
 # BitZ checks its relations by fingerprint always; a Kishu configuration carries its own route.
 FIXED_MUL_ROUTE = {
@@ -7398,6 +7610,7 @@ TIME_BASIS_GROUPS = {
     ),
     "flock_akita": ("calibrated", (Family.FLOCK_AKITA_Q128,)),
     "plonk_fri": ("measured", (Family.PLONK_FRI_PASTA,)),
+    "hinoki": ("measured", (Family.HINOKI_PASTA,)),
 }
 TIME_BASIS = {
     family: basis for basis, families in TIME_BASIS_GROUPS.values() for family in families
@@ -7771,12 +7984,16 @@ def parts_of(p, app, units, piop, count, nopcd=False):
     many steps, which holds both; the fingerprint route's per-step cost on an application with
     multiplications; the masking fold; and Kishu's application PIOP.
 
+    A configuration with a measured opening (`opening`: Kishu and Akita's two fields) pays it
+    once, for the opening that makes the transaction's proof succinct, of the masked accumulator
+    under zero knowledge; None where that opening is outside the measured shapes. A leaf that is
+    handed over (LEAF_HANDOFF) is not opened by the party that makes it.
+
     With `nopcd` the transaction is one proof with no proof-carrying data: None unless one step
     holds it, and for an application whose leaf is handed over or taken in. It pays no merge.
     A configuration that prices a step alone (nopcd_step, BitZ and the 𝔽₂ family) pays that,
-    whose prover's time includes the opening, and its own masks; Kishu pays Akita's opening
-    by the digit (opening_unit). The other configurations have no proof of a step alone in this
-    model and are priced as with proof-carrying data."""
+    whose prover's time includes the opening, and its own masks. The other configurations have
+    no proof of a step alone in this model and are priced as with proof-carrying data."""
     packing = packing_of(p, app, units, count)
     if packing is None:
         return None
@@ -7787,6 +8004,10 @@ def parts_of(p, app, units, piop, count, nopcd=False):
     if alone and p["nopcd_step"] is None:
         return None
     opening = 0
+    if "opening" in p and app not in LEAF_HANDOFF:
+        if p["opening"] is None:
+            return None
+        opening = p["opening"]
     if p.get("unit_cost") is not None:
         total = sum(units) if isinstance(units, list) else units * count
         # A transaction's first step has no children and holds no merge, unless its leaf is
@@ -7805,8 +8026,6 @@ def parts_of(p, app, units, piop, count, nopcd=False):
         merge = unfolded * p["accumulation_first"] + (merges - unfolded) * (
             p["accumulation_own"] + p["sumcheck_rate"] * in_use
         )
-        if nopcd:
-            opening = total * p["opening_unit"]
     elif alone:
         application, merge = p["nopcd_step"], 0
     else:
@@ -8645,8 +8864,9 @@ def define_figures():
             fig("tx_recovery_wallet_fold_leaf_s", secs(wallet_configuration["fold_leaf"]))
             guard(
                 "wallet_handoff_costs",
-                "a zero-knowledge Kishu recovery transaction that takes in a wallet's leaf costs between 40% and 65% more than the recovery transaction alone",
-                1.4 < wallet_work / alone < 1.65,
+                "a zero-knowledge Kishu recovery transaction that takes in a wallet's leaf costs between 10% and 30% more than the recovery transaction alone, and the merge is more than half of the difference",
+                1.1 < wallet_work / alone < 1.3
+                and wallet_parts["merges"] > (wallet_work - alone) / 2,
             )
             parts = tx_parts(p, app, HashPolicy.BLAKE3)
             assert sum(parts.values()) == w
@@ -8740,7 +8960,11 @@ def define_figures():
         + piop_word_mults(BLAKE3_PIOP)
         + device_digits
     )
-    device_idle = MASK_ATTEMPTS * device_digits * (MASK_SAMPLE_WORD_MULTS + masked_digit)
+    device_idle = (
+        mask_attempts(log_n=math.log2(device_digits))
+        * device_digits
+        * (MASK_SAMPLE_WORD_MULTS + masked_digit)
+    )
     z_bits, z_bytes = device["z_bits"], device["z_bytes"]
     fig("qk_sumcheck_mask_elements", mask_elements)
     fig("qk_device_element_digits", device["element_digits"])
@@ -9092,8 +9316,8 @@ def define_figures():
     )
     guard(
         "zoodles_preimage_quarter",
-        "in Kishu with zero knowledge the Zoodles transaction by preimage costs about a third of the one by leanSPHINCS signature with BLAKE3, between 30% and 36%",
-        0.30 < zoodles_zk["zoodles_preimage"] / zoodles_zk["zoodles_leansphincs_blake3"] < 0.36,
+        "in Kishu with zero knowledge the Zoodles transaction by preimage costs about three quarters of the one by leanSPHINCS signature with BLAKE3, between 65% and 80%",
+        0.65 < zoodles_zk["zoodles_preimage"] / zoodles_zk["zoodles_leansphincs_blake3"] < 0.80,
     )
     guard(
         "zoodles_merkle_paths_most",
@@ -9240,11 +9464,11 @@ def define_figures():
     fig("tx_zoodles_preimage_kishu_zk_lineage_rank_s", secs(w))
     fig("zoodles_shared_step", tex_step(step_rank_text(p)))
     fig("zoodles_spend_own_step", tex_step(step_rank_text(spend)))
-    fig("zoodles_spend_at_lineage_step_factor", sig(w / spend_w, 2))
+    fig("zoodles_spend_at_lineage_step_pct", sig(100 * (w / spend_w - 1), 2))
     guard(
         "zoodles_lineage_own_length",
-        "the lineage step's best length is longer than the zero-knowledge spend's own, and at it the spend costs more than twice its least",
-        lineage_step_rank > spend["step_rank"] and w > 2 * spend_w,
+        "the lineage step's best length is longer than the zero-knowledge spend's own, and at it the spend costs more than its least, by under a tenth",
+        lineage_step_rank > spend["step_rank"] and spend_w < w < 1.1 * spend_w,
     )
     second_preimage = 1 - math.exp(-1)
     fig("sok_second_preimage_pct", round(100 * second_preimage))
@@ -9357,13 +9581,21 @@ def define_figures():
     # What is left of the transaction's work when the fold is taken out: the step itself, its
     # digits' commitment, its constraints' PIOP, its range checks, and the multiplication
     # route's cost. It is the measure's own remainder, so the two parts sum to the whole.
-    zk_step_part = w - p["fold"]
+    zk_opening = tx_parts(p, "recovery", HashPolicy.BLAKE3)["opening"]
+    zk_step_part = w - p["fold"] - zk_opening
     fig("tx_recovery_kishu_zk_step_part_s", secs(zk_step_part))
+    fig("tx_recovery_kishu_zk_opening_s", secs(zk_opening))
+    fig("tx_recovery_kishu_zk_opening_pct", round(100 * zk_opening / w))
+    fig("tx_recovery_kishu_zk_fold_pct", round(100 * p["fold"] / w))
     fig(
         "tx_recovery_kishu_zk_piop_ms", millis(PIOP_WORK["recovery"][p["arith"]][HashPolicy.BLAKE3])
     )
     plain, plain_w = kishu_best("recovery")
     plain_steps = tx_steps(plain, "recovery", HashPolicy.POSEIDON)
+    plain_opening = tx_parts(plain, "recovery", HashPolicy.BLAKE3)["opening"]
+    plain_step_part = plain_w - plain_opening
+    fig("tx_recovery_kishu_opening_s", secs(plain_opening))
+    fig("tx_recovery_kishu_step_part_s", secs(plain_step_part))
     kishu_bits = DIGIT_MAX[LatticeVariant.KISHU]
     digit_mults = (
         ajtai_per_coefficient(
@@ -9498,6 +9730,12 @@ def define_figures():
         value = "–" if q is None else fmt(round(q[field] / rule_unit))
         return f'<td style="text-align: {align}">{value}</td>'
 
+    def once_cell(q):
+        """What a transaction pays once at the configuration: the opening that makes its proof
+        succinct, and with zero knowledge the mask."""
+        value = "–" if q is None else fmt(round((q["fold"] + q["opening"]) / rule_unit))
+        return f'<td style="text-align: right">{value}</td>'
+
     step_rows, merge_rates = [], set()
     for length in STEP_TABLE_LENGTHS:
         plain_q, zk_q = step_configuration(length, False), step_configuration(length, True)
@@ -9508,7 +9746,8 @@ def define_figures():
         step_rows.append(
             "<tr>"
             + f'<td style="text-align: center">{tex_step(step_label(length))}</td>'
-            + step_cell(zk_q, "fold")
+            + once_cell(plain_q)
+            + once_cell(zk_q)
             + step_cell(plain_q, "accumulation_first")
             + step_cell(zk_q, "accumulation_first")
             + step_cell(plain_q, "accumulation_own")
@@ -9519,7 +9758,71 @@ def define_figures():
             + "</tr>"
         )
     fig("step_costs_rows", "\n" + "\n".join(step_rows))
+    mask_shares = [
+        q["fold"] / (q["fold"] + q["opening"])
+        for q in (step_configuration(length, True) for length in STEP_TABLE_LENGTHS)
+        if q is not None
+    ]
+    fig("once_mask_pct_min", round(100 * min(mask_shares)))
+    fig("once_mask_pct_max", round(100 * max(mask_shares)))
+    guard(
+        "once_mask_share_grows",
+        "of what a zero-knowledge transaction pays once, the mask's share grows with the step's length, from under a fifth to over a half across the table",
+        mask_shares == sorted(mask_shares) and mask_shares[0] < 0.2 and mask_shares[-1] > 0.5,
+    )
+    # The rule of thumb for what is paid once and for the merges, against the table.
+    table_qs = {
+        zk: [
+            (length, q)
+            for length in STEP_TABLE_LENGTHS
+            for q in [step_configuration(length, zk)]
+            if q is not None
+        ]
+        for zk in (False, True)
+    }
+    once_fits = {
+        zk: [
+            once_doodads(length, zk) / ((q["fold"] + q["opening"]) / rule_unit)
+            for length, q in table_qs[zk]
+        ]
+        for zk in (False, True)
+    }
+    merge_fits = [
+        rule / (q[field] / rule_unit)
+        for zk in (False, True)
+        for _, q in table_qs[zk]
+        for field, rule in (
+            ("accumulation_first", DOODADS_MERGE_FIRST),
+            ("accumulation_own", DOODADS_MERGE),
+        )
+    ]
+    rule_millions = lambda v: f"{v / 1e6:g}\u00a0million"
+    half_step = math.log2(1.5)
+    fig("once_doodads_base", rule_millions(DOODADS_ONCE))
+    fig("once_doodads_doubling", rule_millions(DOODADS_ONCE_DOUBLING))
+    fig("once_zk_doodads_base", rule_millions(DOODADS_ONCE_ZK))
+    fig("once_zk_doodads_doubling", rule_millions(DOODADS_ONCE_ZK_DOUBLING))
+    fig("once_zk_doodads_digit", DOODADS_ONCE_ZK_DIGIT)
+    fig("once_half_step", sig(half_step, 2))
+    fig("once_half_step_doodads", rule_millions(round(half_step * DOODADS_ONCE_DOUBLING, -6)))
+    fig(
+        "once_zk_half_step_doodads",
+        rule_millions(round(half_step * DOODADS_ONCE_ZK_DOUBLING, -6)),
+    )
+    fig("merge_first_rule_doodads", rule_millions(DOODADS_MERGE_FIRST))
+    fig("merge_rule_doodads", rule_millions(DOODADS_MERGE))
+    guard(
+        "once_rule",
+        "by the rule of thumb a transaction pays once, without zero knowledge, an amount at a step of 2^21 digits and more for each doubling of the step, and with zero knowledge a rate for each digit of the step's length, 14 doodads of it the mask, with an amount at 2^21 digits and more for each doubling; a merge of a first step and any other merge before its digits in use are an amount each; against the step table the rule is within an eighth at every step length without zero knowledge and for every merge, and within 3% with zero knowledge",
+        ONCE_RULE_RANK == 21
+        and DOODADS_PER_MASK_DIGIT == 14
+        and all(abs(fit - 1) < 1 / 8 for fit in once_fits[False] + merge_fits)
+        and all(abs(fit - 1) < 0.03 for fit in once_fits[True])
+        and len(once_fits[False]) >= 10
+        and len(once_fits[True]) >= 10,
+    )
     (merge_rate,) = merge_rates
+
     fig("merge_in_use_doodads", sig(merge_rate / rule_unit, 2))
     first_shares = [
         q["accumulation_first"] / q["accumulation_own"]
@@ -9541,7 +9844,8 @@ def define_figures():
     )
 
     # A transaction's cost in four parts: its circuits by the rule of thumb, and the table's
-    # merges, fingerprint route, and mask at its step length. Held to the model's transaction
+    # merges, fingerprint route, and what is paid once, the opening and the mask, at its step
+    # length. Held to the model's transaction
     # for one, two, and four recovery inputs proved separately, with zero knowledge.
     def rule_over_model(count):
         q, work = kishu_best("recovery", zk=True, count=count)
@@ -9555,37 +9859,104 @@ def define_figures():
                         recovery_cost(q["arith"], hp), recovery_piop(kishu_route(q["arith"])), True
                     )
                     break
-        table = (parts["merges"] + parts["route"] + parts["fold"]) / rule_unit
+        table = (parts["merges"] + parts["route"] + parts["fold"] + parts["opening"]) / rule_unit
         return (count * circuit + table) / (work / rule_unit)
 
     rule_fits = [rule_over_model(count) for count in (1, 2, 4)]
     guard(
         "transaction_in_four_parts",
-        "a zero-knowledge recovery transaction's cost as its circuits by the rule of thumb, plus the merges, the fingerprint route, and the mask at its step length, is within a twentieth of the model's transaction, for one, two, and four inputs proved separately",
+        "a zero-knowledge recovery transaction's cost as its circuits by the rule of thumb, plus the merges, the fingerprint route, and the opening and the mask at its step length, is within a twentieth of the model's transaction, for one, two, and four inputs proved separately",
         all(within(fit, 1) for fit in rule_fits),
     )
     # The rule is for the sum-check form. A configuration without zero knowledge may prove
     # Booleanity by the projection: its digits cost less and its merge more.
-    projection_q, _ = kishu_best("recovery")
+    projection_q, _ = kishu_best("recovery", check="projection")
     sumcheck_same = step_configuration(round(2 ** projection_q["step_rank"]), False)
     projection_bit = projection_q["unit_cost"] / rule_unit
     projection_tribit = (
         projection_bit + (RANGE_PRODUCTS[3] - 1) * CONSTRAINT_TERM_WORD_MULTS / rule_unit
     )
-    fig("projection_bit_doodads", sig(projection_bit, 2))
-    fig("projection_tribit_doodads", sig(projection_tribit, 2))
-    fig("projection_merge_doodads", millions(projection_q["accumulation_own"] / rule_unit, 2))
+    tribit_more = (RANGE_PRODUCTS[3] - 1) * CONSTRAINT_TERM_WORD_MULTS
+    fig("projection_bit_mults", sig(projection_q["unit_cost"], 2))
+    fig("projection_tribit_mults", sig(projection_q["unit_cost"] + tribit_more, 2))
+    fig("sumcheck_bit_mults", sig(sumcheck_same["unit_cost"], 2))
+    fig("sumcheck_tribit_mults", sig(sumcheck_same["unit_cost"] + tribit_more, 2))
+    fig("projection_merge_mults", millions(projection_q["accumulation_own"], 2))
+    fig("projection_step", tex_step(step_label(round(2 ** projection_q["step_rank"]))))
     fig(
         "projection_merge_over_sumcheck",
         sig(projection_q["accumulation_own"] / sumcheck_same["accumulation_own"], 2),
     )
     guard(
         "projection_digits_cheaper_merge_dearer",
-        "without zero knowledge the best recovery configuration proves Booleanity by the projection; there a bit and a tribit cost less than by the rule of thumb, and a merge more than twice the sum-check form's at the same step length",
+        "at the best recovery configuration that proves Booleanity by the projection, which has no zero knowledge, a bit and a tribit cost less than by the rule of thumb, and a merge more than twice the sum-check form's at the same step length",
         projection_q["check"] == "projection"
+        and not projection_q["zk"]
         and projection_bit < digit_rule(1, False)
         and projection_tribit < digit_rule(3, False)
         and projection_q["accumulation_own"] > 2 * sumcheck_same["accumulation_own"],
+    )
+    # The trade that the projection makes: each digit costs less, and each merge more, by an
+    # amount that hardly moves with the step. So a merge is repaid by enough digits of circuits.
+    projection_saving = sumcheck_same["unit_cost"] - projection_q["unit_cost"]
+    both_lengths = [
+        (plain, proj)
+        for length in STEP_TABLE_LENGTHS
+        for plain in [step_configuration(length, False)]
+        for proj in [
+            next(
+                (
+                    q
+                    for f in KISHU_DEFAULT
+                    for q in shown(
+                        f, HashPolicy.BLAKE3, check="projection", route=KishuMulRoute.FINGERPRINT
+                    )
+                    if round(2 ** q["step_rank"]) == length
+                ),
+                None,
+            )
+        ]
+        if plain is not None and proj is not None
+    ]
+    merge_more = [
+        proj["accumulation_own"] - plain["accumulation_own"] for plain, proj in both_lengths
+    ]
+    first_more = [
+        proj["accumulation_first"] - plain["accumulation_first"] for plain, proj in both_lengths
+    ]
+    fig("projection_merge_more_mults", millions(max(merge_more), 2))
+    fig(
+        "projection_blake3_saving_pct",
+        round(
+            100
+            * projection_saving
+            * BLAKE3_BITS
+            / (BLAKE3_BITS * sumcheck_same["unit_cost"] + piop_word_mults(BLAKE3_PIOP))
+        ),
+    )
+
+    # Recovery transactions of growing size without zero knowledge, each form's best with
+    # proof-carrying data allowed: the projection's cost over the sum-check form's, and the
+    # transaction's digits.
+    def projection_over(count):
+        q, work = kishu_best("recovery", check="sumcheck", count=count)
+        index = tx_choice(q, "recovery", HashPolicy.BLAKE3, count)[2]
+        digits = count * app_sizings(q, "recovery", HashPolicy.BLAKE3)[index][0]
+        return kishu_best("recovery", check="projection", count=count)[1] / work, digits
+
+    projection_sizes = {count: projection_over(count) for count in (2, 4, 32)}
+    for count, (over, digits) in projection_sizes.items():
+        fig(f"projection_recovery{count}_digits", millions(digits, 2))
+        fig(f"projection_recovery{count}_pct", sig(100 * abs(over - 1), 2))
+    guard(
+        "projection_break_even",
+        "the Booleanity projection's merge costs more than the sum-check form's by an amount that varies by under a twentieth over the step lengths that have both forms, and a digit costs less by it; without zero knowledge, each form at its best with proof-carrying data allowed, a recovery transaction of two inputs is dearer by the projection, one of four inputs is cheaper, and one of 32 inputs is over a tenth cheaper",
+        len(both_lengths) >= 5
+        and max(merge_more) < 1.05 * min(merge_more)
+        and max(first_more) < 1.05 * min(first_more)
+        and projection_saving > 0
+        and projection_sizes[2][0] > 1 > projection_sizes[4][0] > projection_sizes[32][0]
+        and projection_sizes[32][0] < 0.9,
     )
     # Why digits are three bits wide (the page "What Kishu is made of"): what a bit of a value
     # costs the prover when it is held in a digit of each base that Akita's range check has,
@@ -9660,8 +10031,8 @@ def define_figures():
     fig("three_bits_doodads_zk", f"{3 * digit_rule(1, True):g}")
     guard(
         "mask_digit_over_own",
-        "the mask's doodads for a digit of the step's length are more than any digit's own cost by the rule, with zero knowledge",
-        DOODADS_PER_MASK_DIGIT > max(digit_rule(bits, True) for bits in (1, 3)),
+        "what a transaction with zero knowledge pays once for a digit of the step's length, by the rule, is more than any digit's own cost",
+        DOODADS_ONCE_ZK_DIGIT > max(digit_rule(bits, True) for bits in (1, 3)),
     )
     # A doodad as time on one core, at the page's rate of word multiplications.
     fig("word_mults_per_s_billions", round(WORD_MULTS_PER_MS / 1e6))
@@ -9682,7 +10053,7 @@ def define_figures():
     fig("selection_doodads_per_point", sig(2 * SELECTION_LIMBS * DOODADS_PER_NONZERO, 2))
     guard(
         "digit_cost_rule",
-        "a doodad is a little under four word multiplications; a bit costs four doodads and a tribit seven, one of them for the digit's commitment, with half a doodad more for a digit with zero knowledge; the mask costs 14 doodads for each digit of the handed-off step's length; a product term costs 4.5, or 2.5 and a half for each coefficient where they are counted; each digit's cost, the mask's, a counted term's and coefficient's, a BLAKE3 compression's, and a Keccak permutation's are within a twentieth of the rule",
+        "a doodad is a little under four word multiplications; a bit costs four doodads and a tribit seven, one of them for the digit's commitment, with half a doodad more for a digit with zero knowledge; the mask costs 14 doodads for each digit of the step's length; a product term costs 4.5, or 2.5 and a half for each coefficient where they are counted; each digit's cost, the mask's, a counted term's and coefficient's, a BLAKE3 compression's, and a Keccak permutation's are within a twentieth of the rule",
         all(
             within(digit_cost(bits, masked), digit_rule(bits, masked))
             for bits in (1, 3)
@@ -9774,10 +10145,10 @@ def define_figures():
         fig(f"window_choice_{name}_rank", tex_step(step_rank_text(configuration)))
     guard(
         "window_choice_gains",
-        "a Kishu configuration's choice of windows with its step length never costs more than the circuit's own least-cost windows; the best configurations of some applications take wider windows with zero knowledge, gaining under a twentieth, and without it the gain is under a hundredth; the single recovery transaction keeps the circuit's own windows either way",
+        "a Kishu configuration's choice of windows with its step length never costs more than the circuit's own least-cost windows; the best configurations of some applications take wider windows with zero knowledge, gaining under a twentieth, and without it the gain is under a tenth; the single recovery transaction keeps the circuit's own windows either way",
         all(gain >= 0 for gain in gains[True] + gains[False])
         and 0 < max(gains[True]) < 0.05
-        and max(gains[False]) < 0.01
+        and max(gains[False]) < 0.1
         and any(index > 0 for (_, _, zk), (_, index, _) in choices.items() if zk)
         and all(choices[("recovery", 1, zk)][1] == 0 for zk in (True, False)),
     )
@@ -9828,16 +10199,20 @@ def define_figures():
         and kishu_cap_work(cap_levels, cap_digit) < cap_levels * cap_compression,
     )
     guard(
-        "kishu_zk_fold_over_step",
-        "Kishu's zero-knowledge recovery spends between 45% and 55% of its work in the fold, and the rest alone is dearer than the whole transaction without zero knowledge; the plain configuration uses the projection",
-        0.45 < p["fold"] / (p["fold"] + zk_step_part) < 0.55
-        and zk_step_part > plain_w
-        and plain["check"] == "projection",
+        "kishu_recovery_opening_most",
+        "the opening is more than two thirds of Kishu's recovery transaction, with zero knowledge and without; the fold is between a tenth and a fifth of the zero-knowledge one; the masked opening costs more than the unmasked one; and the steps themselves cost more with zero knowledge than without",
+        zk_opening > 2 / 3 * w
+        and plain_opening > 2 / 3 * plain_w
+        and 0.1 < p["fold"] / w < 0.2
+        and zk_opening > plain_opening
+        and zk_step_part > plain_step_part,
     )
     guard(
-        "kishu_zk_rank_below_plain",
-        "Kishu's zero-knowledge optimum for the recovery circuit is at a lower step rank than the plain configuration's, which is a single step",
-        p["step_rank"] < plain["step_rank"] and plain_steps == 1,
+        "kishu_recovery_same_steps",
+        "Kishu's best configuration for the recovery circuit has the same step length and the same number of steps, more than one, with zero knowledge and without, and both use the sum-check",
+        p["step_rank"] == plain["step_rank"]
+        and plain_steps == zk_steps > 1
+        and plain["check"] == p["check"] == "sumcheck",
     )
     fig("mask_alpha", MASK_ALPHA)
     fig("hls18_sample_ns_min", sig(HLS18_CYCLES_PER_SAMPLE[0] / HLS18_GHZ))
@@ -9975,6 +10350,64 @@ def define_figures():
         "tx_ironwood_joinsplit_level3_one_step_opening_s",
         secs(tx_parts(one170_p, js, HashPolicy.BLAKE3, 1, True)["opening"]),
     )
+    # Where split accumulation is used (the Proof Systems page): the bandwidth above which
+    # handing a masked accumulator to a helper that takes no time would beat opening it oneself,
+    # for the IronwoodJoinSplit in one step.
+    for tag, q in (("", one_p), ("level3_", one170_p)):
+        digits = accumulator_coefficients(LatticeVariant.KISHU, q["step_rank"], q["circuits"])
+        coordinate_bits = mask_coordinate_bits(
+            MASK_ALPHA,
+            challenge_l1(q["floor"]),
+            math.log2(digits),
+            DIGIT_MAX[LatticeVariant.KISHU],
+        )
+        response_bytes = digits * coordinate_bits / 8
+        fig(f"split_{tag}response_mb", mb(response_bytes))
+        fig(f"split_{tag}opening_s", secs(q["opening"]))
+        fig(
+            f"split_{tag}threshold_mbit",
+            sig((response_bytes - q["bytes"]) * 8 / (q["opening"] / RATE_PER_S) / 1e6, 2),
+        )
+    guard(
+        "opening_most_of_ironwood_joinsplit",
+        "the opening is more than half of Kishu's zero-knowledge IronwoodJoinSplit in one step, at the 147-bit floor and at the 170-bit floor",
+        one_p["opening"] > one_w / 2 and one170_p["opening"] > one170_w / 2,
+    )
+    # Which configurations have a measured opening.
+    fig("opening_shapes", len({(r["preset"], r["log2_coefficients"]) for r in AKITA_OPENING_ROWS}))
+    akita_own = [
+        p
+        for p in points
+        if p["family"] in (Family.AKITA_FP64, Family.AKITA_FP128) and "opening" in p
+    ]
+    akita_zk = [p for p in akita_own if p["zk"]]
+    fig("opening_akita_zk", len(akita_zk))
+    fig("opening_unpriced_zk", sum(p["opening"] is None for p in akita_zk))
+    fig("opening_unpriced_plain", sum(p["opening"] is None for p in akita_own if not p["zk"]))
+    guard(
+        "opening_measured_for_kishu",
+        "every Kishu configuration has an opening between measured shapes; some zero-knowledge configurations of Akita's 64-bit and 128-bit fields, and fewer of those without zero knowledge, have none; and the configurations of Akita over Pasta carry no opening",
+        all(p["opening"] is not None for p in points if p["family"] in KISHU)
+        and 0
+        < sum(p["opening"] is None for p in akita_own if not p["zk"])
+        < sum(p["opening"] is None for p in akita_zk)
+        < len(akita_zk)
+        and not any(
+            "opening" in p
+            for p in points
+            if p["family"] in (Family.AKITA_PASTA, Family.AKITA_PASTA_Q64, Family.AKITA_PASTA_SIS)
+        ),
+    )
+    # The fills of the measured polynomials agree, so the model reads the uniform one.
+    fills = {}
+    for r in AKITA_OPENING_ROWS:
+        fills.setdefault((r["preset"], r["log2_coefficients"]), []).append(float(r["prove_ms"]))
+    guard(
+        "opening_fill_does_not_matter",
+        "the opening's time for a polynomial filled uniformly and as a rounded Gaussian agrees to within a twentieth at every measured shape that has more than one fill",
+        all(max(v) < 1.05 * min(v) for v in fills.values() if len(v) > 1)
+        and sum(len(v) > 1 for v in fills.values()) >= 10,
+    )
     # The PLONK-FRI prototype: its measurements, and an estimate by this model's rates.
     pf = PLONK_FRI
     pf_columns = plonk_fri_columns()
@@ -10071,13 +10504,56 @@ def define_figures():
             fig(f"tx_{app}_{name}_zk_kb", kb(o_p["nopcd_bytes"] if alone else o_p["bytes"]))
     fig("tx_recovery_flock_zk_s", secs(best_for(Family.FLOCK_ARC, "recovery", zk=True)[1]))
     bitz_js, flock_js = others["bitz"][js], others["flock"][js]
-    fig("hinoki_reported_lo_s", sig(min(HINOKI_REPORTED["prove_s"]), 3))
-    fig("hinoki_reported_hi_s", sig(max(HINOKI_REPORTED["prove_s"]), 3))
-    fig("hinoki_reported_kb", kb(HINOKI_REPORTED["proof_bytes"]))
+    # Hinoki's measurements, and this model's BitZ beside them.
+    hk = HINOKI
+    hk_stages = sum(hk["stage_ms"].values())
+    fig("hinoki_orchard_rev", hk["orchard_revision"][:7])
+    fig("hinoki_prove_s", sig(HINOKI_PROVE_S, 3))
+    fig("hinoki_prove_asm_s", sig(statistics.median(hk["prove_asm_ms"]) / 1000, 3))
+    fig(
+        "hinoki_prove_spread_pct",
+        sig(100 * (max(hk["prove_ms"]) / min(hk["prove_ms"]) - 1), 2),
+    )
+    fig("hinoki_verify_ms", sig(statistics.median(hk["verify_ms"]), 3))
+    fig("hinoki_synthesis_ms", sig(statistics.median(hk["synthesis_ms"]), 3))
+    fig("hinoki_proof_kb", kb(hk["proof_bytes"]))
+    fig("hinoki_peak_mb", fmt(round(hk["peak_bytes"] / 1e6)))
+    fig("hinoki_witness_bits_m", millions(hk["witness_bits"], 3))
+    fig("hinoki_binary_bits_m", millions(hk["binary_bits"], 3))
+    fig("hinoki_equations", fmt(hk["equations"]))
+    fig("hinoki_products", fmt(hk["products"]))
+    fig("hinoki_tree_levels", hk["tree_levels"])
+    fig("hinoki_rate_first", f"1/{2 ** hk['rate_logs'][0]}")
+    fig("hinoki_rate_second", f"1/{2 ** hk['rate_logs'][1]}")
+    fig("hinoki_queries_first", hk["queries"][0])
+    fig("hinoki_queries_second", hk["queries"][1])
+    fig("hinoki_query_grinding_bits", hk["query_grinding_bits"])
+    fig("hinoki_product_trees_pct", round(100 * hk["stage_ms"]["product_trees"] / hk_stages))
+    fig(
+        "hinoki_sumchecks_pct",
+        round(100 * (hk["stage_ms"]["products"] + hk["stage_ms"]["bits"]) / hk_stages),
+    )
+    fig("hinoki_binary_pct", round(100 * hk["stage_ms"]["binary"] / hk_stages))
+    fig("hinoki_commitment_pct", round(100 * hk["stage_ms"]["commitment"] / hk_stages))
+    fig("hinoki_over_bitz_x", sig(HINOKI_PROVE_S * RATE_PER_S / bitz_js[1], 2))
+    fig("hinoki_over_plonk_fri_x", round(PLONK_FRI_PROVE_S / HINOKI_PROVE_S))
     guard(
         "bitz_probably_optimistic",
-        "Hinoki's reported time for the IronwoodJoinSplit, without zero knowledge, is over five times this model's time for BitZ in one proof with it",
-        min(HINOKI_REPORTED["prove_s"]) * RATE_PER_S > 5 * bitz_js[1],
+        "Hinoki's measured time for the IronwoodJoinSplit, without zero knowledge, is over five times this model's time for BitZ in one proof with it",
+        HINOKI_PROVE_S * RATE_PER_S > 5 * bitz_js[1],
+    )
+    guard(
+        "hinoki_stages",
+        "in Hinoki's traced proof the product trees of the opening are the largest stage, at over a quarter, and the commitment is under a tenth",
+        hk["stage_ms"]["product_trees"] == max(hk["stage_ms"].values())
+        and hk["stage_ms"]["product_trees"] > hk_stages / 4
+        and hk["stage_ms"]["commitment"] < hk_stages / 10,
+    )
+    guard(
+        "hinoki_against_prototypes",
+        "Hinoki's measured proof of the IronwoodJoinSplit takes under a hundredth of the PLONK-FRI prototype's time and is under a third of its size",
+        HINOKI_PROVE_S < PLONK_FRI_PROVE_S / 100
+        and hk["proof_bytes"] < PLONK_FRI["proof_bytes"] / 3,
     )
     guard(
         "ironwood_joinsplit_families",
@@ -10145,8 +10621,8 @@ def define_figures():
     )
     guard(
         "bonsai_over_ironwood_joinsplit",
-        "in one step at the 170-bit floor a Bonsai verifier costs Kishu more than twice the IronwoodJoinSplit",
-        bonsai_w["bonsai", "level3_"] > 2 * one170_w,
+        "in one step at the 170-bit floor a Bonsai verifier costs Kishu between one and a half and two times the IronwoodJoinSplit",
+        1.5 * one170_w < bonsai_w["bonsai", "level3_"] < 2 * one170_w,
     )
     guard(
         "ironwood_joinsplit_level3_dearer",
@@ -10239,8 +10715,10 @@ def define_figures():
         fig(f"tx_recovery{notes}_shared_kishu_zk_rank", tex_step(step_rank_text(configuration)))
     guard(
         "recovery_shared_key_saves",
-        "proving the key's part once saves between a tenth and a third of a zero-knowledge Kishu recovery transaction of four notes under one key, and less for two notes",
-        0.1 < 1 - shared[4][1] / w4 < 1 / 3 and 0 < 1 - shared[2][1] / w2 < 1 - shared[4][1] / w4,
+        "proving the key's part once saves between 3% and 10% of a zero-knowledge Kishu recovery transaction of four notes under one key, which is less than the key's share of the circuit's doodads, and less again for two notes",
+        0.03 < 1 - shared[4][1] / w4 < 0.1
+        and 1 - shared[4][1] / w4 < key_doodads / whole_doodads
+        and 0 < 1 - shared[2][1] / w2 < 1 - shared[4][1] / w4,
     )
 
     # The minimum over the width is shallow: the widths on the grid within two percent of it.
@@ -12418,17 +12896,40 @@ def define_figures():
         "matrix_moves_150_kishu_from",
         tex_step(step_label(round(2 ** min(k[4] for k in kishu_moves150)))),
     )
+    masked_moves150 = [key for key in moves150 if key[-2]]
+    fig("matrix_moves_150_unmasked", len(moves150) - len(masked_moves150))
     guard(
         "matrix_moves_150_unmasked",
-        "at a 150-bit floor the only accumulation matrices to move are unmasked ones, from degree 512 to 1,024: those of the configurations of Akita over Pasta with commitments over 𝔽_{2⁶⁴ − 59} and of Kishu's longest steps without zero knowledge",
+        "at a 150-bit floor the unmasked accumulation matrices that move go from degree 512 to 1,024, and are those of the configurations of Akita over Pasta with commitments over 𝔽_{2⁶⁴ − 59} and of Kishu's longest steps without zero knowledge; one masked matrix moves too, that of Akita over Pasta with those commitments and BLAKE3 at step rank 17",
         len(kishu_moves150) < len(moves150)
         and all(
             key[0] in (Family.AKITA_PASTA_Q64, *KISHU)
-            and not key[-2]
             and shape(shapes[(147, key)][0]) == (1, 512)
             and shape(at150[key][0]) == (1, 1024)
             for key in moves150
-        ),
+            if not key[-2]
+        )
+        and masked_moves150 == [(Family.AKITA_PASTA_Q64, HashPolicy.BLAKE3, True, 17)],
+    )
+    # The cut of a response's tail: its chance at the note's example, and the greatest over the
+    # lattice configurations at each floor. The mask's expected attempts include it
+    # (mask_attempts).
+    tail_cuts = [
+        mask_tail_cut(lg) for f in LOWER_FLOORS for _, _, lg, _, _ in lattice_configurations(f)
+    ]
+    fig("mask_tail_sigmas", MASK_TAIL)
+    fig("mask_tail_cut_note_one_in", fmt(int(float(f"{1 / mask_tail_cut(MASK_LOG_N):.2g}"))))
+    fig("mask_tail_cut_max_pct", sig(100 * max(tail_cuts), 2))
+    kishu_tail_cuts = [
+        mask_tail_cut(lg)
+        for f in LOWER_FLOORS
+        for key, _, lg, _, _ in lattice_configurations(f)
+        if key[0] in KISHU
+    ]
+    guard(
+        "mask_tail_cut_rare",
+        "the cut of a response's tail rejects under one response in fifty at every lattice configuration, and under one in five thousand at every Kishu configuration",
+        max(tail_cuts) < 1 / 50 and max(kishu_tail_cuts) < 1 / 5000,
     )
     # The ℓ∞ route at the note's own example, N = 2^22 base-8 digits (its §5.5).
     note_beta_inf = masked_log_beta_inf()
@@ -12472,6 +12973,12 @@ def define_figures():
     fig("note_padding_kdigits", sig((note_rows * 255 + 256) / 3 / 1000, 2))
     fig("note_rank_factor", sig(MASK_RANK, 3))
     fig("note_zinf_bits", math.ceil(math.log2(MASK_TAIL) + mask_log_sigma()))
+    # The least whole width at which the note's example takes a digit plane more than the page's.
+    fig(
+        "note_tenth_slice_alpha",
+        next(a for a in range(MASK_ALPHA, 4096) if mask_length(a) > MASK_LENGTH),
+    )
+    assert MASK_LENGTH == 9 and mask_length(12) == mask_length(6) == 8
     fig("note_z_mb", mb(2**MASK_LOG_N * math.ceil(math.log2(MASK_TAIL) + mask_log_sigma()) / 8))
 
     def note_attempt(alpha, c_l1=note_c_l1, d=note_d, sample=MASK_SAMPLE_WORD_MULTS):
@@ -12529,9 +13036,8 @@ def define_figures():
     fig("zk_note_zk_over_plain_pct_max", sig(max(over), 2))
     guard(
         "kishu_migration_zk_overhead",
-        "zero knowledge adds more than the whole of a Kishu migration's prover without it, and the smallest migration without it is one step, which holds no merge",
-        all(x > 100 for x in over)
-        and min(tx_steps(kishu_best(app)[0], app, HashPolicy.POSEIDON) for app in MIGRATIONS) == 1,
+        "zero knowledge adds between a half and one and a fifth times a Kishu migration's prover without it",
+        all(50 < x < 120 for x in over),
     )
 
     for r in (13, 14, 15, 16):
@@ -12583,6 +13089,7 @@ PROSE_FILES = (
     "recovery-ironwood.md",
     "recovery-tachyon.md",
     "statement-ironwood-joinsplit.md",
+    "../book/src/proof-systems.md",
 )
 # Tracked files that cite revisions and carry no figures.
 REVISION_FILES = ("../book/src/proof-systems/regenerating.md",)
@@ -12905,7 +13412,7 @@ def write_book_files(page, data_json):
             m.group(1): mdbook_id(f"{m.group(1)} {m.group(2)}")
             for m in re.finditer(
                 r"^#{2,4} (\d+(?:\.\d+){0,2})\.? (.+)$",
-                pathlib.Path(__file__).with_name(source).read_text(),
+                (HERE / source).read_text(),
                 flags=re.M,
             )
         }

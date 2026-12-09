@@ -33,15 +33,16 @@ was corrected on 2026-11-14 (commit c8aa3302edbb5377e925a85e6552223c53f1934b): t
 obligation, Theorem A on its own page, is Kishu's fallback's, not Kishu's.
 
 Which Booleanity check (B2) is about. The frontier's Kishu configurations use the conventional
-weighted sum-check, the draft's §3 baseline, not its projection. In recursion the projection's
-verifier is the merge circuit's work, a committed digit per sampled coefficient at the least. The
-projection is therefore ahead only from step rank 23 at the draft's geometry. Separately, step ranks
-of 21 and up are too slow for a Zcash transaction, which puts the frontier's Kishu configurations at
-19 and 20, where the sum-check form wins. (B2) is then the ordinary sum-check's soundness, with no
-integer lift. The draft's projection certificate, with its CertifiedJL estimates and its numerical
-check, is not on Kishu's path, so formally verifying the projection is not a blocker for Zcash's use
-of Kishu (the user's decision, 2026-11-17). The projection form's statement is kept as Theorem B′
-below, for a verifier that runs natively.
+weighted sum-check, the draft's §3 baseline, not its projection. In recursion the Booleanity
+projection's verifier is the merge circuit's work, a committed digit per sampled coefficient at the
+least. The Booleanity projection is therefore ahead only from step rank 23 at the draft's geometry.
+Separately, step ranks of 21 and up are too slow for a Zcash transaction, which puts the frontier's
+Kishu configurations at 19 and 20, where the sum-check form wins. (B2) is then the ordinary
+sum-check's soundness, with no integer lift. The draft's projection certificate, with its
+CertifiedJL estimates and its numerical check, is not on Kishu's path, so formally verifying the
+Booleanity projection is not a blocker for Zcash's use of Kishu (the user's decision, 2026-11-17).
+The Booleanity projection's statement is kept as Theorem B′ below, for a verifier that runs
+natively.
 
 ## 2. The no-wrap lemma
 
@@ -63,9 +64,9 @@ $s_0, \ldots, s_{254}$, and $V \bmod p$ is the Pasta value those bits encode.
 
 Proof sketch: each $v_j$ is a sum of at most 29 distinct powers of two below $2^{29}$, and
 $2^{29} < q$; Lemma L is not even needed, the integer is below $q$ outright. The hypothesis
-$n \le 2^{31}$ is only what makes the general linear claims of equation 6 (the projection rows,
-entries in $\{-1,0,1\}$) have integer magnitude below $q/2$ as well. The lemma is stated for a value
-held in bits. For a value held in tribits the limb is the same linear reading over digits in
+$n \le 2^{31}$ is only what makes the general linear claims of equation 6 (the Booleanity projection
+rows, entries in $\{-1,0,1\}$) have integer magnitude below $q/2$ as well. The lemma is stated for a
+value held in bits. For a value held in tribits the limb is the same linear reading over digits in
 $\{-4, \ldots, 3\}$ plus the offset constant, and its range follows from the alphabet. The statement
 should be redone for that reading when the proofs are attempted.
 
@@ -87,8 +88,8 @@ $1/\lvert E \rvert$ over $\mu$, whatever $r$ is); $3m/\lvert E \rvert$ is the de
 sum-check; and the opening's authentication is Akita's. No integer lift is needed, since
 $x(x-1) = 0$ in a prime field only at $0$ and $1$.
 
-**Theorem B′ (the projection form; not on Kishu's path).** Fix $s \in \Fqpow{n}$
-authenticated by an Akita commitment at the 64-bit profile, before the projection randomness.
+**Theorem B′ (the Booleanity projection; not on Kishu's path).** Fix $s \in \Fqpow{n}$
+authenticated by an Akita commitment at the 64-bit profile, before the Booleanity projection randomness.
 Suppose the verifier accepts the protocol of the draft's equation 6 extended by the limb terms
 (the spike's steps 6 and 7): the batched quadratic sum-check over $E$ of
 $$\sum_a \widetilde s(a)(\widetilde s(a)-1) + \widetilde s(a)\,\widetilde w(a) = \langle \lambda, y\rangle + \sum_j \mu_j v_j,
@@ -99,14 +100,14 @@ $\varepsilon_{\mathrm{proj}} + (2m+2)/\lvert E \rvert$ over the verifier's rando
 Akita's knowledge error for the opening: $s \in \{0,1\}^n$, $y = Ts$, every $v_j$ is the integer
 limb of Lemma B3, and $V \bmod p$ is the Pasta value whose bits $s$ carries.
 
-Where each term comes from: $\varepsilon_{\mathrm{proj}}$ is the draft's equation 1, the
+Where each term comes from: $\varepsilon_{\mathrm{proj}}$ is the draft's equation 1, the Booleanity
 projection's lower-tail certificate (its $2^{-136}$ is conditional on CertifiedJL's estimates (10)
 and (11)); $(2m+1)/\lvert E \rvert$ is the quadratic sum-check's algebraic error from the draft's
 §4; the extra $1/\lvert E \rvert$ is the affine batching of the limbs' linear claims with the
-projection's by independent $\mu_j$, which is the same argument as the draft's for $\lambda$ (if
-$y \ne Ts$ or some $v_j \ne \langle c_j, s\rangle$, the batched equation holds with probability
-exactly $1/\lvert E\rvert$ over the batching vector); Booleanity is Theorem 1 from $E_x < Q_0$ and
-the zero defect; and the opening's authentication is Akita's.
+Booleanity projection's by independent $\mu_j$, which is the same argument as the draft's for
+$\lambda$ (if $y \ne Ts$ or some $v_j \ne \langle c_j, s\rangle$, the batched equation holds with
+probability exactly $1/\lvert E\rvert$ over the batching vector); Booleanity is Theorem 1 from
+$E_x < Q_0$ and the zero defect; and the opening's authentication is Akita's.
 
 Neither Theorem B nor B′ covers:
 
@@ -125,12 +126,12 @@ neither is the draft's certificate.
 
 1. Theorem B first, since it is Kishu's. Its proof is the standard one: Schwartz–Zippel on
    the weighted defect, the affine batching, and the sum-check's soundness. Add the sum-check
-   form to the spike beside the projection form. Its adversarial cases are the ones the
+   form to the spike beside the Booleanity projection. Its adversarial cases are the ones the
    statement names: a non-Boolean $s$; a $v_j$ off by a multiple of $q$; and batching with a
    dependent $\mu$. Add an exhaustive check of Lemma B3's bound at small $n$ and small $q$.
 2. Not a blocker: the independent recomputation of the draft's certificate at its parameters,
    which is what $\varepsilon_{\mathrm{proj}} = 2^{-136}$ in Theorem B′ rests on beyond
-   CertifiedJL's estimates. It is needed only if the projection form is adopted for a native
+   CertifiedJL's estimates. It is needed only if the Booleanity projection is adopted for a native
    verifier.
 3. Lean: Lemma B3 first, then Theorem B's reduction in VCVio. Lemma L is needed here only by
-   Theorem B′, and the projection certificate only by B′.
+   Theorem B′, and the Booleanity projection certificate only by B′.

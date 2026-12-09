@@ -540,8 +540,9 @@ are <!--fig:whir_sweep_1_2_kb-->250 kbytes<!--/fig-->, <!--fig:whir_sweep_1_4_k
 and <!--fig:whir_sweep_1_8_kb-->126 kbytes<!--/fig--> at rates 1/2, 1/4 and 1/8,
 with <!--fig:whir_sweep_1_2_khashes-->2.7k<!--/fig-->, <!--fig:whir_sweep_1_4_khashes-->2.0k<!--/fig-->
 and <!--fig:whir_sweep_1_8_khashes-->1.7k<!--/fig--> verifier hashes. A hash commitment is not
-homomorphic, so split accumulation does not apply. ARC's verifier checks $2\lambda/\log_2(1/\rho)$
-Merkle openings per
+homomorphic, so split accumulation ([where it is
+used](../book/src/proof-systems.md#where-split-accumulation-is-used)) does not apply. ARC's verifier
+checks $2\lambda/\log_2(1/\rho)$ Merkle openings per
 input, <!--fig:arc_openings_1_2-->256<!--/fig-->, <!--fig:arc_openings_1_4-->128<!--/fig-->
 and <!--fig:arc_openings_1_8-->86<!--/fig--> at those rates, each a path through the accumulator's
 tree. At one Poseidon permutation per node that makes a merge
@@ -651,9 +652,9 @@ of <!--fig:kishu21_blake3_prover-->2.2e7<!--/fig--> word multiplications for the
 commitments, and a merge of <!--fig:kishu21_blake3_digits-->1.2 million<!--/fig--> digits in the
 sum-check form; with
 Poseidon <!--fig:kishu21_poseidon_kb-->74 kbytes<!--/fig-->, <!--fig:kishu21_poseidon_prover-->1.3e7<!--/fig-->
-and <!--fig:kishu21_poseidon_digits-->0.72 million<!--/fig--> digits. The projection form's verifier
-scans <!--fig:bool_projection_scan-->3.1 million<!--/fig--> public coefficients, which recursion
-cannot afford. So against BitZ at step rank 17 its proof
+and <!--fig:kishu21_poseidon_digits-->0.72 million<!--/fig--> digits. The Booleanity projection's
+verifier scans <!--fig:bool_projection_scan-->3.1 million<!--/fig--> public coefficients, which
+recursion cannot afford. So against BitZ at step rank 17 its proof
 is <!--fig:kishu_vs_bitz_bytes-->7.3<!--/fig--> times smaller and its merge
 prover <!--fig:kishu_vs_bitz_prover_min-->51<!--/fig-->
 to <!--fig:kishu_vs_bitz_prover_max-->87<!--/fig-->

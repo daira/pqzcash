@@ -204,7 +204,7 @@ its best configuration, at the 147-bit floor with BLAKE3 and with zero knowledge
 
 | Proof system | Circuit | Steps | Time | Proof |
 |---|---|---|---|---|
-| Kishu, in one proof | <!--fig:app_ironwood_joinsplit_kishu-->4.98 million<!--/fig--> digits | 1 | <!--fig:tx_ironwood_joinsplit_one_step_s-->0.214<!--/fig--> s | <!--fig:tx_ironwood_joinsplit_one_step_kb-->75 kbytes<!--/fig--> |
+| Kishu, in one proof | <!--fig:app_ironwood_joinsplit_kishu-->4.98 million<!--/fig--> digits | 1 | <!--fig:tx_ironwood_joinsplit_one_step_s-->0.459<!--/fig--> s | <!--fig:tx_ironwood_joinsplit_one_step_kb-->75 kbytes<!--/fig--> |
 | BitZ, in one proof | <!--fig:app_ironwood_joinsplit_bitz-->13.0 million<!--/fig--> bits | <!--fig:tx_ironwood_joinsplit_bitz_zk_steps-->1<!--/fig--> | <!--fig:tx_ironwood_joinsplit_bitz_zk_s-->0.108<!--/fig--> s | <!--fig:tx_ironwood_joinsplit_bitz_zk_kb-->342 kbytes<!--/fig--> |
 | Flock with ARC | <!--fig:app_ironwood_joinsplit_flock-->2,550 million<!--/fig--> AND gates | <!--fig:tx_ironwood_joinsplit_flock_zk_steps-->610<!--/fig--> | <!--fig:tx_ironwood_joinsplit_flock_zk_s-->196<!--/fig--> s | <!--fig:tx_ironwood_joinsplit_flock_zk_kb-->378 kbytes<!--/fig--> |
 
@@ -213,13 +213,12 @@ the smallest proof, and Flock, which has no configuration that proves the circui
 over a hundred times as long as either.<!--/guard--> A proof with no proof-carrying data holds no
 merge, and its time includes the opening proof, which there is no aggregator to make. BitZ's time is
 probably optimistic. It rests on its proof of concept's measured commitment and opening, with its
-PIOP's share taken from its paper's table for another workload. Hinoki, an implementation of BitZ
-with BEEP for a circuit of this statement with a BLAKE3 tree
-([zcash/halo2#1021](https://github.com/zcash/halo2/pull/1021)),
-reports <!--fig:hinoki_reported_lo_s-->0.705<!--/fig-->
-to <!--fig:hinoki_reported_hi_s-->0.785<!--/fig--> s on one thread of another machine, without zero
-knowledge, <!--guard:bitz_probably_optimistic:026c70-->which is over five times the model's figure
-for BitZ.<!--/guard--> Its proof is <!--fig:hinoki_reported_kb-->76 kbytes<!--/fig-->. Most of the
+PIOP's share taken from its paper's table for another workload.
+[Hinoki](pareto-template.html#hinoki), an implementation of BitZ with BEEP for a circuit of this
+statement with a BLAKE3 tree of <!--fig:hinoki_tree_levels-->32<!--/fig--> levels,
+takes <!--fig:hinoki_prove_s-->0.594<!--/fig--> s on one thread of the same machine, without zero
+knowledge, <!--guard:bitz_probably_optimistic:44e949-->which is over five times the model's figure
+for BitZ.<!--/guard--> Its proof is <!--fig:hinoki_proof_kb-->75 kbytes<!--/fig-->. Most of the
 circuit is arithmetic on the Pallas curve, for Ironwood's keys and commitments, and a Boolean
 circuit pays for that arithmetic gate by gate. The 170-bit floor is a lattice floor: BitZ and Flock
 are hash-based and have no level that matches it.
@@ -231,22 +230,22 @@ the opening proof itself. Kishu so at each floor, with zero knowledge, on one co
 
 | Floor and hash | Step | Time | Proof |
 |---|---|---|---|
-| 170 bits, BLAKE2b-384 | <!--fig:tx_ironwood_joinsplit_level3_one_step_rank-->$1.75 \times 2^{22}$<!--/fig--> digits | <!--fig:tx_ironwood_joinsplit_level3_one_step_s-->0.283<!--/fig--> s | <!--fig:tx_ironwood_joinsplit_level3_one_step_kb-->88 kbytes<!--/fig--> |
-| 147 bits, BLAKE3 | <!--fig:tx_ironwood_joinsplit_one_step_rank-->$1.375 \times 2^{22}$<!--/fig--> digits | <!--fig:tx_ironwood_joinsplit_one_step_s-->0.214<!--/fig--> s | <!--fig:tx_ironwood_joinsplit_one_step_kb-->75 kbytes<!--/fig--> |
+| 170 bits, BLAKE2b-384 | <!--fig:tx_ironwood_joinsplit_level3_one_step_rank-->$1.75 \times 2^{22}$<!--/fig--> digits | <!--fig:tx_ironwood_joinsplit_level3_one_step_s-->0.540<!--/fig--> s | <!--fig:tx_ironwood_joinsplit_level3_one_step_kb-->88 kbytes<!--/fig--> |
+| 147 bits, BLAKE3 | <!--fig:tx_ironwood_joinsplit_one_step_rank-->$1.375 \times 2^{22}$<!--/fig--> digits | <!--fig:tx_ironwood_joinsplit_one_step_s-->0.459<!--/fig--> s | <!--fig:tx_ironwood_joinsplit_one_step_kb-->75 kbytes<!--/fig--> |
 
 The proof's size is the frontier page's for that configuration. At the 170-bit floor the
-step <!--guard:ironwood_joinsplit_level3_dearer:3adc97-->takes <!--fig:tx_ironwood_joinsplit_level3_one_step_x-->1.3<!--/fig-->
+step <!--guard:ironwood_joinsplit_level3_dearer:3adc97-->takes <!--fig:tx_ironwood_joinsplit_level3_one_step_x-->1.2<!--/fig-->
 times as long as at the 147-bit floor, and its proof is larger.<!--/guard--> Of that time the
-opening proof is <!--fig:tx_ironwood_joinsplit_level3_one_step_opening_s-->0.0571<!--/fig--> s at
-the 170-bit floor and <!--fig:tx_ironwood_joinsplit_one_step_opening_s-->0.0497<!--/fig--> s at the
+opening proof is <!--fig:tx_ironwood_joinsplit_level3_one_step_opening_s-->0.314<!--/fig--> s at the
+170-bit floor and <!--fig:tx_ironwood_joinsplit_one_step_opening_s-->0.295<!--/fig--> s at the
 147-bit floor. That is an extrapolation, by the committed digit, from one measurement of Akita's
 opening prover on a dense polynomial.
 
 With proof-carrying data, Kishu's best configuration at the 147-bit floor
 is <!--guard:ironwood_joinsplit_one_step:dea781--><!--fig:tx_ironwood_joinsplit_kishu_zk_steps-->2<!--/fig-->
 steps of <!--fig:tx_ironwood_joinsplit_kishu_zk_rank-->$1.75 \times 2^{21}$<!--/fig--> digits, which
-take <!--fig:tx_ironwood_joinsplit_kishu_zk_s-->0.142<!--/fig--> s up to the handoff. The one proof
-takes <!--fig:tx_ironwood_joinsplit_one_step_pct-->51<!--/fig-->% longer than that.<!--/guard--> The
+take <!--fig:tx_ironwood_joinsplit_kishu_zk_s-->0.405<!--/fig--> s up to the handoff. The one proof
+takes <!--fig:tx_ironwood_joinsplit_one_step_pct-->13<!--/fig-->% longer than that.<!--/guard--> The
 two are not the same work: the steps' time leaves the opening proof to an aggregator.
 
 ## What is not settled

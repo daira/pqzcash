@@ -240,6 +240,22 @@ long-running jobs to run under `caffeinate -i` to stop the machine from sleeping
   reads the one-group row's time to prove (`AKITA_OPENING_MS`), which it charges, by the committed
   digit, to a transaction proved with no proof-carrying data; the working notes record what the rest
   shows.
+- **The opening of a polynomial of bounded coefficients**
+  ([`estimates/akita-bounded-opening.tsv`](../../../ragu-pcs/estimates/akita-bounded-opening.tsv)):
+  [`scripts/akita-bounded-opening.sh`](../../../ragu-pcs/scripts/akita-bounded-opening.sh), in the
+  clone, on one core of an otherwise idle machine. Patch `0009` adds presets whose coefficients are
+  bounded: for the 64-bit field, signed values of 3, 15, 21, 27, and 30 bits, which are one, five,
+  seven, nine, and ten balanced base-8 digits; and for the 128-bit field, 27 and 30 bits. It also
+  adds a benchmark that commits one polynomial of a named preset and opens it. The script's `plan`
+  mode plans a schedule for each preset and length, from a quarter of a minute to a few minutes
+  each, and its `bench` mode runs the benchmark, some minutes in all. The bounded presets of the
+  64-bit field run at $2^{19}$ to $2^{26}$ coefficients, those of the 128-bit field at $2^{21}$ to
+  $2^{26}$, and the two dense presets at $2^{16}$ to $2^{25}$. The one-digit and nine-digit presets
+  are filled three ways: uniformly over the range, and as a rounded Gaussian with a range of 14
+  standard deviations and of
+  7. The others are filled uniformly. The file has, for each preset, length, and fill, the share of
+  coefficients whose top digit is nonzero, the times to commit, to prove, and to verify, and the
+  proof's bytes.
 - **The commitment's rate at the 64-bit modulus** (`AKITA_MATVEC_US`): Akita's `ntt_matvec`
   benchmark in the clone, on one core of an otherwise idle machine. The "narrow" entries are the
   times named `i16_l8_…` in the group that patch `0006` adds, and the "sixteen" entries the
@@ -343,6 +359,50 @@ the halo2 one.
 - **The profile's shares** (FFTs and hashing) are from `sample` on one such process and are quoted
   in the prose alone.
 
+## Hinoki
+
+The measured configuration (`HINOKI` in the model) is of a second prototype, a BitZ with BEEP
+backend for Halo 2, zcash/halo2#1021, on its circuit of the IronwoodJoinSplit in zcash/orchard#605.
+The model names the orchard revision and the halo2 revision that were measured.
+
+The prototype's benchmark times synthesis and proving together, and synthesis is a private step of
+the backend. Two patches time them apart, as the model's other families are timed:
+[`scripts/patches/halo2/0001-*`](../../../ragu-pcs/scripts/patches/halo2/) makes the backend's two
+steps public and has the key print the binary relation's size, and
+[`scripts/patches/orchard/0002-*`](../../../ragu-pcs/scripts/patches/orchard/) has the benchmark
+time the two steps, report the process's peak memory after the key is prepared and again after the
+proofs, and build against a halo2 checkout beside the orchard one. Neither changes what is proved.
+
+- **The times, the proof's size, and the circuit's counts.** With a clone of zcash/halo2 at the
+  model's halo2 revision, named `halo2`, beside a clone of the orchard pull request's branch at the
+  model's orchard revision, each with its patch applied, and Rust 1.97.1, on mains with nothing else
+  running, in the orchard clone:
+
+  ```
+  RUSTFLAGS='-C target-cpu=native' cargo +1.97.1 bench \
+      --features recovery-circuit --bench recovery --no-run
+  RAYON_NUM_THREADS=1 caffeinate -i -s /usr/bin/time -l target/release/deps/recovery-* --bench
+  ```
+
+  The benchmark builds the key, which prints the compiled relation's counts and the binary
+  relation's, and then makes a warm-up proof and ten measured ones, printing each one's bytes and
+  its times to synthesize, to prove, and to decode and verify. The model has the ten measured
+  proofs' times.
+- **The peak memory** is the benchmark's line for the peak footprint, which `time` also gives. It
+  is the same after the key's preparation as after the proofs: the preparation sets it, a mock
+  prover's check of the circuit among it, and the proofs do not exceed it. So the figure bounds the
+  prover's own peak and does not measure it.
+- **The times with the field's arithmetic in assembly** are the same with
+  `--features pasta_curves/asm` added to the build.
+- **The stages' times** are from one more run, traced, read by
+  [`scripts/hinoki-stages.py`](../../../ragu-pcs/scripts/hinoki-stages.py), which takes the time at
+  which each stage's line arrives and prints the medians over the ten measured proofs:
+
+  ```
+  RAYON_NUM_THREADS=1 HALO2_FULL_BITZ_TRACE=1 HALO2_BITZ_OPENING_TIMINGS=1 \
+      target/release/deps/recovery-* --bench 2>&1 | python hinoki-stages.py
+  ```
+
 ## The 𝔽₂ family
 
 [`frib_optimizer.py`](../../../ragu-pcs/frib_optimizer.py) is the tracked port of Ulrich Haböck's
@@ -380,8 +440,8 @@ or Apache-2.0.
 ## Kishu
 
 `BOOL_CHECK` holds the Booleanity draft's measured reduction (prover and verifier times, payloads,
-the projection's scan). [`spike/`](../../../ragu-pcs/spike/) models the protocol and is not a source
-of page numbers.
+the Booleanity projection's scan). [`spike/`](../../../ragu-pcs/spike/) models the protocol and is
+not a source of page numbers.
 
 The figure of a transaction's nodes, steps, merges, and fold, on the page [What Kishu Is Made
 Of](kishu/made-of.md), is an inline SVG that
