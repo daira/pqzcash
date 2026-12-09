@@ -1435,6 +1435,41 @@ code { font-family: var(--mono); font-size: 0.92em; }
   to <!--fig:hinoki_doubling_bytes_max-->7,100<!--/fig--> bytes more of opening and arithmetic
   reduction at each of the three rates. Its sum-check messages are fewer bytes, since its products
   have a lower degree.<!--/guard--></p>
+  <p><!--guard:hinoki_inventory:4fbd29-->A circuit that the prototype does not build is priced
+  by its inventory of gadgets, each at what the census shows it to compile to. The model's
+  inventory of the IronwoodJoinSplit agrees with the census of the prototype's circuit in every
+  kind of gadget: its fixed-base and variable-base multiplications, its Sinsemilla chunks, its
+  Poseidon permutations, its BLAKE2b compressions, and its paths. The gadgets account
+  for <!--fig:hinoki_inventory_bits_pct-->96<!--/fig-->% of its witness bits outside the binary
+  relation and <!--fig:hinoki_inventory_products_pct-->97<!--/fig-->% of its products.<!--/guard-->
+  The rest, range checks and reductions and the like, is taken
+  as <!--fig:hinoki_rest_bits-->60,000<!--/fig--> bits
+  and <!--fig:hinoki_rest_products-->510<!--/fig--> products for each note that a circuit handles.
+  Two designs are priced: a circuit as the prototype builds it, with complete additions
+  throughout; and one with the Orchard circuit's scalar multiplications, as the Action circuit
+  compiles them, and Orchard's Sinsemilla with the checks that exclude exceptional cases, whose
+  cost is an estimate. The estimated configurations are plotted where zero knowledge is not
+  required, against the transaction's time and the verifier's alone, and are ranked with the
+  strongest assumption.</p>
+  <table>
+  <thead><tr><th>Circuit</th><th>Design</th><th>Witness bits</th><th>Products</th><th>Proof</th><th>Proof size</th><th>Verifier</th></tr></thead>
+  <tbody><!--fig:hinoki_estimate_rows-->
+<tr><td>The IronwoodJoinSplit</td><td>as built, measured</td><td style="text-align: right">8.23 million</td><td style="text-align: right">72,691</td><td style="text-align: right">0.594 s</td><td style="text-align: right">75 kbytes</td><td style="text-align: right">130 ms</td></tr>
+<tr><td>The IronwoodJoinSplit</td><td>Orchard's gadgets</td><td style="text-align: right">5.26 million</td><td style="text-align: right">26,400</td><td style="text-align: right">0.445 s</td><td style="text-align: right">75 kbytes</td><td style="text-align: right">80 ms</td></tr>
+<tr><td>A recovery transaction of one input</td><td>as built</td><td style="text-align: right">3.66 million</td><td style="text-align: right">33,800</td><td style="text-align: right">0.272 s</td><td style="text-align: right">68 kbytes</td><td style="text-align: right">53 ms</td></tr>
+<tr><td>A recovery transaction of one input</td><td>Orchard's gadgets</td><td style="text-align: right">2.33 million</td><td style="text-align: right">12,400</td><td style="text-align: right">0.205 s</td><td style="text-align: right">68 kbytes</td><td style="text-align: right">36 ms</td></tr><!--/fig--></tbody>
+  </table>
+  <p><!--guard:hinoki_estimates:88e59f-->With the Orchard circuit's gadgets the IronwoodJoinSplit's
+  estimated proof takes <!--fig:hinoki_orchard_joinsplit_less_pct-->25<!--/fig-->% less time than the
+  measured one. The verifier's time does not move with the opening's profile:
+  it is <!--fig:hinoki_verify_action_ms-->35<!--/fig-->&nbsp;ms for the Action circuit
+  and <!--fig:hinoki_verify_recovery_ms-->110<!--/fig-->&nbsp;ms for the earlier recovery circuit at
+  every profile of the replay. It is taken to follow the products and the binary relation's
+  gates, at <!--fig:hinoki_verify_product_us-->0.79<!--/fig-->&nbsp;μs
+  and <!--fig:hinoki_verify_gate_ns-->27<!--/fig-->&nbsp;ns, which gives the measured
+  IronwoodJoinSplit's verifier <!--fig:hinoki_verify_off_pct-->11<!--/fig-->% low.<!--/guard--> An
+  estimated proof's size is the measured one's, less the measured growth for each halving of the
+  padded witness.</p>
   <p>An estimate by these rates has limits, which the replay does not remove:</p>
   <ul>
   <li>The binary relation's rate is the least sure. The earlier recovery circuit's binary sum-check
@@ -3391,7 +3426,8 @@ function render() {
   // is shown only where a transaction prover is a chosen measure, for an application that it has
   // a circuit for, and the other measure is one that it has.
   const ONE_PROOF_MEASURES = ['transaction', 'verify', 'peak_memory'];
-  const hasMeasures = p => !p.measured || (sides.length > 0 && SIDES.every(side => ONE_PROOF_MEASURES.includes(measureOf(side))));
+  // An estimated configuration lists the measures it has, which are fewer.
+  const hasMeasures = p => !p.measured || (sides.length > 0 && SIDES.every(side => (p.measures || ONE_PROOF_MEASURES).includes(measureOf(side))));
   const all = selected().filter(p => inMode(p) && hasMeasures(p) && (sides.length === 0 || (p.step_prover !== null && sides.every(side => p[`transaction_${side}`] !== null) && inOneStep(p))));
   // With the per-family box ticked, each family's frontier is taken on its own,
   // so that a family dominated by another still shows its best configurations.

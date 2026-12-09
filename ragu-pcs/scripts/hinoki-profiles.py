@@ -4,11 +4,13 @@
 Reads the files sweep-*.txt that the sweep leaves in the directory named, each the output of
 hinoki-stages.py for one fixture at one profile, and prints one row for each, tab-separated:
 the profile's parts, the medians of the stages in milliseconds, and of the proof's parts in
-bytes.
+bytes. The verifier's time is the median of what the fixture itself reports for each measured
+proof, to decode and verify it, in the run's log beside the file.
 """
 
 import pathlib
 import re
+import statistics
 import sys
 
 COLUMNS = (
@@ -27,6 +29,7 @@ COLUMNS = (
     ("reduction_bytes", "reduction bytes"),
     ("opening_bytes", "opening bytes"),
     ("proof_bytes", "proof bytes"),
+    ("verify_ms", None),
 )
 PROFILE = ("first_rate_log", "second_rate_log", "fold_arity_log", "grinding_bits", "rows_log")
 
@@ -39,7 +42,9 @@ def main():
         rates, arity, grinding, rows_log, _ = profile.split("/")
         proofs, prove = re.fullmatch(r"(\d+) measured proofs; proof ([\d.]+) ms", lines[1]).groups()
         values = dict(line.split("\t") for line in lines[2:] if "\t" in line)
-        values.update(proofs=proofs, prove_ms=prove)
+        log = path.with_suffix(".log").read_text()
+        verify = [float(ms) for ms in re.findall(r"decode_verify_ms=([\d.]+)", log)][1:]
+        values.update(proofs=proofs, prove_ms=prove, verify_ms=f"{statistics.median(verify):.1f}")
         rows.append(
             (
                 circuit,
