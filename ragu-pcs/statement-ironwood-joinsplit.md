@@ -160,11 +160,13 @@ messages being hard to find. It rests on who has to hash them:
 - The commitment tree is rehashed, so a spend hashes no other party's commitments with
   Sinsemilla.
 
-One case remains, which is a sender's and not a note's. A recipient who can find discrete
-logarithms can probably construct an address whose own chunks, the first of the message, meet an
-exceptional case. No output to that address has a proof. A sender can compute the hash of an
-address's chunks before proving, and reject such an address; that matters most to a sender who
-puts many outputs in one proof.
+One case remains, which is a sender's and not a note's: an honest sender sending to an address
+constructed by an adversary who can find discrete logarithms, and who may also choose the value. The
+adversary can probably construct an address for which the note commitment meets an exceptional case.
+An output whose note commitment cannot be computed has no proof, so the proof attempt fails. That is
+not a useful attack. It matters only to a sender who pays several parties in one proof. Such a
+sender can compute each output's whole note commitment before proving, by the hash that excludes
+exceptional cases, and conclude that an output that has none cannot be included.
 
 ## What changes from the Recovery Statement
 
