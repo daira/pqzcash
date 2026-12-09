@@ -4610,6 +4610,17 @@ def by_statement(work):
             for a in KISHU_ARITHS
         }
     )
+    # The same counts in the forms that a design with no range check needs (Tanuki): the
+    # constraints' work less the range checks' products, and the tribits among the digits.
+    counts = {a: {hp: work(kishu_route(a), hp) for hp in STATEMENT_POLICIES} for a in KISHU_ARITHS}
+    table.constraints = {
+        a: {hp: piop_word_mults(c) - piop_range_word_mults(c) for hp, c in by.items()}
+        for a, by in counts.items()
+    }
+    table.tribits = {
+        a: {hp: (c[3] if len(c) > 3 else 0) / (RANGE_PRODUCTS[3] - 1) for hp, c in by.items()}
+        for a, by in counts.items()
+    }
     # What a verifier of one proof adds to its decider for the application (VERIFIER_WORK).
     table.verifier = {
         a: {
@@ -7084,11 +7095,8 @@ HINOKI_APP_TITLES = {
 #     slot is one variable where Kishu recomposes a value from its digits, so Tanuki's linear
 #     forms have fewer coefficients and this is an upper estimate.
 TANUKI_OPENING_DIGITS = 2
-TANUKI_COUNTS = {
-    "ironwood_joinsplit": (ironwood_joinsplit_cost, ironwood_joinsplit_piop),
-    "recovery": (recovery_cost, recovery_piop),
-}
-TANUKI_APPS = tuple(TANUKI_COUNTS)
+# The applications priced: those that Hinoki's estimates cover, each from Kishu's counts for it.
+TANUKI_APPS = tuple(HINOKI_APP_TITLES)
 # The route that Tanuki's configurations take for a Pallas multiplication: the limb route nearly
 # doubles the bits, and every cost but the grinding follows the bits.
 TANUKI_ROUTE = KishuMulRoute.FINGERPRINT
@@ -7098,10 +7106,10 @@ def tanuki_application(app, route, hp=HashPolicy.BLAKE3):
     """An estimate of Tanuki on an application, with its Pallas multiplications by `route`:
     Kishu's counts, the bits that its slots take, and the time on one thread by part, in
     milliseconds."""
-    cost, piop_of = TANUKI_COUNTS[app]
-    digits = cost(KISHU_ARITH[route], hp)
-    piop = piop_of(route, hp)
-    tribits = (piop[3] if len(piop) > 3 else 0) / (RANGE_PRODUCTS[3] - 1)
+    arith = KISHU_ARITH[route]
+    digits = APPLICATIONS[app][arith][hp]
+    assert not isinstance(digits, list), app  # an application of one circuit
+    tribits = PIOP_WORK[app].tribits[arith][hp]
     bits = digits + 2 * tribits
     padded_log = math.ceil(math.log2(bits))
     stages = HINOKI["stage_ms"]
@@ -7116,13 +7124,12 @@ def tanuki_application(app, route, hp=HashPolicy.BLAKE3):
         * 2 ** (padded_log + HINOKI["rate_logs"][0])
         / 1e6,
         grinding=untraced * HINOKI_RATES["profile_ms"],
-        constraints=(piop_word_mults(piop) - piop_range_word_mults(piop)) / WORD_MULTS_PER_MS,
+        constraints=PIOP_WORK[app].constraints[arith][hp] / WORD_MULTS_PER_MS,
     )
     columns = 2 ** (padded_log - HINOKI["rows_log"])
     return dict(
         digits=digits,
         tribits=tribits,
-        terms=piop_terms(piop),
         witness_bits=bits,
         padded_log=padded_log,
         parts=parts,
@@ -7141,19 +7148,26 @@ def tanuki_verify_parts(app, route, hp=HashPolicy.BLAKE3):
     circuit, at the prover's cost for a coefficient, and a field multiplication for each
     product term: a verifier that evaluates the constraints at a point itself, as Hinoki's
     does, with no commitment to them."""
-    piop = TANUKI_COUNTS[app][1](route, hp)
     stages = HINOKI_VERIFY_STAGE_MS
     return dict(
         opening=stages["opening_weights"]
         + stages["opening"] * TANUKI_OPENING_DIGITS / HINOKI_OPENING_DIGITS,
-        constraints=piop_verifier_word_mults(piop) / WORD_MULTS_PER_MS,
+        constraints=PIOP_WORK[app].verifier[KISHU_ARITH[route]][hp] / WORD_MULTS_PER_MS,
     )
 
 
+# An application with no Pallas multiplication is the same by either route, and has one entry.
+# As for Hinoki, a circuit is priced where its witness pads to a length within two doublings of
+# the measured circuits'.
 TANUKI_ESTIMATES = {
-    (app, route): dict(tanuki_application(app, route), verify_parts=tanuki_verify_parts(app, route))
+    (app, route): estimate
     for app in TANUKI_APPS
     for route in MULT_ROUTES
+    if APPLICATION_MULTS[app] or route == TANUKI_ROUTE
+    for estimate in [
+        dict(tanuki_application(app, route), verify_parts=tanuki_verify_parts(app, route))
+    ]
+    if estimate["padded_log"] in HINOKI_PRICED_PADDED_LOGS
 }
 
 
@@ -12092,7 +12106,7 @@ def define_figures():
             kb(e["proof_bytes"]),
         ]
         tanuki_rows.append(
-            f"<tr><td>{HINOKI_APP_TITLES[app]}</td><td>{tanuki_names[route]}</td>"
+            f"<tr><td>{HINOKI_APP_TITLES[app]}</td><td>{tanuki_names[route] if APPLICATION_MULTS[app] else 'none in it'}</td>"
             + "".join(map(tanuki_cell, cells))
             + "</tr>"
         )
@@ -12176,6 +12190,36 @@ def define_figures():
             - tanuki_v["constraints"]
         )
         < 0.01,
+    )
+    tanuki_hash = {
+        app: (
+            TANUKI_ESTIMATES[app, TANUKI_ROUTE]["prove_ms"],
+            HINOKI_ESTIMATES[app, "hashes"]["prove_ms"],
+        )
+        for app, design in HINOKI_ESTIMATES
+        if design == "hashes" and (app, TANUKI_ROUTE) in TANUKI_ESTIMATES
+    }
+    fig("tanuki_bonsai_ms", round(tanuki_hash["bonsai"][0]))
+    fig("tanuki_leansphincs_blake3_ms", round(tanuki_hash["leansphincs_blake3"][0]))
+    fig("tanuki_hinoki_bonsai_s", sig(tanuki_hash["bonsai"][1] / 1000, 3))
+    fig("tanuki_hinoki_leansphincs_blake3_s", sig(tanuki_hash["leansphincs_blake3"][1] / 1000, 3))
+    guard(
+        "tanuki_hash_apps",
+        "for a Bonsai verifier and for a leanSPHINCS verifier with BLAKE3, Tanuki's estimated proof takes under a quarter of Hinoki's estimated one",
+        all(
+            tanuki_hash[app][0] < tanuki_hash[app][1] / 4
+            for app in ("bonsai", "leansphincs_blake3")
+        )
+        and len(tanuki_hash) >= 8,
+    )
+    guard(
+        "tanuki_hash_sha3",
+        "of the applications of hashes alone that both price, those hashed with SHA-3 are where Tanuki's estimate is the largest share of Hinoki's, between two fifths and three fifths, and every other, whose hashes are BLAKE3, BLAKE2s, and BLAKE2b, is under a third",
+        all(
+            (0.4 < t / h < 0.6) if "keccak" in app else (t < h / 3)
+            for app, (t, h) in tanuki_hash.items()
+        )
+        and any("keccak" in app for app in tanuki_hash),
     )
     guard(
         "tanuki_route",

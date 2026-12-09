@@ -45,7 +45,16 @@ The table gives the estimates for a proof on one thread, by part.
 <tr><td>The IronwoodJoinSplit</td><td>limbs</td><td style="text-align: right">10.9 million</td><td style="text-align: right">160 ms</td><td style="text-align: right">35 ms</td><td style="text-align: right">83 ms</td><td style="text-align: right">69 ms</td><td style="text-align: right">11 ms</td><td style="text-align: right">19 ms</td><td style="text-align: right">377 ms</td><td style="text-align: right">80 kbytes</td></tr>
 <tr><td>The IronwoodJoinSplit</td><td>fingerprint</td><td style="text-align: right">6.14 million</td><td style="text-align: right">90 ms</td><td style="text-align: right">20 ms</td><td style="text-align: right">47 ms</td><td style="text-align: right">35 ms</td><td style="text-align: right">11 ms</td><td style="text-align: right">14 ms</td><td style="text-align: right">217 ms</td><td style="text-align: right">74 kbytes</td></tr>
 <tr><td>A recovery transaction of one input</td><td>limbs</td><td style="text-align: right">4.57 million</td><td style="text-align: right">67 ms</td><td style="text-align: right">15 ms</td><td style="text-align: right">35 ms</td><td style="text-align: right">35 ms</td><td style="text-align: right">11 ms</td><td style="text-align: right">7 ms</td><td style="text-align: right">170 ms</td><td style="text-align: right">74 kbytes</td></tr>
-<tr><td>A recovery transaction of one input</td><td>fingerprint</td><td style="text-align: right">2.53 million</td><td style="text-align: right">37 ms</td><td style="text-align: right">8 ms</td><td style="text-align: right">19 ms</td><td style="text-align: right">17 ms</td><td style="text-align: right">11 ms</td><td style="text-align: right">5 ms</td><td style="text-align: right">98 ms</td><td style="text-align: right">67 kbytes</td></tr><!--/fig--></tbody>
+<tr><td>A recovery transaction of one input</td><td>fingerprint</td><td style="text-align: right">2.53 million</td><td style="text-align: right">37 ms</td><td style="text-align: right">8 ms</td><td style="text-align: right">19 ms</td><td style="text-align: right">17 ms</td><td style="text-align: right">11 ms</td><td style="text-align: right">5 ms</td><td style="text-align: right">98 ms</td><td style="text-align: right">67 kbytes</td></tr>
+<tr><td>A Bonsai verifier</td><td>none in it</td><td style="text-align: right">16.5 million</td><td style="text-align: right">243 ms</td><td style="text-align: right">54 ms</td><td style="text-align: right">126 ms</td><td style="text-align: right">69 ms</td><td style="text-align: right">11 ms</td><td style="text-align: right">72 ms</td><td style="text-align: right">575 ms</td><td style="text-align: right">80 kbytes</td></tr>
+<tr><td>A Bonsai verifier with BLAKE3 for BLAKE2s</td><td>none in it</td><td style="text-align: right">14.4 million</td><td style="text-align: right">212 ms</td><td style="text-align: right">47 ms</td><td style="text-align: right">110 ms</td><td style="text-align: right">69 ms</td><td style="text-align: right">11 ms</td><td style="text-align: right">63 ms</td><td style="text-align: right">512 ms</td><td style="text-align: right">80 kbytes</td></tr>
+<tr><td>A leanSPHINCS verifier with BLAKE3</td><td>none in it</td><td style="text-align: right">3.41 million</td><td style="text-align: right">50 ms</td><td style="text-align: right">11 ms</td><td style="text-align: right">26 ms</td><td style="text-align: right">17 ms</td><td style="text-align: right">11 ms</td><td style="text-align: right">15 ms</td><td style="text-align: right">131 ms</td><td style="text-align: right">67 kbytes</td></tr>
+<tr><td>A leanSPHINCS verifier with BLAKE2s</td><td>none in it</td><td style="text-align: right">4.83 million</td><td style="text-align: right">71 ms</td><td style="text-align: right">16 ms</td><td style="text-align: right">37 ms</td><td style="text-align: right">35 ms</td><td style="text-align: right">11 ms</td><td style="text-align: right">21 ms</td><td style="text-align: right">191 ms</td><td style="text-align: right">74 kbytes</td></tr>
+<tr><td>A leanSPHINCS verifier with SHA-3</td><td>none in it</td><td style="text-align: right">28.2 million</td><td style="text-align: right">416 ms</td><td style="text-align: right">92 ms</td><td style="text-align: right">215 ms</td><td style="text-align: right">138 ms</td><td style="text-align: right">11 ms</td><td style="text-align: right">222 ms</td><td style="text-align: right">1094 ms</td><td style="text-align: right">84 kbytes</td></tr>
+<tr><td>Zoodles with Merkle paths, by Bonsai</td><td>none in it</td><td style="text-align: right">17.4 million</td><td style="text-align: right">257 ms</td><td style="text-align: right">57 ms</td><td style="text-align: right">133 ms</td><td style="text-align: right">138 ms</td><td style="text-align: right">11 ms</td><td style="text-align: right">76 ms</td><td style="text-align: right">672 ms</td><td style="text-align: right">84 kbytes</td></tr>
+<tr><td>Zoodles with Merkle paths, by leanSPHINCS (BLAKE3)</td><td>none in it</td><td style="text-align: right">4.36 million</td><td style="text-align: right">64 ms</td><td style="text-align: right">14 ms</td><td style="text-align: right">33 ms</td><td style="text-align: right">35 ms</td><td style="text-align: right">11 ms</td><td style="text-align: right">19 ms</td><td style="text-align: right">176 ms</td><td style="text-align: right">74 kbytes</td></tr>
+<tr><td>Zoodles with Merkle paths, by leanSPHINCS (BLAKE2s)</td><td>none in it</td><td style="text-align: right">5.77 million</td><td style="text-align: right">85 ms</td><td style="text-align: right">19 ms</td><td style="text-align: right">44 ms</td><td style="text-align: right">35 ms</td><td style="text-align: right">11 ms</td><td style="text-align: right">25 ms</td><td style="text-align: right">219 ms</td><td style="text-align: right">74 kbytes</td></tr>
+<tr><td>Zoodles with Merkle paths, by leanSPHINCS (SHA-3)</td><td>none in it</td><td style="text-align: right">29.1 million</td><td style="text-align: right">430 ms</td><td style="text-align: right">95 ms</td><td style="text-align: right">222 ms</td><td style="text-align: right">138 ms</td><td style="text-align: right">11 ms</td><td style="text-align: right">226 ms</td><td style="text-align: right">1122 ms</td><td style="text-align: right">84 kbytes</td></tr><!--/fig--></tbody>
 </table>
 
 The <!--guard:tanuki_route:faa497-->limb route takes <!--fig:tanuki_limbs_bits_x-->1.8<!--/fig-->
@@ -71,6 +80,24 @@ Kishu's <!--fig:tanuki_kishu_recovery_ms-->133<!--/fig--> ms: Kishu's opening h
 not shrink with the circuit, and Tanuki's cost is nearly proportional to the witness, so Tanuki does
 relatively better on a smaller circuit.<!--/guard--> Its proof
 is <!--fig:tanuki_ijs_kb-->74 kbytes<!--/fig-->, and its assumptions are a hash function's.
+
+## Circuits of hashes alone
+
+The table has the applications that are hashes alone, each from Kishu's count of its digits, which
+for a hash are bits. <!--guard:tanuki_hash_apps:9b9c8c-->A Bonsai verifier is estimated
+at <!--fig:tanuki_bonsai_ms-->575<!--/fig--> ms and a leanSPHINCS verifier with BLAKE3
+at <!--fig:tanuki_leansphincs_blake3_ms-->131<!--/fig--> ms, where Hinoki's estimates
+are <!--fig:tanuki_hinoki_bonsai_s-->3.26<!--/fig--> s
+and <!--fig:tanuki_hinoki_leansphincs_blake3_s-->0.670<!--/fig--> s: under a quarter in each
+case.<!--/guard--> Two things make the difference. Hinoki's [binary
+relation](hinoki-measurements.md#what-the-circuits-are-made-of) commits more bits for these hashes
+than Kishu's arithmetization does, since an addition is a carry chain over the binary field and one
+linear constraint over a prime field. And each of Hinoki's bits pays for the binary sum-check and
+for the Pallas side as well. The <!--guard:tanuki_hash_sha3:8f8005-->gap is narrowest for SHA-3,
+which is all bit logic and so suits a binary relation best: there Tanuki's estimate is about half of
+Hinoki's. For the other hashes of these applications, which are BLAKE3, BLAKE2s, and BLAKE2b, it is
+under a third.<!--/guard--> As for Hinoki, a circuit is priced only where its witness pads to a
+length within two doublings of the measured circuits', and the longer ones extrapolate the rates.
 
 ## Its verifier
 
@@ -98,8 +125,6 @@ own fields, whose deciders stay the check of an opening and are low by that much
 ## What is not priced
 
 - **Zero knowledge**, which neither Hinoki nor this design has.
-- **Other circuits.** Only the IronwoodJoinSplit and a recovery transaction of one input are
-  priced.
 - **Hashes in a binary relation.** Hinoki's relation over the binary field could carry the hashes
   with its internal bits kept out of the lift. Whether that beats Kishu's way depends on the
   binary sum-check's rate, which is the least settled of Hinoki's.
