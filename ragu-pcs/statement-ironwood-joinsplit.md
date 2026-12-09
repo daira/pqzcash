@@ -18,8 +18,8 @@ $\mathsf{H^{nk}}$, $\mathsf{H^{rivk\_legacy}}$, $\mathsf{H^{rivk\_int}_{rivk\_ex
 $\mathsf{H^{\text{ψ},Orchard}_{rseed}}$, and $\mathsf{H^{rcm,Orchard}_{rseed}}$ are those that ZIP
 2005 defines or imports. Inputs are indexed by $i \in \{1, 2\}$ and outputs by $j \in \{1, 2\}$.
 $\mathsf{MerkleRehashDepth}$, the depth of the rehashed commitment tree,
-is <!--fig:ironwood_joinsplit_tree_height-->32<!--/fig-->, for the reasons given after the
-statement, and $\mathsf{MerkleRehash}$ is the type of its hashes.
+is <!--fig:ironwood_joinsplit_tree_height-->32<!--/fig-->, for the reasons under [Note commitment
+tree](#note-commitment-tree), and $\mathsf{MerkleRehash}$ is the type of its hashes.
 
 A valid instance of an IronwoodJoinSplit statement assures that given a primary input:
 
@@ -117,11 +117,17 @@ Each value is in its range.
 $\mathsf{SigHash}$ is not used in any condition. The proof is a signature of knowledge of the
 auxiliary input on it.
 
+## Design rationale
+
+### Note commitment tree
+
 The commitment tree is the Ironwood pool's, rehashed. It is not frozen, since notes are still added
 to it. So none of its levels can be selected from a static cap, as a frozen pool's highest levels
-can, and $\mathsf{MerkleRehashDepth}$ has to leave room for the notes to come. It
-is <!--fig:ironwood_joinsplit_tree_height-->32<!--/fig-->, the depth of the Orchard and Ironwood
-commitment trees. A level costs the circuit one hash for each
+can, and $\mathsf{MerkleRehashDepth}$ has to leave room for the notes to come. So we choose it to
+be <!--fig:ironwood_joinsplit_tree_height-->32<!--/fig-->, the same depth as the Orchard and
+Ironwood commitment trees.
+
+A level costs the circuit one hash for each
 input, <!--fig:ijs_tree_level_pct-->0.76<!--/fig-->% of the circuit in Kishu at the 147-bit floor,
 and doubles the tree's capacity. As a very conservative bound on how long the levels last: if blocks
 of <!--fig:ijs_tree_bound_block_mb-->100<!--/fig--> Mbytes came
@@ -137,12 +143,17 @@ of each level, which hash their two children. So a leaf cannot be taken for a no
 one level for a node of another. The separators cost nothing under BLAKE3 or BLAKE2b, which take
 them outside the message.
 
+### Elliptic curve operations
+
 No curve operation in the circuit may rest its soundness on discrete logarithms being hard.
 
 Inside a scalar multiplication an incomplete addition is sound where the scalar's range rules its
 exceptional cases out. That argument assumes nothing about discrete logarithms, and the Ironwood
-formalization proves it for the Orchard circuit's scalar multiplications. So a circuit for this
-statement may use incomplete additions there, as the model's does.
+formalization proves it
+([Zcash/Circuits/Ecc/MulIncompleteTheorems.lean](https://github.com/zcash/ironwood/blob/main/Zcash/Circuits/Ecc/MulIncompleteTheorems.lean),
+[Zcash/Circuits/Ecc/MulFixed/Theorems.lean](https://github.com/zcash/ironwood/blob/main/Zcash/Circuits/Ecc/MulFixed/Theorems.lean))
+for the Orchard circuit's scalar multiplications. So a circuit for this statement may use incomplete
+additions there, as the model's does.
 
 Sinsemilla is different. The protocol specification's incomplete additions are safe there only
 because an exceptional case yields a discrete logarithm relation. An adversary who can find
