@@ -1345,7 +1345,7 @@ LABEL = {
     Family.KISHU_FP64_POSEIDON: "Kishu over 𝔽<sub>2<sup>64</sup> − 59</sub>, Poseidon hashes (draft)",
     Family.FLOCK_AKITA_Q128: "Flock-Akita experiment over 𝔽<sub>2</sub> (Akita commitments over 𝔽<sub>2<sup>128</sup> − 2<sup>32</sup> + 22537</sub>)",
     Family.PLONK_FRI_PASTA: "PLONK with FRI over Pasta 𝔽<sub>q<sub>ℙ</sub></sub>, one proof (prototype)",
-    Family.HINOKI_PASTA: "Hinoki: BitZ with BEEP over Pasta 𝔽<sub>q<sub>ℙ</sub></sub>, one proof (prototype, no zero knowledge)",
+    Family.HINOKI_PASTA: "Hinoki: BitZ with BEEP over Pasta 𝔽<sub>q<sub>ℙ</sub></sub> (prototype, no zero knowledge)",
 }
 
 # The page's fonts lack the double-struck letters, so a browser takes each from whichever
@@ -6577,6 +6577,7 @@ HINOKI_EXCLUSION_BATCH = 4
 HINOKI_DESIGNS = {
     "built": "circuits as the prototype builds them",
     "orchard": "the Orchard circuit's scalar multiplications, Sinsemilla excluding exceptions",
+    "hashes": "a circuit of hashes in the binary relation",
 }
 # The Action circuit's Sinsemilla chunks: its tree's 32 levels of 52, two note commitments,
 # and the incoming viewing key's commitment.
@@ -6743,10 +6744,38 @@ def hinoki_verify_ms(products, binary_gates):
     return HINOKI_VERIFY_PRODUCT_MS * products + HINOKI_VERIFY_GATE_MS * binary_gates
 
 
+# A circuit of hashes alone is priced by the AND gates of its Boolean circuit, which the model
+# counts for every hash: the bits that the prototype's binary relation takes for each AND gate,
+# by the two hashes that it builds. Such a circuit is priced where its witness pads to a
+# length within HINOKI_PRICED_PADDED_LOGS; the measured lengths are 2^22 and 2^23, so the
+# others extrapolate the rates, and a circuit beyond the range has no estimate.
+HINOKI_AND_BITS = {
+    name: hinoki_gadget_costs("built")[name][2] / ands
+    for name, ands in (("blake3", BLAKE3_ANDS), ("blake2b", BLAKE2B_ANDS))
+}
+HINOKI_PRICED_PADDED_LOGS = range(21, 26)
+
+
+def hinoki_hash_applications():
+    """The applications that are hashes alone and one node, with their AND gates."""
+    return {
+        app: units[HashPolicy.BLAKE3]
+        for app, mults in APPLICATION_MULTS.items()
+        if not mults
+        for units in [APPLICATIONS[app][Arithmetization.BOOLEAN]]
+        if not isinstance(units[HashPolicy.BLAKE3], (list, tuple))
+    }
+
+
 def hinoki_application(app, design):
     """An estimate of Hinoki on an application built to a design: its counts, its proof's
     time on one thread untraced, its proof's size, and its verifier's time."""
-    bits, products, binary_bits = hinoki_counts(app, design)
+    if design == "hashes":
+        ands = hinoki_hash_applications()[app]
+        bits, products = 0, 0
+        binary_bits = ands * statistics.mean(HINOKI_AND_BITS.values())
+    else:
+        bits, products, binary_bits = hinoki_counts(app, design)
     witness = bits + binary_bits
     padded_log = math.ceil(math.log2(witness))
     gates = binary_bits * HINOKI["binary_gates"] / HINOKI["binary_bits"]
@@ -6770,9 +6799,28 @@ def hinoki_application(app, design):
 HINOKI_ESTIMATED_APPS = ("ironwood_joinsplit", "recovery")
 HINOKI_ESTIMATES = {
     (app, design): hinoki_application(app, design)
-    for design in HINOKI_DESIGNS
+    for design in ("built", "orchard")
     for app in HINOKI_ESTIMATED_APPS
     if (app, design) != ("ironwood_joinsplit", "built")
+} | {
+    (app, "hashes"): estimate
+    for app in hinoki_hash_applications()
+    for estimate in [hinoki_application(app, "hashes")]
+    if estimate["padded_log"] in HINOKI_PRICED_PADDED_LOGS
+}
+HINOKI_APP_TITLES = {
+    "ironwood_joinsplit": "The IronwoodJoinSplit",
+    "recovery": "A recovery transaction of one input",
+    "bonsai": "A Bonsai verifier",
+    "bonsai_blake3": "A Bonsai verifier with BLAKE3 for BLAKE2s",
+    "leansphincs_blake3": "A leanSPHINCS verifier with BLAKE3",
+    "leansphincs_blake2s": "A leanSPHINCS verifier with BLAKE2s",
+    "leansphincs_keccak": "A leanSPHINCS verifier with SHA-3",
+    "zoodles_merkle_preimage": "Zoodles with Merkle paths, by preimage",
+    "zoodles_merkle_bonsai": "Zoodles with Merkle paths, by Bonsai",
+    "zoodles_merkle_leansphincs_blake3": "Zoodles with Merkle paths, by leanSPHINCS (BLAKE3)",
+    "zoodles_merkle_leansphincs_blake2s": "Zoodles with Merkle paths, by leanSPHINCS (BLAKE2s)",
+    "zoodles_merkle_leansphincs_keccak": "Zoodles with Merkle paths, by leanSPHINCS (SHA-3)",
 }
 
 
@@ -11070,11 +11118,18 @@ def define_figures():
     js_inventory, js_notes = hinoki_inventory("ironwood_joinsplit")
     js_built = hinoki_counts("ironwood_joinsplit", "built", rest=(0, 0))
     estimate_rows = []
-    for app, title in (
-        ("ironwood_joinsplit", "The IronwoodJoinSplit"),
-        ("recovery", "A recovery transaction of one input"),
-    ):
+    estimated_apps = list(dict.fromkeys(app for app, _ in HINOKI_ESTIMATES))
+    assert set(estimated_apps) <= set(HINOKI_APP_TITLES), set(estimated_apps) - set(
+        HINOKI_APP_TITLES
+    )
+    for app in sorted(estimated_apps, key=list(HINOKI_APP_TITLES).index):
+        title = HINOKI_APP_TITLES[app]
         for design in HINOKI_DESIGNS:
+            if (app, design) not in HINOKI_ESTIMATES and (app, design) != (
+                "ironwood_joinsplit",
+                "built",
+            ):
+                continue
             if (app, design) == ("ironwood_joinsplit", "built"):
                 cells = (
                     "as built, measured",
@@ -11087,7 +11142,9 @@ def define_figures():
             else:
                 e = HINOKI_ESTIMATES[app, design]
                 cells = (
-                    "as built" if design == "built" else "Orchard's gadgets",
+                    {"built": "as built", "orchard": "Orchard's gadgets", "hashes": "hashes alone"}[
+                        design
+                    ],
                     millions(e["witness_bits"], 3),
                     fmt(int(round(e["products"], -2))),
                     f"{sig(e['prove_ms'] / 1000, 3)}\u00a0s",
@@ -11134,16 +11191,32 @@ def define_figures():
     fig("hinoki_verify_product_us", sig(1000 * HINOKI_VERIFY_PRODUCT_MS, 2))
     fig("hinoki_verify_gate_ns", sig(1e6 * HINOKI_VERIFY_GATE_MS, 2))
     fig("hinoki_verify_off_pct", round(100 * (1 - hk_verify_est / hk_verify)))
+    fig("hinoki_and_bits_blake3", sig(HINOKI_AND_BITS["blake3"], 3))
+    fig("hinoki_and_bits_blake2b", sig(HINOKI_AND_BITS["blake2b"], 3))
+    fig("hinoki_priced_log_min", tex_pow2(min(HINOKI_PRICED_PADDED_LOGS)))
+    fig("hinoki_priced_log_max", tex_pow2(max(HINOKI_PRICED_PADDED_LOGS)))
+    fig(
+        "hinoki_hash_apps_unpriced",
+        len(hinoki_hash_applications()) - sum(design == "hashes" for _, design in HINOKI_ESTIMATES),
+    )
     guard(
         "hinoki_estimates",
-        "the verifier's time of each replayed circuit varies by under a twentieth over the sweep's profiles; the rates taken from the two at the measured profile's rate give the measured IronwoodJoinSplit's verifier low, by under a fifth; with the Orchard circuit's gadgets the IronwoodJoinSplit's estimated proof takes between a fifth and a third less time than the measured one and has under two thirds of its witness bits; every estimated witness pads to the measured circuit's length or half of it",
+        "the verifier's time of each replayed circuit varies by under a twentieth over the sweep's profiles; the rates taken from the two at the measured profile's rate give the measured IronwoodJoinSplit's verifier low, by under a fifth; with the Orchard circuit's gadgets the IronwoodJoinSplit's estimated proof takes between a fifth and a third less time than the measured one and has under two thirds of its witness bits; every estimated witness of the two circuits with curve arithmetic pads to the measured circuit's length or half of it; the prototype's binary relation takes the same bits for each AND gate of BLAKE3's Boolean circuit and of BLAKE2b's within a twentieth; a Bonsai verifier and a leanSPHINCS verifier with BLAKE3 are priced, at padded lengths within the range that is",
         all(max(v) < 1.05 * min(v) for v in verify_by_circuit.values())
         and 0 < 1 - hk_verify_est / hk_verify < 0.2
         and 1 / 5 < 1 - js_orchard["prove_ms"] / 1000 / HINOKI_PROVE_S < 1 / 3
         and js_orchard["witness_bits"] < 2 / 3 * hk["witness_bits"]
         and all(
             e["padded_log"] in (hk["padded_log"], hk["padded_log"] - 1)
-            for e in HINOKI_ESTIMATES.values()
+            for (_, design), e in HINOKI_ESTIMATES.items()
+            if design != "hashes"
+        )
+        and max(HINOKI_AND_BITS.values()) < 1.05 * min(HINOKI_AND_BITS.values())
+        and all((app, "hashes") in HINOKI_ESTIMATES for app in ("bonsai", "leansphincs_blake3"))
+        and all(
+            e["padded_log"] in HINOKI_PRICED_PADDED_LOGS
+            for (_, design), e in HINOKI_ESTIMATES.items()
+            if design == "hashes"
         ),
     )
     # The binary relation by part: its bits, inputs and gates together.
