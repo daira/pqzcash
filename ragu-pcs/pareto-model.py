@@ -11386,8 +11386,8 @@ def define_figures():
             cells = [round(parts[k] * untraced) for k in part_names]
             part_rows.append(
                 f"<tr><td>{HINOKI_APP_TITLES[app]}</td><td>{name}</td>"
-                + "".join(f'<td style="text-align: right">{fmt(c)}</td>' for c in cells)
-                + f'<td style="text-align: right">{fmt(round(sum(parts.values()) * untraced))}</td></tr>'
+                + "".join(f'<td style="text-align: right">{fmt(c)}\u00a0ms</td>' for c in cells)
+                + f'<td style="text-align: right">{fmt(round(sum(parts.values()) * untraced))}\u00a0ms</td></tr>'
             )
     fig("hinoki_parts_rows", "\n" + "\n".join(part_rows))
     fig("hinoki_hash_bits_share_pct", round(100 * statistics.mean(hash_bit_shares)))
@@ -14378,6 +14378,8 @@ PROSE_FILES = (
     "kishu-arithmetization.md",
     "kishu-made-of.md",
     "kishu-circuits.md",
+    "hinoki-arithmetization.md",
+    "hinoki-measurements.md",
     "hardware-wallets.md",
     "zoodles.md",
     "zoodles-epoch-set.md",
@@ -14693,6 +14695,8 @@ def write_book_files(page, data_json):
         "kishu-arithmetization": ("kishu-arithmetization.md", "kishu/arithmetization.html"),
         "kishu-made-of": ("kishu-made-of.md", "kishu/made-of.html"),
         "kishu-circuits": ("kishu-circuits.md", "kishu/circuits.html"),
+        "hinoki-arithmetization": ("hinoki-arithmetization.md", "hinoki/arithmetization.html"),
+        "hinoki-measurements": ("hinoki-measurements.md", "hinoki/measurements.html"),
         "hardware-wallets": (
             "hardware-wallets.md",
             "../zoodles/spend-authorization/hardware-wallets.html",
