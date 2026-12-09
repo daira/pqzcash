@@ -8354,3 +8354,59 @@ additions, is written and not posted.
 **How to work here**: commit at each logical boundary without asking, since a commit can be revised;
 but once the user has suggested an edit, more are likely, so batch a run of edits and use the
 quickest build that suffices. Vary one parameter at a time before saying what a stage follows.
+
+## 2026-12-09, later: a live tree, the census, and estimated Hinoki configurations
+
+Branch `hinoki`, pushed by the user at the commit that restated the sender's case; seven commits
+since, not pushed.
+
+**The IronwoodJoinSplit's tree is live.** The model had priced an input's path as the recovery
+circuit's, 27 levels with a static cap, which is right for a frozen pool. The Ironwood pool still
+takes notes, so no level can come from a cap, and the depth is a choice: 32, the depth of the
+Orchard and Ironwood trees (the user). A level costs under 1% of the circuit and doubles the
+capacity. As a very conservative bound, blocks of 100 Mbytes every 10 seconds holding nothing but
+these proofs would fill 32 levels in 186 days; the user does not take that load as one to plan
+for. The statement page has a "Design rationale" section, with "Note commitment tree" and "Elliptic
+curve operations", and links the formalization's files where the scalar multiplications'
+incomplete additions are proved sound.
+
+**The census is tracked.** Two patches, a script, and a table: the prototype's compiler records
+what each gate and lookup row adds to the relation, by the advice cell that owns it, and tests sum
+that by the Halo 2 region's name; the binary relation's builder reports its bits by path and by
+hash call. The sums are the compiled totals exactly. A BLAKE3 compression is about 18,400 bits of
+the binary relation and a BLAKE2b compression about 61,800, the same within 1% whatever the call's
+length. The prototype's fixed-base windows are of four bits, selected by a gate; its Sinsemilla
+generators are bound by a lookup.
+
+**Estimated configurations.** A circuit is priced by its inventory of gadgets, each at the census's
+unit cost, and the measured circuit's rates. The inventory is the model's own and agrees with the
+census of the prototype's IronwoodJoinSplit in every kind: nine fixed-base and two variable-base
+multiplications, 487 Sinsemilla chunks, two Poseidon permutations, 16 BLAKE2b compressions, two
+paths. Two designs: as the prototype builds, and with the Orchard circuit's gadgets and Sinsemilla
+that excludes exceptions. With the second the IronwoodJoinSplit is estimated at 0.445 s against the
+measured 0.594 s. The estimates are configurations of the Hinoki family, one for each design and
+padded length, plotted against the transaction's time and the verifier's alone. The verifier's time
+does not move with the profile; it is taken to follow products and binary gates, and gives the
+measured circuit's 11% low. Choosing a window width for Hinoki would need a new gadget and is left
+out (the user: fine for now). Only the IronwoodJoinSplit and a recovery transaction of one input
+have inventories.
+
+**Hinoki's native relation** is not Plonkish: a witness of bits; slots, which are intervals of
+those bits read as integers of a declared width; equations over Pallas that are sums of products of
+linear forms in the slots, of high degree; indexed lookups; and a relation of XOR and AND gates over
+the binary field on further bits, bound to slots.
+
+**A possible direction** (the user: record it, not for now). Hinoki's relation and Kishu's are close
+enough for a shared model in the manner of CCS: constraints as sums of products of matrix-vector
+products, with three additions that both systems have in some form. Variables are typed by a
+declared range, with a cost of proving the range in each system; constraint sets over several
+fields share one witness through bindings; and a lookup is a kind of constraint that a system
+without a lookup argument lowers to constraints. It would have two levels: an application as an
+inventory of gadgets, which now exists for Hinoki, and each gadget in such a form over its natural
+field, with lowering rules to a target for the degree and for arithmetic emulated in another field.
+The choices that are now inside cost formulas, windows and multiplication routes, would become
+choices among lowerings, and one description of a gadget would price every family.
+
+**Open for Hinoki**: inventories for the other applications, with the hashes that the prototype has
+no binary circuit for scaled from BLAKE2b and BLAKE3; whether costs follow the padded length; and
+the binary sum-check's rate.
