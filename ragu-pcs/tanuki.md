@@ -90,9 +90,10 @@ measured <!--fig:hinoki_verify_ms-->130<!--/fig--> ms, and the opening is the l
 it.<!--/guard--> For a recovery transaction of one input it
 is <!--fig:tanuki_verify_recovery_ms-->20<!--/fig--> ms.
 
-The deciders that the frontier page gives the other families leave the constraints' evaluation
-out, Kishu's among them: they are the verification of a commitment's opening. So Tanuki's figure
-and Hinoki's are not on the same terms as those, and are the larger for it.
+With no proof-carrying data the frontier page takes a decider to be [the whole verification of the
+one proof](pareto-template.html#no-pcd), so Kishu's then has the same evaluation of its constraints
+added to its check of the opening. The model has no such count for BitZ, the 𝔽₂ family, or Akita's
+own fields, whose deciders stay the check of an opening and are low by that much.
 
 ## What is not priced
 

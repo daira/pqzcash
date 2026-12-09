@@ -1722,6 +1722,16 @@ def piop_word_mults(piop):
     )
 
 
+def piop_verifier_word_mults(piop):
+    """Word multiplications of a verifier that evaluates the constraints at a point itself,
+    with no commitment to them: one pass over the coefficients, at the prover's cost for a
+    coefficient, and a field multiplication for each product term."""
+    terms, small, field, _, wide_terms, wide_nonzeros = (*piop, 0, 0, 0)[:PIOP_PARTS]
+    return (small + wide_nonzeros) * NONZERO_SMALL_WORD_MULTS + (
+        field + terms + wide_terms
+    ) * NONZERO_FIELD_WORD_MULTS
+
+
 def piop_range_word_mults(piop):
     """The range checks' share of piop_word_mults."""
     return (piop[3] if len(piop) > 3 else 0) * CONSTRAINT_TERM_WORD_MULTS
@@ -4586,13 +4596,29 @@ APPLICATIONS = {  # the page's transaction applications, in each arithmetization
 # The work of Kishu's constraint PIOP per application, by multiplication route, which the
 # transaction measure adds to its configurations (DATA.piop); the other families' PIOPs are inside
 # their measured or modelled provers.
+class StatementWork(dict):
+    """A Kishu application's constraint work by arithmetization and policy, with the work of
+    a verifier that evaluates those constraints itself (`verifier`) in the same shape."""
+
+
 def by_statement(work):
     """A Kishu application's constraint work for each route and each policy that applications
     are costed under: `work(route, hp)` is its constraint counts."""
-    return {
-        a: {hp: round(piop_word_mults(work(kishu_route(a), hp))) for hp in STATEMENT_POLICIES}
+    table = StatementWork(
+        {
+            a: {hp: round(piop_word_mults(work(kishu_route(a), hp))) for hp in STATEMENT_POLICIES}
+            for a in KISHU_ARITHS
+        }
+    )
+    # What a verifier of one proof adds to its decider for the application (VERIFIER_WORK).
+    table.verifier = {
+        a: {
+            hp: round(piop_verifier_word_mults(work(kishu_route(a), hp)))
+            for hp in STATEMENT_POLICIES
+        }
         for a in KISHU_ARITHS
     }
+    return table
 
 
 PIOP_WORK = {
@@ -7116,16 +7142,11 @@ def tanuki_verify_parts(app, route, hp=HashPolicy.BLAKE3):
     product term: a verifier that evaluates the constraints at a point itself, as Hinoki's
     does, with no commitment to them."""
     piop = TANUKI_COUNTS[app][1](route, hp)
-    terms, small, field, _, wide_terms, wide_nonzeros = (*piop, 0, 0, 0)[:PIOP_PARTS]
     stages = HINOKI_VERIFY_STAGE_MS
     return dict(
         opening=stages["opening_weights"]
         + stages["opening"] * TANUKI_OPENING_DIGITS / HINOKI_OPENING_DIGITS,
-        constraints=(
-            (small + wide_nonzeros) * NONZERO_SMALL_WORD_MULTS
-            + (field + terms + wide_terms) * NONZERO_FIELD_WORD_MULTS
-        )
-        / WORD_MULTS_PER_MS,
+        constraints=piop_verifier_word_mults(piop) / WORD_MULTS_PER_MS,
     )
 
 
@@ -8303,6 +8324,10 @@ points.append(
         folded=0,
         frontier=False,  # it is in no frontier of the model's own, which are over a merge's measures
         measured={"ironwood_joinsplit": round(HINOKI_PROVE_S * 1000 * WORD_MULTS_PER_MS)},
+        # A one-proof configuration's verifier is of the circuit that it carries.
+        verify_by_app={
+            "ironwood_joinsplit": round(statistics.median(HINOKI["verify_ms"]) * WORD_MULTS_PER_MS)
+        },
         label=f"2^{HINOKI['padded_log']} witness bits in 2^{HINOKI['rows_log']} rows, rates 1/{2 ** HINOKI['rate_logs'][0]} and 1/{2 ** HINOKI['rate_logs'][1]}, {HINOKI['queries'][0]} and {HINOKI['queries'][1]} queries, {HINOKI['query_grinding_bits']}-bit grinding, BLAKE3 tree, measured, no zero knowledge",
     )
 )
@@ -8323,6 +8348,7 @@ for _rows in HINOKI_PLOTTED_SHAPES:
                 step_prover=_work,
                 verify=round(_r["verify_ms"] * WORD_MULTS_PER_MS),
                 measured={"ironwood_joinsplit": _work},
+                verify_by_app={"ironwood_joinsplit": round(_r["verify_ms"] * WORD_MULTS_PER_MS)},
                 label=_hinoki_measured["label"].replace(
                     f"in 2^{HINOKI['rows_log']} rows", f"in 2^{_rows} rows"
                 ),
@@ -8344,6 +8370,9 @@ for _design, _name in HINOKI_DESIGNS.items():
                 step_prover=max(_work.values()),
                 verify=round(max(e["verify_ms"] for e in _apps.values()) * WORD_MULTS_PER_MS),
                 measured=_work,
+                verify_by_app={
+                    a: round(e["verify_ms"] * WORD_MULTS_PER_MS) for a, e in _apps.items()
+                },
                 measures=("transaction", "verify"),
                 estimated=_design,
                 label=f"2^{_padded_log} witness bits, {_name}, estimated from the measured circuit's rates, no zero knowledge",
@@ -8372,6 +8401,10 @@ for _padded_log, _apps in sorted(_tanuki_by_length.items()):
                 max(sum(e["verify_parts"].values()) for e in _apps.values()) * WORD_MULTS_PER_MS
             ),
             measured=_work,
+            verify_by_app={
+                a: round(sum(e["verify_parts"].values()) * WORD_MULTS_PER_MS)
+                for a, e in _apps.items()
+            },
             measures=("transaction", "verify"),
             estimated="tanuki",
             label=f"2^{_padded_log} witness bits in 2^{HINOKI['rows_log']} rows, Pallas by fingerprint, estimated from Hinoki's measured rates and Kishu's counts, no zero knowledge",
@@ -12130,6 +12163,21 @@ def define_figures():
         tanuki_v_ms < hk_verify / 3 and tanuki_v["opening"] > tanuki_v_ms / 2,
     )
     guard(
+        "decider_one_proof",
+        "every one-proof configuration of Hinoki and Tanuki has a decider for each circuit that it carries; and what a Kishu decider adds for the IronwoodJoinSplit by the fingerprint route with no proof-carrying data is the constraints' part of Tanuki's verifier",
+        all(
+            set(p["verify_by_app"]) == set(p["measured"])
+            for p in points
+            if p["family"] in (Family.HINOKI_PASTA, Family.TANUKI)
+        )
+        and abs(
+            PIOP_WORK["ironwood_joinsplit"].verifier[KISHU_ARITH[TANUKI_ROUTE]][HashPolicy.BLAKE3]
+            / WORD_MULTS_PER_MS
+            - tanuki_v["constraints"]
+        )
+        < 0.01,
+    )
+    guard(
         "tanuki_route",
         "for the IronwoodJoinSplit the limb route takes over one and a half times the witness bits of the fingerprint route, and its estimated proof takes longer in every part but the grinding; Tanuki's configurations take the fingerprint route",
         tanuki_limbs["witness_bits"] > 1.5 * tanuki_js["witness_bits"]
@@ -14853,6 +14901,16 @@ data = dict(
             for a, by_policy in by_arith.items()
         }
         for app, by_arith in PIOP_WORK.items()
+    },
+    # What the decider of one proof with no proof-carrying data adds for the application,
+    # for a configuration whose decider is otherwise the check of a commitment's opening.
+    verify_piop={
+        app: {
+            a.value: {hp.value: work for hp, work in by_policy.items()}
+            for a, by_policy in by_arith.verifier.items()
+        }
+        for app, by_arith in PIOP_WORK.items()
+        if isinstance(by_arith, StatementWork)
     },
     alternatives={
         app: {
