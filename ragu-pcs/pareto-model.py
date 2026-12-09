@@ -6430,6 +6430,16 @@ with (HERE / "estimates" / "hinoki-profiles.tsv").open() as f:
     ]
 # The sweep's rows that differ from the measured circuit's profile in the first rate alone.
 HINOKI_PROFILE = dict(fold_arity_log=4, grinding_bits=16, rows_log=17)
+# What the prototype's two circuits compile to, by the Halo 2 region that each gate and lookup
+# row belongs to (estimates/hinoki-census.tsv, by scripts/hinoki-census.sh): the regions of a
+# kind, and the witness bits, products, and equations that compiling them added. The binary
+# relation's own bits are not in it.
+with (HERE / "estimates" / "hinoki-census.tsv").open() as f:
+    HINOKI_CENSUS = {}
+    for _r in csv.DictReader(f, delimiter="\t"):
+        HINOKI_CENSUS.setdefault(_r["circuit"], {})[_r["region"]] = {
+            k: int(_r[k] or 0) for k in ("regions", "bits", "products", "equations")
+        }
 HINOKI_RATE_ROWS = [
     r for r in HINOKI_PROFILE_ROWS if all(r[k] == v for k, v in HINOKI_PROFILE.items())
 ]
@@ -10733,6 +10743,57 @@ def define_figures():
         "bitz_probably_optimistic",
         "Hinoki's measured time for the IronwoodJoinSplit, without zero knowledge, is over five times this model's time for BitZ in one proof with it",
         HINOKI_PROVE_S * RATE_PER_S > 5 * bitz_js[1],
+    )
+    # What the circuits are made of, by the census.
+    census, action_census = HINOKI_CENSUS["joinsplit"], HINOKI_CENSUS["action"]
+    total, additions = census["(total)"], census["complete point addition"]
+    fig("hinoki_census_bits_m", millions(total["bits"], 3))
+    fig("hinoki_census_additions", fmt(additions["regions"]))
+    fig("hinoki_census_additions_bits_pct", round(100 * additions["bits"] / total["bits"]))
+    fig(
+        "hinoki_census_additions_products_pct",
+        round(100 * additions["products"] / total["products"]),
+    )
+    fig("hinoki_census_addition_bits", fmt(round(additions["bits"] / additions["regions"])))
+    fig("hinoki_census_addition_products", round(additions["products"] / additions["regions"]))
+    fig("hinoki_census_windows", fmt(census["select fixed-base window"]["regions"]))
+    variable = action_census["variable-base scalar mul"]
+    fixed = [
+        action_census[f"Full-width fixed-base mul ({part})"]
+        for part in ("incomplete addition", "last window, complete addition")
+    ]
+    fig("hinoki_census_variable_bits", fmt(variable["bits"]))
+    fig("hinoki_census_variable_products", fmt(variable["products"]))
+    fig(
+        "hinoki_census_fixed_bits",
+        fmt(int(round(sum(part["bits"] for part in fixed) / fixed[0]["regions"], -2))),
+    )
+    fig(
+        "hinoki_census_fixed_products",
+        fmt(int(round(sum(part["products"] for part in fixed) / fixed[0]["regions"], -1))),
+    )
+    action_additions = action_census["complete point addition"]
+    guard(
+        "hinoki_census",
+        "the census of the IronwoodJoinSplit's regions sums to the measured relation's witness bits outside the binary relation, its products, and its equations, and the Action circuit's to the replayed relation's; complete point additions are over three quarters of the IronwoodJoinSplit's witness bits outside the binary relation and over two thirds of its products; a complete addition has the same bits and products within a tenth in the two circuits; the Action circuit has one variable-base multiplication and five full-width fixed-base ones",
+        total["bits"] == hk["witness_bits"] - hk["binary_bits"]
+        and total["products"] == hk["products"]
+        and total["equations"] == hk["equations"]
+        and action_census["(total)"]["bits"] == HINOKI_REPLAY["circuits"]["action"]["witness_bits"]
+        and action_census["(total)"]["products"] == HINOKI_REPLAY["circuits"]["action"]["products"]
+        and additions["bits"] > 0.75 * total["bits"]
+        and additions["products"] > 2 / 3 * total["products"]
+        and all(
+            abs(
+                (action_additions[k] / action_additions["regions"])
+                / (additions[k] / additions["regions"])
+                - 1
+            )
+            < 0.1
+            for k in ("bits", "products")
+        )
+        and variable["regions"] == 1
+        and all(part["regions"] == 5 for part in fixed),
     )
     # The rates, and the replay's check of them.
     hr, replay = HINOKI_RATES, HINOKI_REPLAY["circuits"]

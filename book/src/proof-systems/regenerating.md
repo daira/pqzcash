@@ -402,6 +402,20 @@ proofs, and build against a halo2 checkout beside the orchard one. Neither chang
   RAYON_NUM_THREADS=1 HALO2_FULL_BITZ_TRACE=1 HALO2_BITZ_OPENING_TIMINGS=1 \
       target/release/deps/recovery-* --bench 2>&1 | python hinoki-stages.py
   ```
+- **The census of the circuits by region**
+  ([`estimates/hinoki-census.tsv`](../../../ragu-pcs/estimates/hinoki-census.tsv)) needs two more
+  patches, the second of each directory:
+  [`scripts/patches/halo2/0002-*`](../../../ragu-pcs/scripts/patches/halo2/) has the compiler
+  write what each gate and lookup row adds to the relation, by the advice cell that owns it, where
+  `HALO2_BITZ_COUNTS` names a file; and
+  [`scripts/patches/orchard/0003-*`](../../../ragu-pcs/scripts/patches/orchard/) adds two tests
+  that compile a key for the Action circuit and for the IronwoodJoinSplit and sum those counts by
+  region. [`scripts/hinoki-census.sh`](../../../ragu-pcs/scripts/hinoki-census.sh) builds and
+  runs them. It proves and times nothing:
+
+  ```
+  scripts/hinoki-census.sh ORCHARD_CLONE DIRECTORY > estimates/hinoki-census.tsv
+  ```
 - **The check of the rates** is a replay of the prototype's archived benchmark, at the orchard and
   halo2 revisions that `HINOKI_REPLAY` in the model names:
   [`scripts/hinoki-replay.sh`](../../../ragu-pcs/scripts/hinoki-replay.sh). Its `build` exports

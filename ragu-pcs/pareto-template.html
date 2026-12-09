@@ -1360,6 +1360,26 @@ code { font-family: var(--mono); font-size: 0.92em; }
   Pallas are <!--fig:hinoki_sumchecks_pct-->23<!--/fig-->% and the hashes' sum-check over the binary
   field <!--fig:hinoki_binary_pct-->21<!--/fig-->%. So the code's rate, which sets the commitment's
   cost, matters little to the prover, and a low rate buys a small proof cheaply.</p>
+  <h4 id="hinoki-census">What the circuit is made of</h4>
+  <p>The prototype's compiler can be made to record what each gate and lookup row adds to the
+  relation, and those counts summed by the Halo 2 region that holds the
+  gate. <!--guard:hinoki_census:41bef3-->The regions' sums are the compiled relation's totals
+  exactly. Of the IronwoodJoinSplit's <!--fig:hinoki_census_bits_m-->6.03 million<!--/fig--> witness bits
+  outside the binary relation, <!--fig:hinoki_census_additions_bits_pct-->80<!--/fig-->% are in
+  its <!--fig:hinoki_census_additions-->2,565<!--/fig--> complete point additions,
+  with <!--fig:hinoki_census_additions_products_pct-->71<!--/fig-->% of its products:
+  about <!--fig:hinoki_census_addition_bits-->1,881<!--/fig--> bits
+  and <!--fig:hinoki_census_addition_products-->20<!--/fig--> products an addition. The prototype's
+  circuit adds by complete additions throughout: in its <!--fig:hinoki_census_windows-->576<!--/fig-->
+  fixed-base windows, which are of four bits, in its two variable-base multiplications, and in
+  Sinsemilla. The Action circuit uses the Orchard circuit's gadgets, whose additions are
+  incomplete where that is sound. There a variable-base multiplication
+  is <!--fig:hinoki_census_variable_bits-->320,459<!--/fig--> bits
+  and <!--fig:hinoki_census_variable_products-->2,937<!--/fig--> products, and a full-width fixed-base
+  one about <!--fig:hinoki_census_fixed_bits-->109,200<!--/fig--> bits
+  and <!--fig:hinoki_census_fixed_products-->1,120<!--/fig--> products.<!--/guard--> So the measured
+  configuration is of a circuit that would shrink
+  with the additions that the IronwoodJoinSplit's statement allows, as the model's other families' circuits have.</p>
   <h4 id="hinoki-estimate">Estimating another circuit</h4>
   <p>The stages give rates for another circuit. <!--guard:hinoki_rates_hold:c46fb1-->A proof costs
   about <!--fig:hinoki_rate_bit_ns-->44<!--/fig-->&nbsp;ns for each witness bit, in the bit sum-check
