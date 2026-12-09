@@ -586,7 +586,7 @@ code { font-family: var(--mono); font-size: 0.92em; }
   quarter smaller (<!--fig:f2_rec_1_8_192_kb-->176 kbytes<!--/fig-->
   against <!--fig:f2_1_8_192_kb-->240 kbytes<!--/fig--> at rate 1/8).<!--/guard--></p>
   <div class="tablewrap" id="frontier-table"><table id="table"><thead><tr>
-    <th>Family</th><th>Configuration</th><th class="num">Proof size</th><th class="num">Prover<br>commitments</th><th class="num">Accumulation prover</th><th class="num">Decider</th><th class="num">Transaction</th><th class="num">Accumulator memory</th><th class="num">Peak fuse memory</th><th class="num">Accumulation</th><th class="num">Merge circuit</th><th class="num">Commitments<br>folded</th><th>Pasta<br>arithmetic</th><th>Assumption</th><th>Changes<br>needed</th><th>Time<br>basis</th><th>Frontier</th>
+    <th>Family</th><th>Configuration</th><th class="num">Proof size</th><th class="num">Prover<br>commitments</th><th class="num">Accumulation prover</th><th class="num">Decider</th><th class="num">Transaction</th><th class="num">Accumulator memory</th><th class="num">Peak fuse memory</th><th class="num">Accumulation</th><th class="num">Merge circuit</th><th class="num">Commitments<br>folded</th><th>Pasta<br>arithmetic</th><th>Assumption</th><th>Changes<br>needed</th><th>Figures'<br>basis</th><th>Frontier</th>
   </tr></thead><tbody></tbody></table></div>
 
   <h2 id="axes">What the axes mean</h2>
@@ -643,7 +643,7 @@ code { font-family: var(--mono); font-size: 0.92em; }
   <h3 id="time-basis">Where the times come from</h3>
   <p>The page shows every family's prover work in one unit, 64‑bit multiplications or the
   milliseconds they take at one rate. The unit does not say which figures come from a stopwatch
-  and which from a count. <a href="#frontier-table">The table's Time basis column</a> does, in
+  and which from a count. <a href="#frontier-table">The table's column for the figures' basis</a> does, in
   three kinds:</p>
   <ul>
     <li><b>measured</b>: times from runs of the scheme's implementation, at or near a configuration's
@@ -3610,7 +3610,7 @@ function render() {
   const configurations = [...front, ...familyOnly].sort((a, b) => a.bytes - b.bytes);
   for (const p of configurations) {
     const tr = document.createElement('tr'); tr.className = 'frontier';
-    tr.innerHTML = `<td><span class="swatch ${SYMBOL[p.change]}" style="background:${COLORS[p.family]}"></span> ${famName(p.family)}</td><td>${powers(labelOf(p))}</td><td class="num">${fmt(p.bytes)} bytes</td><td class="num">${fmtWork(val(p, 'prover'))} ${uname}</td><td class="num">${p.measured ? '' : `${fmtWork(val(p, 'accumulation_prover'))} ${uname}`}</td><td class="num">${fmtWork(val(p, 'verify'))} ${uname}</td><td class="num">${p.step_prover === null ? '' : sides.map(side => p[`transaction_${side}`] === null ? '' : `${fmtWork(val(p, `transaction_${side}`))} ${uname}<br>(${stepsText(p, side)})`).join(' / ')}</td><td class="num">${p.measured ? '' : `${fmt(p.memory)} bytes`}</td><td class="num">${fmt(p.peak_memory)} bytes</td><td class="num">${p.measured ? '' : `${p.accumulation} atoms`}</td><td class="num">${p.measured ? '' : `${fmt(p.gates)} ${mergeUnitPadded(p.family)}`}</td><td class="num">${p.measured ? '' : p.folded}</td><td>${p.pasta_arith}</td><td>${ASSUMPTION[p.family]}</td><td>${CHANGE[p.change]}</td><td>${DATA.time_basis[p.family]}</td><td>${front.has(p) ? 'overall' : 'family'}</td>`;
+    tr.innerHTML = `<td><span class="swatch ${SYMBOL[p.change]}" style="background:${COLORS[p.family]}"></span> ${famName(p.family)}</td><td>${powers(labelOf(p))}</td><td class="num">${fmt(p.bytes)} bytes</td><td class="num">${fmtWork(val(p, 'prover'))} ${uname}</td><td class="num">${p.measured ? '' : `${fmtWork(val(p, 'accumulation_prover'))} ${uname}`}</td><td class="num">${fmtWork(val(p, 'verify'))} ${uname}</td><td class="num">${p.step_prover === null ? '' : sides.map(side => p[`transaction_${side}`] === null ? '' : `${fmtWork(val(p, `transaction_${side}`))} ${uname}<br>(${stepsText(p, side)})`).join(' / ')}</td><td class="num">${p.measured ? '' : `${fmt(p.memory)} bytes`}</td><td class="num">${p.measures && !p.measures.includes('peak_memory') ? '' : `${fmt(p.peak_memory)} bytes`}</td><td class="num">${p.measured ? '' : `${p.accumulation} atoms`}</td><td class="num">${p.measured ? '' : `${fmt(p.gates)} ${mergeUnitPadded(p.family)}`}</td><td class="num">${p.measured ? '' : p.folded}</td><td>${p.pasta_arith}</td><td>${ASSUMPTION[p.family]}</td><td>${CHANGE[p.change]}</td><td>${p.basis}</td><td>${front.has(p) ? 'overall' : 'family'}</td>`;
     tbody.appendChild(tr);
   }
   if (!configurations.length) tbody.innerHTML = '<tr><td colspan="16">No family selected.</td></tr>';
