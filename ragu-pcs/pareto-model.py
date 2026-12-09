@@ -8078,6 +8078,11 @@ TIME_BASIS = {
     family: basis for basis, families in TIME_BASIS_GROUPS.values() for family in families
 }
 assert set(TIME_BASIS) == set(Family) and set(TIME_BASIS.values()) <= set(TIME_BASES)
+# How well a configuration's figures are founded, as a requirement of the dominance test
+# beside the assumption: a configuration is dominated only by one whose figures are at least
+# as well founded. The levels are the time bases in their order, and last "estimated", for a
+# configuration priced from another's measured rates and not from a run or a count of its own.
+CONFIDENCE_BASES = (*TIME_BASES, "estimated")
 
 for p in points:
     mul_route = p.get("route") or FIXED_MUL_ROUTE.get(p["family"])
@@ -8092,9 +8097,9 @@ for p in points:
     # assumption: the configurations derived from BEEP, and every configuration of the 170-bit
     # level.
     derived = p.get("profile") == "beep" or p["floor"] == LEVEL3_FLOOR
-    # An estimated configuration is ranked beyond every other, so that it removes neither a
-    # certified configuration nor a measured one from a frontier.
-    p["assumption"] = 3 if p.get("estimated") else 2 if derived else ASSUMPTION_LEVEL[p["family"]]
+    p["assumption"] = 2 if derived else ASSUMPTION_LEVEL[p["family"]]
+    p["basis"] = "estimated" if p.get("estimated") else TIME_BASIS[p["family"]]
+    p["confidence"] = CONFIDENCE_BASES.index(p["basis"])
 
 # Each point's arithmetization and its step's capacity in that arithmetization's unit, for
 # the transaction measure (see APPLICATIONS); Kishu's configurations set theirs in kishu_costs.
@@ -8140,7 +8145,7 @@ def pareto(pts, eps=FRONTIER_TOLERANCE):
     measures = ("bytes", "prover", "accumulation")
 
     def requirements(p):
-        return (-p["pasta"], p["assumption"], CHANGE_LEVEL[p["change"]])
+        return (-p["pasta"], p["assumption"], p["confidence"], CHANGE_LEVEL[p["change"]])
 
     def product(p):
         return sum(math.log(p[m]) if p[m] > 0 else -math.inf for m in measures)

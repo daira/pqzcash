@@ -346,13 +346,13 @@ code { font-family: var(--mono); font-size: 0.92em; }
   many configurations crowd the picture.</p>
   <p>Each class, pre-quantum (Pedersen-IPA) and post‑quantum (the rest), has its own frontier: the
   configurations of the class, among the selection above, that nothing else in the class dominates.
-  A configuration dominates another when it is at least as good on six axes and better on at least
-  one. Where a chosen measure is a transaction prover there is a seventh, which is not plotted:
-  whether the configuration proves that transaction in <a href="#no-pcd">one step</a>. The axes are compressed proof bytes, the selected second and third measures, and three
+  A configuration dominates another when it is at least as good on seven axes and better on at least
+  one. Where a chosen measure is a transaction prover there is an eighth, which is not plotted:
+  whether the configuration proves that transaction in <a href="#no-pcd">one step</a>. The axes are compressed proof bytes, the selected second and third measures, and four
   requirements, described under <a href="#requirements">Pasta and the scheme assumption</a> and
   under <a href="#changes">Parameter changes against design changes</a>: native or relation Pasta
-  arithmetic, the security assumption, and the changes a configuration
-  needs. <a href="#frontier-table">The table</a> lists both frontiers, and each family's own
+  arithmetic, the security assumption, how well the configuration's figures are founded, and the
+  changes a configuration needs. <a href="#frontier-table">The table</a> lists both frontiers, and each family's own
   frontier besides, marked "family" in the last column, so that every scheme's best configurations
   appear even where its class dominates it. Header size only adds bytes, the same to every configuration, so
   the control sets one header for all.</p>
@@ -370,9 +370,9 @@ code { font-family: var(--mono); font-size: 0.92em; }
   requirements, the one taken later is better than the other by more than the tolerance on some
   measure. The product orders the configurations whatever the measures' units.</p>
   <h3 id="requirements">Pasta and the scheme assumption</h3>
-  <p>Three things enter the dominance test as requirements rather than costs: the Pasta arithmetic
-  that the Ironwood recovery circuit needs, the security assumption, and the changes to Ragu that a
-  configuration needs, which <a href="#changes">a later section</a> takes
+  <p>Four things enter the dominance test as requirements rather than costs: the Pasta arithmetic
+  that the Ironwood recovery circuit needs, the security assumption, how well a configuration's
+  figures are founded, and the changes to Ragu that a configuration needs, which <a href="#changes">a later section</a> takes
   up. <a href="#frontier-table">The table's Pasta arithmetic column</a> says how each scheme
   realises the first:</p>
   <!--guard:pasta_native_list:c45c07--><ul>
@@ -403,6 +403,13 @@ code { font-family: var(--mono); font-size: 0.92em; }
   frontier, however much cheaper it is. The Boolean-over-Akita configuration's security ledger is open, which
   is treated as making a stronger assumption. So are <a href="#bitz">BitZ's configurations under BEEP</a>,
   which are derived from an analysis that the measured implementation does not use.</p>
+  <p>How well the figures are founded is a separate requirement from the assumption. Its levels
+  are the bases of <a href="#time-basis">Where the times come from</a>, in their order: measured,
+  calibrated, modelled, and last estimated, which is a configuration priced from another's measured
+  rates and not from a run or a count of its own, as <a href="#hinoki-estimate">Hinoki's estimated
+  configurations</a> are. A configuration is dominated only by one whose figures are at least as
+  well founded. So a modelled configuration never removes a measured one from a frontier, however
+  much cheaper it claims to be, and an estimate removes nothing but another estimate.</p>
   <h3 id="measures">Which measures</h3>
   <p>The second and third measures are chosen independently from the same eight. The defaults are
   decider work for the second and the transaction prover for the third, with the IronwoodJoinSplit
@@ -1449,8 +1456,9 @@ code { font-family: var(--mono); font-size: 0.92em; }
   throughout; and one with the Orchard circuit's scalar multiplications, as the Action circuit
   compiles them, and Orchard's Sinsemilla with the checks that exclude exceptional cases, whose
   cost is an estimate. The estimated configurations are plotted where zero knowledge is not
-  required, against the transaction's time and the verifier's alone, and are ranked with the
-  strongest assumption.</p>
+  required, against the transaction's time and the verifier's alone. Their figures are estimated, the last
+  level of <a href="#requirements">how well a configuration's figures are founded</a>, so they remove no
+  other configuration from a frontier.</p>
   <table>
   <thead><tr><th>Circuit</th><th>Design</th><th>Witness bits</th><th>Products</th><th>Proof</th><th>Proof size</th><th>Verifier</th></tr></thead>
   <tbody><!--fig:hinoki_estimate_rows-->
@@ -2662,9 +2670,9 @@ const ASSUMPTION = { ragu_pedersen: 'discrete log on Pallas and Vesta', akita_fp
 const hashBased = family => ASSUMPTION[family] === 'random oracle';
 const SYMBOL = { none: 'circle', code: 'square', design: 'square' };
 const CHANGE = { none: 'parameters only', code: 'code changes', design: 'design changes' };
-// Pareto dominance on six axes: bytes, the chosen second and third measures, native support for
-// the Pasta base field (more is better), the security assumption, and the changes needed (both
-// less is better). For each chosen measure that is a transaction prover there is one more
+// Pareto dominance on seven axes: bytes, the chosen second and third measures, native support for
+// the Pasta base field (more is better), the security assumption, how well the figures are
+// founded, and the changes needed (all three, less is better). For each chosen measure that is a transaction prover there is one more
 // requirement, which the page does not show as an axis: 1 for a configuration that proves that
 // transaction in one step and 2 for any other, so that taking more steps never beats taking one. The assumption ranks a random oracle alone below Module-SIS with a random
 // oracle, below the open security ledger; the changes rank parameters only below code below
@@ -2678,7 +2686,7 @@ function frontierAmong(pts, second, third) {
   const eps = +document.querySelector('input[name=tolerance]:checked').value;
   const measures = p => [p.bytes, p[second], p[third]];
   const stepKeys = [second, third].filter(k => k.startsWith('transaction_')).map(k => 'steps_' + k.slice('transaction_'.length));
-  const requirements = p => [-p.pasta, p.assumption, DATA.change_level[p.change], ...stepKeys.map(k => p[k] === 1 ? 1 : 2)];
+  const requirements = p => [-p.pasta, p.assumption, p.confidence, DATA.change_level[p.change], ...stepKeys.map(k => p[k] === 1 ? 1 : 2)];
   const configurations = pts.map((p, i) => {
     const m = measures(p);
     return { p, i, m, r: requirements(p), product: m.reduce((sum, v) => sum + (v > 0 ? Math.log(v) : -Infinity), 0) };
