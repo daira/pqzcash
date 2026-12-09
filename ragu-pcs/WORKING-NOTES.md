@@ -8490,3 +8490,59 @@ should move; inventories for the other applications with curve arithmetic; wheth
 follow the bits in use or the padded length; the binary sum-check's rate; the planning run for the
 faster opening schedule; whether the opening's commitment time is already charged as the mask's;
 and the zk note's body, which still speaks of the aggregator.
+
+## 2026-12-09, after the merges: the grid's shape, a Hinoki section, and Tanuki
+
+zcash/pqzcash#50 is merged, as #51 was. Branch `product-tree-shape`, from the merged `main`.
+
+**The product trees, compared.** The entry above says that Hinoki's product trees take six times
+the BitZ proof of concept's. Measured at the same $2^{23}$ bits, on mains, it is about nine: 189 ms
+against 20.7 ms. The proof of concept cannot open at a 255-bit modulus: its prime is at most 113
+bits, since the exponent lift needs the integer sum under the binary field's group order. So the
+question of the entry above was the wrong one. BitZ opens at a small random prime whatever the
+ring is, with one tree a column, and pays for Pallas in committed quotients. Hinoki opens over
+Pallas with three digits of 86 bits and a tree for each. The model's BitZ rows stay as they are.
+
+**The shape of the grid of bits** accounts for the rest. Three of the nine is the digits. The other
+three is that the proof of concept is built for a wide grid, $2^{13}$ rows, and takes 4.2 times as
+long in Hinoki's $2^{17}$, where it is slower for each tree than Hinoki is. Hinoki's trees take the
+same time in any shape of up to $2^{15}$ rows and longer above. A column costs 16 bytes of proof for
+each digit, so a wide grid is a larger proof. Both programs are measured in six shapes, by a new
+script for the proof of concept and more rows of Hinoki's sweep.
+
+**The measured IronwoodJoinSplit by shape**, with its row count read from the environment by a
+fourth patch: its time is level within 3.8% from $2^{14}$ to $2^{17}$ rows and 13% longer at
+$2^{18}$, so the product of its time and size is least at the prototype's own $2^{17}$ rows. The run
+at that shape reproduces the measured proof's size, and its time within 0.3%. The earlier recovery
+circuit's knee is at $2^{16}$: a knee belongs to a circuit. Each shape whose product is within 15%
+of the least is a measured configuration of the family (the user's rule), which is $2^{15}$ to
+$2^{18}$ rows. The verifier's time moves with the shape, which the page had not allowed for.
+
+**A Hinoki section of the book** (the user), under Proof Systems after Kishu's: an introduction,
+"Hinoki's Arithmetization", which is new, and "Hinoki's Measurements and Estimates", which is what
+the frontier page's Hinoki section held. The frontier page keeps what it plots and on what terms.
+The arithmetization page was written from the prototype's source: a witness of bits; slots; a
+compiler that specializes gates row by row, resolves copy cycles to one wire, and infers widths;
+equations over Pallas as sums of products of linear forms; lookups by LogUp for two table formats;
+a binary relation bound to cells; and one opening through the exponent lift.
+
+**Guards, one a claim** (the user: a failure should show what has failed). The shape's guards are
+six, each around its own sentence. That caught two wrong claims of mine as they were written. The
+older guard on Hinoki's estimates still bundles six claims.
+
+**Tanuki, a possible family** (the user; not modelled). Hinoki's commitment, opening, and binary
+relation, with Kishu's way of doing Pallas arithmetic, by limbs or by projection from a smaller
+checking field, and constraints of degree two. Under a commitment to bits a Booleanity check proves
+nothing, and tribits lose their reason, so the hybrid would drop both; the user has not answered
+whether ze meant them kept. It would have fewer trees in the lift and sum-checks in a small field,
+and would emulate Pallas. With no Akita the checking field is free to choose, and a prime of about
+113 bits makes it close to BitZ as its paper gives it. Priced from Hinoki's measured parts, it would
+say how much of the gap between the model's BitZ and measured Hinoki is the choice to work over
+Pallas.
+
+**Open**: the guard on Hinoki's estimates, to split; Tanuki, if wanted; and the items of the entry
+above but for the first.
+
+**How to work here**: the proof of concept's benchmark needs `RAYON_NUM_THREADS=1` as well as its
+own flag for one thread; vary one parameter in both programs before calling a gap unexplained; and
+measure the circuit that is plotted, since another circuit's curve has its knee elsewhere.
