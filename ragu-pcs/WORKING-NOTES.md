@@ -8410,3 +8410,56 @@ choices among lowerings, and one description of a gadget would price every famil
 **Open for Hinoki**: inventories for the other applications, with the hashes that the prototype has
 no binary circuit for scaled from BLAKE2b and BLAKE3; whether costs follow the padded length; and
 the binary sum-check's rate.
+
+## 2026-12-09, evening: the figures' basis as a requirement, and Hinoki on hashes
+
+Branch `hinoki`. This entry follows the one above; the branch is ready for a pull request.
+
+**A fault of mine, found by the user.** The estimated Hinoki configurations removed the measured one
+from the page's data for a day. The model prunes, within a family, any configuration that another
+beats on all its own measures, which is sound where those measures do not depend on the
+application. A one-proof configuration's measures are those of the circuit it carries, so two that
+carry different circuits must not prune each other. They no longer do. The check that would have
+caught it is to ask the page, at the settings a change is for, which configurations it plots.
+
+**How well figures are founded is a requirement of its own** (the user), beside the assumption:
+measured, calibrated, modelled, and last estimated, by configuration. A configuration is dominated
+only by one whose figures are at least as well founded. The frontier table's column gives each
+configuration's own basis. The 170-bit floor's configurations keep their families' assumptions (the
+user: the figures are better founded now; they are all still design changes); the configurations
+derived from BEEP are still ranked with the strongest assumption.
+
+**Hinoki on circuits of hashes alone.** Such a circuit is priced by the AND gates of its Boolean
+circuit: the prototype's binary relation takes 1.76 bits a gate of BLAKE3 and 1.70 of BLAKE2b.
+Ten applications have estimates, where the witness pads to $2^{21}$ to $2^{25}$ bits; the longer
+ones extrapolate the rates by up to two doublings, against the rule to interpolate only, because a
+Bonsai verifier pads to $2^{25}$. It is estimated at 3.26 s, where Kishu's is 0.378 s without zero
+knowledge and the model's BitZ 0.107 s. A table on the page gives each estimate by part. Why Hinoki
+is dear there: every witness bit, those of the binary relation among them, is carried through the
+Pallas side, the bit sum-check and the product trees, which a circuit with no Pallas arithmetic
+would not need; and the binary sum-check's rate is the least sure.
+
+**What the product trees are.** They are the exponent lift that joins a claim over Pallas to a
+commitment of bits in the binary field: each bit's Pallas weight is split into three integer
+digits, and for each digit a product tree with leaves $1 + (g^{d_i} - 1) b_i$ has root $g^s$ for the
+integer sum $s$. GKR runs down the trees. It is not the lookups' argument, which is LogUp over
+Pallas and takes under a millisecond, and it is no part of the binary relation's proof. Kishu has
+none of it, since its commitment and its constraints share one field; it pays a range check on
+every digit and emulates Pallas arithmetic instead.
+
+**Why the model's BitZ is probably optimistic, more exactly.** Its 6 to 7 ns a committed bit is the
+proof of concept's measured opening with the paper's share for the PIOP, on witnesses of SHA-256
+and multiplications modulo $2^{32}$, applied to any circuit. Hinoki's Pallas side is 44 ns a bit:
+its bit sum-check over Pallas has no counterpart in those figures, and its product trees are six
+times the proof of concept's, which the three wide digits of a Pallas weight would explain. Not
+confirmed in either code base. Running the proof of concept on a witness modulo a 255-bit prime
+would settle whether BitZ's rows for Pallas circuits should move.
+
+**Spread tables** (the user). A lookup from a value to its spread form, zeros between its bits, does
+bit logic by integer addition in the arithmetic part, as Halo 2's SHA-256 gadget does. In Hinoki it
+would trade the binary relation, where XOR is free and an addition costs about 32 gates at 118 ns
+a bit, for the arithmetic part, where an addition is nearly free and an XOR costs lookups at 44 ns
+a bit over three or four times the bits. By rough arithmetic that is about level for BLAKE2 and
+BLAKE3, and better for SHA-2's and SHA-3's wide bit logic. It cannot be counted yet: the
+prototype's compiler has indexed lookups for Sinsemilla's table alone, and any other table costs a
+selector bit a row at each use.
