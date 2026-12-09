@@ -1377,7 +1377,12 @@ code { font-family: var(--mono); font-size: 0.92em; }
   is <!--fig:hinoki_census_variable_bits-->320,459<!--/fig--> bits
   and <!--fig:hinoki_census_variable_products-->2,937<!--/fig--> products, and a full-width fixed-base
   one about <!--fig:hinoki_census_fixed_bits-->109,200<!--/fig--> bits
-  and <!--fig:hinoki_census_fixed_products-->1,120<!--/fig--> products.<!--/guard--> So the measured
+  and <!--fig:hinoki_census_fixed_products-->1,120<!--/fig--> products.<!--/guard--> <!--guard:hinoki_binary_census:0c78e5-->The binary relation is the two inputs' paths,
+  <!--fig:hinoki_binary_path_bits-->605,648<!--/fig--> bits each for the leaf and 32 levels of BLAKE3,
+  about <!--fig:hinoki_binary_blake3_bits-->18,400<!--/fig--> a compression, and
+  the <!--fig:hinoki_binary_blake2b_compressions-->16<!--/fig--> BLAKE2b compressions of the keys,
+  inputs, and outputs, about <!--fig:hinoki_binary_blake2b_bits-->61,800<!--/fig--> bits
+  each.<!--/guard--> So the measured
   configuration is of a circuit that would shrink
   with the additions that the IronwoodJoinSplit's statement allows, as the model's other families' circuits have.</p>
   <h4 id="hinoki-estimate">Estimating another circuit</h4>

@@ -12,6 +12,45 @@ index bc4bb20..fa1a62d 100644
  #[cfg(test)]
  mod tests {
      use alloc::vec::Vec;
+diff --git a/src/circuit/recovery/proof/binary.rs b/src/circuit/recovery/proof/binary.rs
+index e989294..788cf07 100644
+--- a/src/circuit/recovery/proof/binary.rs
++++ b/src/circuit/recovery/proof/binary.rs
+@@ -88,9 +88,19 @@ pub(super) fn compile(
+     }) {
+         return Err("BLAKE2b preimage must contain the declared number of whole bytes");
+     }
++    // With the compiler's counting switched on, say how many bits of the binary relation,
++    // inputs and gates together, each path and each BLAKE2b call takes.
++    let counting = std::env::var_os("HALO2_BITZ_COUNTS").is_some();
+     let mut builder = Builder::default();
+     for ([cmx, rho, _], roots) in leaves.into_iter().zip(roots) {
++        let before = builder.circuit.bit_count();
+         let digest = builder.path([cmx, rho])?;
++        if counting {
++            std::println!(
++                "binary\tBLAKE3 path of {DEPTH} levels\t{}",
++                builder.circuit.bit_count() - before
++            );
++        }
+         let digest: Vec<_> = digest.into_iter().flatten().collect();
+         for (cell, bits) in roots.into_iter().zip(digest.chunks_exact(ROOT_LIMB_BITS)) {
+             builder.circuit.bind(cell, bits)?;
+@@ -99,7 +109,14 @@ pub(super) fn compile(
+     let mut hash_bytes = Vec::with_capacity(hashes.len());
+     for hash in hashes {
+         let bytes = hash.preimage.len() / NIBBLES_PER_BYTE;
++        let before = builder.circuit.bit_count();
+         builder.blake2b(hash)?;
++        if counting {
++            std::println!(
++                "binary\tBLAKE2b of {bytes} bytes\t{}",
++                builder.circuit.bit_count() - before
++            );
++        }
+         hash_bytes.push(bytes);
+     }
+     let circuit = builder.circuit.build();
 diff --git a/src/circuit/recovery/tests.rs b/src/circuit/recovery/tests.rs
 index 4b299b0..4689166 100644
 --- a/src/circuit/recovery/tests.rs

@@ -37,12 +37,19 @@ for name in $TESTS; do
     HINOKI_COUNTS_DIR="$directory" "$binary" --ignored --exact "$name" --nocapture 2>&1 |
         python -c '
 import sys
-circuit = None
+circuit, binary = None, {}
 for line in sys.stdin:
     line = line.rstrip("\n")
     if line.startswith("circuit "):
         circuit = line.split(" ", 1)[1]
     elif line.startswith("census\t") and not line.startswith("census\tregion\t"):
         print(circuit + "\t" + line.split("\t", 1)[1])
+    elif line.startswith("binary\t"):
+        # A part of the binary relation: its kind and its bits, inputs and gates together.
+        _, kind, bits = line.split("\t")
+        count, total = binary.get(kind, (0, 0))
+        binary[kind] = (count + 1, total + int(bits))
+for kind, (count, total) in binary.items():
+    print(f"{circuit}\tbinary relation: {kind}\t{count}\t{total}\t0\t0")
 '
 done

@@ -66,3 +66,8 @@ joinsplit	sum join-split values	1	1785	0	4
 joinsplit	unsigned note value	4	30608	868	124
 joinsplit	witness point	516	261120	2064	1032
 joinsplit	(total)		6034160	72691	40719
+joinsplit	binary relation: BLAKE3 path of 32 levels	2	1211296	0	0
+joinsplit	binary relation: BLAKE2b of 33 bytes	3	184920	0	0
+joinsplit	binary relation: BLAKE2b of 97 bytes	1	62152	0	0
+joinsplit	binary relation: BLAKE2b of 65 bytes	4	247584	0	0
+joinsplit	binary relation: BLAKE2b of 169 bytes	4	494368	0	0

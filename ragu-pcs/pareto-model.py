@@ -6463,6 +6463,7 @@ with (HERE / "estimates" / "hinoki-census.tsv").open() as f:
         HINOKI_CENSUS.setdefault(_r["circuit"], {})[_r["region"]] = {
             k: int(_r[k] or 0) for k in ("regions", "bits", "products", "equations")
         }
+BLAKE2B_BLOCK_BYTES = 128
 HINOKI_RATE_ROWS = [
     r for r in HINOKI_PROFILE_ROWS if all(r[k] == v for k, v in HINOKI_PROFILE.items())
 ]
@@ -10817,6 +10818,45 @@ def define_figures():
         )
         and variable["regions"] == 1
         and all(part["regions"] == 5 for part in fixed),
+    )
+    # The binary relation by part: its bits, inputs and gates together.
+    binary_parts = {
+        k.removeprefix("binary relation: "): v
+        for k, v in census.items()
+        if k.startswith("binary relation: ")
+    }
+    (path_part,) = [v for k, v in binary_parts.items() if k.startswith("BLAKE3 path")]
+    blake2b_parts = {
+        int(k.split()[2]): v for k, v in binary_parts.items() if k.startswith("BLAKE2b of")
+    }
+    blake2b_compressions = sum(
+        v["regions"] * ceil_div(n, BLAKE2B_BLOCK_BYTES) for n, v in blake2b_parts.items()
+    )
+    blake2b_bits = sum(v["bits"] for v in blake2b_parts.values())
+    path_compressions = hk["tree_levels"] + 1
+    fig("hinoki_binary_path_bits", fmt(path_part["bits"] // path_part["regions"]))
+    fig(
+        "hinoki_binary_blake3_bits",
+        fmt(int(round(path_part["bits"] / path_part["regions"] / path_compressions, -2))),
+    )
+    fig("hinoki_binary_blake2b_compressions", blake2b_compressions)
+    fig("hinoki_binary_blake2b_bits", fmt(int(round(blake2b_bits / blake2b_compressions, -2))))
+    guard(
+        "hinoki_binary_census",
+        "the parts of the IronwoodJoinSplit's binary relation, two paths of the leaf and 32 levels and its BLAKE2b calls, sum to the relation's bits; the calls have 16 compressions, which is the model's count for the circuit's keys, two inputs, and two outputs; a compression's bits are the same within a hundredth across the calls' lengths",
+        sum(v["bits"] for v in binary_parts.values()) == hk["binary_bits"]
+        and path_part["regions"] == 2
+        and hk["tree_levels"] == 32
+        and blake2b_compressions == 16
+        and max(
+            v["bits"] / v["regions"] / ceil_div(n, BLAKE2B_BLOCK_BYTES)
+            for n, v in blake2b_parts.items()
+        )
+        < 1.01
+        * min(
+            v["bits"] / v["regions"] / ceil_div(n, BLAKE2B_BLOCK_BYTES)
+            for n, v in blake2b_parts.items()
+        ),
     )
     # The rates, and the replay's check of them.
     hr, replay = HINOKI_RATES, HINOKI_REPLAY["circuits"]
