@@ -8,7 +8,7 @@
   --bg: #f6f5f2; --surface: #ffffff; --ink: #1f2430; --muted: #5f6675; --rule: #d9d6cf;
   --accent: #b8731a; --accent-ink: #7a4a0c;
   --c-pedersen: #8a8f9a; --c-fp128: #3b6ea5; --c-gold: #6a9f3a; --c-q64: #b8731a; --c-sis: #1b8a7a; --c-pasta: #8b2f6f; --c-whir: #c0392b; --c-whirgold: #6f42c1; --c-whirhybrid: #a89400; --c-plonky3: #1f1f1f; --c-flock: #0288d1;
-  --c-whirrec: #e8846f; --c-whirgoldrec: #c71585; --c-whirhybridrec: #ff7f0e; --c-plonky3rec: #6b6b6b; --c-flockrec: #6cc1ea; --c-bitz: #2e7d32; --c-bitzrec: #7cc47f; --c-bitsq64: #d35400; --c-bitsq64pos: #c9a000; --c-bitsakita: #795548; --c-plonkfri: #00695c; --c-hinoki: #8e24aa;
+  --c-whirrec: #e8846f; --c-whirgoldrec: #c71585; --c-whirhybridrec: #ff7f0e; --c-plonky3rec: #6b6b6b; --c-flockrec: #6cc1ea; --c-bitz: #2e7d32; --c-bitzrec: #7cc47f; --c-bitsq64: #d35400; --c-bitsq64pos: #c9a000; --c-bitsakita: #795548; --c-plonkfri: #00695c; --c-hinoki: #8e24aa; --c-tanuki: #304ffe;
   --mono: "IBM Plex Mono", ui-monospace, Menlo, monospace;
   --sans: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
   --serif: "Source Serif 4", Georgia, "Times New Roman", serif;
@@ -19,7 +19,7 @@
     --bg: #15171c; --surface: #1d2027; --ink: #e8e6e1; --muted: #a2a8b4; --rule: #343843;
     --accent: #e0a24a; --accent-ink: #f0c88a;
     --c-pedersen: #9aa0ab; --c-fp128: #7ea6d6; --c-gold: #93c467; --c-q64: #e0a24a; --c-sis: #5ccab8; --c-pasta: #cf7fb8; --c-whir: #ef7a7a; --c-whirgold: #b39ddb; --c-whirhybrid: #e6d55a; --c-plonky3: #f2f2f2; --c-flock: #4fc3f7;
-    --c-whirrec: #f5a89d; --c-whirgoldrec: #f48fb1; --c-whirhybridrec: #ffb74d; --c-plonky3rec: #bdbdbd; --c-flockrec: #a6e0fb; --c-bitz: #66bb6a; --c-bitzrec: #b9e4ba; --c-bitsq64: #ff9e64; --c-bitsq64pos: #ffd740; --c-bitsakita: #c8a48e; --c-plonkfri: #80cbc4; --c-hinoki: #ce93d8;
+    --c-whirrec: #f5a89d; --c-whirgoldrec: #f48fb1; --c-whirhybridrec: #ffb74d; --c-plonky3rec: #bdbdbd; --c-flockrec: #a6e0fb; --c-bitz: #66bb6a; --c-bitzrec: #b9e4ba; --c-bitsq64: #ff9e64; --c-bitsq64pos: #ffd740; --c-bitsakita: #c8a48e; --c-plonkfri: #80cbc4; --c-hinoki: #ce93d8; --c-tanuki: #6e86ff;
   }
 }
 :root[data-theme="dark"] {
@@ -27,7 +27,7 @@
   --bg: #15171c; --surface: #1d2027; --ink: #e8e6e1; --muted: #a2a8b4; --rule: #343843;
   --accent: #e0a24a; --accent-ink: #f0c88a;
   --c-pedersen: #9aa0ab; --c-fp128: #7ea6d6; --c-gold: #93c467; --c-q64: #e0a24a; --c-sis: #5ccab8; --c-pasta: #cf7fb8; --c-whir: #ef7a7a; --c-whirgold: #b39ddb; --c-whirhybrid: #e6d55a; --c-plonky3: #f2f2f2; --c-flock: #4fc3f7;
-  --c-whirrec: #f5a89d; --c-whirgoldrec: #f48fb1; --c-whirhybridrec: #ffb74d; --c-plonky3rec: #bdbdbd; --c-flockrec: #a6e0fb; --c-bitz: #66bb6a; --c-bitzrec: #b9e4ba; --c-bitsq64: #ff9e64; --c-bitsq64pos: #ffd740; --c-bitsakita: #c8a48e; --c-plonkfri: #80cbc4; --c-hinoki: #ce93d8;
+  --c-whirrec: #f5a89d; --c-whirgoldrec: #f48fb1; --c-whirhybridrec: #ffb74d; --c-plonky3rec: #bdbdbd; --c-flockrec: #a6e0fb; --c-bitz: #66bb6a; --c-bitzrec: #b9e4ba; --c-bitsq64: #ff9e64; --c-bitsq64pos: #ffd740; --c-bitsakita: #c8a48e; --c-plonkfri: #80cbc4; --c-hinoki: #ce93d8; --c-tanuki: #6e86ff;
 }
 body { background: var(--bg); color: var(--ink); font-family: var(--sans); font-size: 15px; line-height: 1.5; margin: 0; }
 .wrap { max-width: none; margin: 0; padding-block: 28px 48px; padding-inline: 16px; container-type: inline-size; }
@@ -1347,6 +1347,15 @@ code { font-family: var(--mono); font-size: 0.92em; }
   alone. Their figures are estimated, the last level of
   <a href="#requirements">how well a configuration's figures are founded</a>, so they remove no
   other configuration from a frontier.</p>
+  <h3 id="tanuki">Tanuki, a design not built</h3>
+  <p><span class="noteref" data-note="tanuki" data-section="">Tanuki</span> is Kishu's arithmetization
+  over Hinoki's commitment and opening. It has not been built. Its configurations are estimated,
+  from Hinoki's measured rates and Kishu's counts for a circuit, one for each padded length of the
+  witness, with a Pallas multiplication by the fingerprint route. They have a transaction's time and
+  a proof's size and no verifier's time, so they are plotted only where both measures are the
+  transaction prover, and where zero knowledge is not required. Their figures are estimated, the
+  last level of <a href="#requirements">how well a configuration's figures are founded</a>, so they
+  remove no other configuration from a frontier.</p>
   <h3 id="bitz">BitZ</h3>
   <p>BitZ <a href="#ref-bgk26">[BGK+26]</a> is a hash-based commitment for multilinears over any
   finitely generated ring. So it does not pay the price that
@@ -2425,7 +2434,7 @@ code { font-family: var(--mono); font-size: 0.92em; }
 <script>
 const DATA = /*DATA*/;
 const COLORS = { ragu_pedersen: 'var(--c-pedersen)', akita_fp128: 'var(--c-fp128)', akita_fp64: 'var(--c-gold)', akita_pasta_q64: 'var(--c-q64)', akita_pasta_sis: 'var(--c-sis)', akita_pasta: 'var(--c-pasta)', whir_pasta_arc: 'var(--c-whir)', whir_gold_arc: 'var(--c-whirgold)', whir_pasta_gold_arc: 'var(--c-whirhybrid)', plonky3_gold_arc: 'var(--c-plonky3)', flock_arc: 'var(--c-flock)',
-  whir_pasta_rec: 'var(--c-whirrec)', whir_gold_rec: 'var(--c-whirgoldrec)', whir_pasta_gold_rec: 'var(--c-whirhybridrec)', plonky3_gold_rec: 'var(--c-plonky3rec)', flock_rec: 'var(--c-flockrec)', bitz_arc: 'var(--c-bitz)', bitz_rec: 'var(--c-bitzrec)', kishu_fp64_conventional: 'var(--c-bitsq64)', kishu_fp64_poseidon: 'var(--c-bitsq64pos)', flock_akita_q128: 'var(--c-bitsakita)', plonk_fri_pasta: 'var(--c-plonkfri)', hinoki_pasta: 'var(--c-hinoki)' };
+  whir_pasta_rec: 'var(--c-whirrec)', whir_gold_rec: 'var(--c-whirgoldrec)', whir_pasta_gold_rec: 'var(--c-whirhybridrec)', plonky3_gold_rec: 'var(--c-plonky3rec)', flock_rec: 'var(--c-flockrec)', bitz_arc: 'var(--c-bitz)', bitz_rec: 'var(--c-bitzrec)', kishu_fp64_conventional: 'var(--c-bitsq64)', kishu_fp64_poseidon: 'var(--c-bitsq64pos)', flock_akita_q128: 'var(--c-bitsakita)', plonk_fri_pasta: 'var(--c-plonkfri)', hinoki_pasta: 'var(--c-hinoki)', tanuki: 'var(--c-tanuki)' };
 const css = getComputedStyle(document.querySelector('#pareto .top'));  // the plot's theme, live; in the book the plot and controls keep the dark one
 const color = f => css.getPropertyValue(COLORS[f].slice(4, -1)).trim();
 let plotResizer = null;
@@ -2435,7 +2444,7 @@ const OFF_BY_DEFAULT = ['ragu_pedersen', 'whir_pasta_arc', 'whir_gold_arc', 'whi
 const GROUPS = [  // heading, the section it links to, families
   ['Pre-quantum (126 bits)', '#pedersen-ipa', ['ragu_pedersen']],
   ['Lattice-based', '#lattice-based-families', ['akita_fp128', 'akita_fp64', 'akita_pasta_q64', 'akita_pasta_sis', 'akita_pasta', 'kishu_fp64_conventional', 'kishu_fp64_poseidon', 'flock_akita_q128']],
-  ['Hash-based', '#hash-based-families', ['bitz_arc', 'bitz_rec', 'flock_arc', 'flock_rec', 'whir_pasta_arc', 'whir_pasta_rec', 'whir_gold_arc', 'whir_gold_rec', 'whir_pasta_gold_arc', 'whir_pasta_gold_rec', 'plonky3_gold_arc', 'plonky3_gold_rec', 'plonk_fri_pasta', 'hinoki_pasta']],
+  ['Hash-based', '#hash-based-families', ['bitz_arc', 'bitz_rec', 'flock_arc', 'flock_rec', 'whir_pasta_arc', 'whir_pasta_rec', 'whir_gold_arc', 'whir_gold_rec', 'whir_pasta_gold_arc', 'whir_pasta_gold_rec', 'plonky3_gold_arc', 'plonky3_gold_rec', 'plonk_fri_pasta', 'hinoki_pasta', 'tanuki']],
 ];
 const order = GROUPS.flatMap(([, , fams]) => fams);
 const famBox = document.getElementById('families');
@@ -2514,7 +2523,7 @@ const hashesChoice = () => document.querySelector('input[name=hashes]:checked').
 // BLAKE2b-384, or SHA3-384 with its box ticked; conventional hashes only is BLAKE3 there too.
 const level3Policy = hashes => hashes !== 'matching' ? 'level3_blake3' : document.getElementById('sha3_384').checked ? 'level3_sha3_384' : 'level3_blake2b';
 const ASSUMPTION = { ragu_pedersen: 'discrete log on Pallas and Vesta', akita_fp128: 'Module-SIS, random oracle', akita_fp64: 'Module-SIS, random oracle', akita_pasta_q64: 'Module-SIS, random oracle', akita_pasta_sis: 'Module-SIS, random oracle', akita_pasta: 'Module-SIS, random oracle', kishu_fp64_conventional: 'Module-SIS, random oracle', kishu_fp64_poseidon: 'Module-SIS, random oracle', flock_akita_q128: 'Module-SIS, random oracle; security ledger open',
-  plonk_fri_pasta: 'random oracle', hinoki_pasta: 'random oracle', whir_pasta_arc: 'random oracle', whir_gold_arc: 'random oracle', whir_pasta_gold_arc: 'random oracle', plonky3_gold_arc: 'random oracle', flock_arc: 'random oracle', bitz_arc: 'random oracle',
+  plonk_fri_pasta: 'random oracle', hinoki_pasta: 'random oracle', tanuki: 'random oracle', whir_pasta_arc: 'random oracle', whir_gold_arc: 'random oracle', whir_pasta_gold_arc: 'random oracle', plonky3_gold_arc: 'random oracle', flock_arc: 'random oracle', bitz_arc: 'random oracle',
   whir_pasta_rec: 'random oracle', whir_gold_rec: 'random oracle', whir_pasta_gold_rec: 'random oracle', plonky3_gold_rec: 'random oracle', flock_rec: 'random oracle', bitz_rec: 'random oracle' };
 const hashBased = family => ASSUMPTION[family] === 'random oracle';
 const SYMBOL = { none: 'circle', code: 'square', design: 'square' };

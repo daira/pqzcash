@@ -13,6 +13,7 @@
   - [Hinoki](proof-systems/hinoki.md)
     - [Hinoki's Arithmetization](proof-systems/hinoki/arithmetization.md)
     - [Hinoki's Measurements and Estimates](proof-systems/hinoki/measurements.md)
+  - [Tanuki](proof-systems/tanuki.md)
   - [Other Schemes](proof-systems/other-schemes.md)
     - [Akita Proof Sizes at a Pasta Modulus](proof-systems/other-schemes/pasta-proof-size.md) <!-- todo -->
   - [Regenerating the Study's Numbers](proof-systems/regenerating.md)

@@ -59,6 +59,7 @@ class Family(enum.Enum):
     FLOCK_AKITA_Q128 = "flock_akita_q128"
     PLONK_FRI_PASTA = "plonk_fri_pasta"
     HINOKI_PASTA = "hinoki_pasta"
+    TANUKI = "tanuki"
 
 
 class LatticeVariant(enum.Enum):
@@ -1346,6 +1347,7 @@ LABEL = {
     Family.FLOCK_AKITA_Q128: "Flock-Akita experiment over 𝔽<sub>2</sub> (Akita commitments over 𝔽<sub>2<sup>128</sup> − 2<sup>32</sup> + 22537</sub>)",
     Family.PLONK_FRI_PASTA: "PLONK with FRI over Pasta 𝔽<sub>q<sub>ℙ</sub></sub>, one proof (prototype)",
     Family.HINOKI_PASTA: "Hinoki: BitZ with BEEP over Pasta 𝔽<sub>q<sub>ℙ</sub></sub> (prototype, no zero knowledge)",
+    Family.TANUKI: "Tanuki: Kishu's arithmetization over Hinoki's commitment (not built, no zero knowledge)",
 }
 
 # The page's fonts lack the double-struck letters, so a browser takes each from whichever
@@ -7014,6 +7016,81 @@ HINOKI_APP_TITLES = {
 }
 
 
+# ---- Tanuki: Kishu's arithmetization over Hinoki's commitment --------------------------------
+# A design that has not been built. Its variables are slots, as Hinoki's are: intervals of a
+# committed string of bits, of whatever width a value needs, so no range check is proved and
+# nothing is cut into digits of a fixed size. Its constraints are of degree two over the 64-bit
+# field's quadratic extension, as Kishu's are, with a Pallas value entering by limbs or by its
+# residue (the fingerprint route). A slot of up to 63 bits is its integer exactly in that
+# field; a wider one is a residue. The commitment and the opening are Hinoki's, and the exponent
+# lift carries a claim over the extension, two coordinates of 64 bits, where Hinoki's carries a
+# Pallas element in three digits. Every part of its price is taken from somewhere else, which
+# is the reason that its configurations rank as estimated:
+#   - the product trees: Hinoki's measured stage for each witness bit, for two digits of three;
+#   - the bit sum-check: the Booleanity draft's measured sum-check over the 64-bit field
+#     (CONSTRAINT_TERM_WORD_MULTS a bit), where Hinoki's is over Pallas;
+#   - the rest of the opening, BEEP, the commitment, and the grinding: Hinoki's measured rates;
+#   - the witness's bits: Kishu's digits for the circuit, read as bits. Kishu holds a value of
+#     k bits as floor(k / 3) tribits and a bit for each bit left over (word_digits), so its
+#     digits are k bits exactly, and the two designs count the same bits;
+#   - the constraints: Kishu's own count for the circuit, less its range checks' products. A
+#     slot is one variable where Kishu recomposes a value from its digits, so Tanuki's linear
+#     forms have fewer coefficients and this is an upper estimate.
+TANUKI_OPENING_DIGITS = 2
+TANUKI_COUNTS = {
+    "ironwood_joinsplit": (ironwood_joinsplit_cost, ironwood_joinsplit_piop),
+    "recovery": (recovery_cost, recovery_piop),
+}
+TANUKI_APPS = tuple(TANUKI_COUNTS)
+# The route that Tanuki's configurations take for a Pallas multiplication: the limb route nearly
+# doubles the bits, and every cost but the grinding follows the bits.
+TANUKI_ROUTE = KishuMulRoute.FINGERPRINT
+
+
+def tanuki_application(app, route, hp=HashPolicy.BLAKE3):
+    """An estimate of Tanuki on an application, with its Pallas multiplications by `route`:
+    Kishu's counts, the bits that its slots take, and the time on one thread by part, in
+    milliseconds."""
+    cost, piop_of = TANUKI_COUNTS[app]
+    digits = cost(KISHU_ARITH[route], hp)
+    piop = piop_of(route, hp)
+    tribits = (piop[3] if len(piop) > 3 else 0) / (RANGE_PRODUCTS[3] - 1)
+    bits = digits + 2 * tribits
+    padded_log = math.ceil(math.log2(bits))
+    stages = HINOKI["stage_ms"]
+    untraced = HINOKI_PROVE_S * 1000 / HINOKI["traced_prove_ms"]
+    by_bit = lambda ms: untraced * ms * bits / HINOKI["witness_bits"]
+    parts = dict(
+        trees=by_bit(stages["product_trees"]) * TANUKI_OPENING_DIGITS / HINOKI_OPENING_DIGITS,
+        bit_sumcheck=bits * CONSTRAINT_TERM_WORD_MULTS / WORD_MULTS_PER_MS,
+        opening=by_bit(stages["rest"] + stages["beep"] - stages["beep_grinding"]),
+        commitment=untraced
+        * HINOKI_RATES["codeword_ns"]
+        * 2 ** (padded_log + HINOKI["rate_logs"][0])
+        / 1e6,
+        grinding=untraced * HINOKI_RATES["profile_ms"],
+        constraints=(piop_word_mults(piop) - piop_range_word_mults(piop)) / WORD_MULTS_PER_MS,
+    )
+    columns = 2 ** (padded_log - HINOKI["rows_log"])
+    return dict(
+        digits=digits,
+        tribits=tribits,
+        terms=piop_terms(piop),
+        witness_bits=bits,
+        padded_log=padded_log,
+        parts=parts,
+        prove_ms=sum(parts.values()),
+        proof_bytes=HINOKI["proof_bytes"]
+        + (padded_log - HINOKI["padded_log"]) * HINOKI_DOUBLING_BYTES
+        - (HINOKI_OPENING_DIGITS - TANUKI_OPENING_DIGITS) * HINOKI_FOLD_BYTES * columns,
+    )
+
+
+TANUKI_ESTIMATES = {
+    (app, route): tanuki_application(app, route) for app in TANUKI_APPS for route in MULT_ROUTES
+}
+
+
 # The measurements behind BitZ's configurations, by profile, rate exponent, and the logarithm of the
 # committed bits. Each entry is (commit ms, prove ms, the grand-product GKR's part of the prove
 # ms, verify ms, non-Ligerito bytes, Ligerito bytes). They are the proof of concept's
@@ -8228,6 +8305,31 @@ for _design, _name in HINOKI_DESIGNS.items():
             )
         )
 FIELD[Family.HINOKI_PASTA] = Arithmetization.PASTA
+# Tanuki's configurations, all estimated: one for each padded length of the witness, carrying
+# the applications whose witnesses pad to it. Each has a transaction's time and a proof's
+# size, and no verifier's time or memory, so it is plotted against the transaction alone.
+_tanuki_by_length = {}
+for (_app, _route), _e in TANUKI_ESTIMATES.items():
+    if _route == TANUKI_ROUTE:
+        _tanuki_by_length.setdefault(_e["padded_log"], {})[_app] = _e
+for _padded_log, _apps in sorted(_tanuki_by_length.items()):
+    _work = {a: round(e["prove_ms"] * WORD_MULTS_PER_MS) for a, e in _apps.items()}
+    points.append(
+        dict(
+            _hinoki_measured,
+            family=Family.TANUKI,
+            bytes=round(max(e["proof_bytes"] for e in _apps.values())),
+            peak_memory=0,
+            prover=max(_work.values()),
+            step_prover=max(_work.values()),
+            verify=0,
+            measured=_work,
+            measures=("transaction",),
+            estimated="tanuki",
+            label=f"2^{_padded_log} witness bits in 2^{HINOKI['rows_log']} rows, Pallas by fingerprint, estimated from Hinoki's measured rates and Kishu's counts, no zero knowledge",
+        )
+    )
+FIELD[Family.TANUKI] = KISHU_ARITH[TANUKI_ROUTE]
 
 # Endoscaling capacity beyond the points to walk changes nothing; keep the smallest E of
 # each set of identical Pedersen-IPA results.
@@ -8292,6 +8394,7 @@ PASTA_ARITH = {
     Family.FLOCK_AKITA_Q128: PastaArithmetic.BITS,
     Family.PLONK_FRI_PASTA: PastaArithmetic.NATIVE,
     Family.HINOKI_PASTA: PastaArithmetic.NATIVE,
+    Family.TANUKI: PastaArithmetic.RELATION,
 }
 # BitZ checks its relations by fingerprint always; a Kishu configuration carries its own route.
 FIXED_MUL_ROUTE = {
@@ -8356,6 +8459,7 @@ TIME_BASIS_GROUPS = {
     "flock_akita": ("calibrated", (Family.FLOCK_AKITA_Q128,)),
     "plonk_fri": ("measured", (Family.PLONK_FRI_PASTA,)),
     "hinoki": ("measured", (Family.HINOKI_PASTA,)),
+    "tanuki": ("modelled", (Family.TANUKI,)),
 }
 TIME_BASIS = {
     family: basis for basis, families in TIME_BASIS_GROUPS.values() for family in families
@@ -11873,6 +11977,86 @@ def define_figures():
         )
         == len(HINOKI_PLOTTED_SHAPES),
     )
+    # Tanuki's estimates.
+    tanuki_js = TANUKI_ESTIMATES["ironwood_joinsplit", TANUKI_ROUTE]
+    tanuki_limbs = TANUKI_ESTIMATES["ironwood_joinsplit", KishuMulRoute.LIMBS]
+    tanuki_names = {KishuMulRoute.FINGERPRINT: "fingerprint", KishuMulRoute.LIMBS: "limbs"}
+    tanuki_cell = lambda c: f'<td style="text-align: right">{c}</td>'
+    tanuki_rows = []
+    for (app, route), e in TANUKI_ESTIMATES.items():
+        cells = [
+            millions(e["witness_bits"], 3),
+            *(
+                f"{round(e['parts'][k])} ms"
+                for k in (
+                    "trees",
+                    "bit_sumcheck",
+                    "opening",
+                    "commitment",
+                    "grinding",
+                    "constraints",
+                )
+            ),
+            f"{round(e['prove_ms'])} ms",
+            kb(e["proof_bytes"]),
+        ]
+        tanuki_rows.append(
+            f"<tr><td>{HINOKI_APP_TITLES[app]}</td><td>{tanuki_names[route]}</td>"
+            + "".join(map(tanuki_cell, cells))
+            + "</tr>"
+        )
+    fig("tanuki_rows", "\n" + "\n".join(tanuki_rows))
+    fig("tanuki_digits", TANUKI_OPENING_DIGITS)
+    fig("tanuki_bit_sumcheck_ns", sig(1e6 * CONSTRAINT_TERM_WORD_MULTS / WORD_MULTS_PER_MS, 2))
+    fig("tanuki_limbs_bits_x", sig(tanuki_limbs["witness_bits"] / tanuki_js["witness_bits"], 2))
+    tanuki_parts = tanuki_js["parts"]
+    fig("tanuki_trees_pct", round(100 * tanuki_parts["trees"] / tanuki_js["prove_ms"]))
+    fig("tanuki_constraints_pct", round(100 * tanuki_parts["constraints"] / tanuki_js["prove_ms"]))
+    fig(
+        "tanuki_transplanted_pct",
+        round(100 * (tanuki_parts["trees"] + tanuki_parts["bit_sumcheck"]) / tanuki_js["prove_ms"]),
+    )
+    fig("tanuki_ijs_ms", round(tanuki_js["prove_ms"]))
+    fig("tanuki_ijs_kb", kb(tanuki_js["proof_bytes"]))
+    tanuki_kishu = lambda app: (
+        min(
+            tx_work(p, app, "blake3", 1, True)
+            for p in points
+            if p["family"] == Family.KISHU_FP64_CONVENTIONAL
+            and not p.get("zk")
+            and p.get("floor") == DEFAULT_FLOOR
+        )
+        / WORD_MULTS_PER_MS
+    )
+    tanuki_kishu_ms, tanuki_kishu_recovery_ms = map(
+        tanuki_kishu, ("ironwood_joinsplit", "recovery")
+    )
+    tanuki_recovery = TANUKI_ESTIMATES["recovery", TANUKI_ROUTE]
+    fig("tanuki_kishu_ijs_ms", round(tanuki_kishu_ms))
+    fig("tanuki_kishu_recovery_ms", round(tanuki_kishu_recovery_ms))
+    fig("tanuki_recovery_ms", round(tanuki_recovery["prove_ms"]))
+    fig("tanuki_over_kishu_pct", round(100 * (tanuki_js["prove_ms"] / tanuki_kishu_ms - 1)))
+    guard(
+        "tanuki_route",
+        "for the IronwoodJoinSplit the limb route takes over one and a half times the witness bits of the fingerprint route, and its estimated proof takes longer in every part but the grinding; Tanuki's configurations take the fingerprint route",
+        tanuki_limbs["witness_bits"] > 1.5 * tanuki_js["witness_bits"]
+        and all(tanuki_limbs["parts"][k] > tanuki_parts[k] for k in tanuki_parts if k != "grinding")
+        and TANUKI_ROUTE == KishuMulRoute.FINGERPRINT,
+    )
+    guard(
+        "tanuki_parts",
+        "in Tanuki's estimate of the IronwoodJoinSplit by the fingerprint route the product trees are the largest part, at between a third and a half, and the constraints are under a tenth",
+        tanuki_parts["trees"] == max(tanuki_parts.values())
+        and 1 / 3 < tanuki_parts["trees"] / tanuki_js["prove_ms"] < 1 / 2
+        and tanuki_parts["constraints"] < tanuki_js["prove_ms"] / 10,
+    )
+    guard(
+        "tanuki_against_others",
+        "Tanuki's estimated proof of the IronwoodJoinSplit takes under half of Hinoki's measured time, and longer than the model's one proof by Kishu with conventional hashes, no zero knowledge, and no proof-carrying data at the default floor, by under a fifth; its estimated proof of a recovery transaction of one input takes less time than Kishu's, by between a fifth and a third",
+        tanuki_js["prove_ms"] < 500 * HINOKI_PROVE_S
+        and 1 < tanuki_js["prove_ms"] / tanuki_kishu_ms < 1.2
+        and 2 / 3 < tanuki_recovery["prove_ms"] / tanuki_kishu_recovery_ms < 0.8,
+    )
     guard(
         "hinoki_stages",
         "in Hinoki's traced proof the product trees of the opening are the largest stage, at over a quarter, and the commitment is under a tenth",
@@ -14434,6 +14618,7 @@ PROSE_FILES = (
     "kishu-circuits.md",
     "hinoki-arithmetization.md",
     "hinoki-measurements.md",
+    "tanuki.md",
     "hardware-wallets.md",
     "zoodles.md",
     "zoodles-epoch-set.md",
@@ -14751,6 +14936,7 @@ def write_book_files(page, data_json):
         "kishu-circuits": ("kishu-circuits.md", "kishu/circuits.html"),
         "hinoki-arithmetization": ("hinoki-arithmetization.md", "hinoki/arithmetization.html"),
         "hinoki-measurements": ("hinoki-measurements.md", "hinoki/measurements.html"),
+        "tanuki": ("tanuki.md", "tanuki.html"),
         "hardware-wallets": (
             "hardware-wallets.md",
             "../zoodles/spend-authorization/hardware-wallets.html",
