@@ -44,9 +44,10 @@ fold, which is independent of the witness.
 A prover could hand the masked accumulator to a helper that opens it faster. Write $S$ for the
 masked accumulator's bytes, $s$ for the proof's, $T$ for the time that the opening takes the prover,
 and $f$ for how many times as fast the helper is. Handing over saves time only where the reliable
-upload bandwidth exceeds $(S - s)/(T(1 - 1/f))$. For [the
-IronwoodJoinSplit](../../ragu-pcs/statement-ironwood-joinsplit.md) in one Kishu step, the masked
-accumulator is <!--fig:split_response_mb-->10 Mbytes<!--/fig--> and the opening
+upload bandwidth exceeds $(S - s)/(T(1 - 1/f))$. For example, for [the
+IronwoodJoinSplit](../../ragu-pcs/statement-ironwood-joinsplit.md) in one
+[Kishu](proof-systems/kishu.md) step, the masked accumulator
+is <!--fig:split_response_mb-->10 Mbytes<!--/fig--> and the opening
 takes <!--fig:split_opening_s-->0.252<!--/fig--> s at the 147-bit floor. Even a helper that takes no
 time then needs more than <!--fig:split_threshold_mbit-->330<!--/fig--> Mbit/s. At the 170-bit floor
 the figures

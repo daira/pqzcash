@@ -15,11 +15,10 @@ comparative analyses. Not all of them are practically deployable, and the
 fast-moving situation wrt knowledge about potential discrete-logarithm
 vulnerabilities inevitably means that the trade-offs between approaches will change.
 
-In particular, there may currently be an over-emphasis on a particular lattice-based
-proof system, Kishu. Although the model of Kishu exhibits very favourable performance
-and proof size characteristics, it is unimplemented and it is not known whether it
-could be analysed and deployed on the schedule required. Additional work on hash-based
-schemes will be added.
+Three proof system variants are leading candidates: Kishu is lattice-based, and
+Hinoki and Tanuki are hash-based. Hinoki has a prototype implementation; Kishu and
+Tanuki are performance models only. The prose may currently over-emphasize Kishu,
+which will be fixed.
 
 The book is the primary document. The models, data and notes that it draws on live
 beside it in this repository. This repo will eventually include formal verification
