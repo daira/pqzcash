@@ -1345,7 +1345,7 @@ LABEL = {
     Family.KISHU_FP64_POSEIDON: "Kishu over 𝔽<sub>2<sup>64</sup> − 59</sub>, Poseidon hashes (draft)",
     Family.FLOCK_AKITA_Q128: "Flock-Akita experiment over 𝔽<sub>2</sub> (Akita commitments over 𝔽<sub>2<sup>128</sup> − 2<sup>32</sup> + 22537</sub>)",
     Family.HINOKI_PASTA: "Hinoki: BitZ with BEEP over Pasta 𝔽<sub>q<sub>ℙ</sub></sub> (prototype; its zero knowledge is experimental)",
-    Family.TANUKI: "Tanuki: Kishu's arithmetization over Hinoki's commitment (not built, no zero knowledge)",
+    Family.TANUKI: "Tanuki: Kishu's arithmetization over Hinoki's commitment (not built)",
 }
 
 # The page's fonts lack the double-struck letters, so a browser takes each from whichever
@@ -7074,10 +7074,42 @@ TANUKI_APPS = tuple(HINOKI_APP_TITLES)
 TANUKI_ROUTE = KishuMulRoute.FINGERPRINT
 
 
-def tanuki_application(app, route, hp=HashPolicy.BLAKE3):
+# Zero knowledge for Tanuki is Hinoki's compact masking, since the commitment and the opening
+# are Hinoki's. It is priced from Hinoki's measured circuit at one profile with the masking and
+# without: what the masking does to each part that the two profiles' traces both time. A
+# masked proof's sum-checks over Pallas, its binary sum-check, and its opening but for BEEP
+# are one traced stage, so they have one ratio (`rest`). Hinoki's masking is experimental and
+# probably not optimized (the user), so these are likely upper estimates.
+def hinoki_masking():
+    masked, plain = HINOKI_VARIANTS[HINOKI_MASKED], HINOKI_VARIANTS[HINOKI_UNMASKED]
+    beep = lambda v: v["opening_BEEP_opening_ms"] - v["opening_BEEP_grinding_ms"]
+    rest_plain = (
+        plain["product_sumcheck_ms"]
+        + plain["lookup_reduction_ms"]
+        + plain["binary_sumcheck_ms"]
+        + plain["opening_ms"]
+        - plain["opening_BEEP_opening_ms"]
+    )
+    return dict(
+        commitment=masked["commit_ms"] / plain["commit_ms"],
+        sumcheck=masked["bit_sumcheck_ms"] / plain["bit_sumcheck_ms"],
+        beep=beep(masked) / beep(plain),
+        rest=(masked["opening_ms"] - masked["opening_BEEP_opening_ms"]) / rest_plain,
+        grinding_ms=masked["opening_BEEP_grinding_ms"]
+        * masked["prove_ms"]
+        / masked["traced_prove_ms"],
+        proof_bytes=masked["proof_bytes"] - plain["proof_bytes"],
+        verify_ms=masked["verify_ms"] - plain["verify_ms"],
+    )
+
+
+HINOKI_MASKING = hinoki_masking()
+
+
+def tanuki_application(app, route, hp=HashPolicy.BLAKE3, zk=False):
     """An estimate of Tanuki on an application, with its Pallas multiplications by `route`:
     Kishu's counts, the bits that its slots take, and the time on one thread by part, in
-    milliseconds."""
+    milliseconds; with `zk`, under Hinoki's masking."""
     arith = KISHU_ARITH[route]
     digits = APPLICATIONS[app][arith][hp]
     assert not isinstance(digits, list), app  # an application of one circuit
@@ -7098,6 +7130,18 @@ def tanuki_application(app, route, hp=HashPolicy.BLAKE3):
         grinding=untraced * HINOKI_RATES["profile_ms"],
         constraints=PIOP_WORK[app].constraints[arith][hp] / WORD_MULTS_PER_MS,
     )
+    masking = HINOKI_MASKING if zk else None
+    if zk:
+        parts = dict(
+            trees=parts["trees"] * masking["rest"],
+            # the constraints' sum-check is taken to mask as the bit sum-check does
+            bit_sumcheck=parts["bit_sumcheck"] * masking["sumcheck"],
+            opening=by_bit(stages["rest"]) * masking["rest"]
+            + by_bit(stages["beep"] - stages["beep_grinding"]) * masking["beep"],
+            commitment=parts["commitment"] * masking["commitment"],
+            grinding=masking["grinding_ms"],
+            constraints=parts["constraints"] * masking["sumcheck"],
+        )
     columns = 2 ** (padded_log - HINOKI["rows_log"])
     return dict(
         digits=digits,
@@ -7108,7 +7152,8 @@ def tanuki_application(app, route, hp=HashPolicy.BLAKE3):
         prove_ms=sum(parts.values()),
         proof_bytes=HINOKI["proof_bytes"]
         + (padded_log - HINOKI["padded_log"]) * HINOKI_DOUBLING_BYTES
-        - (HINOKI_OPENING_DIGITS - TANUKI_OPENING_DIGITS) * HINOKI_FOLD_BYTES * columns,
+        - (HINOKI_OPENING_DIGITS - TANUKI_OPENING_DIGITS) * HINOKI_FOLD_BYTES * columns
+        + (masking["proof_bytes"] if zk else 0),
     )
 
 
@@ -7140,6 +7185,19 @@ TANUKI_ESTIMATES = {
         dict(tanuki_application(app, route), verify_parts=tanuki_verify_parts(app, route))
     ]
     if estimate["padded_log"] in HINOKI_PRICED_PADDED_LOGS
+}
+# The same with zero knowledge, by the route that the configurations take. The verifier has
+# what the masking adds to Hinoki's whole verification.
+TANUKI_ZK_ESTIMATES = {
+    app: dict(
+        tanuki_application(app, TANUKI_ROUTE, zk=True),
+        verify_parts=dict(
+            TANUKI_ESTIMATES[app, TANUKI_ROUTE]["verify_parts"],
+            masking=HINOKI_MASKING["verify_ms"],
+        ),
+    )
+    for app, route in TANUKI_ESTIMATES
+    if route == TANUKI_ROUTE
 }
 
 
@@ -8230,33 +8288,40 @@ FIELD[Family.HINOKI_PASTA] = Arithmetization.PASTA
 # the applications whose witnesses pad to it. Each has a transaction's time and a proof's
 # size, and a verifier's time, and no memory; it is plotted against the transaction and the
 # verifier alone.
-_tanuki_by_length = {}
-for (_app, _route), _e in TANUKI_ESTIMATES.items():
-    if _route == TANUKI_ROUTE:
+for _zk in (False, True):
+    _tanuki_by_length = {}
+    for _app in TANUKI_ZK_ESTIMATES:
+        _e = TANUKI_ZK_ESTIMATES[_app] if _zk else TANUKI_ESTIMATES[_app, TANUKI_ROUTE]
         _tanuki_by_length.setdefault(_e["padded_log"], {})[_app] = _e
-for _padded_log, _apps in sorted(_tanuki_by_length.items()):
-    _work = {a: round(e["prove_ms"] * WORD_MULTS_PER_MS) for a, e in _apps.items()}
-    points.append(
-        dict(
-            _hinoki_measured,
-            family=Family.TANUKI,
-            bytes=round(max(e["proof_bytes"] for e in _apps.values())),
-            peak_memory=0,
-            prover=max(_work.values()),
-            step_prover=max(_work.values()),
-            verify=round(
-                max(sum(e["verify_parts"].values()) for e in _apps.values()) * WORD_MULTS_PER_MS
-            ),
-            measured=_work,
-            verify_by_app={
-                a: round(sum(e["verify_parts"].values()) * WORD_MULTS_PER_MS)
-                for a, e in _apps.items()
-            },
-            measures=("transaction", "verify"),
-            estimated="tanuki",
-            label=f"2^{_padded_log} witness bits in 2^{HINOKI['rows_log']} rows, Pallas by fingerprint, estimated from Hinoki's measured rates and Kishu's counts, no zero knowledge",
+    for _padded_log, _apps in sorted(_tanuki_by_length.items()):
+        _work = {a: round(e["prove_ms"] * WORD_MULTS_PER_MS) for a, e in _apps.items()}
+        points.append(
+            dict(
+                _hinoki_measured,
+                family=Family.TANUKI,
+                zk=_zk,
+                bytes=round(max(e["proof_bytes"] for e in _apps.values())),
+                peak_memory=0,
+                prover=max(_work.values()),
+                step_prover=max(_work.values()),
+                verify=round(
+                    max(sum(e["verify_parts"].values()) for e in _apps.values()) * WORD_MULTS_PER_MS
+                ),
+                measured=_work,
+                verify_by_app={
+                    a: round(sum(e["verify_parts"].values()) * WORD_MULTS_PER_MS)
+                    for a, e in _apps.items()
+                },
+                measures=("transaction", "verify"),
+                estimated="tanuki",
+                label=f"2^{_padded_log} witness bits in 2^{HINOKI['rows_log']} rows, Pallas by fingerprint, estimated from Hinoki's measured rates and Kishu's counts, "
+                + (
+                    "zero knowledge by Hinoki's experimental masking"
+                    if _zk
+                    else "no zero knowledge"
+                ),
+            )
         )
-    )
 FIELD[Family.TANUKI] = KISHU_ARITH[TANUKI_ROUTE]
 
 # Endoscaling capacity beyond the points to walk changes nothing; keep the smallest E of
@@ -12071,6 +12136,58 @@ def define_figures():
     fig("tanuki_kishu_recovery_ms", round(tanuki_kishu_recovery_ms))
     fig("tanuki_recovery_ms", round(tanuki_recovery["prove_ms"]))
     fig("tanuki_over_kishu_pct", round(100 * (tanuki_js["prove_ms"] / tanuki_kishu_ms - 1)))
+    # Tanuki with zero knowledge.
+    tanuki_zk = TANUKI_ZK_ESTIMATES["ironwood_joinsplit"]
+    tanuki_zk_recovery = TANUKI_ZK_ESTIMATES["recovery"]
+    fig("tanuki_zk_ijs_ms", round(tanuki_zk["prove_ms"]))
+    fig("tanuki_zk_ijs_kb", kb(tanuki_zk["proof_bytes"]))
+    fig("tanuki_zk_ijs_verify_ms", round(sum(tanuki_zk["verify_parts"].values())))
+    fig("tanuki_zk_recovery_ms", round(tanuki_zk_recovery["prove_ms"]))
+    fig("tanuki_zk_over_pct", round(100 * (tanuki_zk["prove_ms"] / tanuki_js["prove_ms"] - 1)))
+    fig("hinoki_masking_commitment_pct", round(100 * (HINOKI_MASKING["commitment"] - 1)))
+    fig("hinoki_masking_sumcheck_pct", round(100 * (HINOKI_MASKING["sumcheck"] - 1)))
+    fig("hinoki_masking_beep_pct", round(100 * (HINOKI_MASKING["beep"] - 1)))
+    fig("hinoki_masking_rest_pct", sig(100 * abs(HINOKI_MASKING["rest"] - 1), 2))
+    tanuki_zk_kishu = lambda app: (
+        min(
+            tx_work(p, app, "blake3", 1, True)
+            for p in points
+            if p["family"] == Family.KISHU_FP64_CONVENTIONAL
+            and p.get("zk")
+            and p.get("floor") == DEFAULT_FLOOR
+        )
+        / WORD_MULTS_PER_MS
+    )
+    tanuki_zk_kishu_ms = tanuki_zk_kishu("ironwood_joinsplit")
+    fig("tanuki_zk_kishu_ijs_ms", round(tanuki_zk_kishu_ms))
+    fig("tanuki_zk_hinoki_ms", round(hk_masked["prove_ms"][0]))
+    guard(
+        "tanuki_zk_masking",
+        "by Hinoki's two profiles, masking adds over a quarter to the commitment, between a tenth and a quarter to the bit sum-check, and over a half to BEEP's work less its grinding, and changes the rest of a proof by under a twentieth",
+        HINOKI_MASKING["commitment"] > 1.25
+        and 1.1 < HINOKI_MASKING["sumcheck"] < 1.25
+        and HINOKI_MASKING["beep"] > 1.5
+        and abs(HINOKI_MASKING["rest"] - 1) < 0.05,
+    )
+    guard(
+        "tanuki_zk",
+        "with Hinoki's masking Tanuki's estimated proof of the IronwoodJoinSplit takes between a tenth and a fifth longer than with none; it is between a half and three fifths of Hinoki's measured masked proof, and between three fifths and seven tenths of the model's one proof by Kishu with zero knowledge at the default floor",
+        1.1 < tanuki_zk["prove_ms"] / tanuki_js["prove_ms"] < 1.2
+        and 0.5 < tanuki_zk["prove_ms"] / hk_masked["prove_ms"][0] < 0.6
+        and 0.6 < tanuki_zk["prove_ms"] / tanuki_zk_kishu_ms < 0.7,
+    )
+    guard(
+        "tanuki_zk_points",
+        "Tanuki has a configuration with zero knowledge for each without, carrying the same applications",
+        sorted(
+            tuple(sorted(p["measured"])) for p in points if p["family"] == Family.TANUKI and p["zk"]
+        )
+        == sorted(
+            tuple(sorted(p["measured"]))
+            for p in points
+            if p["family"] == Family.TANUKI and not p["zk"]
+        ),
+    )
     # The verifier: Hinoki's stages, and Tanuki's estimate from them.
     vtotal = sum(vstages.values())
     fig("hinoki_verify_stages_ms", sig(vtotal, 3))

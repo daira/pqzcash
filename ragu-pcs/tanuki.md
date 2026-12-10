@@ -6,9 +6,9 @@ Tanuki is a paper variant of [Hinoki](../book/src/proof-systems/hinoki.md), taki
 codename, pending a decision of whether to merge these changes into Hinoki. It keeps Hinoki's
 commitment and opening and changes the checking field.
 
-Tanuki is priced here from parts that are measured or counted elsewhere, to see whether it is
-worth building. Like Hinoki it is one proof with no accumulation, and the current design does
-not consider zero-knowledge.
+Tanuki is priced here from parts that are measured or counted elsewhere, to see whether it is worth
+building. Like Hinoki it is one proof with no accumulation. For zero knowledge it would take
+Hinoki's masking, which is experimental; the estimates are without it but where they say otherwise.
 
 Its comparison is mainly with Hinoki. Both are hash-based and rest on no lattice assumption, and
 they make different trades: Hinoki proves Pallas arithmetic natively and pays for sum-checks and a
@@ -138,6 +138,34 @@ rest of the opening follow the padded length, of the <!--fig:tanuki_saving_ms-->
 that Tanuki saves.<!--/guard--> Tanuki does not use that change: its hashes are bits of the one
 witness and go through the lift.
 
+## With zero knowledge
+
+Tanuki's commitment and opening are Hinoki's, so its zero knowledge is taken to be Hinoki's compact
+masking. Hinoki's circuit is measured at one profile with that masking and without, and the two
+traces time the same parts. <!--guard:tanuki_zk_masking:25fa30-->The masking
+adds <!--fig:hinoki_masking_commitment_pct-->28<!--/fig-->% to the
+commitment, <!--fig:hinoki_masking_sumcheck_pct-->18<!--/fig-->% to the bit sum-check,
+and <!--fig:hinoki_masking_beep_pct-->62<!--/fig-->% to BEEP's work less its grinding. The rest of a
+proof, which a masked trace times as one stage, changes
+by <!--fig:hinoki_masking_rest_pct-->2.0<!--/fig-->%.<!--/guard--> Tanuki's parts are scaled so,
+with its constraints' sum-check taken to mask as the bit sum-check does, and the proof and the
+verifier have what the masking adds to Hinoki's.
+
+That <!--guard:tanuki_zk:6cb34e-->gives <!--fig:tanuki_zk_ijs_ms-->197<!--/fig--> ms for the
+IronwoodJoinSplit, <!--fig:tanuki_zk_over_pct-->13<!--/fig-->% more than with none, against
+Hinoki's measured <!--fig:tanuki_zk_hinoki_ms-->386<!--/fig--> ms with the same masking and
+the <!--fig:tanuki_zk_kishu_ijs_ms-->308<!--/fig--> ms that the model gives one proof by Kishu with
+zero knowledge.<!--/guard--> Its proof is <!--fig:tanuki_zk_ijs_kb-->71 kbytes<!--/fig--> and its
+verifier <!--fig:tanuki_zk_ijs_verify_ms-->26<!--/fig--> ms. A recovery transaction of one input
+is <!--fig:tanuki_zk_recovery_ms-->93<!--/fig--> ms. <!--guard:tanuki_zk_points:ef6da0-->Each of
+Tanuki's configurations has one with zero knowledge beside it.<!--/guard-->
+
+Three cautions go with these figures. The masking has no security analysis that this study has seen.
+It is one implementation, measured before any tuning, so its cost is probably an upper estimate. And
+a part of what is measured is over Pallas: Hinoki hides the products of its sum-check over Pallas
+with committed multiplication triples. Tanuki would need the same kind of mask for its constraints,
+with triples in the 64-bit field's extension, and that is not what was measured.
+
 ## Circuits of hashes alone
 
 The table has the applications that are hashes alone, each from Kishu's count of its digits, which
@@ -182,9 +210,6 @@ own fields, whose deciders stay the check of an opening and are low by that much
 
 ## What is not priced
 
-- **Zero knowledge**, which this design does not have. Hinoki has an experimental masking, which
-  adds <!--fig:hinoki_masking_time_pct-->9.5<!--/fig-->% to its measured proof's time; nothing here
-  says what masking would cost Tanuki.
 - **A lookup argument.** Kishu's constraints select a table's entry with a coefficient for every
   entry, so each selection pays for the whole table, in the prover and again in this verifier.
   Hinoki has a lookup argument, and Tanuki could have one.
