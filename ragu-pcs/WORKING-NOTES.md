@@ -8746,3 +8746,68 @@ not the decider.
 to four times it, which now excludes the circuits hashed with SHA-3 for Tanuki; and a variable
 named in the figures' function may shadow a helper of the model, so run the model after each
 block.
+
+## 2026-12-10, evening: one quotient, Tanuki's zero knowledge, and the masking by layer
+
+Branch `tanuki`, a draft as zcash/pqzcash#53. The commits after the pull request was opened are
+not pushed.
+
+**One quotient for a step's multiplications**, on Kishu's fingerprint route, which Tanuki takes
+(the user had assumed it was already so). A multiplication commits its result alone; the verifier
+draws a weight for each relation after the witness is committed; and the prover commits one integer
+for the weighted sum before the primes are drawn. Deferring reductions in the usual sense gains
+nothing on this route: an addition is a linear form and free, and each multiplication's result is
+needed. The limb route and BitZ are left alone (the user). The IronwoodJoinSplit in Kishu is 2.26
+million digits, from 2.98 million, and one proof of it with zero knowledge takes 0.308 s, from
+0.346 s. Tanuki's witness for it is 3.98 million bits, from 6.14 million, which pads to Hinoki's
+length, and its estimate is 175 ms, from 269 ms: half of Hinoki's 353 ms.
+
+**Where it comes from.** Campanelli and Hall-Andersen have the fingerprinting, and a quotient for
+each reduction. Aerie replaces the quotients of its divisibility checks by a random projection
+drawn after the commitment, which is this. Both are cited on the circuits page. Aerie also keeps
+out of its commitment whatever is defined from committed data, and reduces a claim on it by a
+further sum-check stage; with one quotient shared, that would let a formula's unreduced
+intermediates go uncommitted. That is not counted and would be a protocol design.
+
+**What the shared quotient needs proved** is sketched on the circuits page, with its bounds
+computed by the model. Two things came out of it. Three primes test the one identity to 126.4
+bits, where they gave a relation with its own quotient 127.6, so both are under 128. And a weight
+for each relation is a hash for every few relations: little for a native verifier, far too much
+inside a merge's circuit. Weights that are a tensor of one challenge for each bit of the index
+cost nothing for each relation and need a fourth prime. **Not decided** (asked of the user): which
+form to take. The model prices a weight for each relation and does not charge a merge for
+deriving them, so its configurations with proof-carrying data are low by that.
+
+**Hinoki and the binary relation's bits.** At the measured revision, which is still the head, the
+binary relation's bits go through the whole Pallas side of the opening. What landed is that the
+relation is smaller: XORs are derived wires, and word additions are equations over Pallas. A
+follow-up comment on zcash/halo2#1021 says so. Word additions give some of the slice's bits a
+Pallas weight of their own, so binding in the binary field no longer covers everything.
+
+**Tanuki with zero knowledge** is priced by Hinoki's compact masking, from Hinoki's circuit at
+one profile with the masking and without: 197 ms for the IronwoodJoinSplit, 13% over its 175 ms,
+against Hinoki's measured 386 ms and Kishu's 308 ms. The user's caution: Hinoki's masking is
+probably not optimized, so this is likely an upper estimate, and for the same reason Hinoki's
+cost is no ground for raising BitZ's derived charge for zero knowledge.
+
+**The masking by layer.** Five more profiles mask one more layer each, in the full form. Full
+masking adds 102 ms to a proof. The commitment and BEEP are 78 ms of that, and the two layers over
+Pallas together 6.5 ms, within the difference between two runs. So the part that Tanuki would do in
+its own field is small, and its estimate has 4.9 ms for it. A benchmark of a masked sum-check
+over the 64-bit field was not written; the user took the bound as enough.
+
+**Tanuki against the model's BitZ.** BitZ's 73 ms for the IronwoodJoinSplit is a proof of about
+315 kbytes at rate 1/2. At rate 1/64, Hinoki's and Tanuki's, its measured parts come to about
+140 ms and 124 kbytes, against Tanuki's 175 ms and 65 kbytes with no zero knowledge. The rest of
+the difference is one product tree a column where Tanuki has two; a share for the PIOP that is
+taken from the paper's table for another workload; and no grinding charged to BitZ.
+
+**Open**: the form of the weights; rates measured across families, BitZ at Hinoki's and Hinoki at
+BitZ's, so that they compare at one proof size (the user, for later); Tanuki with a checking field
+of one prime of about 110 bits, which would give one tree a column; uncommitted intermediates
+after Aerie; and the open items of the entry above.
+
+**How to work here**: a profile's ladder says how much is masked, and only two ladders are
+zero-knowledge, so a table of profiles is filtered by kind before anything is plotted; a figure
+marker cannot sit inside a math span; and before saying that a prototype has or lacks a feature,
+read the revision's source and its own protocol notes.
