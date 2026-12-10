@@ -1274,25 +1274,30 @@ code { font-family: var(--mono); font-size: 0.92em; }
   <span class="noteref" data-note="hinoki-arithmetization" data-section="">Hinoki's Arithmetization</span> describes the relation that it
   proves, and <span class="noteref" data-note="hinoki-measurements" data-section="">Hinoki's Measurements and Estimates</span> its measured
   circuit, what its stages follow, and how another circuit is estimated. It is one proof with no accumulation, and
-  the page shows it as such. Its proof is not zero-knowledge, so it is shown only where
-  zero knowledge is not required.</p>
+  the page shows it as such.</p>
   <p>Its measured configurations are of its circuit for the IronwoodJoinSplit
   (<a href="https://github.com/zcash/orchard/pull/605">zcash/orchard#605</a>, at
-  revision <!--fig:hinoki_orchard_rev-->05a7fc3<!--/fig-->), on one thread of an Apple M4 Max. A proof
-  takes <!--fig:hinoki_prove_s-->0.594<!--/fig-->&nbsp;s and is <!--fig:hinoki_proof_kb-->75 kbytes<!--/fig-->, and its verifier
-  takes <!--fig:hinoki_verify_ms-->130<!--/fig-->&nbsp;ms. The opening's target is 128 bits at the Johnson bound,
-  which is the <a href="#hash-based-soundness">hash-based soundness</a> level that it is shown at.
-  The backend's own documentation says that it still needs a soundness analysis, and the frontier
-  ranks it with the configurations derived from BEEP. There is one measured configuration for each
-  <span class="noteref" data-note="hinoki-measurements" data-section="#the-shape-of-the-grid-of-bits">shape of its grid of bits</span> whose
-  product of time and size is within <!--fig:hinoki_shape_threshold_pct-->15<!--/fig-->% of the least:
-  <!--fig:hinoki_shape_plotted-->4<!--/fig--> shapes, from <!--fig:hinoki_shape_plotted_min_rows-->$2^{15}$<!--/fig-->
-  to <!--fig:hinoki_shape_plotted_max_rows-->$2^{18}$<!--/fig--> rows.</p>
+  revision <!--fig:hinoki_orchard_rev-->c454be8<!--/fig-->), on one thread of an Apple M4 Max. With
+  no masking a proof takes <!--fig:hinoki_prove_s-->0.353<!--/fig-->&nbsp;s and
+  is <!--fig:hinoki_proof_kb-->66 kbytes<!--/fig-->, and its verifier
+  takes <!--fig:hinoki_verify_ms-->85.3<!--/fig-->&nbsp;ms. The prototype has an experimental masking
+  of the proof for zero knowledge, with which a proof
+  takes <!--fig:hinoki_masked_prove_s-->0.386<!--/fig-->&nbsp;s and
+  is <!--fig:hinoki_masked_proof_kb-->72 kbytes<!--/fig-->. The opening's target is 128 bits at the
+  Johnson bound, which is the <a href="#hash-based-soundness">hash-based soundness</a> level that it
+  is shown at. The backend's own documentation says that it still needs a soundness analysis, and
+  this study has seen no analysis of the masking; the frontier ranks it with the configurations
+  derived from BEEP. There is one measured configuration for each
+  <span class="noteref" data-note="hinoki-measurements" data-section="#the-openings-profiles">profile of its opening</span> whose
+  product of time and size is within <!--fig:hinoki_profile_threshold_pct-->15<!--/fig-->% of the
+  least of its kind: <!--fig:hinoki_plotted_masked-->3<!--/fig--> with masking, shown where zero
+  knowledge is required, and <!--fig:hinoki_plotted_unmasked-->2<!--/fig--> with none, shown where
+  it is not.</p>
   <p>Its other configurations are
   <span class="noteref" data-note="hinoki-measurements" data-section="#estimating-another-circuit">estimated</span>: one for each design of
-  a circuit and padded length of its witness, priced by the measured circuit's rates. They are
-  plotted where zero knowledge is not required, against the transaction's time and the verifier's
-  alone. Their figures are estimated, the last level of
+  a circuit and padded length of its witness, priced by the measured circuit's rates with no
+  masking. They are plotted where zero knowledge is not required, against the transaction's time
+  and the verifier's alone. Their figures are estimated, the last level of
   <a href="#requirements">how well a configuration's figures are founded</a>, so they remove no
   other configuration from a frontier.</p>
   <h3 id="tanuki">Tanuki, a design not built</h3>
@@ -1945,9 +1950,10 @@ code { font-family: var(--mono); font-size: 0.92em; }
   rest on its proof of concept's measured commitment and opening, with the PIOP's share taken from
   its paper's table for SHA-256 and multiplications modulo $2^{32}$, where these circuits are
   arithmetic in a field of 255 bits. <a href="#hinoki">Hinoki</a>, an implementation of BitZ with
-  BEEP, takes <!--fig:hinoki_prove_s-->0.594<!--/fig-->&nbsp;s for the IronwoodJoinSplit on one thread of
-  the same machine, without zero knowledge, which
-  is <!--fig:hinoki_over_bitz_x-->8.1<!--/fig--> times the model's figure for BitZ with it.</p>
+  BEEP, takes <!--fig:hinoki_masked_prove_s-->0.386<!--/fig-->&nbsp;s for the IronwoodJoinSplit on
+  one thread of the same machine, with its experimental masking, which
+  is <!--fig:hinoki_over_bitz_x-->5.3<!--/fig--> times the model's figure for BitZ with zero
+  knowledge.</p>
   <p>An application that hands over a hardware wallet's leaf, or takes one in, has no configuration
   with the checkbox ticked. Taking in a leaf is a merge. Its circuit holds the verifier of a fold,
   with that verifier's Fiat&ndash;Shamir hash inside a circuit, and that is what a deployment with

@@ -310,22 +310,65 @@ and the sum over rounds from its `commit ... samples N` lines.
 
 ## Hinoki
 
-The measured configuration (`HINOKI` in the model) is of a prototype, a BitZ with BEEP
-backend for Halo 2, zcash/halo2#1021, on its circuit of the IronwoodJoinSplit in zcash/orchard#605.
-The model names the orchard revision and the halo2 revision that were measured.
+The measured configurations are of a prototype, a BitZ with BEEP backend for Halo 2,
+zcash/halo2#1021, on its circuit of the IronwoodJoinSplit in zcash/orchard#605. The prototype
+changes often, and the model holds three revisions of it: the one that its configurations and
+estimates are of (`HINOKI`), an earlier measurement of the same circuit (`HINOKI_EARLIER`), and a
+replay of the prototype's archived benchmark before that (`HINOKI_REPLAY`). The model names the
+orchard revision and the halo2 revision of each. The last two serve only the checks in the last
+section of [Hinoki's Measurements and Estimates](../../../ragu-pcs/hinoki-measurements.md).
 
-The prototype's benchmark times synthesis and proving together, and synthesis is a private step of
-the backend. Two patches time them apart, as the model's other families are timed:
-[`scripts/patches/halo2/0001-*`](../../../ragu-pcs/scripts/patches/halo2/) makes the backend's two
-steps public and has the key print the binary relation's size, and
-[`scripts/patches/orchard/0002-*`](../../../ragu-pcs/scripts/patches/orchard/) has the benchmark
-time the two steps, report the process's peak memory after the key is prepared and again after the
-proofs, and build against a halo2 checkout beside the orchard one. Neither changes what is proved.
+### The revision of the configurations
 
-- **The times, the proof's size, and the circuit's counts.** With a clone of zcash/halo2 at the
-  model's halo2 revision, named `halo2`, beside a clone of the orchard pull request's branch at the
-  model's orchard revision, each with its patch applied, and Rust 1.97.1, on mains with nothing else
-  running, in the orchard clone:
+The patches for this revision are
+[`scripts/patches/orchard/0005-*`](../../../ragu-pcs/scripts/patches/orchard/), which builds against
+a halo2 checkout beside the orchard one, lets the opening's profile be set from the environment,
+counts the prover's allocated bytes, and has the census's tests; and
+[`scripts/patches/halo2/0004-*`](../../../ragu-pcs/scripts/patches/halo2/) and `0005-*`, which time
+synthesis apart from proving, time the verifier's stages, and record what each gate and lookup row
+adds to the relation. None changes what is proved. They apply to a clone of zcash/halo2 at the
+model's halo2 revision, named `halo2`, beside a clone of the orchard pull request's branch at the
+model's orchard revision.
+
+- **The profiles' table** (`HINOKI_VARIANTS`, from which `HINOKI` and the measured configurations
+  are read) is [`estimates/hinoki-variants.tsv`](../../../ragu-pcs/estimates/hinoki-variants.tsv),
+  written by [`scripts/hinoki-variants.sh`](../../../ragu-pcs/scripts/hinoki-variants.sh) through
+  [`scripts/hinoki-variants.py`](../../../ragu-pcs/scripts/hinoki-variants.py) and
+  [`scripts/hinoki-stages.py`](../../../ragu-pcs/scripts/hinoki-stages.py). For each of seven
+  profiles it proves the circuit twice on one thread, a warm-up and ten measured proofs each time:
+  untraced, for the times, the proof's size, and the prover's peak of allocated bytes; and traced,
+  for the prover's and the verifier's stages. With Rust 1.97.1, on mains with nothing else running,
+  in the orchard clone:
+
+  ```
+  RUSTFLAGS='-C target-cpu=native' cargo +1.97.1 bench \
+      --features recovery-circuit --bench recovery --no-run
+  scripts/hinoki-variants.sh run DIRECTORY target/release/deps/recovery-*
+  scripts/hinoki-variants.sh table DIRECTORY > estimates/hinoki-variants.tsv
+  ```
+- **The census of the circuits by region**
+  ([`estimates/hinoki-census.tsv`](../../../ragu-pcs/estimates/hinoki-census.tsv)) is by
+  [`scripts/hinoki-census.sh`](../../../ragu-pcs/scripts/hinoki-census.sh), which builds and runs
+  the patch's two tests. They compile a key for the Action circuit and for the IronwoodJoinSplit
+  with `HALO2_BITZ_COUNTS` naming a file, to which the compiler writes what each gate and lookup row
+  adds to the relation by the advice cell that owns it, and sum those counts by region. It proves
+  and times nothing:
+
+  ```
+  scripts/hinoki-census.sh ORCHARD_CLONE DIRECTORY > estimates/hinoki-census.tsv
+  ```
+
+### The earlier measurement
+
+`HINOKI_EARLIER` and `HINOKI_EARLIER_VERIFY_STAGE_MS` are typed from runs at the earlier revision,
+with the patches [`scripts/patches/halo2/0001-*`](../../../ragu-pcs/scripts/patches/halo2/) to
+`0003-*` and [`scripts/patches/orchard/0002-*`](../../../ragu-pcs/scripts/patches/orchard/) to
+`0004-*`. The first of each directory time synthesis apart from proving and report the process's
+peak memory; halo2's third times the verifier's stages. The others, a census and a row count read
+from the environment, are of analyses that the later revision's table and census have replaced.
+
+- **The times, the proof's size, and the circuit's counts.** In the orchard clone, with each patch
+  applied, on mains with nothing else running:
 
   ```
   RUSTFLAGS='-C target-cpu=native' cargo +1.97.1 bench \
@@ -335,77 +378,24 @@ proofs, and build against a halo2 checkout beside the orchard one. Neither chang
 
   The benchmark builds the key, which prints the compiled relation's counts and the binary
   relation's, and then makes a warm-up proof and ten measured ones, printing each one's bytes and
-  its times to synthesize, to prove, and to decode and verify. The model has the ten measured
-  proofs' times.
-- **The peak memory** is the benchmark's line for the peak footprint, which `time` also gives. It
-  is the same after the key's preparation as after the proofs: the preparation sets it, a mock
-  prover's check of the circuit among it, and the proofs do not exceed it. So the figure bounds the
-  prover's own peak and does not measure it.
+  its times to synthesize, to prove, and to decode and verify.
 - **The times with the field's arithmetic in assembly** are the same with
   `--features pasta_curves/asm` added to the build.
-- **The stages' times** are from one more run, traced, read by
-  [`scripts/hinoki-stages.py`](../../../ragu-pcs/scripts/hinoki-stages.py), which takes the time at
-  which each stage's line arrives and prints the medians over the ten measured proofs:
+- **The stages' times** are from one more run, traced, read by `scripts/hinoki-stages.py`:
 
   ```
   RAYON_NUM_THREADS=1 HALO2_FULL_BITZ_TRACE=1 HALO2_BITZ_OPENING_TIMINGS=1 \
       target/release/deps/recovery-* --bench 2>&1 | python hinoki-stages.py
   ```
-- **The verifier's stages** (`HINOKI_VERIFY_STAGE_MS`) are the medians over the ten measured
-  proofs of one more run, with a third patch to halo2,
-  [`scripts/patches/halo2/0003-*`](../../../ragu-pcs/scripts/patches/halo2/), which times each
-  stage inside the verifier and prints a line for each verification:
+- **The verifier's stages** are the medians over the ten measured proofs of one more run:
 
   ```
   RAYON_NUM_THREADS=1 HALO2_BITZ_VERIFY_TIMINGS=1 caffeinate -i -s \
       target/release/deps/recovery-* --bench 2>&1 | grep '^bitz_verify'
   ```
-- **The other shapes of the witness's grid** (`HINOKI_SHAPES`) are the first of these commands
-  again with the row count's logarithm set, after one more patch,
-  [`scripts/patches/orchard/0004-*`](../../../ragu-pcs/scripts/patches/orchard/), which reads it
-  from the environment. Unset, the proof is the pinned one, and the run at 17 is a control that
-  reproduces it:
 
-  ```
-  for rows in 14 15 16 17 18; do
-      RAYON_NUM_THREADS=1 HINOKI_ROW_LOG=$rows caffeinate -i -s \
-          target/release/deps/recovery-* --bench
-  done
-  ```
-- **The prototype's later revision.** The prototype has since gained masking for zero knowledge,
-  a witness of under half the bits, and additions of whole words checked by equations, at orchard
-  c454be8d pinning halo2 65459b31. Its benchmark is measured there at seven opening profiles,
-  masked and not, by [`scripts/hinoki-variants.sh`](../../../ragu-pcs/scripts/hinoki-variants.sh),
-  which writes [`estimates/hinoki-variants.tsv`](../../../ragu-pcs/estimates/hinoki-variants.tsv)
-  through [`scripts/hinoki-variants.py`](../../../ragu-pcs/scripts/hinoki-variants.py). It needs
-  the patches for that revision:
-  [`scripts/patches/orchard/0005-*`](../../../ragu-pcs/scripts/patches/orchard/), which builds
-  against a halo2 checkout beside the orchard one, lets the profile be set from the environment,
-  counts the prover's allocated bytes, and has the census's tests; and
-  [`scripts/patches/halo2/0004-*`](../../../ragu-pcs/scripts/patches/halo2/) and `0005-*`, which
-  time synthesis apart from proving, time the verifier's stages, and record what each gate and
-  lookup row adds to the relation. The model does not yet use this table: its Hinoki figures are
-  of the revision above.
+### The replay
 
-  ```
-  cargo +1.97.1 bench --features recovery-circuit --bench recovery --no-run
-  scripts/hinoki-variants.sh run DIRECTORY target/release/deps/recovery-*
-  scripts/hinoki-variants.sh table DIRECTORY > estimates/hinoki-variants.tsv
-  ```
-- **The census of the circuits by region**
-  ([`estimates/hinoki-census.tsv`](../../../ragu-pcs/estimates/hinoki-census.tsv)) needs two more
-  patches, the second of each directory:
-  [`scripts/patches/halo2/0002-*`](../../../ragu-pcs/scripts/patches/halo2/) has the compiler
-  write what each gate and lookup row adds to the relation, by the advice cell that owns it, where
-  `HALO2_BITZ_COUNTS` names a file; and
-  [`scripts/patches/orchard/0003-*`](../../../ragu-pcs/scripts/patches/orchard/) adds two tests
-  that compile a key for the Action circuit and for the IronwoodJoinSplit and sum those counts by
-  region. [`scripts/hinoki-census.sh`](../../../ragu-pcs/scripts/hinoki-census.sh) builds and
-  runs them. It proves and times nothing:
-
-  ```
-  scripts/hinoki-census.sh ORCHARD_CLONE DIRECTORY > estimates/hinoki-census.tsv
-  ```
 - **The check of the rates** is a replay of the prototype's archived benchmark, at the orchard and
   halo2 revisions that `HINOKI_REPLAY` in the model names:
   [`scripts/hinoki-replay.sh`](../../../ragu-pcs/scripts/hinoki-replay.sh). Its `build` exports
@@ -417,7 +407,7 @@ proofs, and build against a halo2 checkout beside the orchard one. Neither chang
   opening profiles, ten measured proofs each, and writes
   [`estimates/hinoki-profiles.tsv`](../../../ragu-pcs/estimates/hinoki-profiles.tsv) through
   [`scripts/hinoki-profiles.py`](../../../ragu-pcs/scripts/hinoki-profiles.py); the model reads
-  that table, and takes the IronwoodJoinSplit's own rates from its record (`hinoki_rates`):
+  that table, and sets it against the earlier measurement's rates (`HINOKI_EARLIER_RATES`):
 
   ```
   scripts/hinoki-replay.sh build ORCHARD_CLONE DIRECTORY

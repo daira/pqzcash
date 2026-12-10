@@ -24,8 +24,8 @@ for each bit.
 
 ## From a Halo 2 circuit
 
-The compiler reads the circuit by static synthesis, with no witness. It does three things that the
-Plonkish form leaves to the prover.
+The compiler reads the circuit by static synthesis, with no witness. It does four things that the
+Plonkish form leaves to the prover or does not do.
 
 - It specializes each gate at each row where the gate is active, with the selectors and the fixed
   cells substituted. The relation has an equation for each such row and no selector.
@@ -35,6 +35,9 @@ Plonkish form leaves to the prover.
   Boolean check of a running sum, from the bounds declared for the public inputs, and by
   propagation through equalities. A gate that only confines a cell to a power of two's range is
   then dropped, since the slot's width enforces it.
+- It removes a private advice cell that an equation defines as a linear combination of other cells,
+  where nothing else restricts the cell, and substitutes that combination wherever the cell is
+  used. So such a cell takes no bits of the witness.
 
 ## Equations over Pallas
 
@@ -44,9 +47,9 @@ slots. A gate of degree $d$ compiles to products of up to $d$ forms, with no int
 variables, so the relation's degree is the circuit's.
 
 The measured IronwoodJoinSplit compiles
-to <!--fig:hinoki_equations-->40,719<!--/fig--> equations
-with <!--fig:hinoki_products-->72,691<!--/fig--> products,
-on <!--fig:hinoki_witness_bits_m-->8.23 million<!--/fig--> witness bits.
+to <!--fig:hinoki_equations-->18,836<!--/fig--> equations
+with <!--fig:hinoki_products-->33,668<!--/fig--> products,
+on <!--fig:hinoki_witness_bits_m-->3.70 million<!--/fig--> witness bits.
 
 The prover batches the equations by random weights into one. Its linear part is a linear claim on
 the slots. Its products are proved by one sum-check over Pallas, grouped by their degree, which
@@ -66,7 +69,7 @@ circuit. A lookup into any other table is compiled to gates that select the row.
 
 A circuit may hand part of its work to a *binary relation* on further bits of the same witness:
 the hashes, in the measured circuit, which
-take <!--fig:hinoki_binary_bits_m-->2.20 million<!--/fig--> of its bits. Its bits are inputs and
+take <!--fig:hinoki_binary_bits_m-->1.30 million<!--/fig--> of its bits. Its bits are inputs and
 the outputs of gates. A gate's output is $\ell + a \cdot b$ over $\mathbb{F}_2$, where $\ell$, $a$,
 and $b$ are affine forms in earlier bits. So an XOR is free, and an AND is one gate and one bit.
 
@@ -92,8 +95,11 @@ so the root is $g$ to the sum. A row's weight is an element of Pallas, too wide 
 below the group's order. So it is split into three digits of 86 bits, with a tree for each. GKR runs
 down the trees and ends in a claim on the bits over the binary field. That claim and the binary
 relation's share one opening of the commitment, by BEEP. [The shape of the
-grid](hinoki-measurements.md#the-shape-of-the-grid-of-bits) is a parameter of the opening, and the
+grid](hinoki-measurements.md#the-openings-profiles) is a parameter of the opening, and the
 product trees are the largest stage of a proof.
+
+The prototype can also mask the proof for zero knowledge. That part is experimental, and this page
+does not describe it.
 
 ## Beside BitZ's paper and beside Kishu
 
