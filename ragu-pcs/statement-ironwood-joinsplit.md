@@ -278,7 +278,7 @@ probably optimistic. It rests on its proof of concept's measured commitment and 
 PIOP's share taken from its paper's table for another workload.
 [Hinoki](pareto-template.html#hinoki), an implementation of BitZ with BEEP for a circuit of this
 statement with a BLAKE3 tree of <!--fig:hinoki_tree_levels-->32<!--/fig--> levels,
-takes <!--fig:hinoki_hybrid_prove_s-->0.324<!--/fig--> s on one thread of the same machine, with
+takes <!--fig:hinoki_hybrid_prove_s-->0.319<!--/fig--> s on one thread of the same machine, with
 an experimental masking for zero knowledge, <!--guard:bitz_probably_optimistic:380870-->which is
 over four times the model's figure for BitZ.<!--/guard--> Its proof
 is <!--fig:hinoki_hybrid_proof_kb-->69 kbytes<!--/fig-->. Most of the

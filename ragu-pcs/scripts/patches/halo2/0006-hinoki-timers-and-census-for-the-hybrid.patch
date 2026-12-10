@@ -314,6 +314,37 @@ diff --git a/halo2_proofs/src/plonk/bitz/circuit/relation.rs b/halo2_proofs/src/
              let inputs = self.lookup_inputs(row, &widths)?;
              if xor_table {
                  for (&value, width) in
+diff --git a/halo2_proofs/src/plonk/bitz/pcs.rs b/halo2_proofs/src/plonk/bitz/pcs.rs
+--- a/halo2_proofs/src/plonk/bitz/pcs.rs
++++ b/halo2_proofs/src/plonk/bitz/pcs.rs
+@@ -425,9 +425,13 @@
+     ) -> Option<PairedProof> {
+         let mut opening = self.exchange("Halo2 BitZ ring switch v1", Wire::new());
+         opening.transcript.absorb_slice(&reduction);
++        // The binary relation's claim and the ring switch timed apart, printed where
++        // HALO2_BITZ_OPENING_TIMINGS is set.
++        let start = std::time::Instant::now();
+         let binary = self
+             .masked_binary_claim(&mut opening, committed.binary_masks.as_deref())?
+             .or(binary);
++        let binary_done = std::time::Instant::now();
+         let claim = batch(&mut opening, arithmetic, binary);
+         let (weights, target) = match self.binary_masks {
+             Some(layout) => ring_switch::reduce_masked(
+@@ -442,6 +446,13 @@
+             )?,
+             None => ring_switch::reduce(&mut opening, self.shape, claim, Some(witness))?,
+         };
++        if std::env::var_os("HALO2_BITZ_OPENING_TIMINGS").is_some() {
++            eprintln!(
++                "bitz_opening binary_claim_ms={:.3} ring_switch_ms={:.3}",
++                (binary_done - start).as_secs_f64() * 1e3,
++                binary_done.elapsed().as_secs_f64() * 1e3
++            );
++        }
+         let claim = PackedClaim {
+             root: self.root.0,
+             binding: self.binding,
 diff --git a/halo2_proofs/src/plonk/bitz/proof/akita.rs b/halo2_proofs/src/plonk/bitz/proof/akita.rs
 --- a/halo2_proofs/src/plonk/bitz/proof/akita.rs
 +++ b/halo2_proofs/src/plonk/bitz/proof/akita.rs

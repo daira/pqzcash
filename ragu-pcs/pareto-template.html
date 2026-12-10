@@ -1286,7 +1286,7 @@ code { font-family: var(--mono); font-size: 0.92em; }
   takes <!--fig:hinoki_verify_ms-->85.3<!--/fig-->&nbsp;ms. A later revision (<!--fig:hinoki_hybrid_orchard_rev-->1763f46<!--/fig-->) has a
   second prover, a hybrid that keeps Pallas for the gates and runs the bit sum-check over a
   64-bit field. It is masked for zero knowledge, experimentally, and a proof by it
-  takes <!--fig:hinoki_hybrid_prove_s-->0.324<!--/fig-->&nbsp;s and
+  takes <!--fig:hinoki_hybrid_prove_s-->0.319<!--/fig-->&nbsp;s and
   is <!--fig:hinoki_hybrid_proof_kb-->69 kbytes<!--/fig-->. The opening's target is 128 bits at the
   Johnson bound, which is the <a href="#hash-based-soundness">hash-based soundness</a> level that it
   is shown at. The backend's own documentation says that it still needs a soundness analysis, and
@@ -1960,7 +1960,7 @@ code { font-family: var(--mono); font-size: 0.92em; }
   rest on its proof of concept's measured commitment and opening, with the PIOP's share taken from
   its paper's table for SHA-256 and multiplications modulo $2^{32}$, where these circuits are
   arithmetic in a field of 255 bits. <a href="#hinoki">Hinoki</a>, an implementation of BitZ with
-  BEEP, takes <!--fig:hinoki_hybrid_prove_s-->0.324<!--/fig-->&nbsp;s for the IronwoodJoinSplit on
+  BEEP, takes <!--fig:hinoki_hybrid_prove_s-->0.319<!--/fig-->&nbsp;s for the IronwoodJoinSplit on
   one thread of the same machine, with its experimental masking, which
   is <!--fig:hinoki_over_bitz_x-->4.4<!--/fig--> times the model's figure for BitZ with zero
   knowledge.</p>

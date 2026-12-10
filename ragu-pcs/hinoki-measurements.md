@@ -156,7 +156,7 @@ Hinoki.
 <table>
 <thead><tr><th>Prover and profile</th><th>Proof</th><th>Verifier</th><th>Proof size</th><th>Prover's peak</th></tr></thead>
 <tbody><!--fig:hinoki_hybrid_rows-->
-<tr><td>hybrid, the binary witness in its own columns</td><td style="text-align: right">324 ms</td><td style="text-align: right">87 ms</td><td style="text-align: right">69.5 kbytes</td><td style="text-align: right">57 Mbytes</td></tr>
+<tr><td>hybrid, the binary witness in its own columns</td><td style="text-align: right">319 ms</td><td style="text-align: right">85 ms</td><td style="text-align: right">69.5 kbytes</td><td style="text-align: right">57 Mbytes</td></tr>
 <tr><td>hybrid, the binary witness in the arithmetic opening</td><td style="text-align: right">350 ms</td><td style="text-align: right">84 ms</td><td style="text-align: right">69.9 kbytes</td><td style="text-align: right">68 Mbytes</td></tr>
 <tr><td>the record's prover, compact masking (control)</td><td style="text-align: right">386 ms</td><td style="text-align: right">89 ms</td><td style="text-align: right">71.5 kbytes</td><td style="text-align: right">70 Mbytes</td></tr>
 <tr><td>the record's prover, no masking (control)</td><td style="text-align: right">349 ms</td><td style="text-align: right">86 ms</td><td style="text-align: right">66.3 kbytes</td><td style="text-align: right">128 Mbytes</td></tr><!--/fig--></tbody>
@@ -165,25 +165,28 @@ Hinoki.
 The <!--guard:hinoki_hybrid_controls:e0b641-->last two rows are the prover of the sections above,
 measured again at this revision as controls: they agree with its table.<!--/guard-->
 A <!--guard:hinoki_hybrid_faster:4cd72f-->proof by the hybrid
-takes <!--fig:hinoki_hybrid_prove_s-->0.324<!--/fig--> s, <!--fig:hinoki_hybrid_less_pct-->16<!--/fig-->%
+takes <!--fig:hinoki_hybrid_prove_s-->0.319<!--/fig--> s, <!--fig:hinoki_hybrid_less_pct-->17<!--/fig-->%
 less than that prover takes with compact masking, and less than it takes with no masking at
 all.<!--/guard--> It is <!--fig:hinoki_hybrid_proof_kb-->69 kbytes<!--/fig-->, its verifier
-takes <!--fig:hinoki_hybrid_verify_ms-->86.9<!--/fig--> ms, and its prover's peak
+takes <!--fig:hinoki_hybrid_verify_ms-->85.3<!--/fig--> ms, and its prover's peak
 is <!--fig:hinoki_hybrid_prove_peak_mb-->57<!--/fig--> Mbytes. <!--guard:hinoki_hybrid_separate:0b19cc-->Without
 the binary witness in its own columns a proof
 takes <!--fig:hinoki_hybrid_joined_ms-->350<!--/fig--> ms, so the separate columns
-save <!--fig:hinoki_hybrid_separate_ms-->27<!--/fig--> ms.<!--/guard--> <!--guard:hinoki_hybrid_plotted:6518e1-->The
+save <!--fig:hinoki_hybrid_separate_ms-->32<!--/fig--> ms.<!--/guard--> <!--guard:hinoki_hybrid_plotted:6518e1-->The
 hybrid's two profiles are the family's masked configurations, shown where zero knowledge is
 required.<!--/guard-->
 
-By its traced proofs the commitment is <!--fig:hinoki_hybrid_commit_ms-->42.4<!--/fig--> ms, the
-reductions over Pallas <!--fig:hinoki_hybrid_pallas_ms-->18.4<!--/fig--> ms, the bit
-sum-check <!--fig:hinoki_hybrid_bits_ms-->43.4<!--/fig--> ms, and the
-opening <!--fig:hinoki_hybrid_opening_ms-->184<!--/fig--> ms. Of the opening the product trees
-are <!--fig:hinoki_hybrid_trees_ms-->54.6<!--/fig--> ms,
-BEEP <!--fig:hinoki_hybrid_beep_ms-->43.0<!--/fig--> ms, and the
-fingerprints <!--fig:hinoki_hybrid_fingerprints_ms-->4.1<!--/fig--> ms. The trace does not itemise
-the other <!--fig:hinoki_hybrid_opening_rest_ms-->82<!--/fig--> ms of the opening.
+By its traced proofs the commitment is <!--fig:hinoki_hybrid_commit_ms-->41.5<!--/fig--> ms, the
+reductions over Pallas <!--fig:hinoki_hybrid_pallas_ms-->18.1<!--/fig--> ms, the bit
+sum-check <!--fig:hinoki_hybrid_bits_ms-->43.5<!--/fig--> ms, and the
+opening <!--fig:hinoki_hybrid_opening_ms-->180<!--/fig--> ms. Of the opening the product trees
+are <!--fig:hinoki_hybrid_trees_ms-->54.4<!--/fig--> ms,
+BEEP <!--fig:hinoki_hybrid_beep_ms-->40.1<!--/fig--> ms, and the
+fingerprints <!--fig:hinoki_hybrid_fingerprints_ms-->4.1<!--/fig--> ms.
+The <!--guard:hinoki_hybrid_binary:fb3a32-->largest part of the opening is the binary relation's
+claim, the masked sum-check of the hashes, at <!--fig:hinoki_hybrid_binary_ms-->63.4<!--/fig--> ms,
+which is <!--fig:hinoki_hybrid_binary_pct-->19<!--/fig-->% of the proof.<!--/guard--> The ring
+switch is <!--fig:hinoki_hybrid_ring_switch_ms-->14.0<!--/fig--> ms.
 
 The rates and the estimates below are still the earlier prover's, with no masking. No estimate
 for another circuit is of the hybrid.

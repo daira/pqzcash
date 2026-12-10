@@ -11805,9 +11805,30 @@ def define_figures():
     fig("hinoki_hybrid_trees_ms", sig(hybrid_trees, 3))
     fig("hinoki_hybrid_beep_ms", sig(hybrid_beep, 3))
     fig("hinoki_hybrid_fingerprints_ms", sig(hybrid_row["opening_fingerprints_ms"], 2))
+    hybrid_binary = hybrid_row["opening_binary_claim_ms"]
+    fig("hinoki_hybrid_binary_ms", sig(hybrid_binary, 3))
+    fig("hinoki_hybrid_ring_switch_ms", sig(hybrid_row["opening_ring_switch_ms"], 3))
     fig(
-        "hinoki_hybrid_opening_rest_ms",
-        round(hybrid_row["opening_ms"] - hybrid_trees - hybrid_beep - hybrid_small),
+        "hinoki_hybrid_binary_pct",
+        round(100 * hybrid_binary / hybrid_row["traced_prove_ms"]),
+    )
+    guard(
+        "hinoki_hybrid_binary",
+        "the binary relation's claim is the largest part of the hybrid's opening, over the product trees and BEEP, and is between a sixth and a quarter of its traced proof; the opening's timed parts sum to it within a twentieth",
+        hybrid_binary > max(hybrid_trees, hybrid_beep)
+        and 1 / 6 < hybrid_binary / hybrid_row["traced_prove_ms"] < 1 / 4
+        and abs(
+            (
+                hybrid_binary
+                + hybrid_row["opening_ring_switch_ms"]
+                + hybrid_trees
+                + hybrid_beep
+                + hybrid_small
+            )
+            / hybrid_row["opening_ms"]
+            - 1
+        )
+        < 0.05,
     )
     hybrid_rows = []
     for name, what in (

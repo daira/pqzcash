@@ -37,6 +37,8 @@ STAGES = (
     "opening: integer folds",
     "opening: fingerprints",
     "opening: product reduction",
+    "opening: binary claim",
+    "opening: ring switch",
     "opening: BEEP opening",
     "opening: BEEP grinding",
     "verify: batch",

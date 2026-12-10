@@ -144,7 +144,7 @@ between <!--fig:hinoki_binary_lift_min_ms-->32<!--/fig-->
 and <!--fig:hinoki_binary_lift_max_ms-->65<!--/fig--> ms, the less if the bit sum-check and the rest
 of the opening follow the padded length, of the <!--fig:tanuki_saving_ms-->178<!--/fig--> ms that
 Tanuki saves.<!--/guard--> Hinoki's [hybrid prover](hinoki-measurements.md#the-hybrid-prover) has
-since made that change, and measures <!--fig:hinoki_hybrid_separate_ms-->27<!--/fig--> ms for it.
+since made that change, and measures <!--fig:hinoki_hybrid_separate_ms-->32<!--/fig--> ms for it.
 Tanuki does not use the change: its hashes are bits of the one witness and go through the lift.
 
 ## With zero knowledge
@@ -162,7 +162,7 @@ verifier have what the masking adds to Hinoki's.
 
 That <!--guard:tanuki_zk:4209d6-->gives <!--fig:tanuki_zk_ijs_ms-->198<!--/fig--> ms for the
 IronwoodJoinSplit, <!--fig:tanuki_zk_over_pct-->13<!--/fig-->% more than with none, against
-the <!--fig:tanuki_zk_hinoki_ms-->324<!--/fig--> ms measured for Hinoki's hybrid prover, which is
+the <!--fig:tanuki_zk_hinoki_ms-->319<!--/fig--> ms measured for Hinoki's hybrid prover, which is
 masked, and the <!--fig:tanuki_zk_kishu_ijs_ms-->307<!--/fig--> ms that the model gives one proof by
 Kishu with zero knowledge.<!--/guard--> Its proof is <!--fig:tanuki_zk_ijs_kb-->71 kbytes<!--/fig-->
 and its verifier <!--fig:tanuki_zk_ijs_verify_ms-->27<!--/fig--> ms. A recovery transaction of one

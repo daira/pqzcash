@@ -63,6 +63,12 @@ def main():
             current["fingerprints"] = float(m.group(2))
             current["product reduction"] = float(m.group(3))
             continue
+        elif m := re.match(
+            r"bitz_opening binary_claim_ms=([\d.]+) ring_switch_ms=([\d.]+)", text
+        ):
+            current["binary claim"] = float(m.group(1))
+            current["ring switch"] = float(m.group(2))
+            continue
         elif m := re.match(r"beep_opening total_ms=([\d.]+)(.*)", text):
             current["BEEP opening"] = float(m.group(1))
             # The searches for the grinding nonces, whose times are random.
@@ -111,6 +117,8 @@ def main():
         "integer folds",
         "fingerprints",
         "product reduction",
+        "binary claim",
+        "ring switch",
         "BEEP opening",
         "BEEP grinding",
     ):
