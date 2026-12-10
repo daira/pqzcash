@@ -8884,3 +8884,50 @@ of the arithmetic opening, and reused work in the opening. The model's Hinoki is
 benchmark; then whether a merge can defer the route's weights. After those: the sketch's two holes,
 which are the tensor form's argument and a 64-bit word's values that are not below the modulus;
 guards of today that hold more than one claim; and the pull request's description.
+
+## 2026-12-10, end: Hinoki's hybrid prover measured, and Tanuki's trees from it
+
+Branch `tanuki`, draft zcash/pqzcash#53, pushed only up to the commit that cites the origin of
+fingerprinting; everything after is local. The pull request's description is of the branch as it
+was then and is to be rewritten against the live text once the branch is pushed.
+
+**The hybrid.** At orchard 1763f46, which pins halo2 64b8146, the prototype has a second prover:
+Pallas for the gates and lookups, the bit sum-check over a 64-bit field, and fingerprints that
+bind its integer sums to the claim over Pallas. Its author calls that field "Akita"; the study's
+code does not (the user), and the model calls the prover Hinoki. It is always masked. Measured
+on the IronwoodJoinSplit: a proof 0.319 s, 69 kbytes, verifier 85 ms, where the earlier prover
+with compact masking takes 0.386 s. With the binary witness not in columns of its own it is
+0.350 s. Its opening by part: the binary relation's claim 63 ms, the product trees 54 ms, BEEP
+40 ms, the ring switch 14 ms, fingerprints 4 ms. So the hashes are a fifth of a proof and its
+largest item. The earlier prover, run again as a control, agrees with its table within 2%.
+
+**In the model**: the hybrid's two profiles are the family's masked configurations
+(`estimates/hinoki-hybrid.tsv`); the record that rates and estimates come from is still the
+earlier prover's with no masking. The patches for the new revisions are the sixth of each
+directory, and each applies to an unpatched clone. The scratch build is beside the orchard clone,
+with the patched halo2 next to it.
+
+**Tanuki's trees** are now at the hybrid's measured two-digit trees, for each column that the
+witness fills, in place of the earlier prover's three-digit trees at two thirds. Tanuki is 183 ms
+for the IronwoodJoinSplit with no zero knowledge and 207 ms with. Its bit sum-check is still a
+transplanted rate, 13 ms; the hybrid's own over the same field is 44 ms for a witness padded so,
+which is an upper reference, since it carries weights from Pallas in limbs. With that the proof
+would be 213 ms.
+
+**The Tanuki experiment** (branch `tanuki-experiment` of zcash/halo2, at 57624ca9) was read, not
+built. It shares one quotient, with a weight for each relation and three 64-bit primes, keeps the
+Halo 2 circuit's products of up to eight factors, and after its author's second pass has an XOR
+as the estimates have it: its expression inside the word addition that takes it, with no bit
+committed. So the two differ in what the products cost and in the circuit, not in how an XOR is
+treated. I had said otherwise twice.
+
+**Next, in the order that the user set**: build that experiment with stage timers and find why it
+takes 751 ms where the hybrid takes 515 ms on its author's machine, which needs the orchard side
+that drives it, not yet found, and a timed run; then whether a merge can defer the fingerprint
+route's weights to the decider. Also open: the page's Tanuki guards hold several claims each; the
+sketch's two holes; Goldilocks as the checking field (the user, for later); rates measured across
+families at one proof size.
+
+**How to work here**: a command holds one here-document; scratch never goes under the system's
+temporary directory; and a reason that someone gives for a result is quoted as theirs until the
+code or a measurement bears it out.
