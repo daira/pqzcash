@@ -8618,3 +8618,79 @@ estimates, which still bundles six claims.
 at no setting, so ask the page for the table's rows at the settings a reader would use; and read
 the code before explaining a label, since "of them the merge" described the configuration and not
 what one proof used of it.
+
+## 2026-12-10: the decider, Tanuki's standing, and Hinoki's new revision (unfinished)
+
+Branch `tanuki`, from the merged `main`, not pushed. This entry covers the commits since the
+entry "Tanuki, and Kishu's one proof", and an update of Hinoki that is part done.
+
+**Deciders.** Hinoki's verifier was timed inside its stages. At the revision then measured the
+binary relation was 58% of it, and about 39 ms followed neither the products nor the gates, which
+a two-circuit fit had put into the rate for a product; the rule for other circuits is now taken
+from the stages. Tanuki's decider is estimated as the opening's verification, at two digits of
+three, and one pass over Kishu's coefficients. The checkbox for no proof-carrying data now sets
+what a decider is (the user): with it on, a decider is the whole verification of the one proof,
+shown for the transaction prover's application, and Kishu's has the evaluation of its constraints
+added. The model has no such count for BitZ, the $\mathbb{F}_2$ family, or Akita's own fields.
+
+**Tanuki** is a codename, pending a decision of whether to merge its changes into Hinoki (the
+user). It is priced on the ten applications of hashes alone as well, and set against Hinoki part
+by part. A Halo 2 circuit can be compiled to its arithmetization, which I first denied; the user
+would rather, for production, translate the gadgets into Clean, prove them correct, and run that
+to emit the constraints. Later, LogUp is to be tried in Kishu (the user).
+
+**The PLONK with FRI prototype is removed** from the model and the pages (the user).
+
+**Hinoki has moved, and the model has not followed yet.** The prototype now has masking for zero
+knowledge, incomplete additions in its scalar multiplications as this study suggested, a binary
+relation of about half the bits, and additions of whole words checked by equations. It gains a
+commit every hour or two, so a revision is named and not chased. Measured and tracked at orchard
+c454be8, which pins halo2 65459b3:
+
+- `estimates/hinoki-variants.tsv`, by `scripts/hinoki-variants.sh`: seven opening profiles, one
+  thread, ten proofs each, with the prover's and the verifier's stages. With compact masking a
+  proof takes 386 ms and is 71.7 kbytes, with a verifier of 91 ms and a prover's peak of 70
+  Mbytes of allocated bytes; with no masking 353 ms, 66.3 kbytes, and 85 ms. The earlier revision
+  took 594 ms with no masking. Masking costs about 8%. A second run on a quiet machine agreed
+  within 1% for six profiles.
+- The patches for that revision, with no revision in their names: the backend's timers and its
+  census, and the circuit's profile switches, counting allocator, and census tests.
+
+Done and not yet tracked, because the model's guards tie the census to the measured record: the
+census at that revision. The IronwoodJoinSplit is 2,401,348 bits outside the binary relation,
+1,301,396 inside, 33,668 products, and 18,836 equations; complete point additions are 17 regions
+where they were 2,565; a BLAKE3 compression is about 11,000 bits of the binary relation where it
+was 18,400. "Compact" is a form of the masking, not of the opening: there is no unmasked compact
+profile.
+
+**What remains of the update**, one change to make together (the user: redo the census first,
+then update everything at once, at the latest revision):
+
+1. The model's measured record, the verifier's stages, and the measured configurations, from
+   the table: with zero knowledge the masked compact profiles whose product of time and size is
+   within 15% of the best, labelled as experimental masking; and two with no masking.
+2. The census table and what is built on it. The prototype's circuit is now what the model
+   called the design with Orchard's gadgets, so the two designs become one, with its gadgets'
+   costs read from the new regions.
+3. The rates, from the unmasked profile's stages, by the binary relation's bits, since the
+   benchmark no longer prints its gates; then the estimates for other circuits, and Tanuki.
+4. The pages: Hinoki's measurements, its arithmetization where it gives counts, Tanuki, and the
+   frontier page's Hinoki section, which still says that it is not zero-knowledge.
+5. The earlier revision's patches removed, and its analyses that were not made again either made
+   again or said to be of that revision: the replay's check of the rates, the opening's
+   profiles, and the grid's shapes against the BitZ paper's code.
+
+A first step of item 1 was begun and set aside, since it does not run until item 2 is done with
+it: the measured record read from the table, with the earlier one kept under another name.
+
+**What the new revision does to Tanuki's case.** Two of its three advantages over the earlier
+Hinoki were things that Hinoki could do for itself, and has: a smaller arithmetic witness and a
+leaner binary relation. What is left is the field of the constraints: the sum-checks over Pallas,
+three digits in the lift, and a binary relation whose sum-check is still 61 ms and whose
+verification is over half of the verifier. The user expects the gap to narrow and Tanuki to keep
+a substantial lead; that is not yet computed.
+
+**How to work here**: say which revision a figure is of before quoting it, and check a pull
+request's head again before starting on it; a census that attributes each gate to a cell must be
+kept in step with any pass that removes gates; and write a script or a commit message with the
+file tool whenever a command would need a second here-document.

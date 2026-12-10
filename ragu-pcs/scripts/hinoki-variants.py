@@ -29,6 +29,7 @@ STAGES = (
     "witness",
     "commit",
     "product sumcheck",
+    "lookup reduction",
     "bit sumcheck",
     "binary sumcheck",
     "opening",
@@ -75,6 +76,7 @@ def main():
         "slots",
         "witness_bits",
         "padded_bits",
+        "traced_prove_ms",
         *(s.replace(": ", "_").replace(" ", "_") + "_ms" for s in STAGES),
     )
     print("\t".join(columns))
@@ -104,7 +106,7 @@ def main():
             *relation.groups(),
         ]
         traced = path.with_name(path.stem + "-traced.log")
-        stages = {}
+        stages, traced_prove = {}, ""
         if traced.exists():
             out = subprocess.run(
                 [sys.executable, str(HERE / "hinoki-stages.py")],
@@ -114,7 +116,8 @@ def main():
                 check=True,
             ).stdout
             stages = dict(line.split("\t") for line in out.splitlines() if "\t" in line)
-        row += [stages.get(s, "") for s in STAGES]
+            traced_prove = re.match(r"\d+ measured proofs; proof ([\d.]+) ms", out).group(1)
+        row += [traced_prove, *(stages.get(s, "") for s in STAGES)]
         rows.append(row)
     for row in rows:
         print("\t".join(str(field) for field in row))
