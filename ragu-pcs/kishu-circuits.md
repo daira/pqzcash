@@ -166,17 +166,17 @@ dash marks a length that has no configuration.
 <tr><th>without zk</th><th>with zk</th><th>without zk</th><th>with zk</th><th>without zk</th><th>with zk</th><th>digits</th><th>doodads</th><th>with zk, less what is paid once</th></tr>
 </thead>
 <tbody><!--fig:step_costs_rows-->
-<tr><td style="text-align: center">$1.5 \times 2^{20}$</td><td style="text-align: right">92,895,487</td><td style="text-align: right">–</td><td style="text-align: right">7,179,531</td><td style="text-align: right">–</td><td style="text-align: right">18,337,797</td><td style="text-align: right">–</td><td style="text-align: right">460,946</td><td style="text-align: right">2,083,402</td><td style="text-align: right">–</td></tr>
-<tr><td style="text-align: center">$2^{21}$</td><td style="text-align: right">93,075,841</td><td style="text-align: right">206,931,350</td><td style="text-align: right">7,179,531</td><td style="text-align: right">7,802,898</td><td style="text-align: right">18,337,797</td><td style="text-align: right">19,788,403</td><td style="text-align: right">473,168</td><td style="text-align: right">2,169,265</td><td style="text-align: right">2,441,820</td></tr>
-<tr><td style="text-align: center">$1.5 \times 2^{21}$</td><td style="text-align: right">123,115,466</td><td style="text-align: right">239,372,673</td><td style="text-align: right">7,309,890</td><td style="text-align: right">7,946,380</td><td style="text-align: right">18,598,352</td><td style="text-align: right">20,062,083</td><td style="text-align: right">510,995</td><td style="text-align: right">2,382,514</td><td style="text-align: right">2,676,858</td></tr>
-<tr><td style="text-align: center">$2^{22}$</td><td style="text-align: right">152,504,404</td><td style="text-align: right">271,610,224</td><td style="text-align: right">7,309,890</td><td style="text-align: right">7,946,380</td><td style="text-align: right">18,598,352</td><td style="text-align: right">20,062,083</td><td style="text-align: right">528,257</td><td style="text-align: right">2,503,783</td><td style="text-align: right">2,808,071</td></tr>
-<tr><td style="text-align: center">$1.5 \times 2^{22}$</td><td style="text-align: right">159,478,584</td><td style="text-align: right">319,856,514</td><td style="text-align: right">7,440,248</td><td style="text-align: right">8,089,863</td><td style="text-align: right">18,858,908</td><td style="text-align: right">20,335,762</td><td style="text-align: right">574,652</td><td style="text-align: right">2,777,225</td><td style="text-align: right">3,108,237</td></tr>
-<tr><td style="text-align: center">$2^{23}$</td><td style="text-align: right">166,479,975</td><td style="text-align: right">368,042,950</td><td style="text-align: right">7,440,248</td><td style="text-align: right">8,089,863</td><td style="text-align: right">18,858,908</td><td style="text-align: right">20,335,762</td><td style="text-align: right">599,096</td><td style="text-align: right">2,948,950</td><td style="text-align: right">3,294,042</td></tr>
-<tr><td style="text-align: center">$1.5 \times 2^{23}$</td><td style="text-align: right">184,869,992</td><td style="text-align: right">454,718,626</td><td style="text-align: right">7,570,607</td><td style="text-align: right">8,233,346</td><td style="text-align: right">19,119,464</td><td style="text-align: right">20,609,442</td><td style="text-align: right">657,461</td><td style="text-align: right">3,306,483</td><td style="text-align: right">3,685,195</td></tr>
-<tr><td style="text-align: center">$2^{24}$</td><td style="text-align: right">203,223,488</td><td style="text-align: right">541,383,205</td><td style="text-align: right">7,732,170</td><td style="text-align: right">8,233,346</td><td style="text-align: right">19,332,474</td><td style="text-align: right">20,609,442</td><td style="text-align: right">691,985</td><td style="text-align: right">3,646,193</td><td style="text-align: right">3,947,620</td></tr>
-<tr><td style="text-align: center">$1.5 \times 2^{24}$</td><td style="text-align: right">228,081,180</td><td style="text-align: right">718,606,600</td><td style="text-align: right">7,865,728</td><td style="text-align: right">8,376,828</td><td style="text-align: right">19,596,229</td><td style="text-align: right">20,883,122</td><td style="text-align: right">767,360</td><td style="text-align: right">4,133,810</td><td style="text-align: right">4,468,071</td></tr>
-<tr><td style="text-align: center">$2^{25}$</td><td style="text-align: right">252,910,049</td><td style="text-align: right">890,820,567</td><td style="text-align: right">7,865,728</td><td style="text-align: right">8,376,828</td><td style="text-align: right">19,596,229</td><td style="text-align: right">20,883,122</td><td style="text-align: right">816,248</td><td style="text-align: right">4,484,124</td><td style="text-align: right">4,839,680</td></tr>
-<tr><td style="text-align: center">$1.5 \times 2^{25}$</td><td style="text-align: right">283,806,835</td><td style="text-align: right">1,223,377,043</td><td style="text-align: right">7,999,286</td><td style="text-align: right">8,520,311</td><td style="text-align: right">19,859,984</td><td style="text-align: right">21,156,802</td><td style="text-align: right">915,626</td><td style="text-align: right">5,143,738</td><td style="text-align: right">5,542,583</td></tr><!--/fig--></tbody>
+<tr><td style="text-align: center">$1.5 \times 2^{20}$</td><td style="text-align: right">92,895,487</td><td style="text-align: right">–</td><td style="text-align: right">7,179,531</td><td style="text-align: right">–</td><td style="text-align: right">18,337,797</td><td style="text-align: right">–</td><td style="text-align: right">460,946</td><td style="text-align: right">2,083,409</td><td style="text-align: right">–</td></tr>
+<tr><td style="text-align: center">$2^{21}$</td><td style="text-align: right">93,075,841</td><td style="text-align: right">206,931,350</td><td style="text-align: right">7,179,531</td><td style="text-align: right">7,802,898</td><td style="text-align: right">18,337,797</td><td style="text-align: right">19,788,403</td><td style="text-align: right">473,168</td><td style="text-align: right">2,169,271</td><td style="text-align: right">2,441,826</td></tr>
+<tr><td style="text-align: center">$1.5 \times 2^{21}$</td><td style="text-align: right">123,115,466</td><td style="text-align: right">239,372,673</td><td style="text-align: right">7,309,890</td><td style="text-align: right">7,946,380</td><td style="text-align: right">18,598,352</td><td style="text-align: right">20,062,083</td><td style="text-align: right">510,995</td><td style="text-align: right">2,382,520</td><td style="text-align: right">2,676,865</td></tr>
+<tr><td style="text-align: center">$2^{22}$</td><td style="text-align: right">152,504,404</td><td style="text-align: right">271,610,224</td><td style="text-align: right">7,309,890</td><td style="text-align: right">7,946,380</td><td style="text-align: right">18,598,352</td><td style="text-align: right">20,062,083</td><td style="text-align: right">528,257</td><td style="text-align: right">2,503,790</td><td style="text-align: right">2,808,077</td></tr>
+<tr><td style="text-align: center">$1.5 \times 2^{22}$</td><td style="text-align: right">159,478,584</td><td style="text-align: right">319,856,514</td><td style="text-align: right">7,440,248</td><td style="text-align: right">8,089,863</td><td style="text-align: right">18,858,908</td><td style="text-align: right">20,335,762</td><td style="text-align: right">574,652</td><td style="text-align: right">2,777,231</td><td style="text-align: right">3,108,243</td></tr>
+<tr><td style="text-align: center">$2^{23}$</td><td style="text-align: right">166,479,975</td><td style="text-align: right">368,042,950</td><td style="text-align: right">7,440,248</td><td style="text-align: right">8,089,863</td><td style="text-align: right">18,858,908</td><td style="text-align: right">20,335,762</td><td style="text-align: right">599,096</td><td style="text-align: right">2,948,956</td><td style="text-align: right">3,294,048</td></tr>
+<tr><td style="text-align: center">$1.5 \times 2^{23}$</td><td style="text-align: right">184,869,992</td><td style="text-align: right">454,718,626</td><td style="text-align: right">7,570,607</td><td style="text-align: right">8,233,346</td><td style="text-align: right">19,119,464</td><td style="text-align: right">20,609,442</td><td style="text-align: right">657,461</td><td style="text-align: right">3,306,489</td><td style="text-align: right">3,685,201</td></tr>
+<tr><td style="text-align: center">$2^{24}$</td><td style="text-align: right">203,223,488</td><td style="text-align: right">541,383,205</td><td style="text-align: right">7,732,170</td><td style="text-align: right">8,233,346</td><td style="text-align: right">19,332,474</td><td style="text-align: right">20,609,442</td><td style="text-align: right">691,985</td><td style="text-align: right">3,646,199</td><td style="text-align: right">3,947,627</td></tr>
+<tr><td style="text-align: center">$1.5 \times 2^{24}$</td><td style="text-align: right">228,081,180</td><td style="text-align: right">718,606,600</td><td style="text-align: right">7,865,728</td><td style="text-align: right">8,376,828</td><td style="text-align: right">19,596,229</td><td style="text-align: right">20,883,122</td><td style="text-align: right">767,360</td><td style="text-align: right">4,133,816</td><td style="text-align: right">4,468,077</td></tr>
+<tr><td style="text-align: center">$2^{25}$</td><td style="text-align: right">252,910,049</td><td style="text-align: right">890,820,567</td><td style="text-align: right">7,865,728</td><td style="text-align: right">8,376,828</td><td style="text-align: right">19,596,229</td><td style="text-align: right">20,883,122</td><td style="text-align: right">816,248</td><td style="text-align: right">4,484,130</td><td style="text-align: right">4,839,687</td></tr>
+<tr><td style="text-align: center">$1.5 \times 2^{25}$</td><td style="text-align: right">283,806,835</td><td style="text-align: right">1,223,377,043</td><td style="text-align: right">7,999,286</td><td style="text-align: right">8,520,311</td><td style="text-align: right">19,859,984</td><td style="text-align: right">21,156,802</td><td style="text-align: right">915,626</td><td style="text-align: right">5,143,744</td><td style="text-align: right">5,542,590</td></tr><!--/fig--></tbody>
 </table>
 
 A transaction pays once for the opening that makes its proof succinct, and with zero knowledge for
@@ -357,8 +357,8 @@ commits the one integer $K$ with $\sum_i \rho_i (a_i b_i - r_i) = K p$, before t
 A relation that does not hold modulo $p$ survives the weights with probability about $2^{-128}$, and
 the one identity is then checked modulo the primes. Aerie [\[CDBT26\]](#ref-cdbt26) replaces the
 quotients of its divisibility checks in the same way, by a random projection of the residuals that
-is drawn after they are committed. The round between the witness and $K$ is a part of the protocol
-that the study's soundness notes do not yet cover. A multiplication is
+is drawn after they are committed. [What the shared quotient needs
+proved](#what-the-shared-quotient-needs-proved) is sketched below. A multiplication is
 then <!--fig:mult_fingerprint_digits-->85<!--/fig--> digits, <!--fig:mult_fingerprint_doodads-->608<!--/fig-->
 doodads.
 
@@ -368,9 +368,91 @@ applications. Each instance's evaluation claim becomes about $\sqrt{2^{\text{ste
 column sums by BitZ's tensor split, each exact as one linear claim in the 64-bit field and committed
 as a word
 of <!--fig:column_sum_bits-->61<!--/fig--> bits, <!--fig:column_sum_digits-->21<!--/fig--> digits.
-The shared quotient is one more word, of <!--fig:shared_quotient_bits-->407<!--/fig--> bits.
+The shared quotient is one more word, of <!--fig:shared_quotient_bits-->411<!--/fig--> bits.
 The merge above has three more transcripts to absorb. [Filling a step](#filling-a-step) has the
 column sums' cost by step length.
+
+#### What the shared quotient needs proved
+
+This is a sketch of the argument, on paper, and not a proof. It says what has to be shown and
+where the numbers come from.
+
+**The setting.** The witness $w$ is committed as integers of declared widths. Relation $i$ of $N$
+has linear forms $A_i$, $B_i$, and $C_i$ with integer coefficients, and claims that
+$A_i(w) \cdot B_i(w) \equiv C_i(w) \pmod p$. Write $E_i = A_i(w) \cdot B_i(w) - C_i(w)$ for its
+residual, an integer. A relation that is linear, such as the reduction of a sum, has $B_i = 1$.
+
+**The protocol.**
+
+1. The prover commits $w$.
+2. The verifier sends weights $\rho_1, \ldots, \rho_N$, each a uniform integer
+   of <!--fig:quotient_weight_bits-->128<!--/fig--> bits.
+3. The prover commits an integer $K$ of a declared width.
+4. The verifier sends <!--fig:fingerprint_instances-->3<!--/fig--> primes $\ell_j$, independent and
+   uniform among the primes of 52 bits.
+5. For each $j$, a PIOP instance over $\mathbb{F}_{\ell_j}$ proves that
+   $\sum_i \rho_i E_i - K p \equiv 0 \pmod{\ell_j}$, on the residues of $w$ and $K$.
+
+**What has to be shown.**
+
+- *The weights.* Suppose some $E_i \not\equiv 0 \pmod p$. Fix the other weights. Then
+  $\rho_i E_i + c \equiv 0 \pmod p$ has one solution modulo $p$, since $E_i$ is invertible, and the
+  values that $\rho_i$ can take are distinct modulo $p$, since $2^{128} < p$. So
+  $\sum_i \rho_i E_i \equiv 0 \pmod p$ with probability at most $2^{-128}$.
+- *No integer $K$ helps after that.* If $\sum_i \rho_i E_i \not\equiv 0 \pmod p$, then
+  $D = \sum_i \rho_i E_i - K p$ is a nonzero integer for every $K$.
+- *The size of $D$.* This is where the declared widths are used. With every value of $w$ below $p$
+  and the forms' coefficients small, $|E_i|$ is
+  below <!--fig:relation_residual_bits-->512<!--/fig--> bits. With
+  $N \le$ <!--fig:shared_quotient_log_relations-->$2^{24}$<!--/fig--> and $K$ confined to its width,
+  $|D|$ is below <!--fig:fingerprint_integer_bits-->665<!--/fig--> bits. A circuit whose forms have
+  constants of the field's size, as Poseidon's linear layer has, needs its own bound here. Without a
+  bound on $K$ the argument fails: the prover could choose $K$ so that $D$ is divisible by as many
+  primes as it likes.
+- *The primes.* A nonzero integer below that bound has at
+  most <!--fig:fingerprint_factors-->13<!--/fig--> prime factors of 52 bits, and there are about two
+  to the power <!--fig:fingerprint_primes_log-->45.8<!--/fig--> such primes. $D$ is fixed before the
+  primes are drawn, so a prime divides it with probability that is small
+  by <!--fig:fingerprint_error_bits_one-->42.1<!--/fig--> bits, and all of them
+  by <!--fig:fingerprint_error_bits-->126.4<!--/fig--> bits.
+- *The order of the messages.* $K$ must be bound before the primes are drawn. A prover who could
+  choose $K$ afterwards would solve for it modulo the product of the primes. So the commitment to
+  $K$ has to be binding, and under Fiat–Shamir the weights are derived from a transcript that
+  holds the commitment to $w$, and the primes from one that also holds the commitment to $K$.
+- *The residues.* Each PIOP instance must be about the committed integers' residues
+  modulo $\ell_j$, and not about other values. This is the fingerprint route's obligation as it
+  was, with one more variable, $K$, and with the weights' residues as public coefficients.
+- *Round by round.* Call a transcript doomed after step 1 if some relation fails modulo $p$; after
+  step 2 if the weighted sum is nonzero modulo $p$; and after step 4 if some prime does not
+  divide $D$. The two bounds above are the probabilities of leaving a doomed state at steps 2 and 4,
+  and step 3 cannot leave one. After step 4 some instance proves a false statement, and the PIOP's
+  own soundness takes over. Under Fiat–Shamir a prover who makes $Q$ hash queries gains at most
+  a factor of $Q$ on each bound.
+- *Extraction.* The witness is extracted from the commitment to $w$, as without the shared
+  quotient. Nothing is needed of $K$ but that it is bound and bounded.
+- *Zero knowledge.* $K$ is a weighted sum of the quotients that the relations would have had. With
+  zero knowledge it is committed and masked as any value of the witness is. With none, it can be
+  sent in the clear, and the verifier checks its width itself.
+
+**Two things that the sketch shows.** <!--guard:shared_quotient_error:72215b-->The primes' bound
+is under 128 bits. Three primes gave a relation with its own
+quotient <!--fig:fingerprint_error_bits_own_quotients-->127.6<!--/fig--> bits, and the shared
+quotient's wider integer costs about a bit of that.<!--/guard--> A fourth prime, or primes a bit
+longer, would put it over.
+
+The other is the verifier's work. A weight for each relation is a hash's output for every few
+relations. That is little for a verifier that runs natively, and far too much inside a merge's
+circuit, which would have to derive them all. The alternative is weights that are a tensor of one
+challenge for each bit of a relation's index, $\rho_i = \prod_b \tau_b^{i_b}$, which a sum-check
+batches with no work for each relation. Then the first bound is by Schwartz–Zippel over that many
+variables, with challenges of <!--fig:tensor_weight_bits-->133<!--/fig--> bits, and $D$ is far
+wider, <!--fig:tensor_integer_bits-->3,705<!--/fig--> bits
+for <!--fig:shared_quotient_log_relations-->$2^{24}$<!--/fig-->
+relations. <!--guard:shared_quotient_tensor:5d4ae7-->Three primes then
+give <!--fig:tensor_error_bits-->119<!--/fig--> bits and
+four <!--fig:tensor_error_bits_more-->159<!--/fig--> bits.<!--/guard--> The model prices the
+first form, a weight for each relation, and does not charge a merge for deriving them, so its
+configurations with proof-carrying data are low by that; which form to take is not decided.
 
 #### The recovery circuit by each route
 

@@ -2017,7 +2017,43 @@ FINGERPRINT_INSTANCES = 3
 FINGERPRINT_PRIME_BYTES = 8
 COLUMN_SUM_BITS = 61
 QUOTIENT_WEIGHT_BITS = 128
-SHARED_QUOTIENT_BITS = BITS_PER_VALUE + QUOTIENT_WEIGHT_BITS + 24  # for up to 2^24 relations
+# The widths behind the shared quotient's soundness sketch (the circuits page). A relation's
+# residual a b - r is below 2^RELATION_RESIDUAL_BITS in absolute value where its factors are
+# linear forms with small coefficients in values below p. The weighted sum of up to
+# 2^SHARED_QUOTIENT_LOG_RELATIONS of them, less K p, is the integer that the primes test.
+FINGERPRINT_PRIME_BITS = 52
+RELATION_RESIDUAL_BITS = 2 * BITS_PER_VALUE + 2
+SHARED_QUOTIENT_LOG_RELATIONS = 24
+FINGERPRINT_INTEGER_BITS = (
+    RELATION_RESIDUAL_BITS + QUOTIENT_WEIGHT_BITS + SHARED_QUOTIENT_LOG_RELATIONS + 1
+)
+SHARED_QUOTIENT_BITS = FINGERPRINT_INTEGER_BITS - (BITS_PER_VALUE - 1)
+# Weights that are a tensor of one challenge for each bit of a relation's index, each challenge
+# wide enough for the Schwartz-Zippel bound over that many variables.
+TENSOR_WEIGHT_BITS = QUOTIENT_WEIGHT_BITS + math.ceil(math.log2(SHARED_QUOTIENT_LOG_RELATIONS))
+TENSOR_INTEGER_BITS = (
+    RELATION_RESIDUAL_BITS + TENSOR_WEIGHT_BITS * SHARED_QUOTIENT_LOG_RELATIONS + 1
+)
+
+
+def fingerprint_primes_log():
+    """The logarithm of the number of primes of FINGERPRINT_PRIME_BITS bits, by x / (ln x - 1)."""
+    count = lambda bits: 2**bits / (bits * math.log(2) - 1)
+    return math.log2(count(FINGERPRINT_PRIME_BITS) - count(FINGERPRINT_PRIME_BITS - 1))
+
+
+def fingerprint_factors(integer_bits):
+    """The most primes of FINGERPRINT_PRIME_BITS bits that divide a nonzero integer below
+    2^integer_bits."""
+    return integer_bits // (FINGERPRINT_PRIME_BITS - 1)
+
+
+def fingerprint_error_bits(integer_bits, instances=FINGERPRINT_INSTANCES):
+    """The bits of soundness of testing a nonzero integer below 2^integer_bits against
+    `instances` independent random primes."""
+    return instances * (fingerprint_primes_log() - math.log2(fingerprint_factors(integer_bits)))
+
+
 MULT_LIMBS_TERMS = MULT_LIMBS**2 + MULT_COEFFICIENTS  # the limb products and the carry relations
 MULT_LIMBS_DIGITS = 2 * VALUE_DIGITS + MULT_COEFFICIENTS * word_digits(MULT_CARRY_BITS)
 MULT_FINGERPRINT_DIGITS = VALUE_DIGITS  # the result; the quotient is the step's one
@@ -9265,6 +9301,43 @@ def define_figures():
     fig("mult_carry_digits", word_digits(MULT_CARRY_BITS))
     fig("column_sum_digits", word_digits(COLUMN_SUM_BITS))
     fig("shared_quotient_bits", SHARED_QUOTIENT_BITS)
+    fig("relation_residual_bits", RELATION_RESIDUAL_BITS)
+    fig("shared_quotient_log_relations", tex_pow2(SHARED_QUOTIENT_LOG_RELATIONS))
+    fig("fingerprint_integer_bits", FINGERPRINT_INTEGER_BITS)
+    fig("fingerprint_factors", fingerprint_factors(FINGERPRINT_INTEGER_BITS))
+    fig("fingerprint_primes_log", sig(fingerprint_primes_log(), 3))
+    fig("fingerprint_error_bits", sig(fingerprint_error_bits(FINGERPRINT_INTEGER_BITS), 4))
+    fig(
+        "fingerprint_error_bits_one",
+        sig(fingerprint_error_bits(FINGERPRINT_INTEGER_BITS, 1), 3),
+    )
+    fig(
+        "fingerprint_error_bits_own_quotients",
+        sig(fingerprint_error_bits(RELATION_RESIDUAL_BITS), 4),
+    )
+    fig("tensor_weight_bits", TENSOR_WEIGHT_BITS)
+    fig("tensor_integer_bits", fmt(TENSOR_INTEGER_BITS))
+    fig("tensor_error_bits", sig(fingerprint_error_bits(TENSOR_INTEGER_BITS), 3))
+    fig(
+        "tensor_error_bits_more",
+        sig(fingerprint_error_bits(TENSOR_INTEGER_BITS, FINGERPRINT_INSTANCES + 1), 3),
+    )
+    guard(
+        "shared_quotient_error",
+        "with a weight drawn for each relation, three primes test the shared quotient's identity to between 126 and 127 bits, under the 128 of the weights and about a bit under what they gave a relation with its own quotient",
+        126 < fingerprint_error_bits(FINGERPRINT_INTEGER_BITS) < 127 < QUOTIENT_WEIGHT_BITS
+        and 0.5
+        < fingerprint_error_bits(RELATION_RESIDUAL_BITS)
+        - fingerprint_error_bits(FINGERPRINT_INTEGER_BITS)
+        < 1.5
+        and FINGERPRINT_INSTANCES == 3,
+    )
+    guard(
+        "shared_quotient_tensor",
+        "with tensor weights three primes test the identity to under 120 bits and four to over 150",
+        fingerprint_error_bits(TENSOR_INTEGER_BITS) < 120
+        and fingerprint_error_bits(TENSOR_INTEGER_BITS, FINGERPRINT_INSTANCES + 1) > 150,
+    )
     fig("quotient_weight_bits", QUOTIENT_WEIGHT_BITS)
     fig("sinsemilla_chunk_digits", fmt(SINSEMILLA_CHUNK_DIGITS_KISHU))
     fig("sinsemilla_chunk_terms", fmt(SINSEMILLA_CHUNK_PIOP[0] + SINSEMILLA_CHUNK_PIOP[4]))
