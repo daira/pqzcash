@@ -88,12 +88,12 @@ about <!--fig:projection_merge_more_mults-->130 million<!--/fig--> word multipl
 moves with the step's length, while the saving grows with the circuits' digits. So the Booleanity
 projection is the dearer form for a small transaction and the cheaper one for a large one. Without
 zero knowledge, a recovery transaction of two
-inputs, <!--fig:projection_recovery2_digits-->2.3 million<!--/fig--> digits,
-is <!--fig:projection_recovery2_pct-->35<!--/fig-->% dearer by it; one of eight
-inputs, <!--fig:projection_recovery8_digits-->9.2 million<!--/fig--> digits,
-is <!--fig:projection_recovery8_pct-->4.7<!--/fig-->% cheaper; and one of 32
-inputs, <!--fig:projection_recovery32_digits-->37 million<!--/fig--> digits,
-is <!--fig:projection_recovery32_pct-->8.4<!--/fig-->% cheaper.<!--/guard--> The saving has a
+inputs, <!--fig:projection_recovery2_digits-->1.7 million<!--/fig--> digits,
+is <!--fig:projection_recovery2_pct-->46<!--/fig-->% dearer by it; one of eight
+inputs, <!--fig:projection_recovery8_digits-->6.7 million<!--/fig--> digits,
+is <!--fig:projection_recovery8_pct-->5.6<!--/fig-->% cheaper; and one of 32
+inputs, <!--fig:projection_recovery32_digits-->27 million<!--/fig--> digits,
+is <!--fig:projection_recovery32_pct-->6.3<!--/fig-->% cheaper.<!--/guard--> The saving has a
 ceiling, since a constraint's terms cost the same by either form: for a circuit of hashes it is
 about <!--fig:projection_blake3_saving_pct-->25<!--/fig-->% of a BLAKE3 compression's cost.
 
@@ -550,10 +550,10 @@ Tachyon's circuits fits. Kishu differs in these ways:
   about 192 gates and a Pasta multiplication one gate, while a bit-oriented hash would cost a gate
   per bit operation. In Kishu a BLAKE3 compression
   is <!--fig:blake3_bits-->11,344<!--/fig--> digits, one per bit, and a Pasta
-  multiplication <!--fig:mult_fingerprint_digits-->170<!--/fig-->
+  multiplication <!--fig:mult_fingerprint_digits-->85<!--/fig-->
   or <!--fig:mult_limbs_digits-->374<!--/fig--> digits by relation, since the field is not Pasta's.
   That is why the recovery circuit
-  is <!--fig:app_recovery_kishu_fingerprint-->1.2 million<!--/fig--> digits
+  is <!--fig:app_recovery_kishu_fingerprint-->0.84 million<!--/fig--> digits
   against <!--fig:app_recovery_pasta_poseidon-->550,000<!--/fig--> Pasta gates, and why Zoodles,
   with no Pasta arithmetic, suits it. Kishu is not specialized to Pasta at all. Given that, it does
   well on Pasta in prover time, as the frontier page's transaction measure shows, and it would do as

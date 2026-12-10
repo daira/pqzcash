@@ -56,7 +56,7 @@ one in <!--fig:tx_leansphincs_blake2s_kishu_zk_s-->0.367<!--/fig--> s in a step
 of <!--fig:tx_leansphincs_blake2s_kishu_zk_rank-->$1.5 \times 2^{21}$<!--/fig--> digits, and the
 Keccak one in <!--fig:tx_leansphincs_keccak_kishu_zk_s-->0.961<!--/fig--> s in a step
 of <!--fig:tx_leansphincs_keccak_kishu_zk_rank-->$1.75 \times 2^{22}$<!--/fig--> digits,
-beside <!--fig:tx_recovery_kishu_zk_s-->0.278<!--/fig--> s for the recovery circuit itself. BitZ
+beside <!--fig:tx_recovery_kishu_zk_s-->0.275<!--/fig--> s for the recovery circuit itself. BitZ
 with zero knowledge proves the BLAKE3 verifier
 in <!--fig:tx_leansphincs_blake3_bitz_zk_s-->0.443<!--/fig--> s, and Flock
 in <!--fig:tx_leansphincs_blake3_flock_zk_s-->0.324<!--/fig--> s. Ethereum's draft fixes Keccak-256

@@ -1996,11 +1996,19 @@ REDUCTIONS_PIOP = (4000, 12000, 0)
 # which are linear in the bits and cost nothing to commit; each of the 17 coefficients is one
 # constraint of up to 9 product terms, bounded below q/2 so that it holds over the integers,
 # with a committed carry of about 34 bits; the result, the quotient and the carries are
-# committed. Fingerprint: as BitZ, the relation is one constraint in each of three PIOP
-# instances over random 52-bit primes, each of which a nonzero 510-bit integer satisfies with
-# probability about 2^-43; each instance's evaluation claim becomes about sqrt(2^(step rank)) integer
-# column sums by BitZ's tensor split, each exact as one claim in the 64-bit field, and the
-# sums are committed as digits of 61 bits, the route's cost per step.
+# committed. Fingerprint: as BitZ, the relation is checked in each of three PIOP instances
+# over random 52-bit primes; each instance's evaluation claim becomes about
+# sqrt(2^(step rank)) integer column sums by BitZ's tensor split, each exact as one claim in
+# the 64-bit field, and the sums are committed as digits of 61 bits, the route's cost per step.
+# On this route a step's multiplications share ONE quotient (the user, 2026-12-10). A
+# multiplication commits its result alone. After the witness is committed the verifier draws a
+# weight of QUOTIENT_WEIGHT_BITS bits for each multiplication, and the prover commits the one
+# integer K with sum_i rho_i (a_i b_i - r_i) = K p, before the primes are drawn. A relation
+# that does not hold modulo p survives the weights with probability about 2^-128, and the one
+# identity, an integer of about SHARED_QUOTIENT_BITS + 255 bits, is satisfied by a random
+# 52-bit prime with probability about 2^-43 if it is nonzero. Each multiplication's term
+# carries its weight as a constant of the prime's size. Not counted: the verifier's
+# derivation of the weights, a hash for every few of them.
 MULT_LIMBS = 9  # 29-bit limbs of a 255-bit value
 assert SELECTION_LIMBS == MULT_LIMBS
 MULT_CARRY_BITS = 34
@@ -2008,9 +2016,11 @@ MULT_COEFFICIENTS = 2 * MULT_LIMBS - 1
 FINGERPRINT_INSTANCES = 3
 FINGERPRINT_PRIME_BYTES = 8
 COLUMN_SUM_BITS = 61
+QUOTIENT_WEIGHT_BITS = 128
+SHARED_QUOTIENT_BITS = BITS_PER_VALUE + QUOTIENT_WEIGHT_BITS + 24  # for up to 2^24 relations
 MULT_LIMBS_TERMS = MULT_LIMBS**2 + MULT_COEFFICIENTS  # the limb products and the carry relations
 MULT_LIMBS_DIGITS = 2 * VALUE_DIGITS + MULT_COEFFICIENTS * word_digits(MULT_CARRY_BITS)
-MULT_FINGERPRINT_DIGITS = 2 * VALUE_DIGITS  # the value and the quotient
+MULT_FINGERPRINT_DIGITS = VALUE_DIGITS  # the result; the quotient is the step's one
 # Digits, and constraint counts, per multiplication; the counts include the range checks'
 # products beyond one a digit on the result, the quotient and the carries.
 MULT_ROUTES = {
@@ -2025,8 +2035,9 @@ MULT_ROUTES = {
     KishuMulRoute.FINGERPRINT: (
         MULT_FINGERPRINT_DIGITS,
         piop_sum(
-            (1, (FINGERPRINT_INSTANCES, 4 * FINGERPRINT_INSTANCES, 0)),
-            (2, word_range_piop(BITS_PER_VALUE)),
+            # a term in each instance, its three values, and its weight
+            (1, (FINGERPRINT_INSTANCES, 3 * FINGERPRINT_INSTANCES, FINGERPRINT_INSTANCES)),
+            (1, word_range_piop(BITS_PER_VALUE)),
         ),
     ),
 }
@@ -2222,13 +2233,22 @@ def fingerprint_step_sums(log_len):
 
 
 def fingerprint_step_digits(log_len):
-    return fingerprint_step_sums(log_len) * word_digits(COLUMN_SUM_BITS)
+    """The digits that the route commits for a step beside its circuits: the column sums and
+    the shared quotient."""
+    return fingerprint_step_sums(log_len) * word_digits(COLUMN_SUM_BITS) + word_digits(
+        SHARED_QUOTIENT_BITS
+    )
 
 
 def fingerprint_step_range_mults(log_len):
     """The column sums' range checks beyond one product a digit, in word multiplications."""
     return piop_word_mults(
-        (fingerprint_step_sums(log_len) * word_range_products(COLUMN_SUM_BITS), 0, 0)
+        (
+            fingerprint_step_sums(log_len) * word_range_products(COLUMN_SUM_BITS)
+            + word_range_products(SHARED_QUOTIENT_BITS),
+            0,
+            0,
+        )
     )
 
 
@@ -9244,6 +9264,8 @@ def define_figures():
     fig("value_digits", VALUE_DIGITS)
     fig("mult_carry_digits", word_digits(MULT_CARRY_BITS))
     fig("column_sum_digits", word_digits(COLUMN_SUM_BITS))
+    fig("shared_quotient_bits", SHARED_QUOTIENT_BITS)
+    fig("quotient_weight_bits", QUOTIENT_WEIGHT_BITS)
     fig("sinsemilla_chunk_digits", fmt(SINSEMILLA_CHUNK_DIGITS_KISHU))
     fig("sinsemilla_chunk_terms", fmt(SINSEMILLA_CHUNK_PIOP[0] + SINSEMILLA_CHUNK_PIOP[4]))
     fig("sinsemilla_limb_constraints", 2 * SELECTION_LIMBS)
@@ -9269,8 +9291,8 @@ def define_figures():
     fig("recovery_sinsemilla_table_zk_pct", sig(100 * recovery_table_shares[1], 2))
     guard(
         "sinsemilla_table_share_small",
-        "the Sinsemilla table's nonzeros over the recovery circuit's chunks are under a sixth of the circuit's doodads by the fingerprint route, with and without zero knowledge",
-        max(recovery_table_shares) < 1 / 6,
+        "the Sinsemilla table's nonzeros over the recovery circuit's chunks are under a fifth of the circuit's doodads by the fingerprint route, with and without zero knowledge",
+        max(recovery_table_shares) < 1 / 5,
     )
     for name in CURVE_OPERATIONS:
         for route in MULT_ROUTES:
@@ -12119,23 +12141,21 @@ def define_figures():
     )
     guard(
         "tanuki_against_hinoki",
-        "having no binary relation is the largest of Tanuki's savings against Hinoki's measured proof of the IronwoodJoinSplit, and the bit sum-check is the next; the product trees, the rest of the opening, and the commitment each take longer in Tanuki's estimate than in Hinoki's proof",
-        sorted(savings, key=savings.get, reverse=True)[:2] == [against[0][0], against[1][0]]
-        and all(
-            savings[name] < 0
-            for name in ("The product trees", "The rest of the opening", "The commitment")
-        ),
+        "having no binary relation is the largest of Tanuki's savings against Hinoki's measured proof of the IronwoodJoinSplit, the bit sum-check is the next, and the product trees are the third; no other part differs by a twentieth of the whole saving",
+        sorted(savings, key=savings.get, reverse=True)[:3]
+        == [against[0][0], against[1][0], against[2][0]]
+        and all(abs(savings[name]) < tanuki_saving / 20 for name, _, _ in against[3:]),
     )
     guard(
         "tanuki_more_bits",
-        "Tanuki's witness for the IronwoodJoinSplit has over one and a half times the bits of Hinoki's and pads to twice the length",
-        tanuki_js["witness_bits"] > 1.5 * hk["witness_bits"]
-        and tanuki_js["padded_log"] == hk["padded_log"] + 1,
+        "Tanuki's witness for the IronwoodJoinSplit has more bits than Hinoki's, by under a tenth, and pads to the same length",
+        1 < tanuki_js["witness_bits"] / hk["witness_bits"] < 1.1
+        and tanuki_js["padded_log"] == hk["padded_log"],
     )
     guard(
         "tanuki_binary_lift",
-        "keeping the binary relation's bits out of the lift would save Hinoki over a third of what Tanuki saves at the least, and under the whole of it at the most",
-        tanuki_saving / 3 < lift_min < lift_max < tanuki_saving,
+        "keeping the binary relation's bits out of the lift would save Hinoki between a sixth and two fifths of what Tanuki saves",
+        tanuki_saving / 6 < lift_min < lift_max < 0.4 * tanuki_saving,
     )
     guard(
         "tanuki_route",
@@ -12157,14 +12177,14 @@ def define_figures():
     )
     guard(
         "tanuki_against_others",
-        "Tanuki's estimated proof of the IronwoodJoinSplit takes between two thirds and four fifths of Hinoki's measured time with no masking",
-        2 / 3 < tanuki_js["prove_ms"] / (1000 * HINOKI_PROVE_S) < 0.8,
+        "Tanuki's estimated proof of the IronwoodJoinSplit takes between two fifths and three fifths of Hinoki's measured time with no masking",
+        0.4 < tanuki_js["prove_ms"] / (1000 * HINOKI_PROVE_S) < 0.6,
     )
     guard(
         "tanuki_against_kishu",
-        "Tanuki's estimated proof of the IronwoodJoinSplit takes longer than the model's one proof by Kishu with conventional hashes, no zero knowledge, and no proof-carrying data at the default floor, by between a third and a half; its estimated proof of a recovery transaction of one input takes less time than Kishu's, by under a tenth",
-        4 / 3 < tanuki_js["prove_ms"] / tanuki_kishu_ms < 1.5
-        and 0.9 < tanuki_recovery["prove_ms"] / tanuki_kishu_recovery_ms < 1,
+        "Tanuki's estimated proof of the IronwoodJoinSplit takes longer than the model's one proof by Kishu with conventional hashes, no zero knowledge, and no proof-carrying data at the default floor, by under a fifth; its estimated proof of a recovery transaction of one input takes less time than Kishu's, by between a third and two fifths",
+        1 < tanuki_js["prove_ms"] / tanuki_kishu_ms < 1.2
+        and 0.6 < tanuki_recovery["prove_ms"] / tanuki_kishu_recovery_ms < 2 / 3,
     )
     guard(
         "ironwood_joinsplit_families",
