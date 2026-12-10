@@ -8812,3 +8812,43 @@ after Aerie; and the open items of the entry above.
 zero-knowledge, so a table of profiles is filtered by kind before anything is plotted; a figure
 marker cannot sit inside a math span; and before saying that a prototype has or lacks a feature,
 read the revision's source and its own protocol notes.
+
+## 2026-12-10, night: the fingerprint route's column sums corrected, and four short primes
+
+Branch `tanuki`, draft zcash/pqzcash#53; these commits are not pushed.
+
+**The mistake.** A column sum is a row's weight times a digit, added down a column, and it is
+checked as one claim in the 64-bit field, so it must not wrap around the modulus. The model had
+about the square root of a step's length in terms for each sum, with 52-bit primes and a 61-bit
+word. Those do not fit: with Kishu's signed digits of magnitude up to 4 such a sum reaches about 64
+bits. The route's first version had sums of $2^9$ terms over bits, which was consistent; the count
+drifted to the square split when the digits became tribits. Nothing tied the three factors
+together. Every figure for Kishu on the fingerprint route before this, the merged pages' among
+them, undercounts the sums. The user found it by asking how many values a sum has.
+
+**As it is now.** A guard holds the bound: a weight, times the most terms, times the digit's
+magnitude, below half the modulus for Kishu and below it for bits. The shared quotient's weights
+are a tensor of one challenge for each bit of a relation's index (the user), so a merge derives
+nothing for each relation. The route takes four primes of the shortest length that tests the
+identity to 128 bits, which is 45 bits (the user: a fourth prime costs less than longer primes do,
+since a shorter prime leaves room for more terms). How many terms a sum has is a trade between
+the prover and the verifier (the user): square where a merge verifies the step, and as many as
+exactness allows for one proof, where the verifier's work on the sums is to stay a small part of
+its time. Tanuki is charged the route's sums, which it was not, and its verifier the weights.
+
+**Results.** Kishu's fingerprint route is ahead of its limb route in every case. The
+IronwoodJoinSplit in one proof with zero knowledge is 0.307 s, and with proof-carrying data
+0.337 s. Tanuki is 175 ms for it with no zero knowledge and 198 ms with. Between the correction
+and the four short primes the tree briefly held three 54-bit primes, at which the route lost to
+limbs and Tanuki was 229 ms; those figures are in one commit's pages only.
+
+**Open**: a column sum's word is as wide as the field, whose modulus is 59 below $2^{64}$, so a
+word can hold a few values that are not below the modulus, and the sketch does not argue them
+away; the sketch's worked steps are for a weight for each relation, and the tensor form has one
+sentence; the shared quotient on the limb route, which the user set aside; sums over columns that
+hold only bits, which could be longer in Kishu; and the constants that recompute the 64-bit
+modulus, to fold into one.
+
+**How to work here**: when a width is the product of several factors, guard the product; a
+parameter that is a trade between two parties should say which party's cost binds in each
+setting; and before building on a route, check its own bound.
