@@ -372,6 +372,25 @@ proofs, and build against a halo2 checkout beside the orchard one. Neither chang
           target/release/deps/recovery-* --bench
   done
   ```
+- **The prototype's later revision.** The prototype has since gained masking for zero knowledge
+  and a smaller witness, at orchard d7a16e96 pinning halo2 8229e364. Its benchmark is measured
+  there at seven opening profiles, masked and not, by
+  [`scripts/hinoki-variants.sh`](../../../ragu-pcs/scripts/hinoki-variants.sh), which writes
+  [`estimates/hinoki-variants.tsv`](../../../ragu-pcs/estimates/hinoki-variants.tsv) through
+  [`scripts/hinoki-variants.py`](../../../ragu-pcs/scripts/hinoki-variants.py). It needs the two
+  patches for that revision,
+  [`scripts/patches/orchard/0005-*`](../../../ragu-pcs/scripts/patches/orchard/) and
+  [`scripts/patches/halo2/0004-*`](../../../ragu-pcs/scripts/patches/halo2/): the first builds
+  against a halo2 checkout beside the orchard one, lets the profile be set from the environment,
+  and counts the prover's allocated bytes; the second times synthesis apart from proving and
+  times the verifier's stages. The model does not yet use this table: its Hinoki figures are of
+  the revision above.
+
+  ```
+  cargo +1.97.1 bench --features recovery-circuit --bench recovery --no-run
+  scripts/hinoki-variants.sh run DIRECTORY target/release/deps/recovery-*
+  scripts/hinoki-variants.sh table DIRECTORY > estimates/hinoki-variants.tsv
+  ```
 - **The census of the circuits by region**
   ([`estimates/hinoki-census.tsv`](../../../ragu-pcs/estimates/hinoki-census.tsv)) needs two more
   patches, the second of each directory:

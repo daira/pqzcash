@@ -33,7 +33,6 @@ STAGES = (
     "binary sumcheck",
     "opening",
 )
-OPTIONAL = "binary sumcheck"  # a circuit without hashes in the binary field has none
 
 
 def main():
@@ -68,13 +67,25 @@ def main():
             names = ("checks bytes", "reduction bytes", "opening bytes", "proof bytes")
             current.update(zip(names, map(int, m.groups())))
             continue
+        elif m := re.match(r"bitz_prove synthesis_ms=([\d.]+) prove_ms=([\d.]+)", text):
+            # The backend's own timing of the two, where the benchmark times them together.
+            current["synthesis"], current["prove"] = float(m.group(1)), float(m.group(2))
+            continue
+        elif m := re.match(r"bitz_verify (.*)", text):
+            # The verifier's stages, timed inside it.
+            for key, ms in re.findall(r"(\w+)_ms=([\d.]+)", m.group(1)):
+                current[f"verify: {key.replace('_', ' ')}"] = float(ms)
+            continue
         elif re.match(r"(recovery|action_bitz|full_bitz) run=\d+ ", text):
             for key in ("synthesis", "prove"):
-                current[key] = float(re.search(rf"{key}_ms=([\d.]+)", text).group(1))
+                if found := re.search(rf"(?<![a-z_]){key}_ms=([\d.]+)", text):
+                    current[key] = float(found.group(1))
             runs.append(current)
             current = {}
         last = now
-    stages = [s for s in STAGES if s != OPTIONAL or all(s in r for r in runs)]
+    # A stage that a proof does not mark is left out: a circuit without hashes in the binary
+    # field has no binary sum-check, and a masked proof marks fewer stages.
+    stages = [s for s in STAGES if all(s in r for r in runs)]
     runs = [r for r in runs[1:] if all(r.get(s) is not None for s in stages)]
     if not runs:
         sys.exit("no traced proofs: set HALO2_FULL_BITZ_TRACE and merge standard error in")
@@ -92,6 +103,11 @@ def main():
     for part in ("checks bytes", "reduction bytes", "opening bytes", "proof bytes"):
         if all(part in r for r in runs):
             print(f"{part}\t{median(part):.0f}")
+    for part in sorted(
+        {k for r in runs for k in r if k.startswith("verify: ")}, key=list(runs[0]).index
+    ):
+        if all(part in r for r in runs):
+            print(f"{part}\t{median(part):.1f}")
 
 
 if __name__ == "__main__":
