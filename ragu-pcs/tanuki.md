@@ -1,10 +1,14 @@
 # Tanuki
 
-Tanuki is a design that has not been built:
-[Kishu's arithmetization](kishu-arithmetization.md) over
-[Hinoki's commitment and opening](hinoki-arithmetization.md#one-opening). It is priced here from
-parts that are measured or counted elsewhere, to see whether it is worth building. Like Hinoki
-it is one proof with no accumulation, and it is not zero-knowledge.
+Tanuki is a paper variant of [Hinoki](../book/src/proof-systems/hinoki.md), taking some ideas from
+[Kishu](../book/src/proof-systems/kishu.md), that we have priced but not built.
+"Tanuki" (named after the Japanese raccoon dog associated with legends of shape-changing) is a
+codename, pending a decision of whether to merge these changes into Hinoki. It keeps Hinoki's
+commitment and opening and changes the checking field.
+
+Tanuki is priced here from parts that are measured or counted elsewhere, to see whether it is
+worth building. Like Hinoki it is one proof with no accumulation, and the current design does
+not consider zero-knowledge.
 
 ## What it is
 
@@ -156,7 +160,7 @@ own fields, whose deciders stay the check of an opening and are low by that much
 
 ## What is not priced
 
-- **Zero knowledge**, which neither Hinoki nor this design has.
+- **Zero knowledge**, which neither the currently modelled Hinoki nor this design has.
 - **Hashes in a binary relation.** Hinoki's relation over the binary field could carry the hashes
   with its internal bits kept out of the lift. Whether that beats Kishu's way depends on the
   binary sum-check's rate, which is the least settled of Hinoki's.
