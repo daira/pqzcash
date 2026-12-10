@@ -227,11 +227,11 @@ own fields, whose deciders stay the check of an opening and are low by that much
 
 Tal Derei, Hinoki's author, built a version of this arithmetization and [reported
 it](https://github.com/zcash/halo2/pull/1021#issuecomment-7598960535) on Hinoki's pull request. It
-is his reading of a description that was sent to him before this page had the shared quotient or its
-present primes and column sums, and this study has not seen its code. A compiler of his own lowers
-the same Halo 2 circuit of the IronwoodJoinSplit, with two inputs and two outputs and with masking,
-to constraints over the small field, with the products over Pallas checked modulo three fresh
-primes. On one worker of an Apple M3 Pro, the medians of ten warm proofs:
+is his reading of a description that was sent to him before this page had its present primes and
+column sums. Its code is the branch `tanuki-experiment` of zcash/halo2, at revision `57624ca9`. A
+compiler of his own lowers the same Halo 2 circuit of the IronwoodJoinSplit, with two inputs and two
+outputs and with masking, to constraints over the small field, with the products over Pallas checked
+modulo three fresh primes. On one worker of an Apple M3 Pro, the medians of ten warm proofs:
 
 | | Proof |
 |---|---|
@@ -250,16 +250,21 @@ this page. Those
 give <!--fig:tanuki_zk_ijs_ms-->198<!--/fig--> ms for the same statement with zero knowledge,
 on a faster machine. The two differ in more than the machine:
 
-- His circuit is compiled from a Halo 2 circuit. The estimates are of a circuit written for the
-  arithmetization, from Kishu's counts, which may have fewer multiplications.
-- His has a weight for each relation and three primes. The estimates have one shared quotient, and
-  column sums that a native verifier lets be few.
+- His circuit is compiled from a Halo 2 circuit, and keeps that circuit's products as they are,
+  of up to eight factors. The estimates assume a circuit written directly as constraints of degree
+  two. Their counts are Kishu's, and a circuit written so may need fewer multiplications than a
+  compiled one.
+- Both share one quotient among the relations. He draws a weight of 128 bits for each relation and
+  three primes of 64 bits, and his claims modulo them reach the bit sum-check through columns of
+  limb products. The estimates have weights that are a tensor of challenges, four primes of 45 bits,
+  and column sums that a native verifier lets be few.
 - His hashes are in the small field with a quadratic check for each XOR. The estimates take
   Kishu's count of a hash's bits, which has an XOR as a product term that commits nothing.
 
 None of those is measured on this side. So the estimates are a claim about what a version written
 for the arithmetization could reach, and the implementation is evidence that a compiled one does
-not reach it.
+not reach it. A way to test them is to lower the circuit's gates to degree two by hand and
+reoptimize them, after which a simpler compiler suffices.
 
 ## What is not priced
 
