@@ -1,11 +1,11 @@
 # Tanuki
 
 Tanuki is a paper variant of [Hinoki](../book/src/proof-systems/hinoki.md), taking some ideas from
-[Kishu](../book/src/proof-systems/kishu.md), that we have priced. Its author has since built a
-version of it, which is [reported below](#an-implementation). "Tanuki" (named after the Japanese
-raccoon dog associated with legends of shape-changing) is a codename, pending a decision of whether
-to merge these changes into Hinoki. It keeps Hinoki's commitment and opening and changes the
-checking field.
+[Kishu](../book/src/proof-systems/kishu.md), that we have priced. Hinoki's author has since built
+his own version of it, from an earlier description, which is [reported below](#an-implementation).
+"Tanuki" (named after the Japanese raccoon dog associated with legends of shape-changing) is a
+codename, pending a decision of whether to merge these changes into Hinoki. It keeps Hinoki's
+commitment and opening and changes the checking field.
 
 Tanuki is priced here from parts that are measured or counted elsewhere, to see whether it is worth
 building. Like Hinoki it is one proof with no accumulation. For zero knowledge it would take
@@ -225,12 +225,13 @@ own fields, whose deciders stay the check of an opening and are low by that much
 
 ## An implementation
 
-Tal Derei, Hinoki's author, built this arithmetization and
-[reported it](https://github.com/zcash/halo2/pull/1021#issuecomment-7598960535) on Hinoki's pull
-request. A compiler of his own lowers the same Halo 2 circuit of the IronwoodJoinSplit, with two
-inputs and two outputs and with masking, to constraints over the small field, with the products
-over Pallas checked modulo three fresh primes. On one worker of an Apple M3 Pro, the medians of ten
-warm proofs:
+Tal Derei, Hinoki's author, built a version of this arithmetization and [reported
+it](https://github.com/zcash/halo2/pull/1021#issuecomment-7598960535) on Hinoki's pull request. It
+is his reading of a description that was sent to him before this page had the shared quotient or its
+present primes and column sums, and this study has not seen its code. A compiler of his own lowers
+the same Halo 2 circuit of the IronwoodJoinSplit, with two inputs and two outputs and with masking,
+to constraints over the small field, with the products over Pallas checked modulo three fresh
+primes. On one worker of an Apple M3 Pro, the medians of ten warm proofs:
 
 | | Proof |
 |---|---|
@@ -244,7 +245,8 @@ binary field and whole-word additions checked by equations, and the version in t
 added quadratic checks for XORs and proved the Pasta gates in three sampled fields. The cheaper
 field operations did not make up for that.
 
-This is the only measurement of Tanuki, and it does not confirm the estimates on this page. Those
+This is the only measurement of anything like Tanuki, and it does not confirm the estimates on
+this page. Those
 give <!--fig:tanuki_zk_ijs_ms-->198<!--/fig--> ms for the same statement with zero knowledge,
 on a faster machine. The two differ in more than the machine:
 
