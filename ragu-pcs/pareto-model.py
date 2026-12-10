@@ -2336,40 +2336,56 @@ assert (
 
 # How many terms a sum has is a trade between the prover and the verifier. The prover commits
 # a sum for each column, so longer columns are fewer sums. The verifier computes a weight for
-# each row. Where a merge verifies the step, those weights are computed inside a circuit, and
-# the grid is square, which keeps both sides at the square root of the length. Where a proof
-# is verified natively, the weights are a small part of the verifier's time at any length that
-# keeps a sum exact (the guard `column_sum_verifier_share`), so the columns are as long as
-# exactness allows.
-def fingerprint_sums(log_len, cap, square):
-    """The fingerprint route's column sums for 2^log_len digits: each of at most 2^cap terms,
-    and with `square` of at most the square root of the length."""
-    log_terms = min(cap, log_len // 2 if square else math.floor(log_len))
+# each row and evaluates the weights where the opening is checked, and it computes a weight for
+# each column and multiplies it into that column's sum: FINGERPRINT_ROW_MULTS multiplications
+# a row and FINGERPRINT_COLUMN_MULTS a column, for each instance. Those counts are from how
+# the claim has to be checked, not from an implementation.
+#   - Where a merge verifies the step, the multiplications are in its circuit, at the cost of
+#     a multiplication in the checking field's extension, which is what the model charges a
+#     round of an instance's sum-check. Each step takes the grid that costs it fewest digits.
+#   - Where a proof is verified natively, the multiplications are a small part of the
+#     verifier's time at any length that keeps a sum exact (the guard
+#     `column_sum_verifier_share`), so the columns are as long as exactness allows.
+FINGERPRINT_ROW_MULTS = 2
+FINGERPRINT_COLUMN_MULTS = 2
+
+
+def fingerprint_sums_at(log_len, log_terms):
+    """The route's column sums for 2^log_len digits in columns of 2^log_terms terms, over its
+    instances."""
     return FINGERPRINT_INSTANCES * math.ceil(2 ** (log_len - log_terms))
 
 
-def fingerprint_row_weights(log_len, cap, square):
-    """The row weights that the route's verifier computes for 2^log_len digits, over its
-    instances."""
-    log_terms = min(cap, log_len // 2 if square else math.floor(log_len))
+def fingerprint_rows_at(log_terms):
+    """The row weights for columns of 2^log_terms terms, over the route's instances."""
     return FINGERPRINT_INSTANCES * 2**log_terms
+
+
+def fingerprint_exact_terms_log(log_len, cap):
+    """The longest columns that keep a sum exact: 2^cap terms, or the whole length."""
+    return min(cap, math.floor(log_len))
+
+
+def fingerprint_sums(log_len, cap):
+    """The route's column sums for 2^log_len digits verified natively."""
+    return fingerprint_sums_at(log_len, fingerprint_exact_terms_log(log_len, cap))
+
+
+def fingerprint_row_weights(log_len, cap):
+    """The row weights that a native verifier computes for 2^log_len digits."""
+    return fingerprint_rows_at(fingerprint_exact_terms_log(log_len, cap))
 
 
 def tanuki_fingerprint_sums(log_len):
     """The column sums on Tanuki's fingerprint route, for a witness of 2^log_len bits. Tanuki
     is one proof, verified natively."""
-    return fingerprint_sums(log_len, COLUMN_TERMS_LOG_BITS, False)
-
-
-def kishu_fingerprint_step_sums(log_len):
-    """The column sums on Kishu's fingerprint route for a step that a merge verifies."""
-    return fingerprint_sums(log_len, COLUMN_TERMS_LOG_KISHU, True)
+    return fingerprint_sums(log_len, COLUMN_TERMS_LOG_BITS)
 
 
 def kishu_fingerprint_proof_sums(log_len):
     """The column sums on Kishu's fingerprint route for one proof with no proof-carrying data,
     verified natively."""
-    return fingerprint_sums(log_len, COLUMN_TERMS_LOG_KISHU, False)
+    return fingerprint_sums(log_len, COLUMN_TERMS_LOG_KISHU)
 
 
 def kishu_fingerprint_sums_digits(sums):
@@ -2389,12 +2405,47 @@ def kishu_fingerprint_sums_range_mults(sums):
     )
 
 
-def kishu_fingerprint_step_digits(log_len):
-    return kishu_fingerprint_sums_digits(kishu_fingerprint_step_sums(log_len))
+def kishu_fingerprint_merge_mults(log_len, log_terms):
+    """The multiplications in a merge's circuit for the route's weights, for a step of
+    2^log_len digits in columns of 2^log_terms terms."""
+    return FINGERPRINT_ROW_MULTS * fingerprint_rows_at(
+        log_terms
+    ) + FINGERPRINT_COLUMN_MULTS * fingerprint_sums_at(log_len, log_terms)
 
 
-def kishu_fingerprint_step_range_mults(log_len):
-    return kishu_fingerprint_sums_range_mults(kishu_fingerprint_step_sums(log_len))
+def kishu_fingerprint_shape_digits(log_len, log_terms, hp):
+    """The digits that a grid's shape sets for a step that a merge verifies: the column sums,
+    and the merge's multiplications for the weights."""
+    return kishu_fingerprint_sums_digits(
+        fingerprint_sums_at(log_len, log_terms)
+    ) + kishu_fingerprint_merge_mults(log_len, log_terms) * e_mult_digits(hp)
+
+
+@functools.lru_cache(maxsize=None)
+def kishu_fingerprint_step_terms_log(log_len, hp):
+    """The logarithm of a column's terms in the grid that costs a merged step fewest digits,
+    among those that keep a sum exact."""
+    return min(
+        range(fingerprint_exact_terms_log(log_len, COLUMN_TERMS_LOG_KISHU) + 1),
+        key=lambda log_terms: kishu_fingerprint_shape_digits(log_len, log_terms, hp),
+    )
+
+
+def kishu_fingerprint_step_sums(log_len, hp):
+    """The column sums on Kishu's fingerprint route for a step that a merge verifies."""
+    return fingerprint_sums_at(log_len, kishu_fingerprint_step_terms_log(log_len, hp))
+
+
+def kishu_fingerprint_step_digits(log_len, hp):
+    return kishu_fingerprint_sums_digits(kishu_fingerprint_step_sums(log_len, hp))
+
+
+def kishu_fingerprint_step_range_mults(log_len, hp):
+    return kishu_fingerprint_sums_range_mults(kishu_fingerprint_step_sums(log_len, hp))
+
+
+def kishu_fingerprint_step_merge_mults(log_len, hp):
+    return kishu_fingerprint_merge_mults(log_len, kishu_fingerprint_step_terms_log(log_len, hp))
 
 
 def kishu_fingerprint_proof_digits(log_len):
@@ -7327,7 +7378,7 @@ def tanuki_verify_parts(app, route, hp=HashPolicy.BLAKE3):
         parts["sums"] = (
             2
             * (
-                fingerprint_row_weights(log_len, COLUMN_TERMS_LOG_BITS, False)
+                fingerprint_row_weights(log_len, COLUMN_TERMS_LOG_BITS)
                 + tanuki_fingerprint_sums(log_len)
             )
             / WORD_MULTS_PER_MS
@@ -7873,9 +7924,13 @@ def kishu_fingerprint_step_extra_digits(log_len, hp):
     rounds = piop_rounds(2**log_len)
     transcripts = FINGERPRINT_INSTANCES * rounds * PIOP_ROUND_ELEMENTS * FINGERPRINT_PRIME_BYTES
     return (
-        kishu_fingerprint_step_digits(log_len)
+        kishu_fingerprint_step_digits(log_len, hp)
         + absorb_digits(transcripts, hp)
-        + FINGERPRINT_INSTANCES * rounds * PIOP_ROUND_MULTS * e_mult_digits(hp)
+        + (
+            FINGERPRINT_INSTANCES * rounds * PIOP_ROUND_MULTS
+            + kishu_fingerprint_step_merge_mults(log_len, hp)
+        )
+        * e_mult_digits(hp)
     )
 
 
@@ -8064,7 +8119,13 @@ def kishu_costs(
             math.floor(capacity - route_extra) if chained and capacity > route_extra else None
         ),
         route_step=(
-            round(route_extra * per_step_digit + kishu_fingerprint_step_range_mults(step_log))
+            round(
+                route_extra * per_step_digit
+                + kishu_fingerprint_step_range_mults(step_log, hp)
+                + piop_word_mults(
+                    piop_sum((kishu_fingerprint_step_merge_mults(step_log, hp), e_mult_piop(hp)))
+                )
+            )
             if route == KishuMulRoute.FINGERPRINT
             else 0
         ),
@@ -9554,16 +9615,38 @@ def define_figures():
         and bits_sum_max < FP64_MODULUS <= 2 * bits_sum_max
         and COLUMN_SUM_BITS <= FP64_BITS,
     )
+    shape_logs = range(18, 25)
+    step_shapes = {e: kishu_fingerprint_step_terms_log(e, HashPolicy.BLAKE3) for e in shape_logs}
+    fig("column_step_terms", tex_pow2(step_shapes[21]))
+    fig("column_step_sums", fmt(kishu_fingerprint_step_sums(21, HashPolicy.BLAKE3)))
+    fig("fingerprint_row_mults", FINGERPRINT_ROW_MULTS)
+    fig("fingerprint_column_mults", FINGERPRINT_COLUMN_MULTS)
+    fig(
+        "column_step_merge_digits",
+        fmt(
+            round(
+                kishu_fingerprint_step_merge_mults(21, HashPolicy.BLAKE3)
+                * e_mult_digits(HashPolicy.BLAKE3)
+            )
+        ),
+    )
+    fig("column_step_sums_digits", fmt(round(kishu_fingerprint_step_digits(21, HashPolicy.BLAKE3))))
     guard(
         "column_sum_terms",
-        "where a merge verifies a step the route's grid is square, and for one proof a sum has as many terms as exactness allows, or the whole step if that is fewer",
-        all(
-            kishu_fingerprint_step_sums(e) == FINGERPRINT_INSTANCES * 2 ** (e - e // 2)
-            and kishu_fingerprint_proof_sums(e)
+        "where a merge verifies a step of 2^18 to 2^24 digits, the grid that costs it fewest digits has columns of the square grid's length or twice it; for one proof a sum has as many terms as exactness allows, or the whole step if that is fewer",
+        all(step_shapes[e] - e // 2 in (0, 1) for e in shape_logs)
+        and any(step_shapes[e] > e // 2 for e in shape_logs)
+        and all(
+            kishu_fingerprint_proof_sums(e)
             == FINGERPRINT_INSTANCES * 2 ** (e - min(e, COLUMN_TERMS_LOG_KISHU))
             for e in range(16, 26)
-        )
-        and COLUMN_TERMS_LOG_KISHU >= 13,
+        ),
+    )
+    guard(
+        "column_merge_cost",
+        "for a step of 2^21 digits that a merge verifies, the merge's multiplications for the route's weights take more digits than the column sums do, by over three times",
+        kishu_fingerprint_step_merge_mults(21, HashPolicy.BLAKE3) * e_mult_digits(HashPolicy.BLAKE3)
+        > 3 * kishu_fingerprint_step_digits(21, HashPolicy.BLAKE3),
     )
     fig("fingerprint_factors", fingerprint_factors(FINGERPRINT_INTEGER_BITS))
     fig("fingerprint_primes_log", sig(fingerprint_primes_log(), 3))
@@ -10670,12 +10753,13 @@ def define_figures():
     fp, _ = kishu_best("recovery", zk=True, route=KishuMulRoute.FINGERPRINT)
     fig("fingerprint_step_recovery_rank", tex_step(step_rank_text(fp)))
     recovery_sums = (
-        kishu_fingerprint_step_digits(fp["step_rank"]),
+        kishu_fingerprint_step_digits(fp["step_rank"], HashPolicy.BLAKE3),
         (
             0,
             0,
             0,
-            kishu_fingerprint_step_sums(fp["step_rank"]) * word_range_products(COLUMN_SUM_BITS),
+            kishu_fingerprint_step_sums(fp["step_rank"], HashPolicy.BLAKE3)
+            * word_range_products(COLUMN_SUM_BITS),
         ),
     )
     fig("fingerprint_step_recovery_digits", fmt(round(recovery_sums[0])))
@@ -11339,10 +11423,10 @@ def define_figures():
     )
     guard(
         "kishu_recovery_same_steps",
-        "Kishu's best configuration for the recovery circuit has the same step length and the same number of steps with zero knowledge and without, and both use the sum-check",
-        p["step_rank"] == plain["step_rank"]
-        and plain_steps == zk_steps
-        and plain["check"] == p["check"] == "sumcheck",
+        "Kishu's best configuration for the recovery circuit uses the sum-check with zero knowledge and without; with zero knowledge it takes two steps, each shorter than the one step that it takes without",
+        plain["check"] == p["check"] == "sumcheck"
+        and (plain_steps, zk_steps) == (1, 2)
+        and p["step_rank"] < plain["step_rank"],
     )
     fig("mask_alpha", MASK_ALPHA)
     fig("hls18_sample_ns_min", sig(HLS18_CYCLES_PER_SAMPLE[0] / HLS18_GHZ))
@@ -11437,10 +11521,7 @@ def define_figures():
     # with no proof-carrying data, which pays no merge and makes the opening proof itself.
     js = "ironwood_joinsplit"
     js_p, js_w = kishu_best(js, zk=True)
-    js_route = kishu_route(js_p["arith"])
-    fig("ijs_kishu_route", js_route.value)
-    fig("app_ironwood_joinsplit_kishu", millions(APP[js][js_p["arith"]][HashPolicy.BLAKE3], 3))
-    fig("ironwood_output_digits", fmt(round(ironwood_output_part(js_route)[0])))
+    fig("ijs_kishu_pcd_route", kishu_route(js_p["arith"]).value)
     fig("tx_ironwood_joinsplit_kishu_zk_s", secs(js_w))
     fig("tx_ironwood_joinsplit_kishu_zk_rank", tex_step(step_rank_text(js_p)))
     fig("tx_ironwood_joinsplit_kishu_zk_steps", tx_steps(js_p, js, HashPolicy.BLAKE3))
@@ -11454,6 +11535,11 @@ def define_figures():
         key=lambda p: tx_work(p, js, HashPolicy.BLAKE3, 1, True),
     )
     one_w = tx_work(one_p, js, HashPolicy.BLAKE3, 1, True)
+    # The page counts the circuit's digits as its one proof has them.
+    js_route = kishu_route(one_p["arith"])
+    fig("ijs_kishu_route", js_route.value)
+    fig("app_ironwood_joinsplit_kishu", millions(APP[js][one_p["arith"]][HashPolicy.BLAKE3], 3))
+    fig("ironwood_output_digits", fmt(round(ironwood_output_part(js_route)[0])))
     fig("tx_ironwood_joinsplit_one_step_s", secs(one_w))
     fig("tx_ironwood_joinsplit_one_step_rank", tex_step(step_rank_text(one_p)))
     fig("tx_ironwood_joinsplit_one_step_kb", kb(one_p["bytes"]))
@@ -12491,10 +12577,7 @@ def define_figures():
     tanuki_sums_ms = tanuki_js["verify_parts"]["sums"]
     kishu_sums_ms = (
         2
-        * (
-            fingerprint_row_weights(22, COLUMN_TERMS_LOG_KISHU, False)
-            + kishu_fingerprint_proof_sums(22)
-        )
+        * (fingerprint_row_weights(22, COLUMN_TERMS_LOG_KISHU) + kishu_fingerprint_proof_sums(22))
         / WORD_MULTS_PER_MS
     )
     fig("tanuki_verify_sums_ms", sig(tanuki_sums_ms, 2))
@@ -12769,7 +12852,7 @@ def define_figures():
     js_outputs = IRONWOOD_JOINSPLIT_OUTPUTS * ironwood_output_part(js_route)[0]
     fig(
         "ironwood_joinsplit_outputs_pct",
-        round(100 * js_outputs / APP[js][js_p["arith"]][HashPolicy.BLAKE3]),
+        round(100 * js_outputs / APP[js][one_p["arith"]][HashPolicy.BLAKE3]),
     )
     fig(
         "app_ironwood_joinsplit_level3_kishu",
@@ -12778,15 +12861,18 @@ def define_figures():
     guard(
         "ironwood_joinsplit_outputs_small",
         "in Kishu the IronwoodJoinSplit's two outputs are under a third of its digits",
-        js_outputs < APP[js][js_p["arith"]][HashPolicy.BLAKE3] / 3,
+        js_outputs < APP[js][one_p["arith"]][HashPolicy.BLAKE3] / 3,
     )
     guard(
         "ironwood_joinsplit_one_step",
-        "at the 147-bit floor, with proof-carrying data Kishu's best configuration for the IronwoodJoinSplit takes two steps, and one proof with no proof-carrying data, which makes the opening proof too, takes less time than those steps, by between a twentieth and a tenth",
-        0.9 * js_w < one_w < 0.95 * js_w and tx_steps(js_p, js, HashPolicy.BLAKE3) == 2,
+        "at the 147-bit floor, with proof-carrying data Kishu's best configuration for the IronwoodJoinSplit takes two steps, by the limb route, and one proof with no proof-carrying data, which is by the fingerprint route and makes the opening proof too, takes less time than those steps, by between a sixth and a fifth",
+        0.8 * js_w < one_w < 5 / 6 * js_w
+        and tx_steps(js_p, js, HashPolicy.BLAKE3) == 2
+        and kishu_route(js_p["arith"]) == KishuMulRoute.LIMBS
+        and js_route == KishuMulRoute.FINGERPRINT,
     )
     # The IronwoodJoinSplit by part, in Kishu's digits by its best configuration's route.
-    js_a = js_p["arith"]
+    js_a = one_p["arith"]
     assert one170_p["arith"] == js_a
     js_fixed = sinsemilla_commit_units(js_a, 0)
     js_keys = recovery_key_part(js_route)[0] - recovery_qk_units(js_a)

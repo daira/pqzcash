@@ -225,10 +225,9 @@ exceptional cases, and conclude that an output that has none cannot be included.
 
 The model charges each part in every arithmetization. In BitZ the circuit
 is <!--fig:app_ironwood_joinsplit_bitz-->6.08 million<!--/fig--> bits, and in
-Flock <!--fig:app_ironwood_joinsplit_flock-->957 million<!--/fig--> AND gates. The table below
-takes one arithmetization as its example, and its counts are in digits: Kishu's as its best
-configuration with proof-carrying data has it, with multiplications
-by <!--fig:ijs_kishu_route-->fingerprint<!--/fig-->. In Kishu the circuit
+Flock <!--fig:app_ironwood_joinsplit_flock-->957 million<!--/fig--> AND gates. The table below takes
+one arithmetization as its example, and its counts are in digits: Kishu's as its one proof has it,
+with multiplications by <!--fig:ijs_kishu_route-->fingerprint<!--/fig-->. In Kishu the circuit
 is <!--fig:app_ironwood_joinsplit_level3_kishu-->4.05 million<!--/fig--> digits at the 170-bit
 [security floor](security-floors.md) with BLAKE2b-384,
 and <!--fig:app_ironwood_joinsplit_kishu-->2.26 million<!--/fig--> at the 147-bit floor with BLAKE3.
@@ -306,10 +305,11 @@ opening proof is <!--fig:tx_ironwood_joinsplit_level3_one_step_opening_s-->0.275
 opening prover on a dense polynomial.
 
 With proof-carrying data, Kishu's best configuration at the 147-bit floor
-is <!--guard:ironwood_joinsplit_one_step:1f6821--><!--fig:tx_ironwood_joinsplit_kishu_zk_steps-->2<!--/fig-->
-steps of <!--fig:tx_ironwood_joinsplit_kishu_zk_rank-->$1.25 \times 2^{21}$<!--/fig--> digits, which
-take <!--fig:tx_ironwood_joinsplit_kishu_zk_s-->0.337<!--/fig--> s up to the handoff. The one proof
-takes <!--fig:tx_ironwood_joinsplit_one_step_less_pct-->8.8<!--/fig-->% less time than that, and it
+is <!--guard:ironwood_joinsplit_one_step:9efeec--><!--fig:tx_ironwood_joinsplit_kishu_zk_steps-->2<!--/fig-->
+steps of <!--fig:tx_ironwood_joinsplit_kishu_zk_rank-->$1.5 \times 2^{21}$<!--/fig--> digits,
+by <!--fig:ijs_kishu_pcd_route-->limbs<!--/fig-->, which
+take <!--fig:tx_ironwood_joinsplit_kishu_zk_s-->0.376<!--/fig--> s up to the handoff. The one proof
+takes <!--fig:tx_ironwood_joinsplit_one_step_less_pct-->18<!--/fig-->% less time than that, and it
 makes the opening proof as well.<!--/guard--> The steps' time leaves the opening proof to an
 aggregator.
 
