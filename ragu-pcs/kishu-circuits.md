@@ -127,7 +127,7 @@ table say how the higher-level counts are obtained.
 | an XOR of two 32-bit words, committed | 32 | 32 | <!--fig:xor32_committed_doodads-->272<!--/fig--> | <!--fig:xor32_committed_doodads_zk-->288<!--/fig--> |
 | an XOR of three 32-bit words, committed, as a chain of two XORs ends in | 32 | 32 | <!--fig:xor32_committed_chain_doodads-->336<!--/fig--> | <!--fig:xor32_committed_chain_doodads_zk-->352<!--/fig--> |
 | a Pasta value, as tribits | <!--fig:value_digits-->85<!--/fig--> | | <!--fig:value_doodads-->595<!--/fig--> | <!--fig:value_doodads_zk-->638<!--/fig--> |
-| a Pasta multiplication by the fingerprint route | <!--fig:mult_fingerprint_digits-->85<!--/fig--> | <!--fig:fingerprint_instances-->3<!--/fig--> | <!--fig:mult_fingerprint_doodads-->608<!--/fig--> | <!--fig:mult_fingerprint_doodads_zk-->651<!--/fig--> |
+| a Pasta multiplication by the fingerprint route | <!--fig:mult_fingerprint_digits-->85<!--/fig--> | <!--fig:fingerprint_instances-->4<!--/fig--> | <!--fig:mult_fingerprint_doodads-->613<!--/fig--> | <!--fig:mult_fingerprint_doodads_zk-->656<!--/fig--> |
 | a Pasta multiplication by the limb route | <!--fig:mult_limbs_digits-->374<!--/fig--> | <!--fig:mult_limbs_terms-->98<!--/fig--> | <!--fig:mult_limbs_doodads-->3,008<!--/fig--> | <!--fig:mult_limbs_doodads_zk-->3,195<!--/fig--> |
 | a Sinsemilla chunk | <!--fig:sinsemilla_chunk_digits-->222<!--/fig--> | <!--fig:sinsemilla_chunk_terms-->610<!--/fig--> | <!--fig:sinsemilla_chunk_doodads-->12,333<!--/fig--> | <!--fig:sinsemilla_chunk_doodads_zk-->12,444<!--/fig--> |
 | a Poseidon permutation over $\mathbb{F}_q$ | <!--fig:fp64_poseidon_mults-->276<!--/fig--> × <!--fig:fp64_digits-->22<!--/fig--> | <!--fig:fp64_poseidon_mults-->276<!--/fig--> | <!--fig:poseidon_fp64_doodads-->42,918<!--/fig--> | <!--fig:poseidon_fp64_doodads_zk-->45,954<!--/fig--> |
@@ -138,7 +138,7 @@ table say how the higher-level counts are obtained.
 | a BLAKE2b compression with all eight words output, as BLAKE2b-512's | <!--fig:blake2b_bits_kishu-->38,528<!--/fig--> | <!--fig:blake2b_piop_terms-->25,472<!--/fig--> | <!--fig:blake2b_doodads-->294,336<!--/fig--> | <!--fig:blake2b_doodads_zk-->313,600<!--/fig--> |
 | a SHA-512 compression | <!--fig:sha512_bits-->38,608<!--/fig--> | <!--fig:sha512_piop_terms-->33,928<!--/fig--> | <!--fig:sha512_doodads-->355,544<!--/fig--> | <!--fig:sha512_doodads_zk-->374,848<!--/fig--> |
 | a Keccak-f[1600] permutation, as in SHA-3 | <!--fig:keccak_bits-->92,160<!--/fig--> | <!--fig:keccak_piop_terms-->122,880<!--/fig--> | <!--fig:keccak_doodads-->1,032,960<!--/fig--> | <!--fig:keccak_doodads_zk-->1,079,040<!--/fig--> |
-| the recovery circuit by the fingerprint route | <!--fig:app_recovery_kishu_fingerprint-->0.84 million<!--/fig--> | | <!--fig:app_recovery_kishu_fingerprint_doodads-->8.36 million<!--/fig--> | <!--fig:app_recovery_kishu_fingerprint_doodads_zk-->8.78 million<!--/fig--> |
+| the recovery circuit by the fingerprint route | <!--fig:app_recovery_kishu_fingerprint-->0.84 million<!--/fig--> | | <!--fig:app_recovery_kishu_fingerprint_doodads-->8.38 million<!--/fig--> | <!--fig:app_recovery_kishu_fingerprint_doodads_zk-->8.80 million<!--/fig--> |
 | the recovery circuit by the limb route | <!--fig:app_recovery_kishu_limbs-->1.9 million<!--/fig--> | | <!--fig:app_recovery_kishu_limbs_doodads-->17.2 million<!--/fig--> | <!--fig:app_recovery_kishu_limbs_doodads_zk-->18.1 million<!--/fig--> |
 
 So the circuits that suit Kishu are the hash-heavy ones.
@@ -166,17 +166,17 @@ dash marks a length that has no configuration.
 <tr><th>without zk</th><th>with zk</th><th>without zk</th><th>with zk</th><th>without zk</th><th>with zk</th><th>digits</th><th>doodads</th><th>with zk, less what is paid once</th></tr>
 </thead>
 <tbody><!--fig:step_costs_rows-->
-<tr><td style="text-align: center">$1.5 \times 2^{20}$</td><td style="text-align: right">92,895,487</td><td style="text-align: right">–</td><td style="text-align: right">7,179,531</td><td style="text-align: right">–</td><td style="text-align: right">18,337,797</td><td style="text-align: right">–</td><td style="text-align: right">1,147,703</td><td style="text-align: right">7,053,722</td><td style="text-align: right">–</td></tr>
-<tr><td style="text-align: center">$2^{21}$</td><td style="text-align: right">93,075,841</td><td style="text-align: right">206,931,350</td><td style="text-align: right">7,179,531</td><td style="text-align: right">7,802,898</td><td style="text-align: right">18,337,797</td><td style="text-align: right">19,788,403</td><td style="text-align: right">1,417,973</td><td style="text-align: right">8,954,287</td><td style="text-align: right">9,771,071</td></tr>
-<tr><td style="text-align: center">$1.5 \times 2^{21}$</td><td style="text-align: right">123,115,466</td><td style="text-align: right">239,372,673</td><td style="text-align: right">7,309,890</td><td style="text-align: right">7,946,380</td><td style="text-align: right">18,598,352</td><td style="text-align: right">20,062,083</td><td style="text-align: right">1,973,960</td><td style="text-align: right">12,817,806</td><td style="text-align: right">13,954,851</td></tr>
-<tr><td style="text-align: center">$2^{22}$</td><td style="text-align: right">152,504,404</td><td style="text-align: right">271,610,224</td><td style="text-align: right">7,309,890</td><td style="text-align: right">7,946,380</td><td style="text-align: right">18,598,352</td><td style="text-align: right">20,062,083</td><td style="text-align: right">2,514,566</td><td style="text-align: right">16,619,402</td><td style="text-align: right">18,067,847</td></tr>
-<tr><td style="text-align: center">$1.5 \times 2^{22}$</td><td style="text-align: right">159,478,584</td><td style="text-align: right">319,856,514</td><td style="text-align: right">7,440,248</td><td style="text-align: right">8,089,863</td><td style="text-align: right">18,858,908</td><td style="text-align: right">20,335,762</td><td style="text-align: right">3,611,225</td><td style="text-align: right">24,284,980</td><td style="text-align: right">26,365,125</td></tr>
-<tr><td style="text-align: center">$2^{23}$</td><td style="text-align: right">166,479,975</td><td style="text-align: right">368,042,950</td><td style="text-align: right">7,440,248</td><td style="text-align: right">8,089,863</td><td style="text-align: right">18,858,908</td><td style="text-align: right">20,335,762</td><td style="text-align: right">4,692,503</td><td style="text-align: right">31,888,634</td><td style="text-align: right">34,591,620</td></tr>
-<tr><td style="text-align: center">$1.5 \times 2^{23}$</td><td style="text-align: right">184,869,992</td><td style="text-align: right">454,718,626</td><td style="text-align: right">7,570,607</td><td style="text-align: right">8,233,346</td><td style="text-align: right">19,119,464</td><td style="text-align: right">20,609,442</td><td style="text-align: right">6,870,506</td><td style="text-align: right">47,158,331</td><td style="text-align: right">51,115,894</td></tr>
-<tr><td style="text-align: center">$2^{24}$</td><td style="text-align: right">203,223,488</td><td style="text-align: right">541,383,205</td><td style="text-align: right">7,732,170</td><td style="text-align: right">8,233,346</td><td style="text-align: right">19,332,474</td><td style="text-align: right">20,609,442</td><td style="text-align: right">9,033,128</td><td style="text-align: right">63,634,568</td><td style="text-align: right">67,569,385</td></tr>
-<tr><td style="text-align: center">$1.5 \times 2^{24}$</td><td style="text-align: right">228,081,180</td><td style="text-align: right">718,606,600</td><td style="text-align: right">7,865,728</td><td style="text-align: right">8,376,828</td><td style="text-align: right">19,596,229</td><td style="text-align: right">20,883,122</td><td style="text-align: right">13,373,819</td><td style="text-align: right">94,722,036</td><td style="text-align: right">100,547,652</td></tr>
-<tr><td style="text-align: center">$2^{25}$</td><td style="text-align: right">252,910,049</td><td style="text-align: right">890,820,567</td><td style="text-align: right">7,865,728</td><td style="text-align: right">8,376,828</td><td style="text-align: right">19,596,229</td><td style="text-align: right">20,883,122</td><td style="text-align: right">17,699,129</td><td style="text-align: right">125,745,421</td><td style="text-align: right">133,455,135</td></tr>
-<tr><td style="text-align: center">$1.5 \times 2^{25}$</td><td style="text-align: right">283,806,835</td><td style="text-align: right">1,223,377,043</td><td style="text-align: right">7,999,286</td><td style="text-align: right">8,520,311</td><td style="text-align: right">19,859,984</td><td style="text-align: right">21,156,802</td><td style="text-align: right">26,365,196</td><td style="text-align: right">187,856,748</td><td style="text-align: right">199,341,388</td></tr><!--/fig--></tbody>
+<tr><td style="text-align: center">$1.5 \times 2^{20}$</td><td style="text-align: right">92,895,487</td><td style="text-align: right">–</td><td style="text-align: right">7,179,531</td><td style="text-align: right">–</td><td style="text-align: right">18,337,797</td><td style="text-align: right">–</td><td style="text-align: right">522,023</td><td style="text-align: right">2,501,854</td><td style="text-align: right">–</td></tr>
+<tr><td style="text-align: center">$2^{21}$</td><td style="text-align: right">93,075,841</td><td style="text-align: right">206,931,350</td><td style="text-align: right">7,179,531</td><td style="text-align: right">7,802,898</td><td style="text-align: right">18,337,797</td><td style="text-align: right">19,788,403</td><td style="text-align: right">566,991</td><td style="text-align: right">2,818,074</td><td style="text-align: right">3,144,673</td></tr>
+<tr><td style="text-align: center">$1.5 \times 2^{21}$</td><td style="text-align: right">123,115,466</td><td style="text-align: right">239,372,673</td><td style="text-align: right">7,309,890</td><td style="text-align: right">7,946,380</td><td style="text-align: right">18,598,352</td><td style="text-align: right">20,062,083</td><td style="text-align: right">674,719</td><td style="text-align: right">3,522,481</td><td style="text-align: right">3,911,134</td></tr>
+<tr><td style="text-align: center">$2^{22}$</td><td style="text-align: right">152,504,404</td><td style="text-align: right">271,610,224</td><td style="text-align: right">7,309,890</td><td style="text-align: right">7,946,380</td><td style="text-align: right">18,598,352</td><td style="text-align: right">20,062,083</td><td style="text-align: right">584,519</td><td style="text-align: right">2,888,186</td><td style="text-align: right">3,224,882</td></tr>
+<tr><td style="text-align: center">$1.5 \times 2^{22}$</td><td style="text-align: right">159,478,584</td><td style="text-align: right">319,856,514</td><td style="text-align: right">7,440,248</td><td style="text-align: right">8,089,863</td><td style="text-align: right">18,858,908</td><td style="text-align: right">20,335,762</td><td style="text-align: right">692,247</td><td style="text-align: right">3,592,593</td><td style="text-align: right">3,991,343</td></tr>
+<tr><td style="text-align: center">$2^{23}$</td><td style="text-align: right">166,479,975</td><td style="text-align: right">368,042,950</td><td style="text-align: right">7,440,248</td><td style="text-align: right">8,089,863</td><td style="text-align: right">18,858,908</td><td style="text-align: right">20,335,762</td><td style="text-align: right">782,271</td><td style="text-align: right">4,225,651</td><td style="text-align: right">4,676,257</td></tr>
+<tr><td style="text-align: center">$1.5 \times 2^{23}$</td><td style="text-align: right">184,869,992</td><td style="text-align: right">454,718,626</td><td style="text-align: right">7,570,607</td><td style="text-align: right">8,233,346</td><td style="text-align: right">19,119,464</td><td style="text-align: right">20,609,442</td><td style="text-align: right">980,111</td><td style="text-align: right">5,563,735</td><td style="text-align: right">6,128,301</td></tr>
+<tr><td style="text-align: center">$2^{24}$</td><td style="text-align: right">203,223,488</td><td style="text-align: right">541,383,205</td><td style="text-align: right">7,732,170</td><td style="text-align: right">8,233,346</td><td style="text-align: right">19,332,474</td><td style="text-align: right">20,609,442</td><td style="text-align: right">799,799</td><td style="text-align: right">4,408,074</td><td style="text-align: right">4,756,465</td></tr>
+<tr><td style="text-align: center">$1.5 \times 2^{24}$</td><td style="text-align: right">228,081,180</td><td style="text-align: right">718,606,600</td><td style="text-align: right">7,865,728</td><td style="text-align: right">8,376,828</td><td style="text-align: right">19,596,229</td><td style="text-align: right">20,883,122</td><td style="text-align: right">997,639</td><td style="text-align: right">5,773,939</td><td style="text-align: right">6,208,509</td></tr>
+<tr><td style="text-align: center">$2^{25}$</td><td style="text-align: right">252,910,049</td><td style="text-align: right">890,820,567</td><td style="text-align: right">7,865,728</td><td style="text-align: right">8,376,828</td><td style="text-align: right">19,596,229</td><td style="text-align: right">20,883,122</td><td style="text-align: right">1,177,775</td><td style="text-align: right">7,065,969</td><td style="text-align: right">7,579,006</td></tr>
+<tr><td style="text-align: center">$1.5 \times 2^{25}$</td><td style="text-align: right">283,806,835</td><td style="text-align: right">1,223,377,043</td><td style="text-align: right">7,999,286</td><td style="text-align: right">8,520,311</td><td style="text-align: right">19,859,984</td><td style="text-align: right">21,156,802</td><td style="text-align: right">1,555,839</td><td style="text-align: right">9,724,495</td><td style="text-align: right">10,402,216</td></tr><!--/fig--></tbody>
 </table>
 
 A transaction pays once for the opening that makes its proof succinct, and with zero knowledge for
@@ -347,8 +347,8 @@ product terms, <!--fig:mult_limbs_doodads-->3,008<!--/fig--> doodads.
 #### The fingerprint route
 
 The relation is checked as an identity of integers, modulo each
-of <!--fig:fingerprint_instances-->3<!--/fig--> random primes
-of <!--fig:fingerprint_prime_bits-->54<!--/fig--> bits in a PIOP instance of its own, as BitZ checks
+of <!--fig:fingerprint_instances-->4<!--/fig--> random primes
+of <!--fig:fingerprint_prime_bits-->45<!--/fig--> bits in a PIOP instance of its own, as BitZ checks
 it. Checking an integer relation modulo a random prime that is drawn after the witness is committed
 is the fingerprinting of Campanelli and Hall-Andersen [\[CH24\]](#ref-ch24). A step's
 multiplications share one quotient. A multiplication commits its result $r_i$ alone. After the
@@ -360,7 +360,7 @@ the one identity is then checked modulo the primes. Aerie [\[CDBT26\]](#ref-cdbt
 quotients of its divisibility checks in the same way, by a random projection of the residuals that
 is drawn after they are committed. [What the shared quotient needs
 proved](#what-the-shared-quotient-needs-proved) is sketched below. A multiplication is
-then <!--fig:mult_fingerprint_digits-->85<!--/fig--> digits, <!--fig:mult_fingerprint_doodads-->608<!--/fig-->
+then <!--fig:mult_fingerprint_digits-->85<!--/fig--> digits, <!--fig:mult_fingerprint_doodads-->613<!--/fig-->
 doodads.
 
 The route has a further price, which belongs to a step and not to a circuit. Each step that has
@@ -369,11 +369,15 @@ applications. Each instance's evaluation claim becomes integer column sums by Bi
 sum adds up, down a column of the step's digits, each row's weight times the digit in that row, and
 it is checked as one linear claim in the 64-bit field, so it must not wrap around the modulus.
 A <!--guard:column_sum_exact:d1d148-->weight is below the prime and a digit is at most 4 in
-magnitude, so a sum has at most <!--fig:column_terms_kishu-->$2^{7}$<!--/fig--> terms, and a step
-has its length divided by that many sums for each prime.<!--/guard--> Each is committed as a word
+magnitude, so a sum can have at most <!--fig:column_terms_kishu-->$2^{16}$<!--/fig-->
+terms.<!--/guard--> Within that, the number of terms is a trade between the prover, who commits a
+sum for each column, and the verifier, who computes a weight for each row.
+Where <!--guard:column_sum_terms:2cfec7-->a merge verifies the step, those weights are computed in a
+circuit, and the grid is square. For one proof with no proof-carrying data a sum has as many terms
+as exactness allows, and the sums are few.<!--/guard--> Each is committed as a word
 of <!--fig:column_sum_bits-->64<!--/fig--> bits, <!--fig:column_sum_digits-->22<!--/fig--> digits.
 The shared quotient is one more word, of <!--fig:shared_quotient_bits-->3451<!--/fig--> bits. The
-merge above has <!--fig:fingerprint_instances-->3<!--/fig--> more transcripts to absorb. [Filling a
+merge above has <!--fig:fingerprint_instances-->4<!--/fig--> more transcripts to absorb. [Filling a
 step](#filling-a-step) has the column sums' cost by step length.
 
 #### What the shared quotient needs proved
@@ -392,8 +396,8 @@ residual, an integer. A relation that is linear, such as the reduction of a sum,
 2. The verifier sends weights $\rho_1, \ldots, \rho_N$, each a uniform integer
    of <!--fig:quotient_weight_bits-->128<!--/fig--> bits.
 3. The prover commits an integer $K$ of a declared width.
-4. The verifier sends <!--fig:fingerprint_instances-->3<!--/fig--> primes $\ell_j$, independent and
-   uniform among the primes of <!--fig:fingerprint_prime_bits-->54<!--/fig--> bits.
+4. The verifier sends <!--fig:fingerprint_instances-->4<!--/fig--> primes $\ell_j$, independent and
+   uniform among the primes of <!--fig:fingerprint_prime_bits-->45<!--/fig--> bits.
 5. For each $j$, a PIOP instance over $\mathbb{F}_{\ell_j}$ proves that
    $\sum_i \rho_i E_i - K p \equiv 0 \pmod{\ell_j}$, on the residues of $w$ and $K$.
 
@@ -414,15 +418,15 @@ residual, an integer. A relation that is linear, such as the reduction of a sum,
   bound on $K$ the argument fails: the prover could choose $K$ so that $D$ is divisible by as many
   primes as it likes.
 - *The primes.* The verifier's primes are of
-  exactly <!--fig:fingerprint_prime_bits-->54<!--/fig--> bits, so each is at
-  least <!--fig:fingerprint_prime_min-->$2^{53}$<!--/fig-->. That lower limit is what the count
+  exactly <!--fig:fingerprint_prime_bits-->45<!--/fig--> bits, so each is at
+  least <!--fig:fingerprint_prime_min-->$2^{44}$<!--/fig-->. That lower limit is what the count
   rests on: an integer of this size can have many more small prime factors, which do no harm because
   they are never drawn. A nonzero integer below that bound has at
-  most <!--fig:fingerprint_factors-->12<!--/fig--> prime factors of that size, and there are about
-  two to the power <!--fig:fingerprint_primes_log-->47.8<!--/fig--> such primes. $D$ is fixed before
+  most <!--fig:fingerprint_factors-->15<!--/fig--> prime factors of that size, and there are about
+  two to the power <!--fig:fingerprint_primes_log-->39.0<!--/fig--> such primes. $D$ is fixed before
   the primes are drawn, so a prime divides it with probability that is small
-  by <!--fig:fingerprint_error_bits_one-->44.2<!--/fig--> bits, and all of them
-  by <!--fig:fingerprint_error_bits-->132.6<!--/fig--> bits.
+  by <!--fig:fingerprint_error_bits_one-->35.1<!--/fig--> bits, and all of them
+  by <!--fig:fingerprint_error_bits-->140.6<!--/fig--> bits.
 - *The order of the messages.* $K$ must be bound before the primes are drawn. A prover who could
   choose $K$ afterwards would solve for it modulo the product of the primes. So the commitment to
   $K$ has to be binding, and under Fiat–Shamir the weights are derived from a transcript that
@@ -443,23 +447,27 @@ residual, an integer. A relation that is linear, such as the reduction of a sum,
   sent in the clear, and the verifier checks its width itself.
 
 **The form that the model prices.** The steps above have a weight for each relation, which is the
-simpler form to argue. <!--guard:shared_quotient_error:71fc95-->In that form the primes test the
-identity to <!--fig:fingerprint_error_bits-->132.6<!--/fig--> bits, about a bit under
-the <!--fig:fingerprint_error_bits_own_quotients-->133.8<!--/fig--> bits that they give a relation
+simpler form to argue. <!--guard:shared_quotient_error:df9018-->In that form the primes test the
+identity to <!--fig:fingerprint_error_bits-->140.6<!--/fig--> bits, about a bit under
+the <!--fig:fingerprint_error_bits_own_quotients-->142.4<!--/fig--> bits that they give a relation
 with its own quotient, whose integer is narrower.<!--/guard-->
 
-A weight for each relation is a hash's output for every few relations. That is little for a
-verifier that runs natively, and far too much inside a merge's circuit, which would have to derive
-them all. So the model takes weights that are a tensor of one challenge for each bit of a
-relation's index, $\rho_i = \prod_b \tau_b^{i_b}$, which a sum-check batches with no work for each
-relation. Then the first bound is by Schwartz–Zippel over that many variables, with challenges
+A weight for each relation is a hash's output for every few relations. That is little for a verifier
+that runs natively, and far too much inside a merge's circuit, which would have to derive them all.
+So the model takes weights that are a tensor of one challenge for each bit of a relation's index,
+$\rho_i = \prod_b \tau_b^{i_b}$, which a sum-check batches with no work for each relation. Then the
+first bound is by Schwartz–Zippel over that many variables, with challenges
 of <!--fig:tensor_weight_bits-->133<!--/fig--> bits, and $D$ is far
 wider, <!--fig:tensor_integer_bits-->3,705<!--/fig--> bits
 for <!--fig:shared_quotient_log_relations-->$2^{24}$<!--/fig-->
-relations. <!--guard:shared_quotient_tensor:68b41c-->Three primes then
-give <!--fig:tensor_error_bits-->125<!--/fig--> bits, which is what the model's configurations have,
-and four would give <!--fig:tensor_error_bits_more-->167<!--/fig--> bits.<!--/guard--> Longer primes
-would also raise it, and they shorten the column sums, which is the larger cost.
+relations. <!--guard:shared_quotient_tensor:491316-->The model
+takes <!--fig:fingerprint_instances-->4<!--/fig--> primes
+of <!--fig:fingerprint_prime_bits-->45<!--/fig--> bits, the shortest that test the identity
+to <!--fig:fingerprint_target_bits-->128<!--/fig--> bits: they
+give <!--fig:tensor_error_bits-->130.6<!--/fig--> bits, where primes a bit shorter would
+give <!--fig:tensor_error_bits_shorter-->126.6<!--/fig--> and one prime
+fewer <!--fig:tensor_error_bits_fewer-->98.0<!--/fig-->.<!--/guard--> Shorter primes are worth a
+further instance, because a shorter prime leaves room for more terms in a column sum.
 
 One point is not argued above. A column sum's word is as wide as the field, and the field's
 modulus is 59 below $2^{64}$, so a word can hold a few values that are not below the modulus. The
@@ -470,15 +478,15 @@ argument needs those excluded.
 The recovery circuit is <!--fig:app_recovery_kishu_limbs-->1.9 million<!--/fig--> digits by the limb
 route and <!--fig:app_recovery_kishu_fingerprint-->0.84 million<!--/fig--> by the fingerprint
 route: <!--fig:app_recovery_kishu_limbs_doodads-->17.2 million<!--/fig-->
-and <!--fig:app_recovery_kishu_fingerprint_doodads-->8.36 million<!--/fig--> doodads,
+and <!--fig:app_recovery_kishu_fingerprint_doodads-->8.38 million<!--/fig--> doodads,
 or <!--fig:app_recovery_kishu_limbs_doodads_zk-->18.1 million<!--/fig-->
-and <!--fig:app_recovery_kishu_fingerprint_doodads_zk-->8.78 million<!--/fig--> with zero knowledge.
-The mask adds <!--fig:recovery_mask_doodads-->23.9 million<!--/fig--> doodads for a step
-of <!--fig:tx_recovery_kishu_zk_rank-->$1.625 \times 2^{20}$<!--/fig--> digits, the length of the
+and <!--fig:app_recovery_kishu_fingerprint_doodads_zk-->8.80 million<!--/fig--> with zero knowledge.
+The mask adds <!--fig:recovery_mask_doodads-->29.4 million<!--/fig--> doodads for a step
+of <!--fig:tx_recovery_kishu_zk_rank-->$2^{21}$<!--/fig--> digits, the length of the
 recovery transaction's best configuration, whose multiplications are
-by <!--fig:tx_recovery_kishu_zk_route-->limbs<!--/fig-->. Its constraint PIOPs
+by <!--fig:tx_recovery_kishu_zk_route-->fingerprint<!--/fig-->. Its constraint PIOPs
 take <!--fig:piop_recovery_kishu_limbs_s-->0.00717<!--/fig-->
-and <!--fig:piop_recovery_kishu_fingerprint_s-->0.00493<!--/fig--> s on one core. The range checks
+and <!--fig:piop_recovery_kishu_fingerprint_s-->0.00495<!--/fig--> s on one core. The range checks
 of its tribits take <!--fig:range_recovery_kishu_limbs_s-->0.00549<!--/fig-->
 and <!--fig:range_recovery_kishu_fingerprint_s-->0.00152<!--/fig--> s more, beyond the one product a
 digit that every digit pays.
@@ -543,16 +551,16 @@ implementation. Each operation's name links to its description in the Halo 2 boo
 [\[Halo2\]](#ref-halo2), which says how the Orchard circuit implements it. A field multiplication is
 costed as a Pasta multiplication by either route above. The fingerprint route's further price for
 each step that has multiplications, its column sums, is not in these figures. For a step
-of <!--fig:tx_recovery_kishu_zk_rank-->$1.625 \times 2^{20}$<!--/fig--> digits, the length that is
+of <!--fig:tx_recovery_kishu_zk_rank-->$2^{21}$<!--/fig--> digits, the length that is
 best for the Ironwood recovery transaction with zero knowledge, the column sums
-are <!--fig:fingerprint_step_recovery_digits-->2,028,737<!--/fig--> digits, which
-is <!--fig:fingerprint_step_recovery_doodads-->13,921,217<!--/fig--> doodads,
-or <!--fig:fingerprint_step_recovery_doodads_zk-->14,935,586<!--/fig--> with zero knowledge.
+are <!--fig:fingerprint_step_recovery_digits-->181,375<!--/fig--> digits, which
+is <!--fig:fingerprint_step_recovery_doodads-->1,241,596<!--/fig--> doodads,
+or <!--fig:fingerprint_step_recovery_doodads_zk-->1,332,284<!--/fig--> with zero knowledge.
 
 | Addition | Field muls | Doodads,<br>fingerprint route | With zk,<br>less what is<br>paid once | Doodads,<br>limb route | With zk,<br>less what is<br>paid once |
 |---|---:|---:|---:|---:|---:|
-| [incomplete](https://zcash.github.io/halo2/design/gadgets/ecc/addition.html#incomplete-addition) | <!--fig:curve_incomplete_addition_mults_fingerprint-->3<!--/fig--> | <!--fig:curve_incomplete_addition_doodads_fingerprint-->1,826<!--/fig--> | <!--fig:curve_incomplete_addition_doodads_fingerprint_zk-->1,953<!--/fig--> | <!--fig:curve_incomplete_addition_doodads_limbs-->9,024<!--/fig--> | <!--fig:curve_incomplete_addition_doodads_limbs_zk-->9,585<!--/fig--> |
-| [complete](https://zcash.github.io/halo2/design/gadgets/ecc/addition.html#complete-addition) | <!--fig:curve_complete_addition_mults_fingerprint-->15<!--/fig--> | <!--fig:curve_complete_addition_doodads_fingerprint-->9,128<!--/fig--> | <!--fig:curve_complete_addition_doodads_fingerprint_zk-->9,765<!--/fig--> | <!--fig:curve_complete_addition_doodads_limbs-->45,120<!--/fig--> | <!--fig:curve_complete_addition_doodads_limbs_zk-->47,925<!--/fig--> |
+| [incomplete](https://zcash.github.io/halo2/design/gadgets/ecc/addition.html#incomplete-addition) | <!--fig:curve_incomplete_addition_mults_fingerprint-->3<!--/fig--> | <!--fig:curve_incomplete_addition_doodads_fingerprint-->1,839<!--/fig--> | <!--fig:curve_incomplete_addition_doodads_fingerprint_zk-->1,966<!--/fig--> | <!--fig:curve_incomplete_addition_doodads_limbs-->9,024<!--/fig--> | <!--fig:curve_incomplete_addition_doodads_limbs_zk-->9,585<!--/fig--> |
+| [complete](https://zcash.github.io/halo2/design/gadgets/ecc/addition.html#complete-addition) | <!--fig:curve_complete_addition_mults_fingerprint-->15<!--/fig--> | <!--fig:curve_complete_addition_doodads_fingerprint-->9,195<!--/fig--> | <!--fig:curve_complete_addition_doodads_fingerprint_zk-->9,832<!--/fig--> | <!--fig:curve_complete_addition_doodads_limbs-->45,120<!--/fig--> | <!--fig:curve_complete_addition_doodads_limbs_zk-->47,925<!--/fig--> |
 
 The modelling assumptions:
 
@@ -563,9 +571,9 @@ The modelling assumptions:
 
 | Scalar multiplication | Field muls | Doodads,<br>fingerprint route | With zk,<br>less what is<br>paid once | Doodads,<br>limb route | With zk,<br>less what is<br>paid once |
 |---|---:|---:|---:|---:|---:|
-| [fixed-base, short](https://zcash.github.io/halo2/design/gadgets/ecc/fixed-base-scalar-mul.html#short-signed-scalar) | <!--fig:curve_fixed_base_short_mults_fingerprint-->42<!--/fig--> or <!--fig:curve_fixed_base_short_mults_limbs-->36<!--/fig--> | <!--fig:curve_fixed_base_short_doodads_fingerprint-->50,745<!--/fig--> | <!--fig:curve_fixed_base_short_doodads_fingerprint_zk-->53,466<!--/fig--> | <!--fig:curve_fixed_base_short_doodads_limbs-->144,112<!--/fig--> | <!--fig:curve_fixed_base_short_doodads_limbs_zk-->151,644<!--/fig--> |
-| [fixed-base, full-width](https://zcash.github.io/halo2/design/gadgets/ecc/fixed-base-scalar-mul.html#full-width-scalar) | <!--fig:curve_fixed_base_full_mults_fingerprint-->123<!--/fig--> or <!--fig:curve_fixed_base_full_mults_limbs-->108<!--/fig--> | <!--fig:curve_fixed_base_full_doodads_fingerprint-->179,680<!--/fig--> | <!--fig:curve_fixed_base_full_doodads_fingerprint_zk-->188,444<!--/fig--> | <!--fig:curve_fixed_base_full_doodads_limbs-->466,584<!--/fig--> | <!--fig:curve_fixed_base_full_doodads_limbs_zk-->489,976<!--/fig--> |
-| [variable-base, full-width](https://zcash.github.io/halo2/design/gadgets/ecc/var-base-scalar-mul.html) | <!--fig:curve_variable_base_full_mults_fingerprint-->1,590<!--/fig--> | <!--fig:curve_variable_base_full_doodads_fingerprint-->968,535<!--/fig--> | <!--fig:curve_variable_base_full_doodads_fingerprint_zk-->1,036,238<!--/fig--> | <!--fig:curve_variable_base_full_doodads_limbs-->4,783,740<!--/fig--> | <!--fig:curve_variable_base_full_doodads_limbs_zk-->5,081,198<!--/fig--> |
+| [fixed-base, short](https://zcash.github.io/halo2/design/gadgets/ecc/fixed-base-scalar-mul.html#short-signed-scalar) | <!--fig:curve_fixed_base_short_mults_fingerprint-->42<!--/fig--> or <!--fig:curve_fixed_base_short_mults_limbs-->36<!--/fig--> | <!--fig:curve_fixed_base_short_doodads_fingerprint-->50,934<!--/fig--> | <!--fig:curve_fixed_base_short_doodads_fingerprint_zk-->53,655<!--/fig--> | <!--fig:curve_fixed_base_short_doodads_limbs-->144,112<!--/fig--> | <!--fig:curve_fixed_base_short_doodads_limbs_zk-->151,644<!--/fig--> |
+| [fixed-base, full-width](https://zcash.github.io/halo2/design/gadgets/ecc/fixed-base-scalar-mul.html#full-width-scalar) | <!--fig:curve_fixed_base_full_mults_fingerprint-->123<!--/fig--> or <!--fig:curve_fixed_base_full_mults_limbs-->108<!--/fig--> | <!--fig:curve_fixed_base_full_doodads_fingerprint-->180,234<!--/fig--> | <!--fig:curve_fixed_base_full_doodads_fingerprint_zk-->188,997<!--/fig--> | <!--fig:curve_fixed_base_full_doodads_limbs-->466,584<!--/fig--> | <!--fig:curve_fixed_base_full_doodads_limbs_zk-->489,976<!--/fig--> |
+| [variable-base, full-width](https://zcash.github.io/halo2/design/gadgets/ecc/var-base-scalar-mul.html) | <!--fig:curve_variable_base_full_mults_fingerprint-->1,590<!--/fig--> | <!--fig:curve_variable_base_full_doodads_fingerprint-->975,690<!--/fig--> | <!--fig:curve_variable_base_full_doodads_fingerprint_zk-->1,043,392<!--/fig--> | <!--fig:curve_variable_base_full_doodads_limbs-->4,783,740<!--/fig--> | <!--fig:curve_variable_base_full_doodads_limbs_zk-->5,081,198<!--/fig--> |
 
 The modelling assumptions:
 
@@ -671,9 +679,9 @@ per round in the others, and the integer arithmetic simulates $\mathbb{F}_p$ wit
 decomposition per operation, with range checks free. Costed component by component in this
 arithmetization, with a committed bit at <!--fig:bit_doodads-->4<!--/fig--> doodads and a
 multiplication at <!--fig:mult_limbs_doodads-->3,008<!--/fig--> doodads by the limb route
-or <!--fig:mult_fingerprint_doodads-->608<!--/fig--> by the fingerprint route, the recovery
+or <!--fig:mult_fingerprint_doodads-->613<!--/fig--> by the fingerprint route, the recovery
 circuit is <!--fig:app_recovery_kishu_limbs_doodads-->17.2 million<!--/fig-->
-or <!--fig:app_recovery_kishu_fingerprint_doodads-->8.36 million<!--/fig--> doodads,
+or <!--fig:app_recovery_kishu_fingerprint_doodads-->8.38 million<!--/fig--> doodads,
 in <!--fig:app_recovery_kishu_limbs-->1.9 million<!--/fig-->
 or <!--fig:app_recovery_kishu_fingerprint-->0.84 million<!--/fig--> digits. In Pasta arithmetic it
 is <!--fig:app_recovery_pasta_poseidon-->550,000<!--/fig--> gates. The frontier page's transaction
