@@ -231,7 +231,7 @@ code { font-family: var(--mono); font-size: 0.92em; }
     <div class="group" id="txapp3-group"><span class="eyebrow"><a href="#transaction-prover">Transaction prover</a>, third<span class="proves">: the transaction proves</span></span>
       <label><select id="txapp3"></select></label>
     </div>
-    <label class="nopcd"><input type="checkbox" id="nopcd"><span><a href="#no-pcd">no proof-carrying data</a> (only one-step configurations)</span></label>
+    <label class="nopcd"><input type="checkbox" id="nopcd" checked><span><a href="#no-pcd">no proof-carrying data</a> (only one-step configurations)</span></label>
     </div>
     <div class="group wide two">
     <div class="stack spread">
@@ -284,8 +284,8 @@ code { font-family: var(--mono); font-size: 0.92em; }
     </div>
     <div class="stack spread">
     <div class="group"><a href="#hash-based-soundness" class="eyebrow">Hash-based soundness</a>
-      <label><input type="radio" name="hashlevel" value="128" id="hashlevel128"> 128 bits (classical random-oracle model, Johnson bound)</label>
-      <label><input type="radio" name="hashlevel" value="147" checked id="hashlevel147"> 147 bits (classical random-oracle model, Johnson bound)</label>
+      <label><input type="radio" name="hashlevel" value="128" checked id="hashlevel128"> 128 bits (classical random-oracle model, Johnson bound)</label>
+      <label><input type="radio" name="hashlevel" value="147" id="hashlevel147"> 147 bits (classical random-oracle model, Johnson bound)</label>
     </div>
     <div class="group"><a href="#changes" class="eyebrow">Allowed changes</a>
       <div id="hashesgroup">
@@ -1796,7 +1796,7 @@ code { font-family: var(--mono); font-size: 0.92em; }
   <p>A hash-based configuration is sized for a number of bits of soundness in the classical
   random-oracle model, with its queries counted for a proximity parameter within the Johnson bound.
   That number is not a lattice floor and is not a statement about a quantum adversary. There are two
-  levels, 128 bits and 147 bits, which is the default.
+  levels, 128 bits, which is the default, and 147 bits.
   <span class="noteref" data-note="hash-based-soundness" data-section="">Hash-Based Soundness</span> says
   what each level changes, what grinding buys, and where the risk in the number sits.</p>
   <p>Pedersen-IPA over Pasta rests on the discrete logarithm in a group of order near $2^{254}$:
@@ -1937,7 +1937,8 @@ code { font-family: var(--mono); font-size: 0.92em; }
   longer than one with shorter steps. So that it is not hidden, the dominance test counts taking
   one step as a requirement, beside the other three: a configuration that proves the chosen
   transaction in one step is not dominated by one that takes more.</p>
-  <p>The checkbox under the application lists selects such a deployment. It keeps only the
+  <p>The checkbox under the application lists selects such a deployment, and is ticked by default. It
+  keeps only the
   configurations that prove each chosen transaction in one step. With no later step there is no
   merge to pay for.</p>
   <p>The model has a proof of a step alone for three families. Kishu's first step holds no merge
