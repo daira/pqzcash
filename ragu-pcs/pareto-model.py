@@ -2343,6 +2343,8 @@ assert (
 #   - Where a merge verifies the step, the multiplications are in its circuit, at the cost of
 #     a multiplication in the checking field's extension, which is what the model charges a
 #     round of an instance's sum-check. Each step takes the grid that costs it fewest digits.
+#     This assumes that the merge does the work itself. It is linear work, which an
+#     accumulation scheme might defer to the decider; whether it can is not worked out.
 #   - Where a proof is verified natively, the multiplications are a small part of the
 #     verifier's time at any length that keeps a sum exact (the guard
 #     `column_sum_verifier_share`), so the columns are as long as exactness allows.
@@ -7918,7 +7920,8 @@ def kishu_step_overhead_digits(log_len, hp):
 
 def kishu_fingerprint_step_extra_digits(log_len, hp):
     """The fingerprint route's digits on a step of 2^log_len digits that has multiplications:
-    the column sums of its three instances, and their transcripts absorbed and verified in
+    the column sums of its instances, the merge's multiplications for the grid's weights, and
+    the instances' transcripts absorbed and verified in
     the merge above. A step of hashes alone runs no instance and pays nothing, so the routes
     tie there."""
     rounds = piop_rounds(2**log_len)

@@ -383,11 +383,20 @@ step of $2^{21}$ digits the grid has columns of <!--fig:column_step_terms-->$2^
 terms and <!--fig:column_step_sums-->4,096<!--/fig--> sums, which
 are <!--fig:column_step_sums_digits-->91,263<!--/fig--> digits, and the merge's multiplications
 are <!--fig:column_step_merge_digits-->1,081,344<!--/fig--> digits more: the verifier's side is much
-the larger.<!--/guard--> Each is committed as a word
+the larger.<!--/guard--> Each sum is committed as a word
 of <!--fig:column_sum_bits-->64<!--/fig--> bits, <!--fig:column_sum_digits-->22<!--/fig--> digits.
 The shared quotient is one more word, of <!--fig:shared_quotient_bits-->3451<!--/fig--> bits. The
 merge above has <!--fig:fingerprint_instances-->4<!--/fig--> more transcripts to absorb. [Filling a
 step](#filling-a-step) has the column sums' cost by step length.
+
+That charge assumes that the merge does this work itself. It may not have to. The work is linear:
+weights computed from the instance's challenges, and their inner products with committed values. An
+accumulation scheme can carry a claim of that kind forward without checking it, folding it with the
+next step's, so that only the decider checks it once at the end. If the route's weights can be
+deferred so, a merge would pay for folding a claim and not for a multiplication a row and a column,
+and the route would cost a step with proof-carrying data little more than its column sums. The study
+has not worked out whether they can, so the model charges the merge. The two counts are named
+constants in the model, so that the charge can be changed in one place.
 
 #### What the shared quotient needs proved
 
