@@ -8694,3 +8694,55 @@ a substantial lead; that is not yet computed.
 request's head again before starting on it; a census that attributes each gate to a cell must be
 kept in step with any pass that removes gates; and write a script or a commit message with the
 file tool whenever a command would need a second here-document.
+
+## 2026-12-10, later: Hinoki's new revision in the model, and where Tanuki stands
+
+Branch `tanuki`, not pushed. The update that the entry above lists is made, in one commit.
+
+**The model's Hinoki** is of orchard c454be8, which pins halo2 65459b3. Its record is read from the
+table of profiles. Five profiles are measured configurations: three with compact masking, shown
+where zero knowledge is required, and two with none. With no masking a proof takes 0.353 s and is
+66 kbytes, with a verifier of 85 ms; with compact masking, 0.386 s and 72 kbytes. The estimates for
+other circuits are of a proof with no masking, so with zero knowledge the family shows the
+IronwoodJoinSplit alone.
+
+**One design.** The prototype's circuit has incomplete additions in its scalar multiplications and
+exception-excluding ones in Sinsemilla, by a running product of differences. So the design that
+took Orchard's gadgets is gone, and a circuit with curve arithmetic is priced from the census of
+the prototype's own. The model's other families already price Sinsemilla with a check on each
+addition (the user: every proof system should have that optimization).
+
+**Kept from earlier revisions**, in a last section of the measurements page (the user): the
+replay's check of the rates and of the verifier's rule, the opening's profiles, and the product
+trees against the BitZ paper's code. The earlier measurement is `HINOKI_EARLIER` in the model, and
+its patches stay so that those figures can be regenerated. Nothing at the new revision checks that
+its rates carry to another circuit, since one circuit is measured there.
+
+**Tanuki's lead has narrowed.** Its estimate for the IronwoodJoinSplit is 269 ms, 24% under
+Hinoki's 353 ms, where it was 217 ms against 594 ms. Hinoki's witness is now 3.70 million bits and
+Tanuki's is 6.14 million, since Hinoki's curve arithmetic is native and Tanuki commits a quotient
+beside each product. So the product trees, the rest of the opening, and the commitment each take
+longer in Tanuki, and what it saves is the binary relation and the bit sum-check over Pallas. For
+circuits of hashes alone it is between three tenths and two fifths of Hinoki's estimate. Its
+verifier is 20 ms against 85 ms. Against Kishu with no zero knowledge it is 38% above for the
+IronwoodJoinSplit and 6% under for a recovery transaction of one input.
+
+**How to read that** (the user). Tanuki's comparison is mainly with Hinoki: both are hash-based
+and avoid lattice assumptions, with different trades. Kishu's advantage is that it reaches a higher
+security floor efficiently for one who accepts lattice assumptions. Kishu, Hinoki, and Tanuki are
+all leading candidates. And Tanuki's circuits and profile have not been chosen again for it: the
+circuits are Kishu's, chosen for Akita's costs, and the profile is Hinoki's for a witness of half
+the length, with a first rate of 1/64 that doubles Tanuki's commitment. Improvements are to be
+expected.
+
+**Open**: Tanuki with its own profile and with circuits chosen for a count of bits; a lookup
+argument in Tanuki and Kishu, whose constraints pay for a table at every selection; a second
+circuit measured at the new revision, to check the rates; estimates of a masked proof for other
+circuits; whether a cost follows the bits in use or the padded length, which the new revision's
+one witness, 88% full, does not settle; and the items of the entry of 2026-12-09, night, that are
+not the decider.
+
+**How to work here**: a hash application's priced range is from half the measured circuit's length
+to four times it, which now excludes the circuits hashed with SHA-3 for Tanuki; and a variable
+named in the figures' function may shadow a helper of the model, so run the model after each
+block.
