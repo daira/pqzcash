@@ -8796,11 +8796,12 @@ Pallas together 6.5 ms, within the difference between two runs. So the part that
 its own field is small, and its estimate has 4.9 ms for it. A benchmark of a masked sum-check
 over the 64-bit field was not written; the user took the bound as enough.
 
-**Tanuki against the model's BitZ.** BitZ's 73 ms for the IronwoodJoinSplit is a proof of about
-315 kbytes at rate 1/2. At rate 1/64, Hinoki's and Tanuki's, its measured parts come to about
-140 ms and 124 kbytes, against Tanuki's 175 ms and 65 kbytes with no zero knowledge. The rest of
-the difference is one product tree a column where Tanuki has two; a share for the PIOP that is
-taken from the paper's table for another workload; and no grinding charged to BitZ.
+**Tanuki against the model's BitZ.** BitZ's 73 ms for the IronwoodJoinSplit is a proof of about 315
+kbytes at rate 1/2. At rate 1/64, Hinoki's and Tanuki's, the model's configuration with zero
+knowledge is 167 ms and 136 kbytes, and at 1/32 it is 122 ms and 140 kbytes, against Tanuki's 197 ms
+and 71 kbytes with zero knowledge. The rest of the difference is one product tree a column where
+Tanuki has two; a share for the PIOP that is taken from the paper's table for another workload; and
+no grinding charged to BitZ.
 
 **Open**: the form of the weights; rates measured across families, BitZ at Hinoki's and Hinoki at
 BitZ's, so that they compare at one proof size (the user, for later); Tanuki with a checking field

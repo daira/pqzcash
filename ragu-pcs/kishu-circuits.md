@@ -409,7 +409,9 @@ residual, an integer. A relation that is linear, such as the reduction of a sum,
   constants of the field's size, as Poseidon's linear layer has, needs its own bound here. Without a
   bound on $K$ the argument fails: the prover could choose $K$ so that $D$ is divisible by as many
   primes as it likes.
-- *The primes.* A nonzero integer below that bound has at
+- *The primes.* The verifier's primes are of exactly 52 bits, so each is at least $2^{51}$. That
+  lower limit is what the count rests on: an integer of this size can have many more small prime
+  factors, which do no harm because they are never drawn. A nonzero integer below that bound has at
   most <!--fig:fingerprint_factors-->13<!--/fig--> prime factors of 52 bits, and there are about two
   to the power <!--fig:fingerprint_primes_log-->45.8<!--/fig--> such primes. $D$ is fixed before the
   primes are drawn, so a prime divides it with probability that is small
