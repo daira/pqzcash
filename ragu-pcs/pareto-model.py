@@ -12221,6 +12221,63 @@ def define_figures():
         )
         and any("keccak" in app for app in tanuki_hash),
     )
+    # Tanuki against the measured Hinoki proof of the IronwoodJoinSplit, part by part.
+    hk_untraced = HINOKI_PROVE_S * 1000 / hk["traced_prove_ms"]
+    hst = {k: v * hk_untraced for k, v in hk["stage_ms"].items()}
+    hk_by_part = hinoki_parts(hk)
+    against = [
+        (
+            "The binary relation: its sum-check, and packing its witness",
+            (hk_by_part["binary"] + hk_by_part["packing"]) * hk_untraced,
+            0,
+        ),
+        ("The bit sum-check", hst["bits"], tanuki_parts["bit_sumcheck"]),
+        ("The product trees", hst["product_trees"], tanuki_parts["trees"]),
+        (
+            "The products over Pallas, or the constraints",
+            hst["products"] + hst["lookups"],
+            tanuki_parts["constraints"],
+        ),
+        (
+            "The rest of the opening",
+            hst["rest"] + hst["beep"] - hst["beep_grinding"],
+            tanuki_parts["opening"],
+        ),
+        ("The commitment", hst["commitment"], tanuki_parts["commitment"]),
+        ("Grinding", hst["beep_grinding"], tanuki_parts["grinding"]),
+    ]
+    against_cell = lambda x: f'<td style="text-align: right">{round(x)} ms</td>'
+    fig(
+        "tanuki_against_hinoki_rows",
+        "\n"
+        + "\n".join(
+            f"<tr><td>{name}</td>{against_cell(h)}{against_cell(t)}{against_cell(h - t)}</tr>"
+            for name, h, t in against
+        )
+        + "\n<tr><td>A proof</td>"
+        + against_cell(sum(h for _, h, _ in against))
+        + against_cell(sum(t for _, _, t in against))
+        + against_cell(sum(h - t for _, h, t in against))
+        + "</tr>",
+    )
+    lift_bits_share = hk["binary_bits"] / hk["witness_bits"]
+    fig("hinoki_binary_lift_min_ms", round(lift_bits_share * hst["product_trees"]))
+    fig(
+        "hinoki_binary_lift_max_ms",
+        round(lift_bits_share * (hk_by_part["bits"] * hk_untraced)),
+    )
+    guard(
+        "tanuki_against_hinoki",
+        "part by part, Tanuki's estimate and Hinoki's measured proof of the IronwoodJoinSplit each sum to the whole within a hundredth; the binary relation is the largest of Tanuki's savings, and the bit sum-check and the product trees are each over a fifth of the whole saving; keeping the binary relation's bits out of the lift would save Hinoki under a third of what Tanuki saves",
+        abs(sum(h for _, h, _ in against) / (1000 * HINOKI_PROVE_S) - 1) < 0.01
+        and abs(sum(t for _, _, t in against) / tanuki_js["prove_ms"] - 1) < 0.01
+        and against[0][1] - against[0][2] == max(h - t for _, h, t in against)
+        and all(
+            h - t > (1000 * HINOKI_PROVE_S - tanuki_js["prove_ms"]) / 5 for _, h, t in against[1:3]
+        )
+        and lift_bits_share * hk_by_part["bits"] * hk_untraced
+        < (1000 * HINOKI_PROVE_S - tanuki_js["prove_ms"]) / 3,
+    )
     guard(
         "tanuki_route",
         "for the IronwoodJoinSplit the limb route takes over one and a half times the witness bits of the fingerprint route, and its estimated proof takes longer in every part but the grinding; Tanuki's configurations take the fingerprint route",

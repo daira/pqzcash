@@ -16,6 +16,11 @@ it is one proof with no accumulation, and it is not zero-knowledge.
   [two routes](kishu-circuits.md#pasta-multiplication-by-two-routes) for a multiplication.
 - **Hashes.** In the same arithmetization, as bits under constraints of degree two, where Hinoki
   has a relation over the binary field for them.
+- **Circuits.** A Halo 2 circuit can be compiled to this arithmetization, as Hinoki compiles one to
+  its own. A gate of higher degree is split into products of two, each with a slot for its
+  result, and a product over Pallas is an integer relation with a quotient, checked by the
+  fingerprint route. A circuit written for the arithmetization needs fewer multiplications than
+  one compiled so, and the estimates here are of circuits written for it.
 - **Commitment and opening.** Hinoki's: the bits packed into the binary field under a hash-based
   code, and opened by BEEP. The exponent lift carries a claim over the extension, which is two
   coordinates of 64 bits, so it needs <!--fig:tanuki_digits-->2<!--/fig--> product trees for each
@@ -80,6 +85,33 @@ Kishu's <!--fig:tanuki_kishu_recovery_ms-->133<!--/fig--> ms: Kishu's opening h
 not shrink with the circuit, and Tanuki's cost is nearly proportional to the witness, so Tanuki does
 relatively better on a smaller circuit.<!--/guard--> Its proof
 is <!--fig:tanuki_ijs_kb-->74 kbytes<!--/fig-->, and its assumptions are a hash function's.
+
+## Against Hinoki, part by part
+
+The table sets Tanuki's estimate for the IronwoodJoinSplit against Hinoki's measured proof of it.
+
+<table class="compact">
+<thead><tr><th>Part</th><th>Hinoki, measured</th><th>Tanuki, estimated</th><th>Saving</th></tr></thead>
+<tbody><!--fig:tanuki_against_hinoki_rows-->
+<tr><td>The binary relation: its sum-check, and packing its witness</td><td style="text-align: right">160 ms</td><td style="text-align: right">0 ms</td><td style="text-align: right">160 ms</td></tr>
+<tr><td>The bit sum-check</td><td style="text-align: right">112 ms</td><td style="text-align: right">20 ms</td><td style="text-align: right">92 ms</td></tr>
+<tr><td>The product trees</td><td style="text-align: right">182 ms</td><td style="text-align: right">90 ms</td><td style="text-align: right">92 ms</td></tr>
+<tr><td>The products over Pallas, or the constraints</td><td style="text-align: right">32 ms</td><td style="text-align: right">14 ms</td><td style="text-align: right">18 ms</td></tr>
+<tr><td>The rest of the opening</td><td style="text-align: right">63 ms</td><td style="text-align: right">47 ms</td><td style="text-align: right">16 ms</td></tr>
+<tr><td>The commitment</td><td style="text-align: right">35 ms</td><td style="text-align: right">35 ms</td><td style="text-align: right">0 ms</td></tr>
+<tr><td>Grinding</td><td style="text-align: right">11 ms</td><td style="text-align: right">11 ms</td><td style="text-align: right">0 ms</td></tr>
+<tr><td>A proof</td><td style="text-align: right">594 ms</td><td style="text-align: right">217 ms</td><td style="text-align: right">377 ms</td></tr><!--/fig--></tbody>
+</table>
+
+The <!--guard:tanuki_against_hinoki:d4533a-->largest saving is that there is no binary relation,
+and the next two are the bit sum-check, which runs over a small field, and the product trees,
+which have two digits and fewer bits under them. A smaller change, which Hinoki could make as it
+is, is to keep the binary relation's bits out of the lift: that would save it
+between <!--fig:hinoki_binary_lift_min_ms-->49<!--/fig-->
+and <!--fig:hinoki_binary_lift_max_ms-->95<!--/fig--> ms, the less if the bit sum-check and the
+rest of the opening follow the padded length, and is under a third of Tanuki's
+saving.<!--/guard--> Tanuki does not use that change: its hashes are bits of the one witness and
+go through the lift.
 
 ## Circuits of hashes alone
 
