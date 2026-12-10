@@ -12,7 +12,7 @@
 set -euo pipefail
 
 TOOLCHAIN=+1.97.1
-TESTS="circuit::hinoki_counts::count_action circuit::recovery::tests::count_join_split"
+TESTS="circuit::hinoki_counts::count_action circuit::recovery::testing::count_join_split"
 
 orchard=$(cd "$1" && pwd)
 directory=$(cd "$2" && pwd)

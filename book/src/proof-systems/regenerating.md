@@ -372,19 +372,20 @@ proofs, and build against a halo2 checkout beside the orchard one. Neither chang
           target/release/deps/recovery-* --bench
   done
   ```
-- **The prototype's later revision.** The prototype has since gained masking for zero knowledge
-  and a smaller witness, at orchard d7a16e96 pinning halo2 8229e364. Its benchmark is measured
-  there at seven opening profiles, masked and not, by
-  [`scripts/hinoki-variants.sh`](../../../ragu-pcs/scripts/hinoki-variants.sh), which writes
-  [`estimates/hinoki-variants.tsv`](../../../ragu-pcs/estimates/hinoki-variants.tsv) through
-  [`scripts/hinoki-variants.py`](../../../ragu-pcs/scripts/hinoki-variants.py). It needs the two
-  patches for that revision,
-  [`scripts/patches/orchard/0005-*`](../../../ragu-pcs/scripts/patches/orchard/) and
-  [`scripts/patches/halo2/0004-*`](../../../ragu-pcs/scripts/patches/halo2/): the first builds
+- **The prototype's later revision.** The prototype has since gained masking for zero knowledge,
+  a witness of under half the bits, and additions of whole words checked by equations, at orchard
+  c454be8d pinning halo2 65459b31. Its benchmark is measured there at seven opening profiles,
+  masked and not, by [`scripts/hinoki-variants.sh`](../../../ragu-pcs/scripts/hinoki-variants.sh),
+  which writes [`estimates/hinoki-variants.tsv`](../../../ragu-pcs/estimates/hinoki-variants.tsv)
+  through [`scripts/hinoki-variants.py`](../../../ragu-pcs/scripts/hinoki-variants.py). It needs
+  the patches for that revision:
+  [`scripts/patches/orchard/0005-*`](../../../ragu-pcs/scripts/patches/orchard/), which builds
   against a halo2 checkout beside the orchard one, lets the profile be set from the environment,
-  and counts the prover's allocated bytes; the second times synthesis apart from proving and
-  times the verifier's stages. The model does not yet use this table: its Hinoki figures are of
-  the revision above.
+  counts the prover's allocated bytes, and has the census's tests; and
+  [`scripts/patches/halo2/0004-*`](../../../ragu-pcs/scripts/patches/halo2/) and `0005-*`, which
+  time synthesis apart from proving, time the verifier's stages, and record what each gate and
+  lookup row adds to the relation. The model does not yet use this table: its Hinoki figures are
+  of the revision above.
 
   ```
   cargo +1.97.1 bench --features recovery-circuit --bench recovery --no-run

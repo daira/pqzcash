@@ -1,0 +1,315 @@
+diff --git a/halo2_proofs/src/plonk/bitz/circuit/layout.rs b/halo2_proofs/src/plonk/bitz/circuit/layout.rs
+index 44cef0e..1778679 100644
+--- a/halo2_proofs/src/plonk/bitz/circuit/layout.rs
++++ b/halo2_proofs/src/plonk/bitz/circuit/layout.rs
+@@ -225,7 +225,11 @@ impl Lookup {
+ 
+ pub struct Layout {
+     pub gates: Vec<(usize, Expr)>,
++    /// For each gate, the first advice cell that it queries, before copy cycles are resolved.
++    pub gate_owners: Vec<Option<CellAddress>>,
+     pub lookups: Vec<Lookup>,
++    /// For each lookup and each of its input rows, the first advice cell that the row queries.
++    pub lookup_owners: Vec<Vec<Option<CellAddress>>>,
+     pub widths: Vec<u8>,
+     pub rows: usize,
+     pub active: usize,
+@@ -252,7 +256,10 @@ impl Layout {
+         }
+ 
+         let mut definitions = BTreeMap::new();
++        // The owners of the gates that are kept, for the census, stay in step with the gates.
++        let mut keep = Vec::with_capacity(self.gates.len());
+         self.gates.retain(|(_, gate)| {
++            let kept = (|| {
+             let mut constant = Fp::ZERO;
+             let mut terms = BTreeMap::new();
+             if gate.affine(Fp::ONE, &mut constant, &mut terms).is_none() || constant != Fp::ZERO {
+@@ -285,7 +292,12 @@ impl Layout {
+                 .collect();
+             definitions.insert(cell, definition);
+             false
++            })();
++            keep.push(kept);
++            kept
+         });
++        let mut keep = keep.into_iter();
++        self.gate_owners.retain(|_| keep.next().unwrap());
+         if !definitions.is_empty() {
+             for (_, gate) in &mut self.gates {
+                 gate.substitute_linear(&definitions);
+@@ -392,6 +404,7 @@ impl Layout {
+                 .ok_or("layout too large")?
+         ];
+         let mut gates = Vec::new();
++        let mut gate_owners = Vec::new();
+         for (column, mapping) in perm.iter().enumerate() {
+             for (row, &target) in mapping.iter().enumerate() {
+                 let start = (column, row);
+@@ -438,6 +451,7 @@ impl Layout {
+                             usize::MAX,
+                             Expr::add(Expr::Atom(value), Expr::neg(Expr::Atom(head))),
+                         ));
++                        gate_owners.push(None);
+                     }
+                 }
+             }
+@@ -461,6 +475,14 @@ impl Layout {
+                 &Expr::scale,
+             )
+         };
++        let owner = |expr: &Expression<Fp>, row: usize| {
++            first_advice(expr).map(|(column, rotation)| {
++                (
++                    column,
++                    (row as i64 + i64::from(rotation)).rem_euclid(rows as i64) as usize,
++                )
++            })
++        };
+         for row in 0..active {
+             for (id, gate) in cs
+                 .gates
+@@ -472,7 +494,10 @@ impl Layout {
+                 match expression.constant_value() {
+                     Some(c) if c == Fp::ZERO => {}
+                     Some(_) => return Err("constant gate fails"),
+-                    None => gates.push((id, expression)),
++                    None => {
++                        gates.push((id, expression));
++                        gate_owners.push(owner(gate, row));
++                    }
+                 }
+             }
+         }
+@@ -489,9 +514,9 @@ impl Layout {
+                 table.insert(values);
+             }
+             let tuples: Vec<_> = table.iter().cloned().collect();
+-            let inputs = groups
++            let (inputs, owners) = groups
+                 .entry((tuples, lookup.key_positions.clone()))
+-                .or_insert_with(Vec::new);
++                .or_insert_with(|| (Vec::new(), Vec::new()));
+             for row in 0..active {
+                 let values = lookup
+                     .input_expressions
+@@ -508,25 +533,36 @@ impl Layout {
+                     }
+                 } else {
+                     inputs.push(values);
++                    owners.push(
++                        lookup
++                            .input_expressions
++                            .iter()
++                            .find_map(|expr| owner(expr, row)),
++                    );
+                 }
+             }
+         }
+-        let lookups: Vec<_> = groups
++        let (lookups, lookup_owners): (Vec<_>, Vec<_>) = groups
+             .into_iter()
+-            .filter(|(_, inputs)| !inputs.is_empty())
+-            .map(|((table, key_positions), inputs)| Lookup {
+-                key_positions,
+-                table: table
+-                    .into_iter()
+-                    .map(|row| {
+-                        row.into_iter()
+-                            .map(|encoded| Fp::from_repr_vartime(encoded).unwrap())
+-                            .collect()
+-                    })
+-                    .collect(),
+-                inputs,
++            .filter(|(_, (inputs, _))| !inputs.is_empty())
++            .map(|((table, key_positions), (inputs, owners))| {
++                (
++                    Lookup {
++                        key_positions,
++                        table: table
++                            .into_iter()
++                            .map(|row| {
++                                row.into_iter()
++                                    .map(|encoded| Fp::from_repr_vartime(encoded).unwrap())
++                                    .collect()
++                            })
++                            .collect(),
++                        inputs,
++                    },
++                    owners,
++                )
+             })
+-            .collect();
++            .unzip();
+         let mut widths = vec![Fp::NUM_BITS as u8; cell_count];
+         for lookup in &lookups {
+             let widths_by_column = lookup.column_widths();
+@@ -556,7 +592,9 @@ impl Layout {
+         Ok((
+             Self {
+                 gates,
++                gate_owners,
+                 lookups,
++                lookup_owners,
+                 widths,
+                 rows,
+                 active,
+@@ -599,6 +637,21 @@ impl Layout {
+     }
+ }
+ 
++/// The column and rotation of the first advice query in an expression.
++fn first_advice(expr: &Expression<Fp>) -> Option<(usize, i32)> {
++    expr.evaluate(
++        &|_| None,
++        &|_| None,
++        &|_| None,
++        &|query| Some((query.column_index, query.rotation.0)),
++        &|_| None,
++        &|inner| inner,
++        &|a: Option<(usize, i32)>, b| a.or(b),
++        &|a: Option<(usize, i32)>, b| a.or(b),
++        &|inner, _| inner,
++    )
++}
++
+ fn propagate_narrow_words(gates: &[(usize, Expr)], widths: &mut [u8]) {
+     // BLAKE2b's packing rows express a wider word as a nonnegative
+     // bounded sum of earlier nibbles. Infer those widths from the equality.
+diff --git a/halo2_proofs/src/plonk/bitz/circuit/relation.rs b/halo2_proofs/src/plonk/bitz/circuit/relation.rs
+index b2a3d2f..de520da 100644
+--- a/halo2_proofs/src/plonk/bitz/circuit/relation.rs
++++ b/halo2_proofs/src/plonk/bitz/circuit/relation.rs
+@@ -353,7 +353,16 @@ pub(crate) struct Relation {
+     steps: Vec<Step>,
+ }
+ 
++/// What compiling added, by the advice cell that owns the gate or lookup row being compiled.
++/// Owners that are not cells: `None` for the public inputs' gates, and the two below.
++type Owner = Option<layout::CellAddress>;
++const LOOKUP_TABLES: Owner = Some((usize::MAX, 0));
++const BINARY_BINDINGS: Owner = Some((usize::MAX, 1));
++
+ struct Compiler {
++    owner: Owner,
++    /// Witness bits, products, and equations by owner.
++    census: BTreeMap<Owner, [usize; 3]>,
+     relation: Relation,
+     widths: Vec<u8>,
+     sources: Vec<Option<Var>>,
+@@ -397,6 +406,8 @@ impl Relation {
+         }
+         let tables: Vec<_> = layout.lookups.iter().map(indexed_table).collect();
+         let mut c = Compiler {
++            owner: None,
++            census: BTreeMap::new(),
+             sources: vec![None; layout.widths.len()],
+             views: BTreeMap::new(),
+             materialized: BTreeMap::new(),
+@@ -419,7 +430,9 @@ impl Relation {
+                 steps: Vec::new(),
+             },
+         };
+-        for (_, gate) in layout.gates {
++        assert_eq!(layout.gates.len(), layout.gate_owners.len());
++        for ((_, gate), owner) in layout.gates.into_iter().zip(layout.gate_owners) {
++            c.owner = owner;
+             // A rewritten gate may expose a range that was absent when the
+             // slot widths were inferred. Use the packed range checks only when
+             // the stored width is already small enough. Keep public checks
+@@ -455,10 +468,29 @@ impl Relation {
+                 }
+             }
+         }
+-        for (lookup, table) in layout.lookups.into_iter().zip(tables) {
+-            c.lookup(lookup, table)?;
++        for ((lookup, table), owners) in layout
++            .lookups
++            .into_iter()
++            .zip(tables)
++            .zip(layout.lookup_owners)
++        {
++            c.lookup(lookup, table, owners)?;
+         }
++        c.owner = BINARY_BINDINGS;
+         c.bind_binary(bindings)?;
++        if let Ok(path) = std::env::var("HALO2_BITZ_COUNTS") {
++            let mut lines = String::from("column\trow\tbits\tproducts\tequations\n");
++            for (owner, [bits, products, equations]) in &c.census {
++                let (column, row) = match owner {
++                    None => ("public".into(), "-".into()),
++                    Some((usize::MAX, 0)) => ("lookup-tables".into(), "-".into()),
++                    Some((usize::MAX, _)) => ("binary-bindings".into(), "-".into()),
++                    Some((column, row)) => (column.to_string(), row.to_string()),
++                };
++                lines += &format!("{column}\t{row}\t{bits}\t{products}\t{equations}\n");
++            }
++            std::fs::write(path, lines).map_err(|_| "cannot write the counts")?;
++        }
+         if c.relation.factored {
+             c.relation.products.sort_by_key(|term| term.factors.len());
+         }
+@@ -728,6 +760,7 @@ impl Compiler {
+     fn allocate(&mut self, width: usize) -> Var {
+         let bit = self.relation.bits;
+         self.relation.bits += width;
++        self.census.entry(self.owner).or_default()[0] += width;
+         self.view(bit, width)
+     }
+ 
+@@ -884,6 +917,9 @@ impl Compiler {
+     fn emit(&mut self, mut poly: Poly) -> Result<(), &'static str> {
+         poly.normalize();
+         let equation = self.relation.equations.len();
++        let counts = self.census.entry(self.owner).or_default();
++        counts[1] += poly.products.len();
++        counts[2] += 1;
+         self.relation.equations.push(Equation {
+             constant: poly.constant,
+             linear: poly.linear,
+@@ -914,13 +950,16 @@ impl Compiler {
+         &mut self,
+         lookup: layout::Lookup,
+         indexed: Option<(LookupKind, Vec<[Fp; 4]>)>,
++        owners: Vec<Owner>,
+     ) -> Result<(), &'static str> {
+         let widths = lookup.column_widths();
+         if let Some((kind, table)) = indexed {
+             let inputs: Vec<[Value; 4]> = lookup
+                 .inputs
+                 .into_iter()
+-                .map(|row| {
++                .zip(owners)
++                .map(|(row, owner)| {
++                    self.owner = owner;
+                     if row.len() != kind.columns() {
+                         return Err("wrong indexed lookup arity");
+                     }
+@@ -931,6 +970,7 @@ impl Compiler {
+                 })
+                 .collect::<Result<_, _>>()?;
+             let width = (usize::BITS - inputs.len().leading_zeros()) as usize;
++            self.owner = LOOKUP_TABLES;
+             let counts = (0..table.len()).map(|_| self.allocate(width)).collect();
+             self.relation
+                 .steps
+@@ -954,7 +994,8 @@ impl Compiler {
+         {
+             // A cell's width already enforces membership in a complete
+             // range table. A compound input needs its own bounded value.
+-            for row in lookup.inputs {
++            for (row, owner) in lookup.inputs.into_iter().zip(owners) {
++                self.owner = owner;
+                 let mut row = row.into_iter();
+                 let expression = row.next().ok_or("missing range input")?;
+                 if let Some(atom) = expression.atom() {
+@@ -983,7 +1024,8 @@ impl Compiler {
+                     && c == a ^ b
+                     && msb == c >> (XOR_TABLE_BITS - 1)
+             });
+-        for row in lookup.inputs {
++        for (row, owner) in lookup.inputs.into_iter().zip(owners) {
++            self.owner = owner;
+             let inputs = self.lookup_inputs(row, &widths)?;
+             if xor_table {
+                 for (&value, width) in
