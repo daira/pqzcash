@@ -348,8 +348,10 @@ product terms, <!--fig:mult_limbs_doodads-->3,008<!--/fig--> doodads.
 
 The relation is checked as an identity of integers, modulo each
 of <!--fig:fingerprint_instances-->3<!--/fig--> random 52-bit primes in a PIOP instance of its own,
-as BitZ checks it. A step's multiplications share one quotient. A multiplication commits its result
-$r_i$ alone. After the witness is committed, the verifier draws a weight $\rho_i$
+as BitZ checks it. Checking an integer relation modulo a random prime that is drawn after the
+witness is committed is the fingerprinting of Campanelli and Hall-Andersen [\[CH24\]](#ref-ch24). A
+step's multiplications share one quotient. A multiplication commits its result $r_i$ alone. After
+the witness is committed, the verifier draws a weight $\rho_i$
 of <!--fig:quotient_weight_bits-->128<!--/fig--> bits for each multiplication, and the prover
 commits the one integer $K$ with $\sum_i \rho_i (a_i b_i - r_i) = K p$, before the primes are drawn.
 A relation that does not hold modulo $p$ survives the weights with probability about $2^{-128}$, and
@@ -589,6 +591,9 @@ measure uses those counts together with the constraint PIOP's work.
 - <a id="ref-cdbt26"></a>[CDBT26] Alberto Centelles, Quang Dao, Mohammadtaghi Badakhshan, Justin
   Thaler. Aerie: Efficient Aggregation of Falcon Signatures. Cryptology ePrint Archive, Paper
   2026/2501. <https://eprint.iacr.org/2026/2501>
+- <a id="ref-ch24"></a>[CH24] Matteo Campanelli, Mathias Hall-Andersen. Fully Succinct Arguments
+  over the Integers from First Principles. Cryptology ePrint Archive, Paper
+  2024/1548. <https://eprint.iacr.org/2024/1548>
 - <a id="ref-elm03"></a>[ELM03] Kirsten Eisenträger, Kristin Lauter, Peter L. Montgomery. Fast
   Elliptic Curve Arithmetic and Improved Weil Pairing Evaluation. CT-RSA
   2003. <https://eprint.iacr.org/2002/112>
