@@ -7,7 +7,8 @@ a circuit's gates, lookups, and copy constraints into equations over the Pallas 
 variables that are intervals of one committed string of bits. It proves those equations by
 sum-checks over Pallas, and a circuit's hashes by a sum-check over the binary field on the same
 bits. It is one proof with no accumulation. It has a masking of the proof for zero knowledge, which
-is experimental.
+is experimental. Its latest revision adds a second prover, which runs the bit sum-check over a
+64-bit field.
 
 Unlike every other family in the comparison but one, Hinoki exists and is measured, on its circuit
 for the IronwoodJoinSplit in [zcash/orchard#605](https://github.com/zcash/orchard/pull/605). Its

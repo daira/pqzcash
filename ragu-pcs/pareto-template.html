@@ -1283,19 +1283,20 @@ code { font-family: var(--mono); font-size: 0.92em; }
   revision <!--fig:hinoki_orchard_rev-->c454be8<!--/fig-->), on one thread of an Apple M4 Max. With
   no masking a proof takes <!--fig:hinoki_prove_s-->0.353<!--/fig-->&nbsp;s and
   is <!--fig:hinoki_proof_kb-->66 kbytes<!--/fig-->, and its verifier
-  takes <!--fig:hinoki_verify_ms-->85.3<!--/fig-->&nbsp;ms. The prototype has an experimental masking
-  of the proof for zero knowledge, with which a proof
-  takes <!--fig:hinoki_masked_prove_s-->0.386<!--/fig-->&nbsp;s and
-  is <!--fig:hinoki_masked_proof_kb-->72 kbytes<!--/fig-->. The opening's target is 128 bits at the
+  takes <!--fig:hinoki_verify_ms-->85.3<!--/fig-->&nbsp;ms. A later revision (<!--fig:hinoki_hybrid_orchard_rev-->1763f46<!--/fig-->) has a
+  second prover, a hybrid that keeps Pallas for the gates and runs the bit sum-check over a
+  64-bit field. It is masked for zero knowledge, experimentally, and a proof by it
+  takes <!--fig:hinoki_hybrid_prove_s-->0.324<!--/fig-->&nbsp;s and
+  is <!--fig:hinoki_hybrid_proof_kb-->69 kbytes<!--/fig-->. The opening's target is 128 bits at the
   Johnson bound, which is the <a href="#hash-based-soundness">hash-based soundness</a> level that it
   is shown at. The backend's own documentation says that it still needs a soundness analysis, and
   this study has seen no analysis of the masking; the frontier ranks it with the configurations
-  derived from BEEP. There is one measured configuration for each
-  <span class="noteref" data-note="hinoki-measurements" data-section="#the-openings-profiles">profile of its opening</span> whose
-  product of time and size is within <!--fig:hinoki_profile_threshold_pct-->15<!--/fig-->% of the
-  least of its kind: <!--fig:hinoki_plotted_masked-->3<!--/fig--> with masking, shown where zero
-  knowledge is required, and <!--fig:hinoki_plotted_unmasked-->2<!--/fig--> with none, shown where
-  it is not.</p>
+  derived from BEEP. The measured configurations are
+  the <span class="noteref" data-note="hinoki-measurements" data-section="#the-hybrid-prover">hybrid's</span>
+  <!--fig:hinoki_plotted_hybrid-->2<!--/fig--> profiles, shown where zero knowledge is required, and the
+  <!--fig:hinoki_plotted_unmasked-->2<!--/fig--> unmasked
+  <span class="noteref" data-note="hinoki-measurements" data-section="#the-openings-profiles">profiles of the earlier prover</span>,
+  shown where it is not.</p>
   <p>Its other configurations are
   <span class="noteref" data-note="hinoki-measurements" data-section="#estimating-another-circuit">estimated</span>: one for each design of
   a circuit and padded length of its witness, priced by the measured circuit's rates with no
@@ -1959,9 +1960,9 @@ code { font-family: var(--mono); font-size: 0.92em; }
   rest on its proof of concept's measured commitment and opening, with the PIOP's share taken from
   its paper's table for SHA-256 and multiplications modulo $2^{32}$, where these circuits are
   arithmetic in a field of 255 bits. <a href="#hinoki">Hinoki</a>, an implementation of BitZ with
-  BEEP, takes <!--fig:hinoki_masked_prove_s-->0.386<!--/fig-->&nbsp;s for the IronwoodJoinSplit on
+  BEEP, takes <!--fig:hinoki_hybrid_prove_s-->0.324<!--/fig-->&nbsp;s for the IronwoodJoinSplit on
   one thread of the same machine, with its experimental masking, which
-  is <!--fig:hinoki_over_bitz_x-->5.3<!--/fig--> times the model's figure for BitZ with zero
+  is <!--fig:hinoki_over_bitz_x-->4.4<!--/fig--> times the model's figure for BitZ with zero
   knowledge.</p>
   <p>An application that hands over a hardware wallet's leaf, or takes one in, has no configuration
   with the checkbox ticked. Taking in a leaf is a merge. Its circuit holds the verifier of a fold,

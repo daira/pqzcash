@@ -17,7 +17,10 @@
 # masked compact ladder at rates 1/64 and 1/256, later folds of three variables, 18 bits of
 # grinding on the queries, and 2^16 rows. The `layer-` profiles mask one more layer of the
 # proof each, up to the full masking; only the last two ladders of masking, `masked` and
-# `masked-compact`, are zero-knowledge.
+# `masked-compact`, are zero-knowledge. The `hybrid` profiles are the prover that keeps Pallas
+# for the gates and runs the bit sum-check over the 64-bit field, with the binary relation's
+# witness in columns of its own or not; every other profile is the prover without that, which
+# the benchmark's switch HINOKI_MASKED_AKITA=0 selects.
 set -uo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
 LADDER=beep-mask-pallas-compact:6-8
@@ -35,7 +38,9 @@ layer-opening HINOKI_LADDER=beep-mask:6-8
 layer-binary HINOKI_LADDER=beep-mask-binary:6-8
 layer-gkr HINOKI_LADDER=beep-mask-gkr:6-8
 layer-folds HINOKI_LADDER=beep-mask-folds:6-8
-layer-pallas-bits HINOKI_LADDER=beep-mask-pallas-bits:6-8"
+layer-pallas-bits HINOKI_LADDER=beep-mask-pallas-bits:6-8
+hybrid HINOKI_MASKED_AKITA=1
+hybrid-joined HINOKI_MASKED_AKITA=1 HINOKI_SEPARATE_BINARY=0"
 
 mode=$1
 directory=$(cd "$2" && pwd)
@@ -61,7 +66,8 @@ run)
             echo "== variant $name $header" > "$log"
             # shellcheck disable=SC2086
             env RAYON_NUM_THREADS=1 HALO2_BITZ_PROVE_TIMINGS=1 HALO2_BITZ_VERIFY_TIMINGS=1 \
-                ${traced:+HALO2_FULL_BITZ_TRACE=1 HALO2_BITZ_OPENING_TIMINGS=1} $settings \
+                ${traced:+HALO2_FULL_BITZ_TRACE=1 HALO2_BITZ_OPENING_TIMINGS=1} \
+                HINOKI_MASKED_AKITA=0 $settings \
                 caffeinate -i -s "$binary" --bench 2>&1 |
                 python -u -c 'import sys, time
 for line in sys.stdin:

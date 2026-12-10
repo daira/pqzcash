@@ -1,0 +1,250 @@
+diff --git a/Cargo.toml b/Cargo.toml
+--- a/Cargo.toml
++++ b/Cargo.toml
+@@ -139,6 +139,6 @@
+ 
+ # Halo 2 PR #1019 provides Hinoki and the recovery gadgets.
+ [patch.crates-io]
+-halo2_gadgets = { git = "https://github.com/zcash/halo2.git", rev = "64b8146cc3903c2a02c4c4935a1aaa2a44750414" }
+-halo2_poseidon = { git = "https://github.com/zcash/halo2.git", rev = "64b8146cc3903c2a02c4c4935a1aaa2a44750414" }
+-halo2_proofs = { git = "https://github.com/zcash/halo2.git", rev = "64b8146cc3903c2a02c4c4935a1aaa2a44750414" }
++halo2_gadgets = { path = "../halo2/halo2_gadgets" }
++halo2_poseidon = { path = "../halo2/halo2_poseidon" }
++halo2_proofs = { path = "../halo2/halo2_proofs" }
+diff --git a/benches/recovery.rs b/benches/recovery.rs
+--- a/benches/recovery.rs
++++ b/benches/recovery.rs
+@@ -2,6 +2,25 @@
+ 
+ use orchard::circuit::{RecoveryAkitaBenchmarkFixture, RecoveryBenchmarkFixture};
+ 
++/// An allocator that counts the bytes in use and keeps their peak, so that the prover's own
++/// peak can be read apart from the key's preparation.
++struct Counting;
++static IN_USE: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
++static PEAK: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
++unsafe impl std::alloc::GlobalAlloc for Counting {
++    unsafe fn alloc(&self, layout: std::alloc::Layout) -> *mut u8 {
++        let now = IN_USE.fetch_add(layout.size(), std::sync::atomic::Ordering::Relaxed) + layout.size();
++        PEAK.fetch_max(now, std::sync::atomic::Ordering::Relaxed);
++        unsafe { std::alloc::System.alloc(layout) }
++    }
++    unsafe fn dealloc(&self, ptr: *mut u8, layout: std::alloc::Layout) {
++        IN_USE.fetch_sub(layout.size(), std::sync::atomic::Ordering::Relaxed);
++        unsafe { std::alloc::System.dealloc(ptr, layout) }
++    }
++}
++#[global_allocator]
++static ALLOCATOR: Counting = Counting;
++
+ /// Default to one Rayon worker, while allowing a caller to select more.
+ const DEFAULT_RAYON_THREADS: &str = "1";
+ /// Number of measured proofs after one warm-up.
+@@ -88,8 +107,11 @@
+     println!("rss-key-ready {}", clock());
+     for run in 0..=samples {
+         let begin = clock();
++        let before = IN_USE.load(std::sync::atomic::Ordering::Relaxed);
++        PEAK.store(before, std::sync::atomic::Ordering::Relaxed);
+         let start = Instant::now();
+         let proof = fixture.prove().expect("synthesize and prove recovery");
++        let prove_peak = PEAK.load(std::sync::atomic::Ordering::Relaxed) - before;
+         let synthesis_prove_ms = start.elapsed().as_secs_f64() * 1_000.0;
+         let end = clock();
+         println!("rss-proof-window {begin} {end}");
+@@ -102,7 +124,7 @@
+         let decode_verify_ms = start.elapsed().as_secs_f64() * 1_000.0;
+ 
+         println!(
+-            "recovery run={run} bytes={} synthesis_prove_ms={synthesis_prove_ms:.3} decode_verify_ms={decode_verify_ms:.3}",
++            "recovery run={run} bytes={} synthesis_prove_ms={synthesis_prove_ms:.3} decode_verify_ms={decode_verify_ms:.3} prove_peak_bytes={prove_peak} held_bytes={before}",
+             proof.len(),
+         );
+     }
+diff --git a/src/circuit/hinoki_counts.rs b/src/circuit/hinoki_counts.rs
+--- a/src/circuit/hinoki_counts.rs	1970-01-01 01:00:00
++++ b/src/circuit/hinoki_counts.rs
+@@ -0,0 +1,88 @@
++//! Counts of the BitZ relation that circuits compile to, for estimating Hinoki's prover on
++//! circuits that it has not been run on. Each test compiles a key and proves nothing. With the
++//! counting patch for Halo 2, the compiler writes what each gate and lookup row added, by the
++//! advice cell that owns it; `census` sums those by the name of the region that holds the cell.
++
++use std::{
++    collections::{BTreeMap, BTreeSet},
++    format, println,
++    string::String,
++    vec::Vec,
++};
++
++use halo2_proofs::plonk::{
++    self,
++    bitz::{CircuitLayout, Key, OpeningProfile},
++};
++use pasta_curves::pallas;
++
++use super::{Circuit, OrchardCircuitVersion, K};
++
++const PROFILE: OpeningProfile<'static> = OpeningProfile {
++    ladder: "beep:5-8",
++    recursive_k: 4,
++    query_grinding: 16,
++    row_log: None,
++    final_log: 0,
++};
++
++/// Compile `circuit` with `compile`, and print the witness bits, products, and equations that
++/// each kind of region added, with the number of regions of the kind. `HINOKI_COUNTS_DIR` names
++/// a directory for the compiler's own table.
++pub(crate) fn census<C: plonk::Circuit<pallas::Base>>(
++    name: &str,
++    k: u32,
++    circuit: &C,
++    compile: impl FnOnce(),
++) {
++    let mut regions = BTreeMap::new();
++    CircuitLayout::from_circuit(k, circuit, |index, region, cell| {
++        regions.insert(cell, (index, String::from(region)));
++    })
++    .unwrap();
++    let directory = std::env::var("HINOKI_COUNTS_DIR").expect("HINOKI_COUNTS_DIR");
++    let path = format!("{directory}/{name}.tsv");
++    std::env::set_var("HALO2_BITZ_COUNTS", &path);
++    println!("circuit {name}");
++    compile();
++    let mut kinds: BTreeMap<String, (BTreeSet<usize>, [usize; 3])> = BTreeMap::new();
++    for line in std::fs::read_to_string(&path).unwrap().lines().skip(1) {
++        let fields: Vec<_> = line.split('\t').collect();
++        let (kind, index) = match (fields[0].parse::<usize>(), fields[1].parse::<usize>()) {
++            (Ok(column), Ok(row)) => match regions.get(&(column, row)) {
++                Some((index, region)) => (region.clone(), Some(*index)),
++                None => (String::from("(outside any region)"), None),
++            },
++            _ => (format!("({})", fields[0]), None),
++        };
++        let entry = kinds.entry(kind).or_default();
++        entry.0.extend(index);
++        for (total, field) in entry.1.iter_mut().zip(&fields[2..]) {
++            *total += field.parse::<usize>().unwrap();
++        }
++    }
++    println!("census\tregion\tregions\tbits\tproducts\tequations");
++    let mut total = [0; 3];
++    for (kind, (indexes, counts)) in &kinds {
++        println!(
++            "census\t{kind}\t{}\t{}\t{}\t{}",
++            indexes.len(),
++            counts[0],
++            counts[1],
++            counts[2]
++        );
++        for (sum, count) in total.iter_mut().zip(counts) {
++            *sum += count;
++        }
++    }
++    println!("census\t(total)\t\t{}\t{}\t{}", total[0], total[1], total[2]);
++}
++
++#[test]
++#[ignore = "prints counts"]
++fn count_action() {
++    let circuit = Circuit::empty(OrchardCircuitVersion::PostNu6_3);
++    census("action", K, &circuit, || {
++        Key::from_circuit(K, &circuit, b"hinoki-counts/action", PROFILE).unwrap();
++    });
++}
+diff --git a/src/circuit/recovery/proof/binary.rs b/src/circuit/recovery/proof/binary.rs
+--- a/src/circuit/recovery/proof/binary.rs
++++ b/src/circuit/recovery/proof/binary.rs
+@@ -59,12 +59,22 @@
+     }) {
+         return Err("BLAKE2b preimage must contain the declared number of whole bytes");
+     }
++    // With the compiler's counting switched on, say how many bits of the binary relation,
++    // inputs and gates together, each path and each BLAKE2b call takes.
++    let counting = std::env::var_os("HALO2_BITZ_COUNTS").is_some();
+     let [membership_budget, prf_budget] = hash_word_budgets;
+     let mut builder = Builder {
+         circuit: circuit.with_word_additions(0, membership_budget),
+     };
+     for ([cmx, rho, _], roots) in leaves.into_iter().zip(roots) {
++        let before = builder.circuit.bit_count();
+         let digest = builder.path([cmx, rho])?;
++        if counting {
++            std::println!(
++                "binary\tBLAKE3 path of {DEPTH} levels\t{}",
++                builder.circuit.bit_count() - before
++            );
++        }
+         let digest: Vec<_> = digest.into_iter().flatten().collect();
+         for (cell, bits) in roots.into_iter().zip(digest.chunks_exact(ROOT_LIMB_BITS)) {
+             builder.circuit.bind(cell, bits)?;
+@@ -73,7 +83,15 @@
+     builder.circuit = builder.circuit.with_word_additions(0, prf_budget);
+     let mut hash_bytes = Vec::with_capacity(hashes.len());
+     for hash in hashes {
++        let before = builder.circuit.bit_count();
+         builder.blake2b(hash)?;
++        if counting {
++            std::println!(
++                "binary\tBLAKE2b of {} bytes\t{}",
++                hash.message_bytes,
++                builder.circuit.bit_count() - before
++            );
++        }
+         hash_bytes.push(hash.message_bytes);
+     }
+     let circuit = builder.circuit.build();
+diff --git a/src/circuit/recovery/testing.rs b/src/circuit/recovery/testing.rs
+--- a/src/circuit/recovery/testing.rs
++++ b/src/circuit/recovery/testing.rs
+@@ -179,7 +179,18 @@
+         let (circuit, instance) = join_split_fixture();
+         let circuit = circuit.with_blake2b::<true>();
+         let instances = instance.to_halo2_instance();
+-        let key = RecoveryKey::from_circuit_with_reduced_witness(&circuit, BENCHMARK_PROFILE)
++        // The profile's ladder, row count, and query grinding may be set from the environment,
++        // for measuring other profiles; unset, the profile is the benchmark's own.
++        let ladder = std::env::var("HINOKI_LADDER").ok();
++        let number = |name: &str| std::env::var(name).ok().map(|v| v.parse().expect("a number"));
++        let profile = OpeningProfile {
++            ladder: ladder.as_deref().unwrap_or(BENCHMARK_PROFILE.ladder),
++            row_log: number("HINOKI_ROW_LOG").or(BENCHMARK_PROFILE.row_log),
++            query_grinding: number("HINOKI_GRINDING").unwrap_or(BENCHMARK_PROFILE.query_grinding),
++            recursive_k: number("HINOKI_FOLD").unwrap_or(BENCHMARK_PROFILE.recursive_k),
++            ..BENCHMARK_PROFILE
++        };
++        let key = RecoveryKey::from_circuit_with_reduced_witness(&circuit, profile)
+             .expect("compile compact Recovery for Hinoki");
+         let paths = paths(&circuit).expect("membership witness");
+         Self {
+@@ -215,6 +226,16 @@
+         Proof::from_bytes(key, bytes)
+             .is_some_and(|proof| key.verify(&self.instances.each_ref().map(Vec::as_slice), &proof))
+     }
++}
++
++#[test]
++#[ignore = "prints counts"]
++fn count_join_split() {
++    let (circuit, _) = join_split_fixture();
++    let circuit = circuit.with_blake2b::<true>();
++    crate::circuit::hinoki_counts::census("joinsplit", super::ROW_LOG, &circuit, || {
++        RecoveryKey::from_circuit_with_reduced_witness(&circuit, BENCHMARK_PROFILE).unwrap();
++    });
+ }
+ 
+ /// The same Recovery benchmark with the experimental masked Akita bridge.
+diff --git a/src/circuit.rs b/src/circuit.rs
+--- a/src/circuit.rs
++++ b/src/circuit.rs
+@@ -1424,6 +1424,9 @@
+ #[cfg(test)]
+ mod benchmark;
+ 
++#[cfg(all(test, feature = "recovery-circuit"))]
++mod hinoki_counts;
++
+ #[cfg(test)]
+ mod tests {
+     use alloc::vec::Vec;

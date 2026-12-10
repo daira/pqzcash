@@ -9,7 +9,8 @@ were made at earlier revisions of the prototype.
 [Regenerating the Study's Numbers](../book/src/proof-systems/regenerating.md) has the recipe for
 every figure here.
 
-The prototype changes every few hours. Every figure on this page but the last section's is of one
+The prototype changes every few hours. The section on [the hybrid prover](#the-hybrid-prover) is
+of its own, later revision. Every other figure on this page but the last section's is of one
 revision: [zcash/orchard#605](https://github.com/zcash/orchard/pull/605)
 at <!--fig:hinoki_orchard_rev-->c454be8<!--/fig-->, which pins
 [zcash/halo2#1021](https://github.com/zcash/halo2/pull/1021)
@@ -78,20 +79,20 @@ the least product of a proof's time and its size, and the others are set against
 <tbody><!--fig:hinoki_profile_rows-->
 <tr><td>none</td><td style="text-align: right">1/64, 1/256</td><td style="text-align: right">by 8</td><td style="text-align: right">18 bits</td><td style="text-align: right">$2^{16}$</td><td style="text-align: right">353 ms</td><td style="text-align: right">85 ms</td><td style="text-align: right">66.3 kbytes</td><td style="text-align: right">128 Mbytes</td><td style="text-align: right">least</td><td style="text-align: right">yes</td></tr>
 <tr><td>none</td><td style="text-align: right">1/32, 1/256</td><td style="text-align: right">by 16</td><td style="text-align: right">16 bits</td><td style="text-align: right">$2^{17}$</td><td style="text-align: right">367 ms</td><td style="text-align: right">93 ms</td><td style="text-align: right">68.3 kbytes</td><td style="text-align: right">108 Mbytes</td><td style="text-align: right">+7.2%</td><td style="text-align: right">yes</td></tr>
-<tr><td>compact</td><td style="text-align: right">1/64, 1/256</td><td style="text-align: right">by 8</td><td style="text-align: right">18 bits</td><td style="text-align: right">$2^{16}$</td><td style="text-align: right">386 ms</td><td style="text-align: right">91 ms</td><td style="text-align: right">71.7 kbytes</td><td style="text-align: right">70 Mbytes</td><td style="text-align: right">least</td><td style="text-align: right">yes</td></tr>
-<tr><td>compact</td><td style="text-align: right">1/32, 1/256</td><td style="text-align: right">by 16</td><td style="text-align: right">18 bits</td><td style="text-align: right">$2^{16}$</td><td style="text-align: right">373 ms</td><td style="text-align: right">94 ms</td><td style="text-align: right">75.4 kbytes</td><td style="text-align: right">66 Mbytes</td><td style="text-align: right">+1.6%</td><td style="text-align: right">yes</td></tr>
-<tr><td>compact</td><td style="text-align: right">1/64, 1/256</td><td style="text-align: right">by 8</td><td style="text-align: right">18 bits</td><td style="text-align: right">$2^{17}$</td><td style="text-align: right">426 ms</td><td style="text-align: right">99 ms</td><td style="text-align: right">70.7 kbytes</td><td style="text-align: right">77 Mbytes</td><td style="text-align: right">+8.9%</td><td style="text-align: right">yes</td></tr>
+<tr><td>compact</td><td style="text-align: right">1/64, 1/256</td><td style="text-align: right">by 8</td><td style="text-align: right">18 bits</td><td style="text-align: right">$2^{16}$</td><td style="text-align: right">386 ms</td><td style="text-align: right">91 ms</td><td style="text-align: right">71.7 kbytes</td><td style="text-align: right">70 Mbytes</td><td style="text-align: right">least</td><td style="text-align: right">no</td></tr>
+<tr><td>compact</td><td style="text-align: right">1/32, 1/256</td><td style="text-align: right">by 16</td><td style="text-align: right">18 bits</td><td style="text-align: right">$2^{16}$</td><td style="text-align: right">373 ms</td><td style="text-align: right">94 ms</td><td style="text-align: right">75.4 kbytes</td><td style="text-align: right">66 Mbytes</td><td style="text-align: right">+1.6%</td><td style="text-align: right">no</td></tr>
+<tr><td>compact</td><td style="text-align: right">1/64, 1/256</td><td style="text-align: right">by 8</td><td style="text-align: right">18 bits</td><td style="text-align: right">$2^{17}$</td><td style="text-align: right">426 ms</td><td style="text-align: right">99 ms</td><td style="text-align: right">70.7 kbytes</td><td style="text-align: right">77 Mbytes</td><td style="text-align: right">+8.9%</td><td style="text-align: right">no</td></tr>
 <tr><td>full</td><td style="text-align: right">1/64, 1/256</td><td style="text-align: right">by 8</td><td style="text-align: right">18 bits</td><td style="text-align: right">$2^{16}$</td><td style="text-align: right">454 ms</td><td style="text-align: right">91 ms</td><td style="text-align: right">78.0 kbytes</td><td style="text-align: right">80 Mbytes</td><td style="text-align: right">+28%</td><td style="text-align: right">no</td></tr>
 <tr><td>compact</td><td style="text-align: right">1/64, 1/256</td><td style="text-align: right">by 8</td><td style="text-align: right">18 bits</td><td style="text-align: right">$2^{15}$</td><td style="text-align: right">461 ms</td><td style="text-align: right">95 ms</td><td style="text-align: right">90.8 kbytes</td><td style="text-align: right">65 Mbytes</td><td style="text-align: right">+51%</td><td style="text-align: right">no</td></tr><!--/fig--></tbody>
 </table>
 
-Each <!--guard:hinoki_profiles_plotted:861774-->profile whose product is
-within <!--fig:hinoki_profile_threshold_pct-->15<!--/fig-->% of the least of its kind is a measured
-configuration of the family: <!--fig:hinoki_plotted_masked-->3<!--/fig--> with compact masking,
-which are shown where zero knowledge is required,
-and <!--fig:hinoki_plotted_unmasked-->2<!--/fig--> with none, which are shown where it is
-not.<!--/guard--> <!--guard:hinoki_masking_full:8b0f58-->Full masking is not among them: at the same
-profile its proof takes <!--fig:hinoki_masked_full_ms-->454<!--/fig--> ms
+Each <!--guard:hinoki_profiles_plotted:b1928f-->profile with no masking whose product is
+within <!--fig:hinoki_profile_threshold_pct-->15<!--/fig-->% of the least is a measured
+configuration of the family, shown where zero knowledge is not required: both of them.<!--/guard-->
+The masked configurations are [the hybrid prover's](#the-hybrid-prover), whose product is the least
+of any masked profile; no masked profile in this table is within the threshold of
+it. <!--guard:hinoki_masking_full:8b0f58-->Full masking is not among them: at the same profile its
+proof takes <!--fig:hinoki_masked_full_ms-->454<!--/fig--> ms
 for <!--fig:hinoki_masked_full_kb-->78.0<!--/fig--> kbytes, longer and larger than with compact
 masking.<!--/guard--> <!--guard:hinoki_masking_peak:928ca4-->The prover's peak is lower in every
 masked profile than in either unmasked one.<!--/guard-->
@@ -141,6 +142,51 @@ either way is within the difference between two runs, so the smaller layers' own
 sure. <!--guard:hinoki_layers_compact:b64e45-->The compact form attacks the first layer: it
 adds <!--fig:hinoki_compact_added_ms-->34<!--/fig--> ms in all.<!--/guard--> It was measured only
 with every layer masked.
+
+## The hybrid prover
+
+At a later revision (orchard <!--fig:hinoki_hybrid_orchard_rev-->1763f46<!--/fig-->, which pins
+halo2 <!--fig:hinoki_hybrid_halo2_rev-->64b8146<!--/fig-->) the prototype has a second prover. It
+keeps Pallas for the gates and the lookups, runs the bit sum-check over a 64-bit field, and binds
+that sum-check's integer sums to the claim over Pallas by fingerprints modulo primes. It is always
+masked. The binary relation's witness can have columns of its own, which the arithmetic opening then
+leaves out. It is a hybrid of the prover above and [Tanuki](tanuki.md), and the study calls it
+Hinoki.
+
+<table>
+<thead><tr><th>Prover and profile</th><th>Proof</th><th>Verifier</th><th>Proof size</th><th>Prover's peak</th></tr></thead>
+<tbody><!--fig:hinoki_hybrid_rows-->
+<tr><td>hybrid, the binary witness in its own columns</td><td style="text-align: right">324 ms</td><td style="text-align: right">87 ms</td><td style="text-align: right">69.5 kbytes</td><td style="text-align: right">57 Mbytes</td></tr>
+<tr><td>hybrid, the binary witness in the arithmetic opening</td><td style="text-align: right">350 ms</td><td style="text-align: right">84 ms</td><td style="text-align: right">69.9 kbytes</td><td style="text-align: right">68 Mbytes</td></tr>
+<tr><td>the record's prover, compact masking (control)</td><td style="text-align: right">386 ms</td><td style="text-align: right">89 ms</td><td style="text-align: right">71.5 kbytes</td><td style="text-align: right">70 Mbytes</td></tr>
+<tr><td>the record's prover, no masking (control)</td><td style="text-align: right">349 ms</td><td style="text-align: right">86 ms</td><td style="text-align: right">66.3 kbytes</td><td style="text-align: right">128 Mbytes</td></tr><!--/fig--></tbody>
+</table>
+
+The <!--guard:hinoki_hybrid_controls:e0b641-->last two rows are the prover of the sections above,
+measured again at this revision as controls: they agree with its table.<!--/guard-->
+A <!--guard:hinoki_hybrid_faster:4cd72f-->proof by the hybrid
+takes <!--fig:hinoki_hybrid_prove_s-->0.324<!--/fig--> s, <!--fig:hinoki_hybrid_less_pct-->16<!--/fig-->%
+less than that prover takes with compact masking, and less than it takes with no masking at
+all.<!--/guard--> It is <!--fig:hinoki_hybrid_proof_kb-->69 kbytes<!--/fig-->, its verifier
+takes <!--fig:hinoki_hybrid_verify_ms-->86.9<!--/fig--> ms, and its prover's peak
+is <!--fig:hinoki_hybrid_prove_peak_mb-->57<!--/fig--> Mbytes. <!--guard:hinoki_hybrid_separate:0b19cc-->Without
+the binary witness in its own columns a proof
+takes <!--fig:hinoki_hybrid_joined_ms-->350<!--/fig--> ms, so the separate columns
+save <!--fig:hinoki_hybrid_separate_ms-->27<!--/fig--> ms.<!--/guard--> <!--guard:hinoki_hybrid_plotted:6518e1-->The
+hybrid's two profiles are the family's masked configurations, shown where zero knowledge is
+required.<!--/guard-->
+
+By its traced proofs the commitment is <!--fig:hinoki_hybrid_commit_ms-->42.4<!--/fig--> ms, the
+reductions over Pallas <!--fig:hinoki_hybrid_pallas_ms-->18.4<!--/fig--> ms, the bit
+sum-check <!--fig:hinoki_hybrid_bits_ms-->43.4<!--/fig--> ms, and the
+opening <!--fig:hinoki_hybrid_opening_ms-->184<!--/fig--> ms. Of the opening the product trees
+are <!--fig:hinoki_hybrid_trees_ms-->54.6<!--/fig--> ms,
+BEEP <!--fig:hinoki_hybrid_beep_ms-->43.0<!--/fig--> ms, and the
+fingerprints <!--fig:hinoki_hybrid_fingerprints_ms-->4.1<!--/fig--> ms. The trace does not itemise
+the other <!--fig:hinoki_hybrid_opening_rest_ms-->82<!--/fig--> ms of the opening.
+
+The rates and the estimates below are still the earlier prover's, with no masking. No estimate
+for another circuit is of the hybrid.
 
 ## The verifier's stages
 

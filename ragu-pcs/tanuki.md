@@ -138,13 +138,14 @@ Tanuki's has <!--fig:tanuki_bits_over_hinoki_x-->1.1<!--/fig--> times the bits o
 to the same length.<!--/guard--> Hinoki's curve arithmetic is native, a slot for each field element.
 Tanuki's commits a result of 255 bits for each product, and one quotient for all of them.
 
-A <!--guard:tanuki_binary_lift:b863fd-->smaller change, which Hinoki could make as it is, is to keep
-the binary relation's bits out of the lift: that would save it
+A <!--guard:tanuki_binary_lift:b863fd-->smaller change within Hinoki is to keep the binary
+relation's bits out of the lift. By the stages above that would save it
 between <!--fig:hinoki_binary_lift_min_ms-->32<!--/fig-->
-and <!--fig:hinoki_binary_lift_max_ms-->65<!--/fig--> ms, the less if the bit sum-check and the
-rest of the opening follow the padded length, of the <!--fig:tanuki_saving_ms-->178<!--/fig--> ms
-that Tanuki saves.<!--/guard--> Tanuki does not use that change: its hashes are bits of the one
-witness and go through the lift.
+and <!--fig:hinoki_binary_lift_max_ms-->65<!--/fig--> ms, the less if the bit sum-check and the rest
+of the opening follow the padded length, of the <!--fig:tanuki_saving_ms-->178<!--/fig--> ms that
+Tanuki saves.<!--/guard--> Hinoki's [hybrid prover](hinoki-measurements.md#the-hybrid-prover) has
+since made that change, and measures <!--fig:hinoki_hybrid_separate_ms-->27<!--/fig--> ms for it.
+Tanuki does not use the change: its hashes are bits of the one witness and go through the lift.
 
 ## With zero knowledge
 
@@ -159,14 +160,14 @@ by <!--fig:hinoki_masking_rest_pct-->2.0<!--/fig-->%.<!--/guard--> Tanuki's part
 with its constraints' sum-check taken to mask as the bit sum-check does, and the proof and the
 verifier have what the masking adds to Hinoki's.
 
-That <!--guard:tanuki_zk:6cb34e-->gives <!--fig:tanuki_zk_ijs_ms-->198<!--/fig--> ms for the
+That <!--guard:tanuki_zk:4209d6-->gives <!--fig:tanuki_zk_ijs_ms-->198<!--/fig--> ms for the
 IronwoodJoinSplit, <!--fig:tanuki_zk_over_pct-->13<!--/fig-->% more than with none, against
-Hinoki's measured <!--fig:tanuki_zk_hinoki_ms-->386<!--/fig--> ms with the same masking and
-the <!--fig:tanuki_zk_kishu_ijs_ms-->307<!--/fig--> ms that the model gives one proof by Kishu with
-zero knowledge.<!--/guard--> Its proof is <!--fig:tanuki_zk_ijs_kb-->71 kbytes<!--/fig--> and its
-verifier <!--fig:tanuki_zk_ijs_verify_ms-->27<!--/fig--> ms. A recovery transaction of one input
-is <!--fig:tanuki_zk_recovery_ms-->93<!--/fig--> ms. <!--guard:tanuki_zk_points:ef6da0-->Each of
-Tanuki's configurations has one with zero knowledge beside it.<!--/guard-->
+the <!--fig:tanuki_zk_hinoki_ms-->324<!--/fig--> ms measured for Hinoki's hybrid prover, which is
+masked, and the <!--fig:tanuki_zk_kishu_ijs_ms-->307<!--/fig--> ms that the model gives one proof by
+Kishu with zero knowledge.<!--/guard--> Its proof is <!--fig:tanuki_zk_ijs_kb-->71 kbytes<!--/fig-->
+and its verifier <!--fig:tanuki_zk_ijs_verify_ms-->27<!--/fig--> ms. A recovery transaction of one
+input is <!--fig:tanuki_zk_recovery_ms-->93<!--/fig--> ms. <!--guard:tanuki_zk_points:ef6da0-->Each
+of Tanuki's configurations has one with zero knowledge beside it.<!--/guard-->
 
 Three cautions go with these figures. The masking has no security analysis that this study has seen.
 It is one implementation, measured before any tuning, so its cost is probably an upper estimate. And

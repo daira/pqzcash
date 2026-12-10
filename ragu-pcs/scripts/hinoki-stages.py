@@ -29,6 +29,7 @@ STAGES = (
     "commit",
     "product sumcheck",
     "lookup reduction",
+    "Pallas reductions",
     "bit sumcheck",
     "binary sumcheck",
     "opening",
@@ -46,12 +47,21 @@ def main():
             now, text = float(m.group(1)), m.group(2)
         if m := re.match(r"full_bitz completed (.+)", text):
             stage = m.group(1).replace("binary hash sumcheck", "binary sumcheck")
+            # The prover that runs the bit sum-check over the 64-bit field prefixes its stages.
+            stage = stage.removeprefix("Akita ")
             # A stage's time is from the line before it. The first stage of a proof follows
             # that proof's synthesis, which the benchmark times and which is taken off below.
             current[stage] = None if last is None else now - last
         elif m := re.match(r"bitz_integer folds_ms=([\d.]+) product_reduction_ms=([\d.]+)", text):
             current["integer folds"] = float(m.group(1))
             current["product reduction"] = float(m.group(2))
+            continue
+        elif m := re.match(
+            r"akita_opening folds_ms=([\d.]+) fingerprints_ms=([\d.]+) gkr_ms=([\d.]+)", text
+        ):
+            current["integer folds"] = float(m.group(1))
+            current["fingerprints"] = float(m.group(2))
+            current["product reduction"] = float(m.group(3))
             continue
         elif m := re.match(r"beep_opening total_ms=([\d.]+)(.*)", text):
             current["BEEP opening"] = float(m.group(1))
@@ -97,7 +107,13 @@ def main():
     for stage in stages:
         ms = median(stage) - (median("synthesis") if stage == "witness" else 0)
         print(f"{stage}\t{ms:.1f}")
-    for part in ("integer folds", "product reduction", "BEEP opening", "BEEP grinding"):
+    for part in (
+        "integer folds",
+        "fingerprints",
+        "product reduction",
+        "BEEP opening",
+        "BEEP grinding",
+    ):
         if all(part in r for r in runs):
             print(f"opening: {part}\t{median(part):.1f}")
     for part in ("checks bytes", "reduction bytes", "opening bytes", "proof bytes"):

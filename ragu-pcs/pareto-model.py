@@ -6743,10 +6743,8 @@ def hinoki_masking_kind(variant):
     return "zk" if ladder.startswith(HINOKI_ZK_LADDERS) else "partial"
 
 
-def hinoki_variant_record(name):
-    """A profile's measurements in the form of the measured record."""
-    v = HINOKI_VARIANTS[name]
-    opening = v["opening_ms"]
+def hinoki_record_of(v):
+    """A table's row of a profile's measurements, in the form of the measured record."""
     return dict(
         # the medians of the profile's ten proofs, which the table has
         prove_ms=(v["prove_ms"],),
@@ -6769,6 +6767,11 @@ def hinoki_variant_record(name):
         masked=hinoki_masking_kind(v) == "zk",
         traced_prove_ms=v["traced_prove_ms"],
     )
+
+
+def hinoki_variant_record(name):
+    """A profile's measurements at the revision of the record."""
+    return hinoki_record_of(HINOKI_VARIANTS[name])
 
 
 HINOKI = dict(
@@ -6834,15 +6837,64 @@ def hinoki_profiles(masked):
     )
 
 
-HINOKI_PLOTTED_PROFILES = {
-    masked: [
-        n
-        for n in hinoki_profiles(masked)
-        if hinoki_profile_product(n)
-        <= HINOKI_PROFILE_THRESHOLD * hinoki_profile_product(hinoki_profiles(masked)[0])
-    ]
-    for masked in (False, True)
+# The prototype's later revision adds a prover that keeps Pallas for the gates and the lookups
+# and runs the bit sum-check over the 64-bit field, with fingerprints modulo primes that bind
+# its integer sums to the claim over Pallas. It is a hybrid of Hinoki and Tanuki, and the model
+# calls it Hinoki (the user). It is masked. Its two profiles have the binary relation's
+# witness in columns of its own, outside the arithmetic opening, or not. The same benchmark
+# still runs the prover of the record, and two of that prover's profiles were measured again
+# beside the hybrid's as controls (estimates/hinoki-hybrid.tsv, by scripts/hinoki-variants.sh
+# at the revisions below with the later patches).
+HINOKI_HYBRID_REVISIONS = dict(
+    orchard="1763f46a6e16d4bfb367b4719dad803cd8021c1a",
+    halo2="64b8146cc3903c2a02c4c4935a1aaa2a44750414",
+)
+with (HERE / "estimates" / "hinoki-hybrid.tsv").open() as f:
+    HINOKI_HYBRID_VARIANTS = {
+        row["variant"]: {
+            k: (v if k in ("variant", "ladder") else float(v) if v else None)
+            for k, v in row.items()
+        }
+        for row in csv.DictReader(f, delimiter="\t")
+    }
+HINOKI_HYBRID, HINOKI_HYBRID_JOINED = "hybrid", "hybrid-joined"
+HINOKI_HYBRID_PROFILES = {
+    HINOKI_HYBRID: "the binary witness in its own columns",
+    HINOKI_HYBRID_JOINED: "the binary witness in the arithmetic opening",
 }
+HINOKI_HYBRID_CONTROLS = (HINOKI_UNMASKED, HINOKI_MASKED)
+assert set(HINOKI_HYBRID_VARIANTS) == set(HINOKI_HYBRID_PROFILES) | set(HINOKI_HYBRID_CONTROLS)
+
+
+def hinoki_hybrid_product(name):
+    v = HINOKI_HYBRID_VARIANTS[name]
+    return v["prove_ms"] * v["proof_bytes"]
+
+
+# The masked profiles that are configurations are those within the threshold of the least
+# product over both provers, and the unmasked ones those within it of the least unmasked.
+_least_masked = min(
+    [hinoki_hybrid_product(n) for n in HINOKI_HYBRID_PROFILES]
+    + [hinoki_profile_product(n) for n in hinoki_profiles(True)]
+)
+HINOKI_PLOTTED_PROFILES = {
+    False: [
+        n
+        for n in hinoki_profiles(False)
+        if hinoki_profile_product(n)
+        <= HINOKI_PROFILE_THRESHOLD * hinoki_profile_product(hinoki_profiles(False)[0])
+    ],
+    True: [
+        n
+        for n in hinoki_profiles(True)
+        if hinoki_profile_product(n) <= HINOKI_PROFILE_THRESHOLD * _least_masked
+    ],
+}
+HINOKI_PLOTTED_HYBRID = [
+    n
+    for n in sorted(HINOKI_HYBRID_PROFILES, key=hinoki_hybrid_product)
+    if hinoki_hybrid_product(n) <= HINOKI_PROFILE_THRESHOLD * _least_masked
+]
 # The prototype's archived benchmark, replayed at the revision it names (scripts/hinoki-replay.sh):
 # its Action circuit, which has no binary relation, and an earlier recovery circuit, whose
 # compiled relations' counts these are. The replay's sweep proves each at several opening
@@ -8441,8 +8493,7 @@ FIELD[Family.FLOCK_AKITA_Q128] = Arithmetization.BOOLEAN
 # is one proof with no accumulation. A profile with masking is shown where zero knowledge is
 # required, and one without where it is not. The opening is BEEP's, so they are ranked with the
 # configurations derived from BEEP.
-def hinoki_point(name):
-    r = hinoki_variant_record(name)
+def hinoki_point(r, prover):
     work = round(r["prove_ms"][0] * WORD_MULTS_PER_MS)
     verify = round(r["verify_ms"][0] * WORD_MULTS_PER_MS)
     return dict(
@@ -8474,24 +8525,32 @@ def hinoki_point(name):
         # A one-proof configuration's verifier is of the circuit that it carries.
         verify_by_app={"ironwood_joinsplit": verify},
         label=f"2^{r['padded_log']} witness bits in 2^{r['rows_log']} rows, rates 1/{2 ** r['rate_logs'][0]} and 1/{2 ** r['rate_logs'][1]}, later folds by {2 ** r['fold_log']}, {r['query_grinding_bits']}-bit grinding, BLAKE3 tree, measured, "
-        + ("experimental masking for zero knowledge" if r["masked"] else "no zero knowledge"),
+        + ("experimental masking for zero knowledge" if r["masked"] else "no zero knowledge")
+        + prover,
     )
 
 
+for _name in HINOKI_PLOTTED_HYBRID:
+    points.append(
+        hinoki_point(
+            hinoki_record_of(HINOKI_HYBRID_VARIANTS[_name]),
+            f", bit sum-check over the 64-bit field, {HINOKI_HYBRID_PROFILES[_name]}",
+        )
+    )
 for _masked in (True, False):
     for _name in HINOKI_PLOTTED_PROFILES[_masked]:
         if _name != HINOKI_UNMASKED:
-            points.append(hinoki_point(_name))
+            points.append(hinoki_point(hinoki_variant_record(_name), ""))
 # The record's own profile is last, and the estimated configurations are made from it. Each of
 # those is for a design and a padded length, carrying the applications whose witnesses pad to
 # that length. It has a transaction's time, a proof's size, and a verifier's time, and no
 # memory; it is plotted against those alone (`measures`).
 assert HINOKI_PLOTTED_PROFILES[False][0] == HINOKI_UNMASKED
-points.append(hinoki_point(HINOKI_UNMASKED))
+points.append(hinoki_point(hinoki_variant_record(HINOKI_UNMASKED), ""))
 _hinoki_measured = points[-1]
 assert len({p["label"] for p in points if p["family"] == Family.HINOKI_PASTA}) == sum(
     map(len, HINOKI_PLOTTED_PROFILES.values())
-)
+) + len(HINOKI_PLOTTED_HYBRID)
 for _design, _name in HINOKI_DESIGNS.items():
     _by_length = {}
     for (_app, _d), _e in HINOKI_ESTIMATES.items():
@@ -11678,6 +11737,10 @@ def define_figures():
     # Hinoki's measurements, and this model's BitZ beside them.
     hk, hvar = HINOKI, HINOKI_VARIANTS
     hk_masked = hinoki_variant_record(HINOKI_MASKED)
+    hy, hy_joined = (
+        hinoki_record_of(HINOKI_HYBRID_VARIANTS[n]) for n in (HINOKI_HYBRID, HINOKI_HYBRID_JOINED)
+    )
+    hyv = HINOKI_HYBRID_VARIANTS
     hk_verify = statistics.median(hk["verify_ms"])
     hk_traced = hk["traced_prove_ms"]
     fig("hinoki_orchard_rev", hk["orchard_revision"][:7])
@@ -11714,11 +11777,87 @@ def define_figures():
     fig("hinoki_binary_pct", round(100 * hk["stage_ms"]["binary"] / hk_traced))
     fig("hinoki_commitment_pct", round(100 * hk["stage_ms"]["commitment"] / hk_traced))
     fig("hinoki_witness_stage_pct", round(100 * hk["stage_ms"]["witness"] / hk_traced))
-    fig("hinoki_over_bitz_x", sig(hk_masked["prove_ms"][0] / 1000 * RATE_PER_S / bitz_js[1], 2))
+    fig("hinoki_over_bitz_x", sig(hy["prove_ms"][0] / 1000 * RATE_PER_S / bitz_js[1], 2))
     guard(
         "bitz_probably_optimistic",
         "Hinoki's measured time for the IronwoodJoinSplit with its experimental masking is over four times this model's time for BitZ in one proof with zero knowledge",
-        hk_masked["prove_ms"][0] / 1000 * RATE_PER_S > 4 * bitz_js[1],
+        hy["prove_ms"][0] / 1000 * RATE_PER_S > 4 * bitz_js[1],
+    )
+    # The hybrid prover at the later revision.
+    fig("hinoki_hybrid_orchard_rev", HINOKI_HYBRID_REVISIONS["orchard"][:7])
+    fig("hinoki_plotted_hybrid", len(HINOKI_PLOTTED_HYBRID))
+    fig("hinoki_hybrid_halo2_rev", HINOKI_HYBRID_REVISIONS["halo2"][:7])
+    fig("hinoki_hybrid_prove_s", sig(hy["prove_ms"][0] / 1000, 3))
+    fig("hinoki_hybrid_proof_kb", kb(hy["proof_bytes"]))
+    fig("hinoki_hybrid_verify_ms", sig(hy["verify_ms"][0], 3))
+    fig("hinoki_hybrid_prove_peak_mb", fmt(round(hy["prove_peak_bytes"] / 1e6)))
+    fig("hinoki_hybrid_joined_ms", round(hy_joined["prove_ms"][0]))
+    fig("hinoki_hybrid_separate_ms", round(hy_joined["prove_ms"][0] - hy["prove_ms"][0]))
+    fig("hinoki_hybrid_less_pct", round(100 * (1 - hy["prove_ms"][0] / hk_masked["prove_ms"][0])))
+    hybrid_row = hyv[HINOKI_HYBRID]
+    hybrid_trees = hybrid_row["opening_product_reduction_ms"]
+    hybrid_beep = hybrid_row["opening_BEEP_opening_ms"]
+    hybrid_small = hybrid_row["opening_integer_folds_ms"] + hybrid_row["opening_fingerprints_ms"]
+    fig("hinoki_hybrid_commit_ms", sig(hybrid_row["commit_ms"], 3))
+    fig("hinoki_hybrid_pallas_ms", sig(hybrid_row["Pallas_reductions_ms"], 3))
+    fig("hinoki_hybrid_bits_ms", sig(hybrid_row["bit_sumcheck_ms"], 3))
+    fig("hinoki_hybrid_opening_ms", round(hybrid_row["opening_ms"]))
+    fig("hinoki_hybrid_trees_ms", sig(hybrid_trees, 3))
+    fig("hinoki_hybrid_beep_ms", sig(hybrid_beep, 3))
+    fig("hinoki_hybrid_fingerprints_ms", sig(hybrid_row["opening_fingerprints_ms"], 2))
+    fig(
+        "hinoki_hybrid_opening_rest_ms",
+        round(hybrid_row["opening_ms"] - hybrid_trees - hybrid_beep - hybrid_small),
+    )
+    hybrid_rows = []
+    for name, what in (
+        (HINOKI_HYBRID, "hybrid, " + HINOKI_HYBRID_PROFILES[HINOKI_HYBRID]),
+        (HINOKI_HYBRID_JOINED, "hybrid, " + HINOKI_HYBRID_PROFILES[HINOKI_HYBRID_JOINED]),
+        (HINOKI_MASKED, "the record's prover, compact masking (control)"),
+        (HINOKI_UNMASKED, "the record's prover, no masking (control)"),
+    ):
+        v = hyv[name]
+        cells = [
+            f"{round(v['prove_ms'])} ms",
+            f"{round(v['verify_ms'])} ms",
+            f"{sig(v['proof_bytes'] / 1000, 3)} kbytes",
+            f"{round(v['prove_peak_bytes'] / 1e6)} Mbytes",
+        ]
+        hybrid_rows.append(
+            f"<tr><td>{what}</td>"
+            + "".join(f'<td style="text-align: right">{c}</td>' for c in cells)
+            + "</tr>"
+        )
+    fig("hinoki_hybrid_rows", "\n" + "\n".join(hybrid_rows))
+    guard(
+        "hinoki_hybrid_controls",
+        "the record's prover, measured again at the later revision at two profiles, gives its proof's time within a fiftieth of the record's table and its unmasked proof's size exactly",
+        all(
+            abs(hyv[n]["prove_ms"] / hvar[n]["prove_ms"] - 1) < 0.02 for n in HINOKI_HYBRID_CONTROLS
+        )
+        and hyv[HINOKI_UNMASKED]["proof_bytes"] == hvar[HINOKI_UNMASKED]["proof_bytes"],
+    )
+    guard(
+        "hinoki_hybrid_faster",
+        "the hybrid with the binary witness in its own columns proves in less time than the record's prover does with compact masking, by over a tenth, and in less than it does with no masking; its proof is smaller than the masked one",
+        hy["prove_ms"][0] < 0.9 * hyv[HINOKI_MASKED]["prove_ms"]
+        and hy["prove_ms"][0] < hyv[HINOKI_UNMASKED]["prove_ms"]
+        and hy["proof_bytes"] < hyv[HINOKI_MASKED]["proof_bytes"],
+    )
+    guard(
+        "hinoki_hybrid_separate",
+        "keeping the binary witness in columns of its own saves the hybrid between a twentieth and a tenth of its proof's time",
+        0.05 < 1 - hy["prove_ms"][0] / hy_joined["prove_ms"][0] < 0.1,
+    )
+    guard(
+        "hinoki_hybrid_plotted",
+        "the masked configurations of the family are the hybrid's two profiles; no masked profile of the record's prover is within the threshold of the hybrid's product of time and size",
+        HINOKI_PLOTTED_HYBRID == [HINOKI_HYBRID, HINOKI_HYBRID_JOINED]
+        and HINOKI_PLOTTED_PROFILES[True] == []
+        and sum(
+            p["family"] == Family.HINOKI_PASTA and "estimated" not in p and p["zk"] for p in points
+        )
+        == 2,
     )
     # The profiles, and which of them are configurations.
     masking_of = lambda v: (
@@ -11818,19 +11957,14 @@ def define_figures():
     )
     guard(
         "hinoki_profiles_plotted",
-        "with masking, the profiles whose product of time and size is within the threshold of the least are three, each with compact masking; with none, both measured profiles are; and each of the five is a configuration of the Hinoki family, shown where zero knowledge is required if it is masked and where it is not otherwise",
-        len(HINOKI_PLOTTED_PROFILES[True]) == 3
-        and all(masking_of(hvar[n]) == "compact" for n in HINOKI_PLOTTED_PROFILES[True])
-        and HINOKI_PLOTTED_PROFILES[False] == hinoki_profiles(False)
+        "with no masking, both measured profiles are within the threshold of the least product of time and size, and each is a configuration of the Hinoki family, shown where zero knowledge is not required",
+        HINOKI_PLOTTED_PROFILES[False] == hinoki_profiles(False)
         and len(HINOKI_PLOTTED_PROFILES[False]) == 2
-        and all(
-            sum(
-                p["family"] == Family.HINOKI_PASTA and "estimated" not in p and p["zk"] == masked
-                for p in points
-            )
-            == len(HINOKI_PLOTTED_PROFILES[masked])
-            for masked in (False, True)
-        ),
+        and sum(
+            p["family"] == Family.HINOKI_PASTA and "estimated" not in p and not p["zk"]
+            for p in points
+        )
+        == 2,
     )
     guard(
         "hinoki_masking_cost",
@@ -12548,7 +12682,7 @@ def define_figures():
     )
     tanuki_zk_kishu_ms = tanuki_zk_kishu("ironwood_joinsplit")
     fig("tanuki_zk_kishu_ijs_ms", round(tanuki_zk_kishu_ms))
-    fig("tanuki_zk_hinoki_ms", round(hk_masked["prove_ms"][0]))
+    fig("tanuki_zk_hinoki_ms", round(hy["prove_ms"][0]))
     guard(
         "tanuki_zk_masking",
         "by Hinoki's two profiles, masking adds over a quarter to the commitment, between a tenth and a quarter to the bit sum-check, and over a half to BEEP's work less its grinding, and changes the rest of a proof by under a twentieth",
@@ -12559,9 +12693,9 @@ def define_figures():
     )
     guard(
         "tanuki_zk",
-        "with Hinoki's masking Tanuki's estimated proof of the IronwoodJoinSplit takes between a tenth and a fifth longer than with none; it is between a half and three fifths of Hinoki's measured masked proof, and between three fifths and seven tenths of the model's one proof by Kishu with zero knowledge at the default floor",
+        "with Hinoki's masking Tanuki's estimated proof of the IronwoodJoinSplit takes between a tenth and a fifth longer than with none; it is between three fifths and seven tenths of the measured proof of Hinoki's hybrid, and of the model's one proof by Kishu with zero knowledge at the default floor",
         1.1 < tanuki_zk["prove_ms"] / tanuki_js["prove_ms"] < 1.2
-        and 0.5 < tanuki_zk["prove_ms"] / hk_masked["prove_ms"][0] < 0.6
+        and 0.6 < tanuki_zk["prove_ms"] / hy["prove_ms"][0] < 0.7
         and 0.6 < tanuki_zk["prove_ms"] / tanuki_zk_kishu_ms < 0.7,
     )
     guard(

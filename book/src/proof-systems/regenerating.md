@@ -358,6 +358,25 @@ model's orchard revision.
   scripts/hinoki-census.sh ORCHARD_CLONE DIRECTORY > estimates/hinoki-census.tsv
   ```
 
+### The hybrid prover's revision
+
+`HINOKI_HYBRID_VARIANTS` is
+[`estimates/hinoki-hybrid.tsv`](../../../ragu-pcs/estimates/hinoki-hybrid.tsv), by the same script
+at the revisions that `HINOKI_HYBRID_REVISIONS` names, with the patches for those revisions:
+[`scripts/patches/orchard/0006-*`](../../../ragu-pcs/scripts/patches/orchard/) and
+[`scripts/patches/halo2/0006-*`](../../../ragu-pcs/scripts/patches/halo2/). They do what the
+patches above do, and add the timers to the hybrid's prover and verifier. Each applies to an
+unpatched clone, not on top of the patches above. The script's `hybrid` profiles are that prover,
+and two of the earlier prover's profiles are run beside them as controls:
+
+```
+scripts/hinoki-variants.sh run DIRECTORY target/release/deps/recovery-* \
+    hybrid hybrid-joined plain masked-compact
+scripts/hinoki-variants.sh table DIRECTORY > estimates/hinoki-hybrid.tsv
+```
+
+The census at these revisions is the table above unchanged.
+
 ### The earlier measurement
 
 `HINOKI_EARLIER` and `HINOKI_EARLIER_VERIFY_STAGE_MS` are typed from runs at the earlier revision,
