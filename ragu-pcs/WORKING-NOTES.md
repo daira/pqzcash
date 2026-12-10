@@ -8852,3 +8852,35 @@ modulus, to fold into one.
 **How to work here**: when a width is the product of several factors, guard the product; a
 parameter that is a trade between two parties should say which party's cost binds in each
 setting; and before building on a route, check its own bound.
+
+## 2026-12-10, last: a merge's charge, the page's defaults, and where the branch stands
+
+Branch `tanuki`, draft zcash/pqzcash#53. The commits since the pull request was opened are not
+pushed, and its description is of the branch as it was then.
+
+**A merge is charged for the fingerprint route's weights**: two multiplications for each row of
+the grid and two for each column, for each prime, in its circuit. Each merged step takes the grid
+that costs it fewest digits, which is square or twice as tall. At $2^{21}$ digits the merge's
+multiplications are 1.08 million digits beside 91,000 for the column sums. So with proof-carrying
+data the limb route is the cheaper, and with one proof the fingerprint route is. The counts are
+from how the claim has to be checked, not from an implementation, and the work may be deferrable
+to the decider (the user is fairly sure that it is), which the circuits page says is not worked
+out.
+
+**The figures as they stand**, with zero knowledge at the default floor. Kishu, the
+IronwoodJoinSplit: 0.307 s in one proof by the fingerprint route, and 0.376 s in two steps with
+proof-carrying data by limbs. Tanuki: 175 ms with no zero knowledge, 198 ms with Hinoki's masking.
+Hinoki, measured at orchard c454be8: 353 ms with no masking, 386 ms with compact masking.
+
+**The frontier page opens** at 128-bit hash-based soundness and no proof-carrying data (the user).
+
+**Tal Derei built Tanuki**, compiled from the Halo 2 circuit: 751 ms on an M3 Pro, against 515 ms
+for a hybrid that keeps Pallas for the gates and takes the 64-bit field for the bit sum-check, which
+he kept. Tanuki's page reports it and says that it does not confirm the page's estimates. The
+prototype has moved to halo2 70562ba5 and orchard 1763f46a: that hybrid, the hash-only columns out
+of the arithmetic opening, and reused work in the opening. The model's Hinoki is two steps behind.
+
+**Open, in the order that the user set**: the model's Hinoki moved to that revision, which is a
+benchmark; then whether a merge can defer the route's weights. After those: the sketch's two holes,
+which are the tensor form's argument and a 64-bit word's values that are not below the modulus;
+guards of today that hold more than one claim; and the pull request's description.
