@@ -38,10 +38,7 @@ is <!--fig:hinoki_peak_mb-->1,776<!--/fig--> Mbytes. That peak is reached while
 a step that includes a mock prover's check of the circuit, and the proofs that follow do not exceed
 it. So the prover's own peak is at most this figure, and is not measured separately. Synthesis of
 the circuit's advice, <!--fig:hinoki_synthesis_ms-->47.3<!--/fig--> ms, is not in the prover's time;
-the benchmark is patched to time the two apart. <!--guard:hinoki_against_prototypes:4d500c-->That is
-under a hundredth of the [PLONK with FRI prototype](pareto-template.html#plonk-fri)'s time, for a
-proof under a third of the size.<!--/guard--> The two circuits are not the same: this one hashes its
-tree and its BLAKE2b in the binary field, where the other's tree is Poseidon.
+the benchmark is patched to time the two apart.
 
 Ten traced proofs give the stages' shares, by their medians. <!--guard:hinoki_stages:18d057-->The
 largest is the product trees of the opening, by which BitZ lifts a claim over Pallas into the binary
