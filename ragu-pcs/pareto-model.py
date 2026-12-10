@@ -1990,50 +1990,76 @@ SINSEMILLA_COMMITTED_PRODUCTS = 2 * SINSEMILLA_HALF_MONOMIALS
 SINSEMILLA_CHUNK_DIGITS_KISHU, SINSEMILLA_CHUNK_PIOP = selection(SINSEMILLA_CHUNK_BITS)
 assert SINSEMILLA_CHUNK_DIGITS_KISHU == SINSEMILLA_COMMITTED_PRODUCTS + 2 * VALUE_DIGITS
 REDUCTIONS_PIOP = (4000, 12000, 0)
+
 # Two routes for Kishu's Pasta multiplication a b = k p + r over committed bits, since Akita's
 # claims are in one fixed field and the relation cannot be checked modulo it alone: the prover
-# could choose r. Limbs: the relation is checked coefficient by coefficient over 29-bit limbs,
-# which are linear in the bits and cost nothing to commit; each of the 17 coefficients is one
-# constraint of up to 9 product terms, bounded below q/2 so that it holds over the integers,
-# with a committed carry of about 34 bits; the result, the quotient and the carries are
-# committed. Fingerprint: as BitZ, the relation is checked in each of three PIOP instances
-# over random 52-bit primes; each instance's evaluation claim becomes about
-# sqrt(2^(step rank)) integer column sums by BitZ's tensor split, each exact as one claim in
-# the 64-bit field, and the sums are committed as digits of 61 bits, the route's cost per step.
-# On this route a step's multiplications share ONE quotient (the user, 2026-12-10). A
-# multiplication commits its result alone. After the witness is committed the verifier draws a
-# weight of QUOTIENT_WEIGHT_BITS bits for each multiplication, and the prover commits the one
-# integer K with sum_i rho_i (a_i b_i - r_i) = K p, before the primes are drawn. A relation
-# that does not hold modulo p survives the weights with probability about 2^-128, and the one
-# identity, an integer of about SHARED_QUOTIENT_BITS + 255 bits, is satisfied by a random
-# 52-bit prime with probability about 2^-43 if it is nonzero. Each multiplication's term
-# carries its weight as a constant of the prime's size. Not counted: the verifier's
-# derivation of the weights, a hash for every few of them.
+# could choose r.
+#
+# Limbs: the relation is checked coefficient by coefficient over 29-bit limbs, which are
+# linear in the bits and cost nothing to commit; each of the 17 coefficients is one constraint
+# of up to 9 product terms, bounded below q/2 so that it holds over the integers, with a
+# committed carry of about 34 bits; the result, the quotient and the carries are committed.
 MULT_LIMBS = 9  # 29-bit limbs of a 255-bit value
 assert SELECTION_LIMBS == MULT_LIMBS
 MULT_CARRY_BITS = 34
 MULT_COEFFICIENTS = 2 * MULT_LIMBS - 1
+
+# Fingerprint: as BitZ, the relation is checked in each of FINGERPRINT_INSTANCES PIOP
+# instances, each over a random prime of FINGERPRINT_PRIME_BITS bits. Each instance's
+# evaluation claim becomes integer column sums by BitZ's tensor split, each exact as one claim
+# in the 64-bit field and committed as a word of COLUMN_SUM_BITS bits: the route's cost per
+# step. A sum has as many terms as keep it exact, so the sums are the step's length divided
+# by that many ({tanuki,kishu}_fingerprint_step_sums). On this route a step's multiplications
+# share ONE quotient. A multiplication commits its result alone. After the witness is
+# committed the verifier draws one challenge of TENSOR_WEIGHT_BITS bits for each bit of a
+# multiplication's index, and a multiplication's weight is the product of the challenges that
+# its index selects. The prover then commits the one integer K with
+# ∑_i ρ_i (a_i b_i - r_i) = K p, before the primes are drawn. A relation that does not hold
+# modulo p survives the weights with probability about 2^-128. The sum less K p, an integer
+# of about TENSOR_INTEGER_BITS bits, is then tested against the primes, which a nonzero one
+# passes with probability about 2^-125 (fingerprint_error_bits). The verifier derives no
+# weight for each multiplication.
+MULT_LIMBS = 9  # 29-bit limbs of a 255-bit value
+assert SELECTION_LIMBS == MULT_LIMBS
+MULT_CARRY_BITS = 34
+MULT_COEFFICIENTS = 2 * MULT_LIMBS - 1
+
+# Fingerprint: as BitZ, the relation is checked in each of three PIOP instances over random
+# primes of length FINGERPRINT_PRIME_BITS. Each instance's evaluation claim becomes
+# {tanuki,kishu}_fingerprint_step_sums(step_rank) (about sqrt(2^step_rank)) integer column
+# sums by BitZ's tensor split, each exact as one claim in the 64-bit field. The sums are
+# committed as digits of 64 bits, the route's cost per step. On this route a step's
+# multiplications share ONE quotient. A multiplication commits its result alone. After the
+# witness is committed the verifier draws one challenge of TENSOR_WEIGHT_BITS bits for each
+# bit of a multiplication's index, and a multiplication's weight is the product of the
+# challenges that its index selects. The prover then commits the one integer K with
+# ∑_i ρ_i (a_i b_i - r_i) = K p, before the primes are drawn. A relation that does not hold
+# modulo p survives the weights with probability at most 2^-125. The sum less K p, an
+# integer of about TENSOR_INTEGER_BITS bits, is then tested against FINGERPRINT_INSTANCES
+# random primes each of length FINGERPRINT_PRIME_BITS. The verifier derives no weight for
+# each multiplication.
 FINGERPRINT_INSTANCES = 3
-FINGERPRINT_PRIME_BYTES = 8
-COLUMN_SUM_BITS = 61
+COLUMN_SUM_BITS = 64
+FINGERPRINT_PRIME_BITS = 54
+FINGERPRINT_PRIME_BYTES = ceil_div(FINGERPRINT_PRIME_BITS, 8)  # a round's element
 QUOTIENT_WEIGHT_BITS = 128
+
 # The widths behind the shared quotient's soundness sketch (the circuits page). A relation's
 # residual a b - r is below 2^RELATION_RESIDUAL_BITS in absolute value where its factors are
 # linear forms with small coefficients in values below p. The weighted sum of up to
 # 2^SHARED_QUOTIENT_LOG_RELATIONS of them, less K p, is the integer that the primes test.
-FINGERPRINT_PRIME_BITS = 52
 RELATION_RESIDUAL_BITS = 2 * BITS_PER_VALUE + 2
 SHARED_QUOTIENT_LOG_RELATIONS = 24
 FINGERPRINT_INTEGER_BITS = (
     RELATION_RESIDUAL_BITS + QUOTIENT_WEIGHT_BITS + SHARED_QUOTIENT_LOG_RELATIONS + 1
 )
-SHARED_QUOTIENT_BITS = FINGERPRINT_INTEGER_BITS - (BITS_PER_VALUE - 1)
 # Weights that are a tensor of one challenge for each bit of a relation's index, each challenge
 # wide enough for the Schwartz-Zippel bound over that many variables.
 TENSOR_WEIGHT_BITS = QUOTIENT_WEIGHT_BITS + math.ceil(math.log2(SHARED_QUOTIENT_LOG_RELATIONS))
 TENSOR_INTEGER_BITS = (
     RELATION_RESIDUAL_BITS + TENSOR_WEIGHT_BITS * SHARED_QUOTIENT_LOG_RELATIONS + 1
 )
+SHARED_QUOTIENT_BITS = TENSOR_INTEGER_BITS - (BITS_PER_VALUE - 1)
 
 
 def fingerprint_primes_log():
@@ -2262,25 +2288,59 @@ def recovery_kishu_mults(route):
     return RECOVERY_MULTS - (estimate - windows) * INCOMPLETE_ADDITION_MULTS
 
 
-def fingerprint_step_sums(log_len):
-    """The fingerprint route's column sums for a step of 2^log_len digits, the whole step and
-    not one circuit of it: about the square root of the length for each instance."""
-    return FINGERPRINT_INSTANCES * math.ceil(2 ** (log_len / 2))
+# A column sum is exact as one claim in the 64-bit field if it cannot wrap around the modulus.
+# Each of its terms is a row's weight, which is below the prime, times a committed digit. Where
+# the digits are bits, as Tanuki's are, a sum of 2^COLUMN_TERMS_LOG_BITS terms is below the
+# modulus. Kishu's digits are signed and reach DIGIT_MAX in magnitude, so its sums have fewer
+# terms, 2^COLUMN_TERMS_LOG_KISHU, and stay below half the modulus in magnitude.
+FP64_MODULUS = 2**64 - 59
+COLUMN_TERMS_LOG_BITS = COLUMN_SUM_BITS - FINGERPRINT_PRIME_BITS
+COLUMN_TERMS_LOG_KISHU = (
+    COLUMN_TERMS_LOG_BITS - 1 - math.ceil(math.log2(DIGIT_MAX[LatticeVariant.KISHU]))
+)
+assert (2**FINGERPRINT_PRIME_BITS - 1) * 2**COLUMN_TERMS_LOG_BITS < FP64_MODULUS
+assert (
+    2
+    * (2**FINGERPRINT_PRIME_BITS - 1)
+    * 2**COLUMN_TERMS_LOG_KISHU
+    * DIGIT_MAX[LatticeVariant.KISHU]
+    < FP64_MODULUS
+)
 
 
-def fingerprint_step_digits(log_len):
+def fingerprint_step_sums_for_cap(log_len, cap):
+    # log2 of the number of terms in each of the fingerprint route's column sums, for a
+    # step of 2^log_len digits. This is about sqrt(2^log_len), capped at 2^cap so that each
+    # sum fits in the 64-bit field, which is asserted above for each case.
+    log_column_sum_terms = min(cap, log_len // 2)
+
+    return FINGERPRINT_INSTANCES * math.ceil(2 ** (log_len - log_column_sum_terms))
+
+
+def tanuki_fingerprint_step_sums(log_len):
+    """The number of column sums on Tanuki's fingerprint route, for a witness of 2^log_len
+    bits."""
+    return fingerprint_step_sums_for_cap(log_len, COLUMN_TERMS_LOG_BITS)
+
+
+def kishu_fingerprint_step_sums(log_len):
+    """The number of column sums on Kishu's fingerprint route."""
+    return fingerprint_step_sums_for_cap(log_len, COLUMN_TERMS_LOG_KISHU)
+
+
+def kishu_fingerprint_step_digits(log_len):
     """The digits that the route commits for a step beside its circuits: the column sums and
     the shared quotient."""
-    return fingerprint_step_sums(log_len) * word_digits(COLUMN_SUM_BITS) + word_digits(
+    return kishu_fingerprint_step_sums(log_len) * word_digits(COLUMN_SUM_BITS) + word_digits(
         SHARED_QUOTIENT_BITS
     )
 
 
-def fingerprint_step_range_mults(log_len):
+def kishu_fingerprint_step_range_mults(log_len):
     """The column sums' range checks beyond one product a digit, in word multiplications."""
     return piop_word_mults(
         (
-            fingerprint_step_sums(log_len) * word_range_products(COLUMN_SUM_BITS)
+            kishu_fingerprint_step_sums(log_len) * word_range_products(COLUMN_SUM_BITS)
             + word_range_products(SHARED_QUOTIENT_BITS),
             0,
             0,
@@ -3116,6 +3176,7 @@ assert kishu_cap_levels(HashPolicy.BLAKE3) == RECOVERY_CAP_LEVELS_KISHU
 # word, and the digits and constraints of absorbing transcript bytes. Here, before the
 # applications, since Zoodles prices its set openings with them.
 FP64_BITS = 64
+assert FP64_BITS >= COLUMN_SUM_BITS
 FP64_DIGITS = word_digits(FP64_BITS)  # an F_q value as digits: 21 tribits and a bit
 E_MULT_DIGITS = 2 * FP64_DIGITS  # a multiplication in E: its output, two F_q values, as digits
 STAGE_VALUE_COEFFICIENTS[LatticeVariant.KISHU] = (
@@ -7136,7 +7197,16 @@ def tanuki_application(app, route, hp=HashPolicy.BLAKE3, zk=False):
     digits = APPLICATIONS[app][arith][hp]
     assert not isinstance(digits, list), app  # an application of one circuit
     tribits = PIOP_WORK[app].tribits[arith][hp]
-    bits = digits + 2 * tribits
+    circuit_bits = digits + 2 * tribits
+    # A circuit with Pallas multiplications by the fingerprint route also commits the route's
+    # column sums for its witness, each a word, and the shared quotient.
+    route_bits = (
+        tanuki_fingerprint_step_sums(math.log2(circuit_bits)) * COLUMN_SUM_BITS
+        + SHARED_QUOTIENT_BITS
+        if APPLICATION_MULTS[app] and route == KishuMulRoute.FINGERPRINT
+        else 0
+    )
+    bits = circuit_bits + route_bits
     padded_log = math.ceil(math.log2(bits))
     stages = HINOKI["stage_ms"]
     untraced = HINOKI_PROVE_S * 1000 / HINOKI["traced_prove_ms"]
@@ -7168,6 +7238,7 @@ def tanuki_application(app, route, hp=HashPolicy.BLAKE3, zk=False):
     return dict(
         digits=digits,
         tribits=tribits,
+        route_bits=route_bits,
         witness_bits=bits,
         padded_log=padded_log,
         parts=parts,
@@ -7725,7 +7796,7 @@ def kishu_step_overhead_digits(log_len, hp):
     return absorb_digits(transcript, hp) + rounds * PIOP_ROUND_MULTS * e_mult_digits(hp)
 
 
-def fingerprint_step_extra_digits(log_len, hp):
+def kishu_fingerprint_step_extra_digits(log_len, hp):
     """The fingerprint route's digits on a step of 2^log_len digits that has multiplications:
     the column sums of its three instances, and their transcripts absorbed and verified in
     the merge above. A step of hashes alone runs no instance and pays nothing, so the routes
@@ -7733,7 +7804,7 @@ def fingerprint_step_extra_digits(log_len, hp):
     rounds = piop_rounds(2**log_len)
     transcripts = FINGERPRINT_INSTANCES * rounds * PIOP_ROUND_ELEMENTS * FINGERPRINT_PRIME_BYTES
     return (
-        fingerprint_step_digits(log_len)
+        kishu_fingerprint_step_digits(log_len)
         + absorb_digits(transcripts, hp)
         + FINGERPRINT_INSTANCES * rounds * PIOP_ROUND_MULTS * e_mult_digits(hp)
     )
@@ -7882,7 +7953,9 @@ def kishu_costs(
     chained = capacity > 0 and not alone
     capacity = max(capacity, 0)
     route_extra = (
-        fingerprint_step_extra_digits(step_log, hp) if route == KishuMulRoute.FINGERPRINT else 0
+        kishu_fingerprint_step_extra_digits(step_log, hp)
+        if route == KishuMulRoute.FINGERPRINT
+        else 0
     )
     commitments = (digits + overhead) * per_step_digit
     attempts = mask_attempts(alpha, log_n) if zk else 0
@@ -7922,7 +7995,7 @@ def kishu_costs(
             math.floor(capacity - route_extra) if chained and capacity > route_extra else None
         ),
         route_step=(
-            round(route_extra * per_step_digit + fingerprint_step_range_mults(step_log))
+            round(route_extra * per_step_digit + kishu_fingerprint_step_range_mults(step_log))
             if route == KishuMulRoute.FINGERPRINT
             else 0
         ),
@@ -7933,12 +8006,12 @@ def kishu_costs(
         nopcd_units=math.floor(circuits * 2**step_rank),
         nopcd_units_mults=math.floor(
             circuits * 2**step_rank
-            - (fingerprint_step_digits(step_log) if route == KishuMulRoute.FINGERPRINT else 0)
+            - (kishu_fingerprint_step_digits(step_log) if route == KishuMulRoute.FINGERPRINT else 0)
         ),
         nopcd_route_step=(
             round(
-                fingerprint_step_digits(step_log) * per_step_digit
-                + fingerprint_step_range_mults(step_log)
+                kishu_fingerprint_step_digits(step_log) * per_step_digit
+                + kishu_fingerprint_step_range_mults(step_log)
             )
             if route == KishuMulRoute.FINGERPRINT
             else 0
@@ -9391,6 +9464,28 @@ def define_figures():
     fig("relation_residual_bits", RELATION_RESIDUAL_BITS)
     fig("shared_quotient_log_relations", tex_pow2(SHARED_QUOTIENT_LOG_RELATIONS))
     fig("fingerprint_integer_bits", FINGERPRINT_INTEGER_BITS)
+    fig("fingerprint_prime_bits", FINGERPRINT_PRIME_BITS)
+    fig("fingerprint_prime_min", tex_pow2(FINGERPRINT_PRIME_BITS - 1))
+    fig("column_terms_kishu", tex_pow2(COLUMN_TERMS_LOG_KISHU))
+    fig("column_terms_bits", tex_pow2(COLUMN_TERMS_LOG_BITS))
+    kishu_sum_max = (
+        (2**FINGERPRINT_PRIME_BITS - 1)
+        * 2**COLUMN_TERMS_LOG_KISHU
+        * DIGIT_MAX[LatticeVariant.KISHU]
+    )
+    bits_sum_max = (2**FINGERPRINT_PRIME_BITS - 1) * 2**COLUMN_TERMS_LOG_BITS
+    guard(
+        "column_sum_exact",
+        "a column sum cannot wrap around the 64-bit field's modulus: a weight below the prime, times the most terms that a sum has, times the digit's greatest magnitude, is below half the modulus for Kishu's signed digits and below the modulus for digits that are bits; one more doubling of the terms would break each bound; and a sum's word is no wider than the field",
+        2 * kishu_sum_max < FP64_MODULUS <= 4 * kishu_sum_max
+        and bits_sum_max < FP64_MODULUS <= 2 * bits_sum_max
+        and COLUMN_SUM_BITS <= FP64_BITS
+        and all(
+            kishu_fingerprint_step_sums(e)
+            == FINGERPRINT_INSTANCES * 2 ** (e - COLUMN_TERMS_LOG_KISHU)
+            for e in range(2 * COLUMN_TERMS_LOG_KISHU, 26)
+        ),
+    )
     fig("fingerprint_factors", fingerprint_factors(FINGERPRINT_INTEGER_BITS))
     fig("fingerprint_primes_log", sig(fingerprint_primes_log(), 3))
     fig("fingerprint_error_bits", sig(fingerprint_error_bits(FINGERPRINT_INTEGER_BITS), 4))
@@ -9411,8 +9506,8 @@ def define_figures():
     )
     guard(
         "shared_quotient_error",
-        "with a weight drawn for each relation, three primes test the shared quotient's identity to between 126 and 127 bits, under the 128 of the weights and about a bit under what they gave a relation with its own quotient",
-        126 < fingerprint_error_bits(FINGERPRINT_INTEGER_BITS) < 127 < QUOTIENT_WEIGHT_BITS
+        "with a weight drawn for each relation, three primes test the shared quotient's identity to over 128 bits, about a bit under what they give a relation with its own quotient",
+        fingerprint_error_bits(FINGERPRINT_INTEGER_BITS) > 128
         and 0.5
         < fingerprint_error_bits(RELATION_RESIDUAL_BITS)
         - fingerprint_error_bits(FINGERPRINT_INTEGER_BITS)
@@ -9421,9 +9516,10 @@ def define_figures():
     )
     guard(
         "shared_quotient_tensor",
-        "with tensor weights three primes test the identity to under 120 bits and four to over 150",
-        fingerprint_error_bits(TENSOR_INTEGER_BITS) < 120
-        and fingerprint_error_bits(TENSOR_INTEGER_BITS, FINGERPRINT_INSTANCES + 1) > 150,
+        "with tensor weights, which the model prices, three primes test the identity to between 124 and 126 bits and four to over 150",
+        124 < fingerprint_error_bits(TENSOR_INTEGER_BITS) < 126
+        and fingerprint_error_bits(TENSOR_INTEGER_BITS, FINGERPRINT_INSTANCES + 1) > 150
+        and SHARED_QUOTIENT_BITS == TENSOR_INTEGER_BITS - (BITS_PER_VALUE - 1),
     )
     fig("quotient_weight_bits", QUOTIENT_WEIGHT_BITS)
     fig("sinsemilla_chunk_digits", fmt(SINSEMILLA_CHUNK_DIGITS_KISHU))
@@ -10469,10 +10565,16 @@ def define_figures():
     # The fingerprint route's column sums for a step of that configuration's length, which the
     # circuits page quotes beside the curve operations; the configuration is the fingerprint
     # route's.
-    assert p["route"] == KishuMulRoute.FINGERPRINT
+    fp, _ = kishu_best("recovery", zk=True, route=KishuMulRoute.FINGERPRINT)
+    fig("fingerprint_step_recovery_rank", tex_step(step_rank_text(fp)))
     recovery_sums = (
-        fingerprint_step_digits(p["step_rank"]),
-        (0, 0, 0, fingerprint_step_sums(p["step_rank"]) * word_range_products(COLUMN_SUM_BITS)),
+        kishu_fingerprint_step_digits(fp["step_rank"]),
+        (
+            0,
+            0,
+            0,
+            kishu_fingerprint_step_sums(fp["step_rank"]) * word_range_products(COLUMN_SUM_BITS),
+        ),
     )
     fig("fingerprint_step_recovery_digits", fmt(round(recovery_sums[0])))
     fig("fingerprint_step_recovery_doodads", fmt(doodads(*recovery_sums)))
@@ -10665,7 +10767,7 @@ def define_figures():
         if plain_q is None and zk_q is None:
             continue
         merge_rates |= {q["sumcheck_rate"] for q in (plain_q, zk_q) if q is not None}
-        route_digits = fingerprint_step_extra_digits(math.log2(length), HashPolicy.BLAKE3)
+        route_digits = kishu_fingerprint_step_extra_digits(math.log2(length), HashPolicy.BLAKE3)
         step_rows.append(
             "<tr>"
             + f'<td style="text-align: center">{tex_step(step_label(length))}</td>'
@@ -11071,12 +11173,12 @@ def define_figures():
         fig(f"window_choice_{name}_rank", tex_step(step_rank_text(configuration)))
     guard(
         "window_choice_gains",
-        "a Kishu configuration's choice of windows with its step length never costs more than the circuit's own least-cost windows; the best configurations of some applications take wider windows with zero knowledge, gaining under a twentieth, and without it the gain is under a tenth; the single recovery transaction keeps the circuit's own windows either way",
+        "a Kishu configuration's choice of windows with its step length never costs more than the circuit's own least-cost windows; the best configurations of some applications take wider windows with zero knowledge, gaining under a twentieth, and without it the gain is under a tenth; with zero knowledge the single recovery transaction keeps the circuit's own windows",
         all(gain >= 0 for gain in gains[True] + gains[False])
         and 0 < max(gains[True]) < 0.05
         and max(gains[False]) < 0.1
         and any(index > 0 for (_, _, zk), (_, index, _) in choices.items() if zk)
-        and all(choices[("recovery", 1, zk)][1] == 0 for zk in (True, False)),
+        and choices[("recovery", 1, True)][1] == 0,
     )
     # The static cap of the recovery circuit's Merkle path, as Kishu's configurations take it: what
     # it saves at the recovery transaction's own masked rate, against a path hashed all the way.
@@ -11135,10 +11237,10 @@ def define_figures():
     )
     guard(
         "kishu_recovery_same_steps",
-        "Kishu's best configuration for the recovery circuit has the same step length and the same number of steps with zero knowledge and without, and both use the sum-check",
-        p["step_rank"] == plain["step_rank"]
-        and plain_steps == zk_steps
-        and plain["check"] == p["check"] == "sumcheck",
+        "Kishu's best configuration for the recovery circuit uses the sum-check with zero knowledge and without; with zero knowledge it takes two steps, each shorter than the one step that it takes without",
+        plain["check"] == p["check"] == "sumcheck"
+        and (plain_steps, zk_steps) == (1, 2)
+        and p["step_rank"] < plain["step_rank"],
     )
     fig("mask_alpha", MASK_ALPHA)
     fig("hls18_sample_ns_min", sig(HLS18_CYCLES_PER_SAMPLE[0] / HLS18_GHZ))
@@ -11234,6 +11336,7 @@ def define_figures():
     js = "ironwood_joinsplit"
     js_p, js_w = kishu_best(js, zk=True)
     js_route = kishu_route(js_p["arith"])
+    fig("ijs_kishu_route", js_route.value)
     fig("app_ironwood_joinsplit_kishu", millions(APP[js][js_p["arith"]][HashPolicy.BLAKE3], 3))
     fig("ironwood_output_digits", fmt(round(ironwood_output_part(js_route)[0])))
     fig("tx_ironwood_joinsplit_kishu_zk_s", secs(js_w))
@@ -11252,7 +11355,7 @@ def define_figures():
     fig("tx_ironwood_joinsplit_one_step_s", secs(one_w))
     fig("tx_ironwood_joinsplit_one_step_rank", tex_step(step_rank_text(one_p)))
     fig("tx_ironwood_joinsplit_one_step_kb", kb(one_p["bytes"]))
-    fig("tx_ironwood_joinsplit_one_step_less_pct", sig(100 * (1 - one_w / js_w), 2))
+    fig("tx_ironwood_joinsplit_one_step_more_pct", sig(100 * (one_w / js_w - 1), 2))
     fig(
         "tx_ironwood_joinsplit_one_step_opening_s",
         secs(tx_parts(one_p, js, HashPolicy.BLAKE3, 1, True)["opening"]),
@@ -12212,7 +12315,12 @@ def define_figures():
     fig("tanuki_kishu_ijs_ms", round(tanuki_kishu_ms))
     fig("tanuki_kishu_recovery_ms", round(tanuki_kishu_recovery_ms))
     fig("tanuki_recovery_ms", round(tanuki_recovery["prove_ms"]))
-    fig("tanuki_over_kishu_pct", round(100 * (tanuki_js["prove_ms"] / tanuki_kishu_ms - 1)))
+    fig("tanuki_under_kishu_pct", round(100 * (1 - tanuki_js["prove_ms"] / tanuki_kishu_ms)))
+    fig("tanuki_route_bits_m", millions(tanuki_js["route_bits"], 2))
+    fig(
+        "tanuki_route_bits_pct",
+        round(100 * tanuki_js["route_bits"] / tanuki_js["witness_bits"]),
+    )
     # Tanuki with zero knowledge.
     tanuki_zk = TANUKI_ZK_ESTIMATES["ironwood_joinsplit"]
     tanuki_zk_recovery = TANUKI_ZK_ESTIMATES["recovery"]
@@ -12260,9 +12368,9 @@ def define_figures():
     )
     guard(
         "tanuki_zk",
-        "with Hinoki's masking Tanuki's estimated proof of the IronwoodJoinSplit takes between a tenth and a fifth longer than with none; it is between a half and three fifths of Hinoki's measured masked proof, and between three fifths and seven tenths of the model's one proof by Kishu with zero knowledge at the default floor",
+        "with Hinoki's masking Tanuki's estimated proof of the IronwoodJoinSplit takes between a tenth and a fifth longer than with none; it is between three fifths and seven tenths of Hinoki's measured masked proof, and of the model's one proof by Kishu with zero knowledge at the default floor",
         1.1 < tanuki_zk["prove_ms"] / tanuki_js["prove_ms"] < 1.2
-        and 0.5 < tanuki_zk["prove_ms"] / hk_masked["prove_ms"][0] < 0.6
+        and 0.6 < tanuki_zk["prove_ms"] / hk_masked["prove_ms"][0] < 0.7
         and 0.6 < tanuki_zk["prove_ms"] / tanuki_zk_kishu_ms < 0.7,
     )
     guard(
@@ -12420,21 +12528,21 @@ def define_figures():
     )
     guard(
         "tanuki_against_hinoki",
-        "having no binary relation is the largest of Tanuki's savings against Hinoki's measured proof of the IronwoodJoinSplit, the bit sum-check is the next, and the product trees are the third; no other part differs by a twentieth of the whole saving",
-        sorted(savings, key=savings.get, reverse=True)[:3]
-        == [against[0][0], against[1][0], against[2][0]]
-        and all(abs(savings[name]) < tanuki_saving / 20 for name, _, _ in against[3:]),
+        "having no binary relation is the largest of Tanuki's savings against Hinoki's measured proof of the IronwoodJoinSplit, and the bit sum-check is the next; the commitment and the rest of the opening take longer in Tanuki's estimate than in Hinoki's proof",
+        sorted(savings, key=savings.get, reverse=True)[:2] == [against[0][0], against[1][0]]
+        and all(savings[name] < 0 for name in ("The rest of the opening", "The commitment")),
     )
     guard(
         "tanuki_more_bits",
-        "Tanuki's witness for the IronwoodJoinSplit has more bits than Hinoki's, by under a tenth, and pads to the same length",
-        1 < tanuki_js["witness_bits"] / hk["witness_bits"] < 1.1
-        and tanuki_js["padded_log"] == hk["padded_log"],
+        "Tanuki's witness for the IronwoodJoinSplit has between a fifth and two fifths more bits than Hinoki's and pads to twice the length; the fingerprint route's column sums are between a tenth and a fifth of it",
+        1.2 < tanuki_js["witness_bits"] / hk["witness_bits"] < 1.4
+        and tanuki_js["padded_log"] == hk["padded_log"] + 1
+        and 0.1 < tanuki_js["route_bits"] / tanuki_js["witness_bits"] < 0.2,
     )
     guard(
         "tanuki_binary_lift",
-        "keeping the binary relation's bits out of the lift would save Hinoki between a sixth and two fifths of what Tanuki saves",
-        tanuki_saving / 6 < lift_min < lift_max < 0.4 * tanuki_saving,
+        "keeping the binary relation's bits out of the lift would save Hinoki between a quarter and three fifths of what Tanuki saves",
+        tanuki_saving / 4 < lift_min < lift_max < 0.6 * tanuki_saving,
     )
     guard(
         "tanuki_route",
@@ -12456,13 +12564,13 @@ def define_figures():
     )
     guard(
         "tanuki_against_others",
-        "Tanuki's estimated proof of the IronwoodJoinSplit takes between two fifths and three fifths of Hinoki's measured time with no masking",
-        0.4 < tanuki_js["prove_ms"] / (1000 * HINOKI_PROVE_S) < 0.6,
+        "Tanuki's estimated proof of the IronwoodJoinSplit takes between three fifths and seven tenths of Hinoki's measured time with no masking",
+        0.6 < tanuki_js["prove_ms"] / (1000 * HINOKI_PROVE_S) < 0.7,
     )
     guard(
         "tanuki_against_kishu",
-        "Tanuki's estimated proof of the IronwoodJoinSplit takes longer than the model's one proof by Kishu with conventional hashes, no zero knowledge, and no proof-carrying data at the default floor, by under a fifth; its estimated proof of a recovery transaction of one input takes less time than Kishu's, by between a third and two fifths",
-        1 < tanuki_js["prove_ms"] / tanuki_kishu_ms < 1.2
+        "Tanuki's estimated proof of the IronwoodJoinSplit takes less time than the model's one proof by Kishu with conventional hashes, no zero knowledge, and no proof-carrying data at the default floor, by under a tenth; its estimated proof of a recovery transaction of one input takes less time than Kishu's, by between a third and two fifths",
+        0.9 < tanuki_js["prove_ms"] / tanuki_kishu_ms < 1
         and 0.6 < tanuki_recovery["prove_ms"] / tanuki_kishu_recovery_ms < 2 / 3,
     )
     guard(
@@ -12555,8 +12663,8 @@ def define_figures():
     )
     guard(
         "ironwood_joinsplit_one_step",
-        "at the 147-bit floor, with proof-carrying data Kishu's best configuration for the IronwoodJoinSplit takes two steps, and one proof with no proof-carrying data, which makes the opening proof too, takes less time than those steps, by under a twentieth",
-        0.95 * js_w < one_w < js_w and tx_steps(js_p, js, HashPolicy.BLAKE3) == 2,
+        "at the 147-bit floor, with proof-carrying data Kishu's best configuration for the IronwoodJoinSplit takes two steps, and one proof with no proof-carrying data, which makes the opening proof too, takes longer than those steps, by between a tenth and an eighth",
+        1.1 * js_w < one_w < 1.125 * js_w and tx_steps(js_p, js, HashPolicy.BLAKE3) == 2,
     )
     # The IronwoodJoinSplit by part, in Kishu's digits by its best configuration's route.
     js_a = js_p["arith"]
