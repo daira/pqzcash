@@ -1,10 +1,11 @@
 # Tanuki
 
 Tanuki is a paper variant of [Hinoki](../book/src/proof-systems/hinoki.md), taking some ideas from
-[Kishu](../book/src/proof-systems/kishu.md), that we have priced but not built.
-"Tanuki" (named after the Japanese raccoon dog associated with legends of shape-changing) is a
-codename, pending a decision of whether to merge these changes into Hinoki. It keeps Hinoki's
-commitment and opening and changes the checking field.
+[Kishu](../book/src/proof-systems/kishu.md), that we have priced. Its author has since built a
+version of it, which is [reported below](#an-implementation). "Tanuki" (named after the Japanese
+raccoon dog associated with legends of shape-changing) is a codename, pending a decision of whether
+to merge these changes into Hinoki. It keeps Hinoki's commitment and opening and changes the
+checking field.
 
 Tanuki is priced here from parts that are measured or counted elsewhere, to see whether it is worth
 building. Like Hinoki it is one proof with no accumulation. For zero knowledge it would take
@@ -221,6 +222,42 @@ With no proof-carrying data the frontier page takes a decider to be [the whole v
 one proof](pareto-template.html#no-pcd), so Kishu's then has the same evaluation of its constraints
 added to its check of the opening. The model has no such count for BitZ, the 𝔽₂ family, or Akita's
 own fields, whose deciders stay the check of an opening and are low by that much.
+
+## An implementation
+
+Tal Derei, Hinoki's author, built this arithmetization and
+[reported it](https://github.com/zcash/halo2/pull/1021#issuecomment-7598960535) on Hinoki's pull
+request. A compiler of his own lowers the same Halo 2 circuit of the IronwoodJoinSplit, with two
+inputs and two outputs and with masking, to constraints over the small field, with the products
+over Pallas checked modulo three fresh primes. On one worker of an Apple M3 Pro, the medians of ten
+warm proofs:
+
+| | Proof |
+|---|---|
+| All of the circuit in the small field, as first compiled | about 1.02 s |
+| The same, with XORs inlined into word additions and more advice eliminated | 751 ms |
+| His hybrid: Pallas for the gates and lookups, the small field for the bit sum-check | 515 ms |
+
+The first version's witness padded to twice the words of the hybrid's, and the second to the same
+number. He kept the hybrid, and gives the reason: Hinoki already had XORs that are linear over the
+binary field and whole-word additions checked by equations, and the version in the small field
+added quadratic checks for XORs and proved the Pasta gates in three sampled fields. The cheaper
+field operations did not make up for that.
+
+This is the only measurement of Tanuki, and it does not confirm the estimates on this page. Those
+give <!--fig:tanuki_zk_ijs_ms-->198<!--/fig--> ms for the same statement with zero knowledge,
+on a faster machine. The two differ in more than the machine:
+
+- His circuit is compiled from a Halo 2 circuit. The estimates are of a circuit written for the
+  arithmetization, from Kishu's counts, which may have fewer multiplications.
+- His has a weight for each relation and three primes. The estimates have one shared quotient, and
+  column sums that a native verifier lets be few.
+- His hashes are in the small field with a quadratic check for each XOR. The estimates take
+  Kishu's count of a hash's bits, which has an XOR as a product term that commits nothing.
+
+None of those is measured on this side. So the estimates are a claim about what a version written
+for the arithmetization could reach, and the implementation is evidence that a compiled one does
+not reach it.
 
 ## What is not priced
 

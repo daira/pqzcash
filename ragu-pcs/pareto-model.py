@@ -1345,7 +1345,7 @@ LABEL = {
     Family.KISHU_FP64_POSEIDON: "Kishu over 𝔽<sub>2<sup>64</sup> − 59</sub>, Poseidon hashes (draft)",
     Family.FLOCK_AKITA_Q128: "Flock-Akita experiment over 𝔽<sub>2</sub> (Akita commitments over 𝔽<sub>2<sup>128</sup> − 2<sup>32</sup> + 22537</sub>)",
     Family.HINOKI_PASTA: "Hinoki: BitZ with BEEP over Pasta 𝔽<sub>q<sub>ℙ</sub></sub> (prototype; its zero knowledge is experimental)",
-    Family.TANUKI: "Tanuki: Kishu's arithmetization over Hinoki's commitment (not built)",
+    Family.TANUKI: "Tanuki: Kishu's arithmetization over Hinoki's commitment (estimated)",
 }
 
 # The page's fonts lack the double-struck letters, so a browser takes each from whichever
@@ -3021,7 +3021,7 @@ MASK_ELEMENT_BASES = (8, 7, 5, 3)
 def element_digits(base):
     """Digits to a value of F_q in `base`: the least k with base^k values."""
     digits = 1
-    while base**digits < 2**FP64_BITS - 59:
+    while base**digits < FP64_MODULUS:
         digits += 1
     return digits
 
@@ -3036,7 +3036,7 @@ def element_square_counts(base):
     then those of an unsigned numeral."""
     if base in _ELEMENT_SQUARE_COUNTS:
         return _ELEMENT_SQUARE_COUNTS[base]
-    q = 2**FP64_BITS - 59
+    q = FP64_MODULUS
     k, half = element_digits(base), base // 2
     free = [{0: 1}]  # free[j]: counts over every numeral of j digits
     for _ in range(k):
@@ -3082,7 +3082,7 @@ def randomness_square_bound(base, elements, pad):
     key = (base, elements, pad)
     if key in _RANDOMNESS_SQUARE_BOUNDS:
         return _RANDOMNESS_SQUARE_BOUNDS[key]
-    q = 2**FP64_BITS - 59
+    q = FP64_MODULUS
     weights = [(x, c / q) for x, c in element_square_counts(base).items()]
 
     def log2_tail(bound):
@@ -11408,7 +11408,7 @@ def define_figures():
         "recovery_cap_levels_pasta_blake3",
         recovery_cap_levels(Arithmetization.PASTA, HashPolicy.BLAKE3),
     )
-    fig("recovery_cap_limb_margin", 59)  # 2^64 - q for q = 2^64 - 59
+    fig("recovery_cap_limb_margin", 2**FP64_BITS - FP64_MODULUS)
     guard(
         "recovery_cap_saves",
         "the cap depth that Kishu's configurations take saves within 1% of the most that any depth saves at the recovery transaction's own rates, and its selection costs less than the compressions it replaces",
