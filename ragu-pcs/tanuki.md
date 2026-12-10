@@ -164,7 +164,14 @@ Three cautions go with these figures. The masking has no security analysis that 
 It is one implementation, measured before any tuning, so its cost is probably an upper estimate. And
 a part of what is measured is over Pallas: Hinoki hides the products of its sum-check over Pallas
 with committed multiplication triples. Tanuki would need the same kind of mask for its constraints,
-with triples in the 64-bit field's extension, and that is not what was measured.
+with triples in the 64-bit field's extension, and that is not what was measured. It is a small
+part. <!--guard:tanuki_zk_own_masks:5f56bf-->Hinoki's masking was also measured [layer by
+layer](hinoki-measurements.md#the-masking-by-layer), and the two layers over Pallas
+add <!--fig:hinoki_layers_pallas_ms-->6.5<!--/fig--> ms of
+the <!--fig:hinoki_layers_total_ms-->102<!--/fig--> ms that full masking adds. Tanuki's estimate
+has <!--fig:tanuki_zk_own_masks_ms-->4.7<!--/fig--> ms for masking its own two
+sum-checks.<!--/guard--> The rest of the masking is in the commitment and the opening, which Tanuki
+has as Hinoki has them.
 
 ## Circuits of hashes alone
 

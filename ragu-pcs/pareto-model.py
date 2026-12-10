@@ -6549,6 +6549,27 @@ with (HERE / "estimates" / "hinoki-variants.tsv").open() as f:
         for row in csv.DictReader(f, delimiter="\t")
     }
 HINOKI_UNMASKED, HINOKI_MASKED = "plain", "masked-compact"
+# A profile's ladder says how much of the proof is masked. Two ladders mask all of it, and are
+# the zero-knowledge ones; the others mask one more layer each, for the cost of each layer.
+HINOKI_ZK_LADDERS = ("beep-mask-pallas:", "beep-mask-pallas-compact:")
+# The layers in the order that the ladders add them, by profile, from no masking to all of it.
+HINOKI_LAYERS = (
+    ("plain", "none"),
+    ("layer-opening", "the commitment and BEEP"),
+    ("layer-binary", "the binary relation's opening"),
+    ("layer-gkr", "the product trees' GKR, and the binary gates"),
+    ("layer-folds", "the integer folds"),
+    ("layer-pallas-bits", "the bit sum-check over Pallas"),
+    ("masked", "the gates and lookups over Pallas"),
+)
+
+
+def hinoki_masking_kind(variant):
+    """Whether a profile masks nothing, all of the proof, or a part of it."""
+    ladder = variant["ladder"]
+    if ladder.startswith("beep:"):
+        return "none"
+    return "zk" if ladder.startswith(HINOKI_ZK_LADDERS) else "partial"
 
 
 def hinoki_variant_record(name):
@@ -6574,7 +6595,7 @@ def hinoki_variant_record(name):
         rows_log=round(v["rows_log"]),
         fold_log=round(v["fold"]),
         query_grinding_bits=round(v["grinding"]),
-        masked=v["ladder"].startswith("beep-mask"),
+        masked=hinoki_masking_kind(v) == "zk",
         traced_prove_ms=v["traced_prove_ms"],
     )
 
@@ -6635,8 +6656,9 @@ def hinoki_profile_product(name):
 
 def hinoki_profiles(masked):
     """The measured profiles with masking or without, least product first."""
+    kind = "zk" if masked else "none"
     return sorted(
-        (n for n, v in HINOKI_VARIANTS.items() if v["ladder"].startswith("beep-mask") == masked),
+        (n for n, v in HINOKI_VARIANTS.items() if hinoki_masking_kind(v) == kind),
         key=hinoki_profile_product,
     )
 
@@ -11407,7 +11429,7 @@ def define_figures():
     # The profiles, and which of them are configurations.
     masking_of = lambda v: (
         "none"
-        if not v["ladder"].startswith("beep-mask")
+        if hinoki_masking_kind(v) == "none"
         else "compact"
         if "compact" in v["ladder"]
         else "full"
@@ -11438,7 +11460,62 @@ def define_figures():
             )
     fig("hinoki_profile_rows", "\n" + "\n".join(profile_rows))
     fig("hinoki_profile_threshold_pct", round(100 * (HINOKI_PROFILE_THRESHOLD - 1)))
-    fig("hinoki_profiles", len(hvar))
+    fig("hinoki_profiles", sum(hinoki_masking_kind(v) != "partial" for v in hvar.values()))
+    # The masking by layer.
+    layer_ms = [hvar[name]["prove_ms"] for name, _ in HINOKI_LAYERS]
+    layer_added = {
+        name: after - before
+        for (name, _), before, after in zip(HINOKI_LAYERS[1:], layer_ms, layer_ms[1:])
+    }
+    layers_total = layer_ms[-1] - layer_ms[0]
+    layers_pallas = layer_added["layer-pallas-bits"] + layer_added["masked"]
+    layer_rows = []
+    for (name, what), ms in zip(HINOKI_LAYERS, layer_ms):
+        v = hvar[name]
+        cells = [
+            f"{round(ms)} ms",
+            f"{layer_added[name]:+.0f} ms" if name in layer_added else "",
+            f"{sig(v['proof_bytes'] / 1000, 3)} kbytes",
+            f"{round(v['verify_ms'])} ms",
+            f"{round(v['prove_peak_bytes'] / 1e6)} Mbytes",
+        ]
+        layer_rows.append(f"<tr><td>{what}</td>" + "".join(map(right, cells)) + "</tr>")
+    fig("hinoki_layer_rows", "\n" + "\n".join(layer_rows))
+    fig("hinoki_layers", len(HINOKI_LAYERS) - 1)
+    fig("hinoki_layers_total_ms", round(layers_total))
+    fig("hinoki_layer_opening_ms", round(layer_added["layer-opening"]))
+    fig("hinoki_layer_opening_pct", round(100 * layer_added["layer-opening"] / layers_total))
+    fig("hinoki_layers_pallas_ms", sig(layers_pallas, 2))
+    fig("hinoki_layers_pallas_pct", round(100 * layers_pallas / layers_total))
+    compact_added = hk_masked["prove_ms"][0] - hk["prove_ms"][0]
+    fig("hinoki_compact_added_ms", round(compact_added))
+    guard(
+        "hinoki_layers",
+        "the profiles that mask one more layer each run from the unmasked profile to the fully masked one at the same rates, folds, grinding, and rows, and only the last masks everything",
+        all(
+            hvar[name][k] == hvar[HINOKI_UNMASKED][k]
+            for name, _ in HINOKI_LAYERS
+            for k in ("fold", "grinding", "rows_log")
+        )
+        and all(
+            hvar[name]["ladder"].rsplit(":", 1)[1]
+            == hvar[HINOKI_UNMASKED]["ladder"].rsplit(":", 1)[1]
+            for name, _ in HINOKI_LAYERS
+        )
+        and [hinoki_masking_kind(hvar[name]) for name, _ in HINOKI_LAYERS]
+        == ["none"] + ["partial"] * (len(HINOKI_LAYERS) - 2) + ["zk"],
+    )
+    guard(
+        "hinoki_layers_opening",
+        "masking the commitment and BEEP is over three quarters of what full masking adds to a proof's time, and the two layers over Pallas together are under a tenth",
+        layer_added["layer-opening"] > 0.75 * layers_total
+        and 0 < layers_pallas < 0.1 * layers_total,
+    )
+    guard(
+        "hinoki_layers_compact",
+        "compact masking adds under two fifths of what full masking adds to a proof's time",
+        compact_added < 0.4 * layers_total,
+    )
     fig("hinoki_plotted_masked", len(HINOKI_PLOTTED_PROFILES[True]))
     fig("hinoki_plotted_unmasked", len(HINOKI_PLOTTED_PROFILES[False]))
     same_profile = lambda a, b: (
@@ -12144,6 +12221,18 @@ def define_figures():
     fig("tanuki_zk_ijs_verify_ms", round(sum(tanuki_zk["verify_parts"].values())))
     fig("tanuki_zk_recovery_ms", round(tanuki_zk_recovery["prove_ms"]))
     fig("tanuki_zk_over_pct", round(100 * (tanuki_zk["prove_ms"] / tanuki_js["prove_ms"] - 1)))
+    tanuki_own_masks = sum(
+        tanuki_zk["parts"][k] - tanuki_parts[k] for k in ("bit_sumcheck", "constraints")
+    )
+    fig("tanuki_zk_own_masks_ms", sig(tanuki_own_masks, 2))
+    guard(
+        "tanuki_zk_own_masks",
+        "what Tanuki's estimate adds for masking its own two sum-checks is under what the two layers over Pallas add to Hinoki's proof, and under a twentieth of its proof with zero knowledge",
+        0
+        < tanuki_own_masks
+        < HINOKI_VARIANTS["masked"]["prove_ms"] - HINOKI_VARIANTS["layer-folds"]["prove_ms"]
+        and tanuki_own_masks < tanuki_zk["prove_ms"] / 20,
+    )
     fig("hinoki_masking_commitment_pct", round(100 * (HINOKI_MASKING["commitment"] - 1)))
     fig("hinoki_masking_sumcheck_pct", round(100 * (HINOKI_MASKING["sumcheck"] - 1)))
     fig("hinoki_masking_beep_pct", round(100 * (HINOKI_MASKING["beep"] - 1)))

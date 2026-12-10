@@ -2,7 +2,7 @@
 # Hinoki's benchmark of the IronwoodJoinSplit at several opening profiles, on one thread: the
 # table of estimates/hinoki-variants.tsv.
 #
-#   hinoki-variants.sh run DIRECTORY BINARY
+#   hinoki-variants.sh run DIRECTORY BINARY [NAME...]
 #   hinoki-variants.sh table DIRECTORY > hinoki-variants.tsv
 #
 # BINARY is the benchmark `recovery` of a clone of the prototype's branch (zcash/orchard#605)
@@ -10,12 +10,14 @@
 # patches/halo2 applied, built with `-C target-cpu=native`. `run` proves each profile twice,
 # a warm-up and ten measured proofs each time: untraced, for the times, the proof's size, and
 # the prover's peak of allocated bytes; and traced, with each line stamped as it arrives, for
-# the stages. Its logs go into DIRECTORY, which must exist. `table` reads them. Run on an idle
-# machine, on mains power.
+# the stages. Its logs go into DIRECTORY, which must exist; with names it runs those profiles
+# alone. `table` reads them. Run on an idle machine, on mains power.
 #
 # A profile is a name and the settings that differ from the benchmark's own, which are the
 # masked compact ladder at rates 1/64 and 1/256, later folds of three variables, 18 bits of
-# grinding on the queries, and 2^16 rows.
+# grinding on the queries, and 2^16 rows. The `layer-` profiles mask one more layer of the
+# proof each, up to the full masking; only the last two ladders of masking, `masked` and
+# `masked-compact`, are zero-knowledge.
 set -uo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
 LADDER=beep-mask-pallas-compact:6-8
@@ -28,18 +30,28 @@ plain HINOKI_LADDER=beep:6-8
 masked-compact-5-8 HINOKI_LADDER=beep-mask-pallas-compact:5-8 HINOKI_FOLD=4
 plain-5-8 HINOKI_LADDER=beep:5-8 HINOKI_FOLD=4 HINOKI_GRINDING=16 HINOKI_ROW_LOG=17
 masked-compact-rows15 HINOKI_ROW_LOG=15
-masked-compact-rows17 HINOKI_ROW_LOG=17"
+masked-compact-rows17 HINOKI_ROW_LOG=17
+layer-opening HINOKI_LADDER=beep-mask:6-8
+layer-binary HINOKI_LADDER=beep-mask-binary:6-8
+layer-gkr HINOKI_LADDER=beep-mask-gkr:6-8
+layer-folds HINOKI_LADDER=beep-mask-folds:6-8
+layer-pallas-bits HINOKI_LADDER=beep-mask-pallas-bits:6-8"
 
 mode=$1
 directory=$(cd "$2" && pwd)
 case "$mode" in
 run)
     binary=$3
+    shift 3
+    wanted=" $* "
     if command -v pmset > /dev/null && ! pmset -g batt | head -1 | grep -q 'AC Power'; then
         echo "not on mains power" >&2
         exit 3
     fi
     while read -r name settings; do
+        if [ "$wanted" != "  " ] && [ "${wanted#* "$name" }" = "$wanted" ]; then
+            continue
+        fi
         # shellcheck disable=SC2086
         header=$(env HINOKI_LADDER=$LADDER HINOKI_FOLD=$FOLD HINOKI_GRINDING=$GRINDING \
             HINOKI_ROW_LOG=$ROWS $settings sh -c \

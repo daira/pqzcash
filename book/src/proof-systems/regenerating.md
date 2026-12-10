@@ -334,11 +334,11 @@ model's orchard revision.
   are read) is [`estimates/hinoki-variants.tsv`](../../../ragu-pcs/estimates/hinoki-variants.tsv),
   written by [`scripts/hinoki-variants.sh`](../../../ragu-pcs/scripts/hinoki-variants.sh) through
   [`scripts/hinoki-variants.py`](../../../ragu-pcs/scripts/hinoki-variants.py) and
-  [`scripts/hinoki-stages.py`](../../../ragu-pcs/scripts/hinoki-stages.py). For each of seven
-  profiles it proves the circuit twice on one thread, a warm-up and ten measured proofs each time:
-  untraced, for the times, the proof's size, and the prover's peak of allocated bytes; and traced,
-  for the prover's and the verifier's stages. With Rust 1.97.1, on mains with nothing else running,
-  in the orchard clone:
+  [`scripts/hinoki-stages.py`](../../../ragu-pcs/scripts/hinoki-stages.py). For each of twelve
+  profiles, of which five mask one more layer of the proof each, it proves the circuit twice on one
+  thread, a warm-up and ten measured proofs each time: untraced, for the times, the proof's size,
+  and the prover's peak of allocated bytes; and traced, for the prover's and the verifier's stages.
+  With Rust 1.97.1, on mains with nothing else running, in the orchard clone:
 
   ```
   RUSTFLAGS='-C target-cpu=native' cargo +1.97.1 bench \

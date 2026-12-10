@@ -110,6 +110,38 @@ proof <!--fig:hinoki_rows_wide_bytes_pct-->27<!--/fig-->% larger,
 and <!--fig:hinoki_rows_tall-->$2^{17}$<!--/fig--> rows one that
 takes <!--fig:hinoki_rows_tall_time_pct-->10<!--/fig-->% longer.<!--/guard-->
 
+### The masking by layer
+
+The backend can mask one layer of a proof at a time, and <!--fig:hinoki_layers-->6<!--/fig--> of
+its profiles add the layers in turn. <!--guard:hinoki_layers:a5bb8f-->They were measured at the
+benchmark's own rates and rows, in the full form of the masking and not the compact one. Only the
+last masks everything, so only it is zero-knowledge.<!--/guard-->
+
+<table>
+<thead><tr><th>Masked so far, adding</th><th>Proof</th><th>Added</th><th>Proof size</th><th>Verifier</th><th>Prover's peak</th></tr></thead>
+<tbody><!--fig:hinoki_layer_rows-->
+<tr><td>none</td><td style="text-align: right">353 ms</td><td style="text-align: right"></td><td style="text-align: right">66.3 kbytes</td><td style="text-align: right">85 ms</td><td style="text-align: right">128 Mbytes</td></tr>
+<tr><td>the commitment and BEEP</td><td style="text-align: right">431 ms</td><td style="text-align: right">+78 ms</td><td style="text-align: right">74.7 kbytes</td><td style="text-align: right">84 ms</td><td style="text-align: right">104 Mbytes</td></tr>
+<tr><td>the binary relation's opening</td><td style="text-align: right">428 ms</td><td style="text-align: right">-3 ms</td><td style="text-align: right">74.4 kbytes</td><td style="text-align: right">86 ms</td><td style="text-align: right">104 Mbytes</td></tr>
+<tr><td>the product trees' GKR, and the binary gates</td><td style="text-align: right">433 ms</td><td style="text-align: right">+5 ms</td><td style="text-align: right">75.0 kbytes</td><td style="text-align: right">87 ms</td><td style="text-align: right">61 Mbytes</td></tr>
+<tr><td>the integer folds</td><td style="text-align: right">448 ms</td><td style="text-align: right">+14 ms</td><td style="text-align: right">75.6 kbytes</td><td style="text-align: right">88 ms</td><td style="text-align: right">63 Mbytes</td></tr>
+<tr><td>the bit sum-check over Pallas</td><td style="text-align: right">445 ms</td><td style="text-align: right">-3 ms</td><td style="text-align: right">75.3 kbytes</td><td style="text-align: right">89 ms</td><td style="text-align: right">64 Mbytes</td></tr>
+<tr><td>the gates and lookups over Pallas</td><td style="text-align: right">454 ms</td><td style="text-align: right">+10 ms</td><td style="text-align: right">78.0 kbytes</td><td style="text-align: right">91 ms</td><td style="text-align: right">80 Mbytes</td></tr><!--/fig--></tbody>
+</table>
+
+Full <!--guard:hinoki_layers_opening:f0e526-->masking
+adds <!--fig:hinoki_layers_total_ms-->102<!--/fig--> ms to a proof.
+Of that, <!--fig:hinoki_layer_opening_ms-->78<!--/fig--> ms,
+or <!--fig:hinoki_layer_opening_pct-->77<!--/fig-->%, is the first layer: the commitment, whose
+codeword gains pad words and salted leaves, and BEEP, whose grinding more than doubles. The two
+layers over Pallas, the bit sum-check and the gates, together
+add <!--fig:hinoki_layers_pallas_ms-->6.5<!--/fig--> ms,
+or <!--fig:hinoki_layers_pallas_pct-->6<!--/fig-->%.<!--/guard--> A step of a few milliseconds
+either way is within the difference between two runs, so the smaller layers' own figures are not
+sure. <!--guard:hinoki_layers_compact:b64e45-->The compact form attacks the first layer: it
+adds <!--fig:hinoki_compact_added_ms-->34<!--/fig--> ms in all.<!--/guard--> It was measured only
+with every layer masked.
+
 ## The verifier's stages
 
 The verifier was timed inside its own stages, for the same circuit with no masking: the medians of
