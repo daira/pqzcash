@@ -6863,6 +6863,9 @@ HINOKI_HYBRID_PROFILES = {
     HINOKI_HYBRID_JOINED: "the binary witness in the arithmetic opening",
 }
 HINOKI_HYBRID_CONTROLS = (HINOKI_UNMASKED, HINOKI_MASKED)
+# The hybrid's arithmetic opening covers this many of the grid's columns where the binary
+# witness has its own, by the benchmark's own line for the measured circuit.
+HINOKI_HYBRID_ARITHMETIC_COLUMNS = 44
 assert set(HINOKI_HYBRID_VARIANTS) == set(HINOKI_HYBRID_PROFILES) | set(HINOKI_HYBRID_CONTROLS)
 
 
@@ -7301,7 +7304,8 @@ HINOKI_APP_TITLES = {
 # lift carries a claim over the extension, two coordinates of 64 bits, where Hinoki's carries a
 # Pallas element in three digits. Every part of its price is taken from somewhere else, which
 # is the reason that its configurations rank as estimated:
-#   - the product trees: Hinoki's measured stage for each witness bit, for two digits of three;
+#   - the product trees: the hybrid prover's measured trees, which are of two digits, for each
+#     column of the grid that the witness fills. They are measured masked;
 #   - the bit sum-check: the Booleanity draft's measured sum-check over the 64-bit field
 #     (CONSTRAINT_TERM_WORD_MULTS a bit), where Hinoki's is over Pallas;
 #   - the rest of the opening, BEEP, the commitment, and the grinding: Hinoki's measured rates;
@@ -7372,8 +7376,15 @@ def tanuki_application(app, route, hp=HashPolicy.BLAKE3, zk=False):
     stages = HINOKI["stage_ms"]
     untraced = HINOKI_PROVE_S * 1000 / HINOKI["traced_prove_ms"]
     by_bit = lambda ms: untraced * ms * bits / HINOKI["witness_bits"]
+    hybrid = HINOKI_HYBRID_VARIANTS[HINOKI_HYBRID]
+    assert hybrid["rows_log"] == HINOKI["rows_log"]
+    columns_filled = math.ceil(bits / 2 ** HINOKI["rows_log"])
     parts = dict(
-        trees=by_bit(stages["product_trees"]) * TANUKI_OPENING_DIGITS / HINOKI_OPENING_DIGITS,
+        trees=hybrid["opening_product_reduction_ms"]
+        * hybrid["prove_ms"]
+        / hybrid["traced_prove_ms"]
+        * columns_filled
+        / HINOKI_HYBRID_ARITHMETIC_COLUMNS,
         bit_sumcheck=bits * CONSTRAINT_TERM_WORD_MULTS / WORD_MULTS_PER_MS,
         opening=by_bit(stages["rest"] + stages["beep"] - stages["beep_grinding"]),
         commitment=untraced
@@ -7386,7 +7397,7 @@ def tanuki_application(app, route, hp=HashPolicy.BLAKE3, zk=False):
     masking = HINOKI_MASKING if zk else None
     if zk:
         parts = dict(
-            trees=parts["trees"] * masking["rest"],
+            trees=parts["trees"],  # measured masked already
             # the constraints' sum-check is taken to mask as the bit sum-check does
             bit_sumcheck=parts["bit_sumcheck"] * masking["sumcheck"],
             opening=by_bit(stages["rest"]) * masking["rest"]
@@ -12640,9 +12651,28 @@ def define_figures():
     fig("tanuki_constraints_pct", round(100 * tanuki_parts["constraints"] / tanuki_js["prove_ms"]))
     fig(
         "tanuki_transplanted_pct",
-        round(100 * (tanuki_parts["trees"] + tanuki_parts["bit_sumcheck"]) / tanuki_js["prove_ms"]),
+        round(100 * tanuki_parts["bit_sumcheck"] / tanuki_js["prove_ms"]),
+    )
+    # The hybrid's bit sum-check over the same field, as an upper reference for Tanuki's: it
+    # carries weights that came from Pallas, in limbs.
+    hybrid_bits_ms = HINOKI_HYBRID_VARIANTS[HINOKI_HYBRID]["bit_sumcheck_ms"] * 2 ** (
+        tanuki_js["padded_log"] - HINOKI["padded_log"]
+    )
+    fig("tanuki_bit_sumcheck_upper_ms", round(hybrid_bits_ms))
+    fig("tanuki_bit_sumcheck_ms", round(tanuki_parts["bit_sumcheck"]))
+    fig(
+        "tanuki_ijs_upper_ms",
+        round(tanuki_js["prove_ms"] - tanuki_parts["bit_sumcheck"] + hybrid_bits_ms),
+    )
+    guard(
+        "tanuki_bit_sumcheck_bound",
+        "the hybrid's measured bit sum-check, for a witness padded as Tanuki's is, takes between two and four times Tanuki's estimate of its own; with it in place of the estimate Tanuki's proof of the IronwoodJoinSplit would still take under two thirds of the earlier prover's with no masking",
+        2 < hybrid_bits_ms / tanuki_parts["bit_sumcheck"] < 4
+        and tanuki_js["prove_ms"] - tanuki_parts["bit_sumcheck"] + hybrid_bits_ms
+        < 2 / 3 * 1000 * HINOKI_PROVE_S,
     )
     fig("tanuki_ijs_ms", round(tanuki_js["prove_ms"]))
+    fig("tanuki_constraints_ms", round(tanuki_parts["constraints"]))
     fig("tanuki_ijs_kb", kb(tanuki_js["proof_bytes"]))
     tanuki_kishu = lambda app: (
         min(
@@ -12809,8 +12839,8 @@ def define_figures():
     fig("tanuki_hash_apps", len(tanuki_hash))
     guard(
         "tanuki_hash_apps",
-        "for a Bonsai verifier and for a leanSPHINCS verifier with BLAKE3, Tanuki's estimated proof takes between three tenths and two fifths of Hinoki's estimated one, as it does for every application of hashes alone that both price",
-        all(0.3 < t / h < 0.4 for t, h in tanuki_hash.values())
+        "for a Bonsai verifier and for a leanSPHINCS verifier with BLAKE3, Tanuki's estimated proof takes between three tenths and a half of Hinoki's estimated one, as it does for every application of hashes alone that both price",
+        all(0.3 < t / h < 0.5 for t, h in tanuki_hash.values())
         and all(app in tanuki_hash for app in ("bonsai", "leansphincs_blake3")),
     )
     sha3_apps = [app for app, design in HINOKI_ESTIMATES if design == "hashes" and "keccak" in app]
@@ -12929,9 +12959,9 @@ def define_figures():
     )
     guard(
         "tanuki_against_kishu",
-        "Tanuki's estimated proof of the IronwoodJoinSplit takes longer than the model's one proof by Kishu with conventional hashes, no zero knowledge, and no proof-carrying data at the default floor, by under a fifth; its estimated proof of a recovery transaction of one input takes less time than Kishu's, by between a third and two fifths",
+        "Tanuki's estimated proof of the IronwoodJoinSplit takes longer than the model's one proof by Kishu with conventional hashes, no zero knowledge, and no proof-carrying data at the default floor, by under a fifth; its estimated proof of a recovery transaction of one input takes less time than Kishu's, by between three tenths and two fifths",
         1 < tanuki_js["prove_ms"] / tanuki_kishu_ms < 1.2
-        and 0.6 < tanuki_recovery["prove_ms"] / tanuki_kishu_recovery_ms < 2 / 3,
+        and 0.6 < tanuki_recovery["prove_ms"] / tanuki_kishu_recovery_ms < 0.7,
     )
     guard(
         "ironwood_joinsplit_families",
