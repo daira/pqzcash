@@ -154,8 +154,8 @@ response:
 
 So the wallet
 commits <!--fig:qk_device_digits-->19,504<!--/fig--> digits. <!--guard:qk_device_share_small:35dfe3-->That
-is <!--fig:qk_device_online_ms-->0.239<!--/fig--> ms of online work on one M4
-core, <!--fig:qk_device_share_pct-->7<!--/fig--> percent of the handoff fold that the measure
+is <!--fig:qk_device_online_ms-->0.275<!--/fig--> ms of online work on one M4
+core, <!--fig:qk_device_share_pct-->8<!--/fig--> percent of the handoff fold that the measure
 charges the user,<!--/guard--> with <!--fig:qk_device_idle_ms-->0.276<!--/fig--> ms in idle time,
 and a response of <!--fig:qk_device_z_kbytes-->49 kbytes<!--/fig-->
 at <!--fig:qk_device_z_bits-->20<!--/fig--> bits a coordinate. No merge circuit and no accumulator
@@ -273,9 +273,9 @@ the Safe 7's Bluetooth is not priced here.
 
 | Device | Wallet<br>memory | Rounds<br>streamed | Memory used | Online | Idle time | Transfer of the response |
 |---|---|---:|---:|---:|---:|---|
-| Keystone 3 Pro | <!--fig:keystone_ram_kbytes-->200 kbytes<!--/fig-->, assumed | <!--fig:keystone_streamed-->3<!--/fig--> | <!--fig:keystone_memory_kbytes-->191 kbytes<!--/fig--> | <!--fig:keystone_online_s-->0.10<!--/fig--> s | <!--fig:qk_device_idle_mcu_s-->0.083<!--/fig--> s | <!--fig:qk_qr_current_s-->49<!--/fig--> s by<br>QR code |
-| Trezor Safe 3, 5, or 7 | <!--fig:trezor_ram_kbytes-->200 kbytes<!--/fig-->, assumed | <!--fig:trezor_streamed-->3<!--/fig--> | <!--fig:trezor_memory_kbytes-->191 kbytes<!--/fig--> | <!--fig:trezor_online_s-->0.13<!--/fig--> s | <!--fig:trezor_idle_s-->0.11<!--/fig--> s | <!--fig:qk_device_link_s-->2.3<!--/fig--> s<br>over USB |
-| Ledger Nano Gen5 or S+ | least the<br>wallet needs | all but<br>the last | <!--fig:wallet_least_kbytes-->44 kbytes<!--/fig--> | <!--fig:ledger_least_online_s-->1.4<!--/fig--> s | <!--fig:qk_device_idle_secure_element_s-->0.28<!--/fig--> s | <!--fig:qk_device_link_s-->2.3<!--/fig--> s<br>over USB |
+| Keystone 3 Pro | <!--fig:keystone_ram_kbytes-->200 kbytes<!--/fig-->, assumed | <!--fig:keystone_streamed-->3<!--/fig--> | <!--fig:keystone_memory_kbytes-->191 kbytes<!--/fig--> | <!--fig:keystone_online_s-->0.11<!--/fig--> s | <!--fig:qk_device_idle_mcu_s-->0.083<!--/fig--> s | <!--fig:qk_qr_current_s-->49<!--/fig--> s by<br>QR code |
+| Trezor Safe 3, 5, or 7 | <!--fig:trezor_ram_kbytes-->200 kbytes<!--/fig-->, assumed | <!--fig:trezor_streamed-->3<!--/fig--> | <!--fig:trezor_memory_kbytes-->191 kbytes<!--/fig--> | <!--fig:trezor_online_s-->0.15<!--/fig--> s | <!--fig:trezor_idle_s-->0.11<!--/fig--> s | <!--fig:qk_device_link_s-->2.3<!--/fig--> s<br>over USB |
+| Ledger Nano Gen5 or S+ | least the<br>wallet needs | all but<br>the last | <!--fig:wallet_least_kbytes-->44 kbytes<!--/fig--> | <!--fig:ledger_least_online_s-->1.5<!--/fig--> s | <!--fig:qk_device_idle_secure_element_s-->0.28<!--/fig--> s | <!--fig:qk_device_link_s-->2.3<!--/fig--> s<br>over USB |
 
 In the Keystone's and the Trezor's rows the mask is held in memory. In the Ledger's row it is
 regenerated from a seed, since the mask alone would take most of that chip's memory.

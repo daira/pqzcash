@@ -10340,9 +10340,11 @@ def define_figures():
     # The leaf is committed under the masked matrix for the device's own vector.
     masked_digit = matrix_cost * WORD_MULTS[LatticeVariant.PASTA_Q64]
     # The Booleanity check is on the leaf's and the padding's bits; the mask elements' digits
-    # are under no range claim.
+    # are under no range claim. The leaf's digits are built from the circuit's values, as a
+    # step's are; the padding and the mask elements are sampled.
     device_online = (
         device_digits * masked_digit
+        + leaf * WITNESS_DIGIT_WORD_MULTS
         + (leaf + padding) * BOOL_CHECK["sumcheck"][0]
         + piop_word_mults(BLAKE3_PIOP)
         + device_digits
