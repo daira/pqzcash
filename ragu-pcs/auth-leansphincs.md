@@ -49,14 +49,14 @@ is <!--fig:app_leansphincs_keccak_kishu-->24.2 million<!--/fig-->, <!--fig:lean
 times BLAKE2s's, which is Ethereum's open hash question seen from the circuit.<!--/guard--> In a
 Boolean circuit with XOR free the Keccak-to-BLAKE2s ratio
 is <!--fig:leansphincs_keccak_over_blake2s_boolean-->2.3<!--/fig-->. With zero knowledge Kishu
-proves the BLAKE3 verifier in <!--fig:tx_leansphincs_blake3_kishu_zk_s-->0.366<!--/fig--> s on one
+proves the BLAKE3 verifier in <!--fig:tx_leansphincs_blake3_kishu_zk_s-->0.357<!--/fig--> s on one
 M4 core in a step
 of <!--fig:tx_leansphincs_blake3_kishu_zk_rank-->$1.25 \times 2^{21}$<!--/fig--> digits, the BLAKE2s
-one in <!--fig:tx_leansphincs_blake2s_kishu_zk_s-->0.412<!--/fig--> s in a step
+one in <!--fig:tx_leansphincs_blake2s_kishu_zk_s-->0.400<!--/fig--> s in a step
 of <!--fig:tx_leansphincs_blake2s_kishu_zk_rank-->$1.5 \times 2^{21}$<!--/fig--> digits, and the
-Keccak one in <!--fig:tx_leansphincs_keccak_kishu_zk_s-->1.28<!--/fig--> s in a step
+Keccak one in <!--fig:tx_leansphincs_keccak_kishu_zk_s-->1.18<!--/fig--> s in a step
 of <!--fig:tx_leansphincs_keccak_kishu_zk_rank-->$1.125 \times 2^{23}$<!--/fig--> digits,
-beside <!--fig:tx_recovery_kishu_zk_s-->0.303<!--/fig--> s for the recovery circuit itself. BitZ
+beside <!--fig:tx_recovery_kishu_zk_s-->0.298<!--/fig--> s for the recovery circuit itself. BitZ
 with zero knowledge proves the BLAKE3 verifier
 in <!--fig:tx_leansphincs_blake3_bitz_zk_s-->0.443<!--/fig--> s, and Flock
 in <!--fig:tx_leansphincs_blake3_flock_zk_s-->0.324<!--/fig--> s. Ethereum's draft fixes Keccak-256

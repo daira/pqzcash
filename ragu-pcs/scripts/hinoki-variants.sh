@@ -3,7 +3,7 @@
 # table of estimates/hinoki-variants.tsv.
 #
 #   hinoki-variants.sh run DIRECTORY BINARY [NAME...]
-#   hinoki-variants.sh table DIRECTORY > hinoki-variants.tsv
+#   hinoki-variants.sh table DIRECTORY [NAME...] > hinoki-variants.tsv
 #
 # BINARY is the benchmark `recovery` of a clone of the prototype's branch (zcash/orchard#605)
 # at the model's revision, with the patches for that revision under patches/orchard and
@@ -11,7 +11,7 @@
 # a warm-up and ten measured proofs each time: untraced, for the times, the proof's size, and
 # the prover's peak of allocated bytes; and traced, with each line stamped as it arrives, for
 # the stages. Its logs go into DIRECTORY, which must exist; with names it runs those profiles
-# alone. `table` reads them. Run on an idle machine, on mains power.
+# alone. `table` reads them, all of them or those of the profiles named. Run on an idle machine, on mains power.
 #
 # A profile is a name and the settings that differ from the benchmark's own, which are the
 # masked compact ladder at rates 1/64 and 1/256, later folds of three variables, 18 bits of
@@ -21,7 +21,9 @@
 # for the gates and runs the bit sum-check over the 64-bit field, with the binary relation's
 # witness in columns of its own or not. The `rate` profiles are the hybrid and the prover with
 # no masking at other rates of the first code, 1/16 to 1/128, with the rest of the profile as
-# the benchmark's own. The `tanuki` profiles are the Tanuki experiment's
+# the benchmark's own. The `slack` profiles are the hybrid with an explicit slack below the
+# Johnson bound for each code, which a later revision of the prototype takes after the rates,
+# as `~14-10` for 2^-14 and 2^-10. The `tanuki` profiles are the Tanuki experiment's
 # prover, which only the benchmark of its own branch has: with the hashes kept in the binary
 # relation; with them as words over the 64-bit field, each XOR committed; with the XORs
 # inlined into the word additions; and with the gates' advice substituted as well. Every
@@ -53,6 +55,9 @@ hybrid-rate128 HINOKI_MASKED_AKITA=1 HINOKI_LADDER=beep-mask-pallas-compact:7-8
 hybrid-joined-rate16 HINOKI_MASKED_AKITA=1 HINOKI_SEPARATE_BINARY=0 HINOKI_LADDER=beep-mask-pallas-compact:4-8
 hybrid-joined-rate32 HINOKI_MASKED_AKITA=1 HINOKI_SEPARATE_BINARY=0 HINOKI_LADDER=beep-mask-pallas-compact:5-8
 hybrid-joined-rate128 HINOKI_MASKED_AKITA=1 HINOKI_SEPARATE_BINARY=0 HINOKI_LADDER=beep-mask-pallas-compact:7-8
+hybrid-slack HINOKI_MASKED_AKITA=1 HINOKI_LADDER=beep-mask-pallas-compact:6-8~14-10
+hybrid-slack-rate16 HINOKI_MASKED_AKITA=1 HINOKI_LADDER=beep-mask-pallas-compact:4-8~14-10
+hybrid-slack-rate32 HINOKI_MASKED_AKITA=1 HINOKI_LADDER=beep-mask-pallas-compact:5-8~14-10
 plain-rate16 HINOKI_LADDER=beep:4-8
 plain-rate32 HINOKI_LADDER=beep:5-8
 plain-rate128 HINOKI_LADDER=beep:7-8
@@ -97,10 +102,11 @@ for line in sys.stdin:
     done <<< "$PROFILES"
     ;;
 table)
-    python "$here/hinoki-variants.py" "$directory"
+    shift 2
+    python "$here/hinoki-variants.py" "$directory" "$@"
     ;;
 *)
-    echo "usage: $0 run DIRECTORY BINARY | table DIRECTORY" >&2
+    echo "usage: $0 run DIRECTORY BINARY [NAME...] | table DIRECTORY [NAME...]" >&2
     exit 2
     ;;
 esac

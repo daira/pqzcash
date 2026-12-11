@@ -1513,7 +1513,8 @@ def mult_ands(n):
 #     arithmetization (BitZ's, or Kishu's) each wire bit is one
 #     committed bit: the XOR's output, the addition's 64 sum bits and its carry, the chunk's
 #     1,013 products; a BLAKE2b compression is 50,560 bits.
-#   - The curve arithmetic, about 14,500 multiplications in Pallas's base field, must be
+#   - The curve arithmetic, about 14,450 multiplications in Pallas's base field as the
+#     estimate had it, with every addition complete (RECOVERY, below), must be
 #     emulated off Pasta: about 1,100 gates each over Goldilocks (nine 29-bit limbs, no
 #     lookups) and about 700 at a 128-bit field (61-bit limbs). In a Boolean circuit a
 #     multiplication is the 255-bit product by mult_ands and a Montgomery reduction by a
@@ -1669,8 +1670,8 @@ BLAKE2B_384_BITS_KISHU = blake2or3_bits(12, 64, 66, 68, BLAKE2B_384_OUTPUT_WORDS
 # beside the hybrid's as controls (estimates/hinoki-hybrid.tsv, by scripts/hinoki-variants.sh
 # at the revisions below with the later patches).
 HINOKI_HYBRID_REVISIONS = dict(
-    orchard="1763f46a6e16d4bfb367b4719dad803cd8021c1a",
-    halo2="64b8146cc3903c2a02c4c4935a1aaa2a44750414",
+    orchard="b869a8bdb874eaf6dcc44bf8a15d38f3dde51034",
+    halo2="480c663ee5423a44ce726b79c46739122959b000",
 )
 with (HERE / "estimates" / "hinoki-hybrid.tsv").open() as f:
     HINOKI_HYBRID_VARIANTS = {
@@ -1822,8 +1823,8 @@ DOODADS_PER_TRIBIT = 11  # a tribit's range check, the equivalent of 2.25 produc
 DOODADS_PER_DIGIT = 8  # a digit's commitment, about three, and building it, about five
 DOODADS_PER_DIGIT_ZK = 1  # more for a digit with zero knowledge: the masked matrix's rate
 DOODADS_PER_MASK_DIGIT = 30  # the masking fold, a digit of the step's length
-DOODADS_PER_TERM = 20  # a product term of a constraint, with a few coefficients
-DOODADS_PER_WIDE_TERM = 16  # a product term alone, where coefficients are counted
+DOODADS_PER_TERM = 15  # a product term of a constraint, with a few coefficients
+DOODADS_PER_WIDE_TERM = 11  # a product term alone, where coefficients are counted
 DOODADS_PER_NONZERO = 1  # a counted coefficient
 # What a transaction pays once, by the rule: the opening that makes its proof succinct, and with
 # zero knowledge the mask and the opening of the masked accumulator. It follows the step's
@@ -1837,8 +1838,8 @@ DOODADS_ONCE_DOUBLING = 72e6  # more for each doubling of the step
 DOODADS_ONCE_ZK = 340e6  # the mask and the opening at that step, less the digits' rate
 DOODADS_ONCE_ZK_DOUBLING = 38e6
 DOODADS_ONCE_ZK_DIGIT = 38  # a digit of the step's length: the mask, and the wider opening
-DOODADS_MERGE_FIRST = 26.5e6  # a merge of a first step, which has no fold
-DOODADS_MERGE = 55e6  # any other merge, before its digits in use
+DOODADS_MERGE_FIRST = 24e6  # a merge of a first step, which has no fold
+DOODADS_MERGE = 52e6  # any other merge, before its digits in use
 
 
 def doodads(digits, piop, zk=False):
@@ -2387,12 +2388,6 @@ def recovery_kishu_windows(route):
     return {w: RECOVERY_FIXED_BASE_MULTIPLICATIONS * n for w, n in widths.items()}
 
 
-def recovery_kishu_mults(route):
-    estimate = RECOVERY_FIXED_BASE_MULTIPLICATIONS * ceil_div(BITS_PER_VALUE, ESTIMATE_WINDOW_BITS)
-    windows = sum(recovery_kishu_windows(route).values())
-    return RECOVERY_MULTS - (estimate - windows) * INCOMPLETE_ADDITION_MULTS
-
-
 # A column sum is exact as one claim in the 64-bit field if it cannot wrap around the modulus.
 # Each of its terms is a row's weight, which is below the prime, times a committed digit. Where
 # the digits are bits, as Tanuki's are, a sum of 2^COLUMN_TERMS_LOG_BITS terms is below the
@@ -2561,34 +2556,97 @@ def logic_unit(field):
     return CostUnit.BOOLEAN if field == Arithmetization.BITZ else bits_unit(field)
 
 
-# The recovery-circuit estimate's multiplications had every addition complete. Inside its five
-# fixed-base multiplications and its variable-base one the additions are incomplete here, but
-# for each multiplication's last, and its 160 Sinsemilla chunks are incomplete additions with
-# their checks (see the curve operations above).
-RECOVERY_MULTS_COMPLETE = 14_500
+class Op(enum.Enum):
+    """An operation that the statements' circuits are made of. A circuit is counted as a list
+    of its operations, each a number of times, and no circuit is counted as another with
+    operations taken away."""
+
+    BLAKE2B = "a BLAKE2b compression"
+    BLAKE3 = "a BLAKE3 compression, outside a Merkle path"
+    CHUNK = "a Sinsemilla chunk, with its exception-excluding addition"
+    FIXED_BASE = "a full-width fixed-base multiplication"
+    VARIABLE_BASE = "a full-width variable-base multiplication"
+    POSEIDON_PALLAS = "a Poseidon permutation over Pallas's base field"
+    ADDITION = "a single complete addition"
+    REDUCTION = "a reduction of a hash output"
+    FIELD_MULT = "a multiplication over Pallas's base field"
+    FROZEN_PATH = "a Merkle path in a frozen tree"
+    LIVE_PATH = "a Merkle path in a tree that still grows"
+    RANGE_VALUE = "a range check of a 64-bit value"
+    RANGE_FIELD = "a range check of a field element's width"
+
+
+def ops_sum(*terms):
+    """The operations of several parts, each taken a number of times: (times, part), ..."""
+    total = {}
+    for times, part in terms:
+        for op, n in part.items():
+            total[op] = total.get(op, 0) + times * n
+    return total
+
+
+# The nullifier's PRF is a Poseidon over Pallas's base field: width 3, 8 full and 56 partial
+# rounds, x^5. Its 80 S-boxes are 240 multiplications, and Ragu's gadget for it over its
+# native field measures 288 gates with its linear layers. Where Pallas is emulated a linear
+# layer's multiplication by a full-width constant still needs a reduction, so all 288 are
+# counted as multiplications, and 240 is the floor.
+NULLIFIER_POSEIDON_MULTS = 288
+
+
+def ops_field_mults(part, windows, complete):
+    """The multiplications over Pallas's base field of a part's operations, with `windows`
+    windows in each fixed-base multiplication. With `complete`, every addition is a complete
+    one, as the recovery-circuit estimate had them; without, the additions inside a scalar
+    multiplication are incomplete but for its last, and a Sinsemilla chunk's are
+    exception-excluding."""
+    return (
+        fixed_base_mults(windows, part.get(Op.FIXED_BASE, 0), complete)
+        + part.get(Op.VARIABLE_BASE, 0) * variable_base_mults(BITS_PER_VALUE, complete)
+        + part.get(Op.CHUNK, 0) * (COMPLETE_ADDITION_MULTS if complete else SINSEMILLA_CHUNK_MULTS)
+        + part.get(Op.POSEIDON_PALLAS, 0) * NULLIFIER_POSEIDON_MULTS
+        + part.get(Op.ADDITION, 0) * COMPLETE_ADDITION_MULTS
+        + part.get(Op.FIELD_MULT, 0)
+    )
+
+
+# The recovery circuit, ZIP 2005's Recovery Statement, in two parts. A recovery transaction
+# that spends several notes with one incoming viewing key need prove the authorization up to
+# ivk once. That part is the key's: the three BLAKE2b compressions of the key derivations and
+# the one of the internal rivk, the BLAKE3 compression of the quantum key in its signature of
+# knowledge, Commit^ivk's 51 Sinsemilla chunks, two fixed-base multiplications, [ask] G and
+# [rivk] R, and four of the six reductions of PRF outputs. The rest is a note's: three BLAKE2b
+# compressions (psi, and rcm's two), NoteCommit's 109 chunks, three fixed-base
+# multiplications ([rcm] R, [alpha] G, and the nullifier's [(PRF^nf + psi) mod q] K), the
+# variable-base multiplication [ivk] g_d, the nullifier's Poseidon, two single complete
+# additions (of [alpha] G to ak for rk, and of cm in the nullifier), two reductions, and the
+# Merkle path. A node proves the key's part and passes ivk in its header to the notes' nodes,
+# so the link costs nothing more.
+RECOVERY_KEY = {
+    Op.BLAKE2B: 4,
+    Op.BLAKE3: 1,
+    Op.CHUNK: 51,
+    Op.FIXED_BASE: 2,
+    Op.REDUCTION: 4,
+}
+RECOVERY_NOTE = {
+    Op.BLAKE2B: 3,
+    Op.CHUNK: 109,
+    Op.FIXED_BASE: 3,
+    Op.VARIABLE_BASE: 1,
+    Op.POSEIDON_PALLAS: 1,
+    Op.ADDITION: 2,
+    Op.REDUCTION: 2,
+    Op.FROZEN_PATH: 1,
+}
+RECOVERY = ops_sum((1, RECOVERY_KEY), (1, RECOVERY_NOTE))
+assert RECOVERY[Op.FIXED_BASE] == RECOVERY_FIXED_BASE_MULTIPLICATIONS
+assert (RECOVERY[Op.BLAKE2B], RECOVERY[Op.CHUNK]) == (7, 160)
 RECOVERY_ESTIMATE_WINDOWS = ceil_div(BITS_PER_VALUE, ESTIMATE_WINDOW_BITS)
-RECOVERY_MULTS = (
-    RECOVERY_MULTS_COMPLETE
-    - fixed_base_mults(RECOVERY_ESTIMATE_WINDOWS, RECOVERY_FIXED_BASE_MULTIPLICATIONS, True)
-    + fixed_base_mults(RECOVERY_ESTIMATE_WINDOWS, RECOVERY_FIXED_BASE_MULTIPLICATIONS)
-    - variable_base_mults(BITS_PER_VALUE, True)
-    + variable_base_mults(BITS_PER_VALUE)
-    - 160 * (COMPLETE_ADDITION_MULTS - SINSEMILLA_CHUNK_MULTS)
-)
+# The circuit's multiplications over a prime field, at the estimate's three-bit windows.
+RECOVERY_MULTS = ops_field_mults(RECOVERY, RECOVERY_ESTIMATE_WINDOWS, False)
 RECOVERY_CURVE_PASTA = (
     16_100  # the multiplications as native gates, with the selectors and identity cases
 )
-RECOVERY_BITS = {  # the hashes, the selections, the reductions and linking, in the arithmetization's unit
-    CostUnit.PASTA: 542_000,
-    CostUnit.FIELD64: 547_000,  # an addition over a 64-bit field is two halves
-    CostUnit.FIELD128: 542_000,
-    CostUnit.BOOLEAN: 7 * BLAKE2B_ANDS + BLAKE3_ANDS + 162_000 + 4_000,
-    CostUnit.BITS: 7 * BLAKE2B_BITS + BLAKE3_BITS + 160 * SINSEMILLA_COMMITTED_PRODUCTS + 4_000,
-    CostUnit.BITS_KISHU: 7 * BLAKE2B_BITS_KISHU
-    + BLAKE3_BITS
-    + 160 * SINSEMILLA_CHUNK_DIGITS_KISHU
-    + 4_000,
-}
 RECOVERY_MULT = {
     Arithmetization.FIELD64: 1_100,
     Arithmetization.FIELD128: 700,
@@ -2720,7 +2778,8 @@ def and_selection(window_bits):
 def recovery_mult(field):
     """A Pasta multiplication of the recovery circuit in `field`'s unit, off Kishu."""
     if field == Arithmetization.PASTA:
-        return RECOVERY_CURVE_PASTA / RECOVERY_MULTS_COMPLETE
+        # the estimate's native gates over its multiplications, which had every addition complete
+        return RECOVERY_CURVE_PASTA / ops_field_mults(RECOVERY, RECOVERY_ESTIMATE_WINDOWS, True)
     if field == Arithmetization.BOOLEAN:
         return (1 + BOOL_REDUCTION) * mult_ands(255)
     return RECOVERY_MULT[field]
@@ -2742,36 +2801,6 @@ def and_logic_windows(field):
     costs = and_logic_window_candidates(field)
     widths = fixed_base_widths(BITS_PER_VALUE, min(costs, key=costs.get))
     return {w: RECOVERY_FIXED_BASE_MULTIPLICATIONS * n for w, n in widths.items()}
-
-
-def and_logic_recovery_mults(field):
-    estimate = RECOVERY_FIXED_BASE_MULTIPLICATIONS * ceil_div(BITS_PER_VALUE, ESTIMATE_WINDOW_BITS)
-    windows = sum(and_logic_windows(field).values())
-    return RECOVERY_MULTS - (estimate - windows) * INCOMPLETE_ADDITION_MULTS
-
-
-def recovery_cost(field, hp):
-    """The reference circuit in the unit of `field`'s arithmetization, its Merkle path under
-    policy `hp` where the field has a Poseidon; the bit arithmetizations hash it with BLAKE3
-    under either."""
-    unit = logic_unit(field)
-    mult = recovery_mult(field)
-    if field in AND_LOGIC_ARITHS:
-        return (
-            RECOVERY_BITS[unit]
-            + and_logic_recovery_mults(field) * mult
-            + sum(n * and_selection(w) for w, n in and_logic_windows(field).items())
-            + recovery_path(field, hp)
-        )
-    if field in KISHU_ARITHS:
-        route = kishu_route(field)
-        return (
-            RECOVERY_BITS[CostUnit.BITS_KISHU]
-            + recovery_kishu_mults(route) * mult
-            + sum(n * selection(w)[0] for w, n in recovery_kishu_windows(route).items())
-            + recovery_path(field, hp)
-        )
-    return RECOVERY_BITS[unit] + RECOVERY_MULTS * mult + recovery_path(field, hp)
 
 
 def path_cost(field, hp):
@@ -3668,125 +3697,154 @@ def tachyon_node_cost(field, hp, node, bits_as_mults=False):
     return perms * permutation + selections + mults * mult + other * bit
 
 
-def recovery_piop(route, hp=HashPolicy.BLAKE3):
-    """The recovery circuit's constraint counts in Kishu's PIOP, by multiplication route: its
-    inherited hashes, and its path and cap at the study's hash under `hp`."""
+# ---- The circuits of the statements, priced from their operations -------------------------
+# A reduction is a sixth of what the estimate has for the recovery circuit's six, with its
+# multiplexing and its linking.
+RECOVERY_REDUCTIONS_DIGITS = 4_000
+# The estimate's Pasta gates for an operation of bit logic. Over the 64-bit field a 64-bit
+# addition is two halves, and the reductions take more.
+ESTIMATE_BLAKE2B_GATES, ESTIMATE_BLAKE3_GATES, ESTIMATE_CHUNK_GATES = 51_600, 14_900, 1_013
+OP_UNITS = {
+    CostUnit.PASTA: {
+        Op.BLAKE2B: ESTIMATE_BLAKE2B_GATES,
+        Op.BLAKE3: ESTIMATE_BLAKE3_GATES,
+        Op.CHUNK: ESTIMATE_CHUNK_GATES,
+        Op.REDUCTION: RECOVERY_REDUCTIONS_DIGITS / RECOVERY[Op.REDUCTION],
+    },
+    CostUnit.FIELD64: {
+        Op.BLAKE2B: 52_000,
+        Op.BLAKE3: ESTIMATE_BLAKE3_GATES,
+        Op.CHUNK: ESTIMATE_CHUNK_GATES,
+        Op.REDUCTION: 6_000 / RECOVERY[Op.REDUCTION],
+    },
+    CostUnit.BOOLEAN: {
+        Op.BLAKE2B: BLAKE2B_ANDS,
+        Op.BLAKE3: BLAKE3_ANDS,
+        Op.CHUNK: 162_000 / 160,
+        Op.REDUCTION: RECOVERY_REDUCTIONS_DIGITS / RECOVERY[Op.REDUCTION],
+    },
+    CostUnit.BITS_KISHU: {
+        Op.BLAKE2B: BLAKE2B_BITS_KISHU,
+        Op.BLAKE3: BLAKE3_BITS,
+        Op.CHUNK: SINSEMILLA_CHUNK_DIGITS_KISHU,
+        Op.REDUCTION: RECOVERY_REDUCTIONS_DIGITS / RECOVERY[Op.REDUCTION],
+    },
+}
+OP_UNITS[CostUnit.FIELD128] = OP_UNITS[CostUnit.PASTA]
+OP_PIOPS = {
+    Op.BLAKE2B: (1, BLAKE2B_PIOP),
+    Op.BLAKE3: (1, BLAKE3_PIOP),
+    Op.CHUNK: (1, SINSEMILLA_CHUNK_PIOP),
+    Op.REDUCTION: (1 / RECOVERY[Op.REDUCTION], REDUCTIONS_PIOP),
+}
+IRONWOOD_VALUE_BITS = 64
+
+
+def and_logic_widths(field):
+    """The windows of one full-width fixed-base multiplication in `field`, as a count for each
+    width."""
+    return {
+        w: n // RECOVERY_FIXED_BASE_MULTIPLICATIONS for w, n in and_logic_windows(field).items()
+    }
+
+
+def ops_kishu(part, route, hp):
+    """A part's digits and constraint counts in Kishu, by multiplication route, with its
+    paths at the study's hash under `hp`."""
+    field = KISHU_ARITH[route]
+    widths = curve_counts("fixed_base_full", route)[1]
+    mults = ops_field_mults(part, sum(widths.values()), False)
+    mult_digits, mult_piop = MULT_ROUTES[route]
+    fixed = part.get(Op.FIXED_BASE, 0)
+    frozen, live = part.get(Op.FROZEN_PATH, 0), part.get(Op.LIVE_PATH, 0)
+    values, elements = part.get(Op.RANGE_VALUE, 0), part.get(Op.RANGE_FIELD, 0)
     cap = kishu_cap_levels(hp)
-    return piop_sum(
-        (7, BLAKE2B_PIOP),
-        (1, BLAKE3_PIOP),
-        (RECOVERY_PATH_HASHES - cap, HASH_PIOPS[STUDY_HASH[hp]]),
-        (1, kishu_cap_piop(cap, cap_limbs(hp))),
-        (160, SINSEMILLA_CHUNK_PIOP),
-        (1, REDUCTIONS_PIOP),
-        (recovery_kishu_mults(route), MULT_ROUTES[route][1]),
-        *((n, selection(w)[1]) for w, n in recovery_kishu_windows(route).items()),
+    digits = (
+        sum(part.get(op, 0) * units for op, units in OP_UNITS[CostUnit.BITS_KISHU].items())
+        + mults * mult_digits
+        + fixed * sum(n * selection(w)[0] for w, n in widths.items())
+        + (frozen * recovery_path(field, hp) if frozen else 0)
+        + (live * ironwood_joinsplit_path(field, hp) if live else 0)
+        + values * range_digits(field, IRONWOOD_VALUE_BITS)
+        + elements * range_digits(field, BITS_PER_VALUE)
+    )
+    piop = piop_sum(
+        *((part.get(op, 0) * times, counts) for op, (times, counts) in OP_PIOPS.items()),
+        (mults, mult_piop),
+        *((fixed * n, selection(w)[1]) for w, n in widths.items()),
+        (
+            frozen * (RECOVERY_PATH_HASHES - cap) + live * (IRONWOOD_JOINSPLIT_TREE_HEIGHT + 1),
+            HASH_PIOPS[STUDY_HASH[hp]],
+        ),
+        (frozen, kishu_cap_piop(cap, cap_limbs(hp))),
+        (values, range_check_piop(IRONWOOD_VALUE_BITS)),
+        (elements, range_check_piop(BITS_PER_VALUE)),
+    )
+    return digits, piop
+
+
+def ops_units(part, field, hp):
+    """A part's cost in the unit of `field`'s arithmetization, with its paths under `hp`."""
+    if field in KISHU_ARITHS:
+        return ops_kishu(part, kishu_route(field), hp)[0]
+    fixed = part.get(Op.FIXED_BASE, 0)
+    if field in AND_LOGIC_ARITHS:
+        widths = and_logic_widths(field)
+        selections = fixed * sum(n * and_selection(w) for w, n in widths.items())
+        windows = sum(widths.values())
+    else:
+        # A prime field keeps the estimate's windows, whose selections are in its gates for a
+        # multiplication.
+        selections, windows = 0, RECOVERY_ESTIMATE_WINDOWS
+    frozen, live = part.get(Op.FROZEN_PATH, 0), part.get(Op.LIVE_PATH, 0)
+    return (
+        sum(part.get(op, 0) * units for op, units in OP_UNITS[logic_unit(field)].items())
+        + ops_field_mults(part, windows, False) * recovery_mult(field)
+        + selections
+        + (frozen * recovery_path(field, hp) if frozen else 0)
+        + (live * ironwood_joinsplit_path(field, hp) if live else 0)
+        + part.get(Op.RANGE_VALUE, 0) * range_digits(field, IRONWOOD_VALUE_BITS)
+        + part.get(Op.RANGE_FIELD, 0) * range_digits(field, BITS_PER_VALUE)
     )
 
 
-# A recovery transaction that spends several notes with one incoming viewing key need prove
-# the authorization up to ivk once. That part of the recovery circuit is the key's: the three
-# BLAKE2b compressions of the key derivations and the one of the internal rivk, the BLAKE3
-# compression of the quantum key in its signature of knowledge, Commit^ivk's 51 Sinsemilla
-# chunks with their additions, and two fixed-base multiplications, [ask] G and [rivk] R. The
-# rest is a note's: three BLAKE2b compressions (psi, and rcm's two), NoteCommit's 109 chunks,
-# three fixed-base multiplications ([rcm] R, [alpha] G, and the nullifier's), the
-# variable-base multiplication [ivk] g_d, the nullifier's Poseidon, and the Merkle path. Of
-# the six reductions of PRF outputs four are the key's, and the reductions' count is divided
-# so. A node proves the key's part and passes ivk in its header to the notes' nodes, so the
-# link costs nothing more.
-RECOVERY_KEY_BLAKE2B = 4
-RECOVERY_KEY_CHUNKS = 51
-RECOVERY_KEY_FIXED_BASE = 2
-RECOVERY_KEY_REDUCTIONS = 4 / 6
-RECOVERY_REDUCTIONS_DIGITS = 4_000
+def recovery_kishu_mults(route):
+    """The recovery circuit's multiplications over Pallas's base field in Kishu, at the
+    route's windows."""
+    return ops_field_mults(RECOVERY, sum(curve_counts("fixed_base_full", route)[1].values()), False)
+
+
+def and_logic_recovery_mults(field):
+    """The same in an arithmetization whose bit logic is AND gates, at its windows."""
+    return ops_field_mults(RECOVERY, sum(and_logic_widths(field).values()), False)
+
+
+def recovery_cost(field, hp):
+    """The recovery circuit in the unit of `field`'s arithmetization, its Merkle path under
+    policy `hp` where the field has a Poseidon; the bit arithmetizations hash it with BLAKE3
+    under either."""
+    return ops_units(RECOVERY, field, hp)
+
+
+def recovery_piop(route, hp=HashPolicy.BLAKE3):
+    """The recovery circuit's constraint counts in Kishu's PIOP, by multiplication route."""
+    return ops_kishu(RECOVERY, route, hp)[1]
 
 
 def recovery_key_part(route):
-    """The key's part of the recovery circuit in Kishu: its digits and constraint counts."""
-    widths = curve_counts("fixed_base_full", route)[1]
-    mults = (
-        fixed_base_mults(sum(widths.values()), RECOVERY_KEY_FIXED_BASE)
-        + RECOVERY_KEY_CHUNKS * SINSEMILLA_CHUNK_MULTS
-    )
-    mult_digits, mult_piop = MULT_ROUTES[route]
-    selections = [(RECOVERY_KEY_FIXED_BASE * n, selection(w)) for w, n in widths.items()]
-    return (
-        RECOVERY_KEY_BLAKE2B * BLAKE2B_BITS_KISHU
-        + BLAKE3_BITS
-        + RECOVERY_KEY_CHUNKS * SINSEMILLA_CHUNK_DIGITS_KISHU
-        + RECOVERY_KEY_REDUCTIONS * RECOVERY_REDUCTIONS_DIGITS
-        + mults * mult_digits
-        + sum(n * part[0] for n, part in selections),
-        piop_sum(
-            (RECOVERY_KEY_BLAKE2B, BLAKE2B_PIOP),
-            (1, BLAKE3_PIOP),
-            (RECOVERY_KEY_CHUNKS, SINSEMILLA_CHUNK_PIOP),
-            (RECOVERY_KEY_REDUCTIONS, REDUCTIONS_PIOP),
-            (mults, mult_piop),
-            *((n, part[1]) for n, part in selections),
-        ),
-    )
+    """The key's part of the recovery circuit in Kishu: its digits and constraint counts. It
+    has no path, so no policy changes it."""
+    return ops_kishu(RECOVERY_KEY, route, HashPolicy.BLAKE3)
 
 
-def and_logic_recovery_key(field):
-    """The key's part of the recovery circuit in an arithmetization whose bit logic is AND
-    gates, in its unit: the same parts as recovery_key_part's, with a Sinsemilla chunk's
-    selection at the estimate's AND gates."""
-    per_mult = {
-        w: n // RECOVERY_FIXED_BASE_MULTIPLICATIONS for w, n in and_logic_windows(field).items()
-    }
-    mults = (
-        fixed_base_mults(sum(per_mult.values()), RECOVERY_KEY_FIXED_BASE)
-        + RECOVERY_KEY_CHUNKS * SINSEMILLA_CHUNK_MULTS
-    )
-    return (
-        RECOVERY_KEY_BLAKE2B * BLAKE2B_ANDS
-        + BLAKE3_ANDS
-        + RECOVERY_KEY_CHUNKS * 162_000 / 160
-        + RECOVERY_KEY_REDUCTIONS * RECOVERY_REDUCTIONS_DIGITS
-        + mults * recovery_mult(field)
-        + RECOVERY_KEY_FIXED_BASE * sum(n * and_selection(w) for w, n in per_mult.items())
-    )
-
-
-# The estimate's Pasta gates for the recovery circuit's bit logic, by part, which give the
-# key's share of it in an arithmetization over a prime field: a BLAKE2b and a BLAKE3
-# compression, a Sinsemilla chunk's selection, and the reductions and linking.
-ESTIMATE_BLAKE2B_GATES, ESTIMATE_BLAKE3_GATES, ESTIMATE_CHUNK_GATES = 51_600, 14_900, 1_013
-
-
-def recovery_key_units(field):
-    """The key's part of the recovery circuit in the unit of `field`'s arithmetization."""
-    if field in KISHU_ARITHS:
-        return recovery_key_part(kishu_route(field))[0]
-    if field in AND_LOGIC_ARITHS:
-        return and_logic_recovery_key(field)
-    key = (
-        RECOVERY_KEY_BLAKE2B * ESTIMATE_BLAKE2B_GATES
-        + ESTIMATE_BLAKE3_GATES
-        + RECOVERY_KEY_CHUNKS * ESTIMATE_CHUNK_GATES
-        + RECOVERY_KEY_REDUCTIONS * RECOVERY_REDUCTIONS_DIGITS
-    )
-    whole = (
-        7 * ESTIMATE_BLAKE2B_GATES
-        + ESTIMATE_BLAKE3_GATES
-        + 160 * ESTIMATE_CHUNK_GATES
-        + RECOVERY_REDUCTIONS_DIGITS
-    )
-    mults = (
-        fixed_base_mults(ceil_div(BITS_PER_VALUE, ESTIMATE_WINDOW_BITS), RECOVERY_KEY_FIXED_BASE)
-        + RECOVERY_KEY_CHUNKS * SINSEMILLA_CHUNK_MULTS
-    )
-    return key / whole * RECOVERY_BITS[logic_unit(field)] + mults * recovery_mult(field)
+def recovery_note_piop(route, hp=HashPolicy.BLAKE3):
+    """A note's part of the recovery circuit's constraint counts in Kishu."""
+    return ops_kishu(RECOVERY_NOTE, route, hp)[1]
 
 
 def recovery_shared_cost(field, hp, notes):
     """A recovery of `notes` notes under one incoming viewing key, the key's part once."""
-    key = recovery_key_units(field)
-    whole = recovery_cost(field, hp)
-    assert 0 < key < whole
-    return key + notes * (whole - key)
+    return ops_units(ops_sum((1, RECOVERY_KEY), (notes, RECOVERY_NOTE)), field, hp)
 
 
 # The IronwoodJoinSplit circuit: a transfer within the Ironwood pool by the Recovery Statement,
@@ -3812,8 +3870,8 @@ def recovery_shared_cost(field, hp, notes):
 #
 # Only use_qsk = false is supported (the user, 2026-12-06). RedDSA rests on discrete
 # logarithms, so the circuit has no rk and no alpha: knowledge of sk, with SigHash a public
-# input, authorizes the spend. Against the recovery circuit the key's part loses the BLAKE3
-# compression of H^qk, and each input loses [alpha] G. An input or an output may be a dummy
+# input, authorizes the spend. Against the recovery circuit the key's part has no BLAKE3
+# compression of H^qk, and an input has neither [alpha] G nor its addition to ak. An input or an output may be a dummy
 # note of value zero, as in Sprout: an input's Merkle path is checked only if its value is
 # not zero, at one field multiplication an input. An output proves nothing about its address
 # but that g_d and pk_d are points of the curve, g_d not the identity (the user, 2026-12-06),
@@ -3821,166 +3879,123 @@ def recovery_shared_cost(field, hp, notes):
 # 2005, ak is not the identity, at one multiplication, and an input's rho is given by its
 # canonical encoding, at a range check of a field element's width.
 POINT_CHECK_MULTS = 3
-IRONWOOD_JOINSPLIT_CHECK_MULTS = 1 + 2 * (1 + POINT_CHECK_MULTS) + 2 * 2 * POINT_CHECK_MULTS
-IRONWOOD_OUTPUT_BLAKE2B = 3  # psi, and rcm's two
-IRONWOOD_OUTPUT_REDUCTIONS = 2 / 6  # of the recovery circuit's six
-IRONWOOD_RANGED_VALUES = 5  # two inputs', two outputs', and the public net value
-IRONWOOD_OUTPUT_CHUNKS = 160 - RECOVERY_KEY_CHUNKS  # NoteCommit's
-IRONWOOD_OUTPUT_FIXED_BASE = 1  # [rcm] R
-IRONWOOD_VALUE_BITS = 64
 IRONWOOD_JOINSPLIT_INPUTS, IRONWOOD_JOINSPLIT_OUTPUTS = 2, 2
-assert IRONWOOD_OUTPUT_CHUNKS == 109
+IRONWOOD_RANGED_VALUES = 5  # two inputs', two outputs', and the public net value
+# The circuit's parts, each with how many times the circuit has it, in the order of its
+# statement's table.
+IRONWOOD_JOINSPLIT_PARTS = {
+    "keys": (1, {Op.BLAKE2B: 4, Op.CHUNK: 51, Op.FIXED_BASE: 2, Op.REDUCTION: 4}),
+    "second_ivk": (1, {Op.FIXED_BASE: 1}),  # Commit^ivk again: [rivk] R alone
+    "input": (
+        IRONWOOD_JOINSPLIT_INPUTS,
+        {
+            Op.BLAKE2B: 3,
+            Op.CHUNK: 109,
+            Op.FIXED_BASE: 2,  # [rcm] R, and the nullifier's
+            Op.VARIABLE_BASE: 1,
+            Op.POSEIDON_PALLAS: 1,
+            Op.ADDITION: 1,  # of cm, in the nullifier
+            Op.REDUCTION: 2,
+        },
+    ),
+    "input_path": (IRONWOOD_JOINSPLIT_INPUTS, {Op.LIVE_PATH: 1}),
+    "output": (
+        IRONWOOD_JOINSPLIT_OUTPUTS,
+        {Op.BLAKE2B: 3, Op.CHUNK: 109, Op.FIXED_BASE: 1, Op.REDUCTION: 2},
+    ),
+    "balance": (1, {Op.RANGE_VALUE: IRONWOOD_RANGED_VALUES}),
+    "checks": (
+        1,
+        {
+            # ak; each input's dummy path and its g_d; each output's g_d and pk_d
+            Op.FIELD_MULT: 1
+            + IRONWOOD_JOINSPLIT_INPUTS * (1 + POINT_CHECK_MULTS)
+            + IRONWOOD_JOINSPLIT_OUTPUTS * 2 * POINT_CHECK_MULTS,
+            Op.RANGE_FIELD: IRONWOOD_JOINSPLIT_INPUTS,  # each input's canonical rho
+        },
+    ),
+}
+IRONWOOD_JOINSPLIT = ops_sum(*IRONWOOD_JOINSPLIT_PARTS.values())
+# Which operations a part's are, for its row of the statement's table.
+IRONWOOD_JOINSPLIT_PART_NOTES = {
+    "keys": {
+        Op.BLAKE2B: r"$\mathsf{H^{ask}}$, $\mathsf{H^{nk}}$, $\mathsf{H^{rivk\_legacy}}$, $\mathsf{H^{rivk\_int}}$",
+        Op.FIXED_BASE: r"$[\mathsf{ask}]\, \mathcal{G}$ and $\mathsf{Commit^{ivk}}$'s randomness",
+    },
+    "second_ivk": {},
+    "input": {
+        Op.BLAKE2B: r"$\text{ψ}$, and two for $\mathsf{rcm}$",
+        Op.FIXED_BASE: r"$\mathsf{NoteCommit}$'s randomness and the nullifier's",
+        Op.VARIABLE_BASE: r"$[\mathsf{ivk}]\, \mathsf{g_d}$",
+        Op.ADDITION: r"of $\mathsf{cm}$, in the nullifier",
+    },
+    "output": {
+        Op.BLAKE2B: r"$\text{ψ}$, and two for $\mathsf{rcm}$",
+        Op.FIXED_BASE: r"$\mathsf{NoteCommit}$'s randomness",
+    },
+}
+OP_NOUNS = {  # an operation in a table's cell: one of it, and several
+    Op.BLAKE2B: ("BLAKE2b compression", "BLAKE2b compressions"),
+    Op.CHUNK: ("Sinsemilla chunk", "Sinsemilla chunks"),
+    Op.FIXED_BASE: ("fixed-base multiplication", "fixed-base multiplications"),
+    Op.VARIABLE_BASE: ("variable-base multiplication", "variable-base multiplications"),
+    Op.POSEIDON_PALLAS: (
+        "Poseidon over Pallas's base field, the nullifier's",
+        "Poseidons over Pallas's base field",
+    ),
+    Op.ADDITION: ("complete addition", "complete additions"),
+    Op.REDUCTION: ("reduction of a hash output", "reductions of hash outputs"),
+}
+NUMBER_WORDS = ("no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten")
 
 
-def sinsemilla_commit_part(route, chunks):
-    """A Sinsemilla commitment of `chunks` chunks in Kishu, with its additions and the
-    fixed-base multiplication of its randomness: its digits and constraint counts."""
-    widths = curve_counts("fixed_base_full", route)[1]
-    mults = (
-        fixed_base_mults(sum(widths.values()), IRONWOOD_OUTPUT_FIXED_BASE)
-        + chunks * SINSEMILLA_CHUNK_MULTS
-    )
-    mult_digits, mult_piop = MULT_ROUTES[route]
-    selections = [(IRONWOOD_OUTPUT_FIXED_BASE * n, selection(w)) for w, n in widths.items()]
-    return (
-        chunks * SINSEMILLA_CHUNK_DIGITS_KISHU
-        + mults * mult_digits
-        + sum(n * part[0] for n, part in selections),
-        piop_sum(
-            (chunks, SINSEMILLA_CHUNK_PIOP),
-            (mults, mult_piop),
-            *((n, part[1]) for n, part in selections),
-        ),
-    )
+def ops_text(part, notes):
+    """A part's operations as a table's cell: each kind with its count, in words where the
+    count is small, and which ones they are where `notes` says."""
+    assert set(part) <= set(OP_NOUNS), part
+    phrases = []
+    for op, (one, several) in OP_NOUNS.items():
+        n = part.get(op, 0)
+        if n == 0:
+            continue
+        count = NUMBER_WORDS[n] if n < len(NUMBER_WORDS) else fmt(n)
+        phrase = f"{count} {one if n == 1 else several}"
+        phrases.append(phrase + (f" ({notes[op]})" if op in notes else ""))
+    return "; ".join(phrases)
 
 
-def sinsemilla_commit_units(field, chunks):
-    """The same commitment in the unit of `field`'s arithmetization, by the same parts as
-    the recovery circuit's key part."""
-    if field in KISHU_ARITHS:
-        return sinsemilla_commit_part(kishu_route(field), chunks)[0]
-    if field in AND_LOGIC_ARITHS:
-        per_mult = {
-            w: n // RECOVERY_FIXED_BASE_MULTIPLICATIONS for w, n in and_logic_windows(field).items()
-        }
-        mults = (
-            fixed_base_mults(sum(per_mult.values()), IRONWOOD_OUTPUT_FIXED_BASE)
-            + chunks * SINSEMILLA_CHUNK_MULTS
-        )
-        return (
-            chunks * 162_000 / 160
-            + mults * recovery_mult(field)
-            + IRONWOOD_OUTPUT_FIXED_BASE * sum(n * and_selection(w) for w, n in per_mult.items())
-        )
-    whole = (
-        7 * ESTIMATE_BLAKE2B_GATES
-        + ESTIMATE_BLAKE3_GATES
-        + 160 * ESTIMATE_CHUNK_GATES
-        + RECOVERY_REDUCTIONS_DIGITS
+IRONWOOD_JOINSPLIT_CHECK_MULTS = IRONWOOD_JOINSPLIT_PARTS["checks"][1][Op.FIELD_MULT]
+# An input and a note of the recovery circuit differ in [alpha] G and its addition, and in
+# their trees; an output is NoteCommit with psi and rcm derived.
+assert IRONWOOD_JOINSPLIT_PARTS["output"][1][Op.CHUNK] == RECOVERY_NOTE[Op.CHUNK]
+assert (
+    ops_sum(
+        (1, IRONWOOD_JOINSPLIT_PARTS["input"][1]),
+        (1, {Op.FIXED_BASE: 1, Op.ADDITION: 1, Op.FROZEN_PATH: 1}),
     )
-    mults = (
-        fixed_base_mults(ceil_div(BITS_PER_VALUE, ESTIMATE_WINDOW_BITS), IRONWOOD_OUTPUT_FIXED_BASE)
-        + chunks * SINSEMILLA_CHUNK_MULTS
-    )
-    gates = chunks * ESTIMATE_CHUNK_GATES
-    return gates / whole * RECOVERY_BITS[logic_unit(field)] + mults * recovery_mult(field)
+    == RECOVERY_NOTE
+)
+
+
+def ironwood_joinsplit_part(name, field, hp):
+    """One of the IronwoodJoinSplit's parts, once, in the unit of `field`'s arithmetization."""
+    return ops_units(IRONWOOD_JOINSPLIT_PARTS[name][1], field, hp)
 
 
 def ironwood_output_part(route):
     """An Ironwood output note in Kishu: NoteCommit, and psi and rcm derived from rseed."""
-    digits, piop = sinsemilla_commit_part(route, IRONWOOD_OUTPUT_CHUNKS)
-    return (
-        digits
-        + IRONWOOD_OUTPUT_BLAKE2B * BLAKE2B_BITS_KISHU
-        + IRONWOOD_OUTPUT_REDUCTIONS * RECOVERY_REDUCTIONS_DIGITS,
-        piop_sum(
-            (1, piop),
-            (IRONWOOD_OUTPUT_BLAKE2B, BLAKE2B_PIOP),
-            (IRONWOOD_OUTPUT_REDUCTIONS, REDUCTIONS_PIOP),
-        ),
-    )
-
-
-def ironwood_output_units(field):
-    """The same in the unit of `field`'s arithmetization, its hashes and reductions by the
-    same parts as the recovery circuit's key part."""
-    if field in KISHU_ARITHS:
-        return ironwood_output_part(kishu_route(field))[0]
-    commitment = sinsemilla_commit_units(field, IRONWOOD_OUTPUT_CHUNKS)
-    if field in AND_LOGIC_ARITHS:
-        return (
-            commitment
-            + IRONWOOD_OUTPUT_BLAKE2B * BLAKE2B_ANDS
-            + IRONWOOD_OUTPUT_REDUCTIONS * RECOVERY_REDUCTIONS_DIGITS
-        )
-    whole = (
-        7 * ESTIMATE_BLAKE2B_GATES
-        + ESTIMATE_BLAKE3_GATES
-        + 160 * ESTIMATE_CHUNK_GATES
-        + RECOVERY_REDUCTIONS_DIGITS
-    )
-    derived = (
-        IRONWOOD_OUTPUT_BLAKE2B * ESTIMATE_BLAKE2B_GATES
-        + IRONWOOD_OUTPUT_REDUCTIONS * RECOVERY_REDUCTIONS_DIGITS
-    )
-    return commitment + derived / whole * RECOVERY_BITS[logic_unit(field)]
-
-
-def recovery_qk_units(field):
-    """The BLAKE3 compression of H^qk in the recovery circuit, in the unit of `field`'s
-    arithmetization, by the same parts as the key's part."""
-    if field in KISHU_ARITHS:
-        return BLAKE3_BITS
-    if field in AND_LOGIC_ARITHS:
-        return BLAKE3_ANDS
-    whole = (
-        7 * ESTIMATE_BLAKE2B_GATES
-        + ESTIMATE_BLAKE3_GATES
-        + 160 * ESTIMATE_CHUNK_GATES
-        + RECOVERY_REDUCTIONS_DIGITS
-    )
-    return ESTIMATE_BLAKE3_GATES / whole * RECOVERY_BITS[logic_unit(field)]
+    return ops_kishu(IRONWOOD_JOINSPLIT_PARTS["output"][1], route, HashPolicy.BLAKE3)
 
 
 def ironwood_joinsplit_cost(field, hp):
     """The IronwoodJoinSplit circuit in the unit of `field`'s arithmetization."""
-    return (
-        recovery_shared_cost(field, hp, IRONWOOD_JOINSPLIT_INPUTS)
-        + IRONWOOD_JOINSPLIT_INPUTS
-        * (ironwood_joinsplit_path(field, hp) - recovery_path(field, hp))  # a live tree
-        - recovery_qk_units(field)
-        - IRONWOOD_JOINSPLIT_INPUTS * sinsemilla_commit_units(field, 0)  # [alpha] G
-        + IRONWOOD_JOINSPLIT_CHECK_MULTS * recovery_mult(field)  # ak, dummy inputs, points
-        + IRONWOOD_JOINSPLIT_INPUTS * range_digits(field, BITS_PER_VALUE)  # canonical rho
-        + sinsemilla_commit_units(field, 0)  # the second Commit^ivk: [rivk] R alone
-        + IRONWOOD_JOINSPLIT_OUTPUTS * ironwood_output_units(field)
-        + IRONWOOD_RANGED_VALUES * range_digits(field, IRONWOOD_VALUE_BITS)
-    )
+    return ops_units(IRONWOOD_JOINSPLIT, field, hp)
 
 
 def ironwood_joinsplit_piop(route, hp=HashPolicy.BLAKE3):
     """The IronwoodJoinSplit circuit's constraint counts in Kishu. Its inputs' paths are in a
     tree that is not frozen: every level is hashed, and there is no cap."""
-    cap = kishu_cap_levels(hp)
-    hashed_more = IRONWOOD_JOINSPLIT_TREE_HEIGHT + 1 - (RECOVERY_PATH_HASHES - cap)
-    return piop_sum(
-        (IRONWOOD_JOINSPLIT_INPUTS * hashed_more, HASH_PIOPS[STUDY_HASH[hp]]),
-        (-IRONWOOD_JOINSPLIT_INPUTS, kishu_cap_piop(cap, cap_limbs(hp))),
-        (1, recovery_key_part(route)[1]),
-        (IRONWOOD_JOINSPLIT_INPUTS, recovery_note_piop(route, hp)),
-        (-1, BLAKE3_PIOP),
-        (-IRONWOOD_JOINSPLIT_INPUTS, sinsemilla_commit_part(route, 0)[1]),
-        (IRONWOOD_JOINSPLIT_CHECK_MULTS, MULT_ROUTES[route][1]),
-        (1, sinsemilla_commit_part(route, 0)[1]),
-        (IRONWOOD_JOINSPLIT_OUTPUTS, ironwood_output_part(route)[1]),
-        (IRONWOOD_JOINSPLIT_INPUTS, range_check_piop(BITS_PER_VALUE)),
-        (IRONWOOD_RANGED_VALUES, range_check_piop(IRONWOOD_VALUE_BITS)),
-    )
-
-
-def recovery_note_piop(route, hp=HashPolicy.BLAKE3):
-    """A note's part of the recovery circuit's constraint counts in Kishu."""
-    return piop_sum((1, recovery_piop(route, hp)), (-1, recovery_key_part(route)[1]))
+    return ops_kishu(IRONWOOD_JOINSPLIT, route, hp)[1]
 
 
 def path_piop(hp=HashPolicy.BLAKE3):
@@ -4779,7 +4794,7 @@ def migration_node_cost(field, hp, node):
     if node == "IronwoodRecovery":
         return recovery_cost(field, hp) + join
     if node == "IronwoodRecoveryNote":
-        return recovery_cost(field, hp) - recovery_key_units(field) + join
+        return ops_units(RECOVERY_NOTE, field, hp) + join
     return zoodles_node_cost(field, hp, node, "preimage")
 
 
@@ -6840,7 +6855,8 @@ def hinoki_record_of(v):
         equations=round(v["equations"]),
         products=round(v["products"]),
         slots=round(v["slots"]),
-        rate_logs=tuple(int(x) for x in v["ladder"].rsplit(":", 1)[1].split("-")),
+        # the rates, before any explicit slack below the Johnson bound
+        rate_logs=tuple(int(x) for x in v["ladder"].rsplit(":", 1)[1].split("~")[0].split("-")),
         rows_log=round(v["rows_log"]),
         fold_log=round(v["fold"]),
         query_grinding_bits=round(v["grinding"]),
@@ -7176,36 +7192,26 @@ HINOKI_DESIGNS = {
 
 def hinoki_inventory(app):
     """An application's gadgets, by count, and the notes that it handles."""
-    note_fixed = RECOVERY_FIXED_BASE_MULTIPLICATIONS - RECOVERY_KEY_FIXED_BASE
-    note_blake2b = IRONWOOD_OUTPUT_BLAKE2B
     if app == "ironwood_joinsplit":
-        ins, outs = IRONWOOD_JOINSPLIT_INPUTS, IRONWOOD_JOINSPLIT_OUTPUTS
-        return (
-            dict(
-                # the keys', the second viewing key's, an input's but for [alpha] G, an output's
-                fixed_base_full=RECOVERY_KEY_FIXED_BASE
-                + 1
-                + ins * (note_fixed - 1)
-                + outs * IRONWOOD_OUTPUT_FIXED_BASE,
-                variable_base=ins,
-                sinsemilla_chunk=RECOVERY_KEY_CHUNKS + (ins + outs) * IRONWOOD_OUTPUT_CHUNKS,
-                poseidon=ins,
-                blake2b=RECOVERY_KEY_BLAKE2B + (ins + outs) * note_blake2b,
-                blake3=ins * (IRONWOOD_JOINSPLIT_TREE_HEIGHT + 1),
-            ),
-            ins + outs,
-        )
-    assert app == "recovery", app
+        part = IRONWOOD_JOINSPLIT
+        # every level of each input's path, hashed
+        blake3 = IRONWOOD_JOINSPLIT_INPUTS * (IRONWOOD_JOINSPLIT_TREE_HEIGHT + 1)
+        notes = IRONWOOD_JOINSPLIT_INPUTS + IRONWOOD_JOINSPLIT_OUTPUTS
+    else:
+        assert app == "recovery", app
+        part = RECOVERY
+        blake3 = part[Op.BLAKE3] + RECOVERY_PATH_HASHES  # H^qk, and the path with no cap
+        notes = 1
     return (
         dict(
-            fixed_base_full=RECOVERY_FIXED_BASE_MULTIPLICATIONS,
-            variable_base=1,
-            sinsemilla_chunk=RECOVERY_KEY_CHUNKS + IRONWOOD_OUTPUT_CHUNKS,
-            poseidon=1,
-            blake2b=RECOVERY_KEY_BLAKE2B + note_blake2b,
-            blake3=1 + RECOVERY_PATH_HASHES,  # H^qk, and the path with no cap
+            fixed_base_full=part[Op.FIXED_BASE],
+            variable_base=part[Op.VARIABLE_BASE],
+            sinsemilla_chunk=part[Op.CHUNK],
+            poseidon=part[Op.POSEIDON_PALLAS],
+            blake2b=part[Op.BLAKE2B],
+            blake3=blake3,
         ),
-        1,
+        notes,
     )
 
 
@@ -9944,22 +9950,40 @@ def define_figures():
     fig("curve_variable_base_incomplete_mults_per_bit", VARIABLE_BASE_INCOMPLETE_MULTS_PER_BIT)
     fig("curve_variable_base_complete_bits", VARIABLE_BASE_COMPLETE_BITS)
     fig("sinsemilla_chunk_mults", SINSEMILLA_CHUNK_MULTS)
-    fig("recovery_estimate_mults_complete", fmt(RECOVERY_MULTS_COMPLETE))
-    estimate_curve_mults = (
-        fixed_base_mults(RECOVERY_ESTIMATE_WINDOWS, RECOVERY_FIXED_BASE_MULTIPLICATIONS, True)
-        + variable_base_mults(BITS_PER_VALUE, True)
-        + 160 * COMPLETE_ADDITION_MULTS
+    fig("nullifier_poseidon_mults", NULLIFIER_POSEIDON_MULTS)
+    fig("recovery_single_additions", RECOVERY[Op.ADDITION])
+    recovery_other_mults = ops_field_mults(
+        {op: RECOVERY[op] for op in (Op.POSEIDON_PALLAS, Op.ADDITION)},
+        RECOVERY_ESTIMATE_WINDOWS,
+        False,
+    )
+    fig("recovery_other_mults", recovery_other_mults)
+    fig("recovery_other_mults_pct", round(100 * recovery_other_mults / RECOVERY_MULTS))
+    guard(
+        "recovery_other_mults",
+        "the nullifier's Poseidon and the two single additions are under a tenth of the recovery circuit's multiplications over a prime field",
+        0 < recovery_other_mults < RECOVERY_MULTS / 10,
     )
     guard(
-        "curve_operations_match_recovery",
-        "the recovery circuit's field multiplications fall with its fixed-base windows, fewest in the Boolean circuits, more in Kishu by the limb route, more in BitZ, more in Kishu by the fingerprint route, and most at the prime fields' windows of three bits; the recovery-circuit estimate's count, which had every addition complete, is within a twentieth of five fixed-base multiplications, a variable-base one, and 160 complete additions at the curve operations' counts with every addition complete",
-        abs(estimate_curve_mults / RECOVERY_MULTS_COMPLETE - 1) < 0.05
-        and RECOVERY_MULTS < RECOVERY_MULTS_COMPLETE
-        and all(recovery_kishu_mults(route) < RECOVERY_MULTS for route in MULT_ROUTES)
+        "recovery_mults_by_arithmetization",
+        "the recovery circuit's field multiplications are fewest in the Boolean circuits, more in BitZ and in Kishu by the limb route, which are within a fiftieth of each other, more still in Kishu by the fingerprint route, and most at the prime fields' windows of three bits",
+        all(recovery_kishu_mults(route) < RECOVERY_MULTS for route in MULT_ROUTES)
         and all(and_logic_recovery_mults(field) < RECOVERY_MULTS for field in AND_LOGIC_ARITHS)
         and and_logic_recovery_mults(Arithmetization.BOOLEAN)
-        < recovery_kishu_mults(KishuMulRoute.LIMBS)
-        < and_logic_recovery_mults(Arithmetization.BITZ)
+        < min(
+            and_logic_recovery_mults(Arithmetization.BITZ),
+            recovery_kishu_mults(KishuMulRoute.LIMBS),
+        )
+        and abs(
+            and_logic_recovery_mults(Arithmetization.BITZ)
+            / recovery_kishu_mults(KishuMulRoute.LIMBS)
+            - 1
+        )
+        < 0.02
+        and max(
+            and_logic_recovery_mults(Arithmetization.BITZ),
+            recovery_kishu_mults(KishuMulRoute.LIMBS),
+        )
         < recovery_kishu_mults(KishuMulRoute.FINGERPRINT),
     )
     for route in MULT_ROUTES:
@@ -10027,15 +10051,20 @@ def define_figures():
     fig("constraint_term_ns", sig(SUMCHECK_BIT_NS, 2))
     base64_ns = statistics.median(AKITA_STAGE1_NS[64])
     fig("akita_range_base64_ns", sig(base64_ns, 3))
-    guard(
-        "constraint_term_over_range",
-        "a constraint's product term is charged between three and four times what a product of the range check is",
-        3 < CONSTRAINT_TERM_WORD_MULTS / RANGE_PRODUCT_WORD_MULTS < 4,
+    fig(
+        "constraint_term_over_range_x",
+        sig(CONSTRAINT_TERM_WORD_MULTS / RANGE_PRODUCT_WORD_MULTS, 2),
     )
     guard(
+        "constraint_term_over_range",
+        "a constraint's product term is charged between twice and three times what a product of the range check is",
+        2 < CONSTRAINT_TERM_WORD_MULTS / RANGE_PRODUCT_WORD_MULTS < 3,
+    )
+    fig("range_base64_over_term_x", round(base64_ns / SUMCHECK_BIT_NS))
+    guard(
         "range_base64_over_term",
-        "Akita's measured range check at base 64 costs a digit between eight and twelve times what a constraint's product term is charged",
-        8 < base64_ns / SUMCHECK_BIT_NS < 12,
+        "Akita's measured range check at base 64 costs a digit between twelve and twenty times what a constraint's product term is charged",
+        12 < base64_ns / SUMCHECK_BIT_NS < 20,
     )
     fig("nonzero_small_mults", NONZERO_SMALL_WORD_MULTS)
     fig("nonzero_field_mults", NONZERO_FIELD_WORD_MULTS)
@@ -10058,8 +10087,8 @@ def define_figures():
     fig("hash_64b_within_pct", round(100 * abs(blake3_64b / poseidon_64b - 1)))
     guard(
         "hash_blake3_dearer_by_under_half",
-        "with commitments and constraints charged, BLAKE3 costs between twice and two and a half times what Poseidon over the 64-bit field does per 64 bytes absorbed in Kishu's merge",
-        2 < blake3_64b / poseidon_64b < 2.5,
+        "with commitments and constraints charged, BLAKE3 costs between one and a half times and twice what Poseidon over the 64-bit field does per 64 bytes absorbed in Kishu's merge",
+        1.5 < blake3_64b / poseidon_64b < 2,
     )
     fig("blake3_piop_terms", fmt(piop_terms(BLAKE3_PIOP)))
     fig("blake3_piop_nonzeros", fmt(BLAKE3_PIOP[1] + BLAKE3_PIOP[5]))
@@ -11469,7 +11498,7 @@ def define_figures():
     fig("selection_doodads_per_point", sig(2 * SELECTION_LIMBS * DOODADS_PER_NONZERO, 2))
     guard(
         "digit_cost_rule",
-        "a doodad is a little under two word multiplications; a bit costs 13 doodads and a tribit 19, all in, about three of them to commit the digit and about five to build it, with one more for a digit with zero knowledge; the mask costs 30 doodads for each digit of the step's length; a product term costs 20, or 16 and one for each coefficient where they are counted; each digit's cost, the mask's, a counted term's and coefficient's, a BLAKE3 compression's, and a Keccak permutation's are within a twentieth of the rule",
+        "a doodad is a little under two word multiplications; a bit costs 13 doodads and a tribit 19, all in, about three of them to commit the digit and about five to build it, with one more for a digit with zero knowledge; the mask costs 30 doodads for each digit of the step's length; a product term costs 15, or 11 and one for each coefficient where they are counted; each digit's cost, the mask's, a counted term's and coefficient's, a BLAKE3 compression's, and a Keccak permutation's are within a twentieth of the rule",
         all(
             within(digit_cost(bits, masked), digit_rule(bits, masked))
             for bits in (1, 3)
@@ -11925,13 +11954,15 @@ def define_figures():
     fig("hinoki_over_bitz_x", sig(hy["prove_ms"][0] / 1000 * RATE_PER_S / bitz_js[1], 2))
     guard(
         "bitz_probably_optimistic",
-        "Hinoki's measured time for the IronwoodJoinSplit with its experimental masking is over four times this model's time for BitZ in one proof with zero knowledge",
-        hy["prove_ms"][0] / 1000 * RATE_PER_S > 4 * bitz_js[1],
+        "Hinoki's measured time for the IronwoodJoinSplit with its experimental masking is over three times this model's time for BitZ in one proof with zero knowledge",
+        hy["prove_ms"][0] / 1000 * RATE_PER_S > 3 * bitz_js[1],
     )
     # The hybrid prover at the later revision.
     fig("hinoki_hybrid_orchard_rev", HINOKI_HYBRID_REVISIONS["orchard"][:7])
     fig("hinoki_plotted_hybrid", len(HINOKI_PLOTTED_HYBRID))
     fig("hinoki_plotted_rates", len(HINOKI_PLOTTED_RATES))
+    assert len(HINOKI_PLOTTED_HYBRID) + len(HINOKI_PLOTTED_RATES) > 1  # the page says "rates"
+    fig("hinoki_plotted_hybrid_rates", len(HINOKI_PLOTTED_HYBRID) + len(HINOKI_PLOTTED_RATES))
     fig("hinoki_hybrid_halo2_rev", HINOKI_HYBRID_REVISIONS["halo2"][:7])
     fig("hinoki_hybrid_prove_s", sig(hy["prove_ms"][0] / 1000, 3))
     fig("hinoki_hybrid_proof_kb", kb(hy["proof_bytes"]))
@@ -11996,12 +12027,13 @@ def define_figures():
             + "</tr>"
         )
     fig("hinoki_hybrid_rows", "\n" + "\n".join(hybrid_rows))
+    control_faster = [1 - hyv[n]["prove_ms"] / hvar[n]["prove_ms"] for n in HINOKI_HYBRID_CONTROLS]
+    fig("hinoki_hybrid_control_faster_min_pct", round(100 * min(control_faster)))
+    fig("hinoki_hybrid_control_faster_max_pct", round(100 * max(control_faster)))
     guard(
         "hinoki_hybrid_controls",
-        "the record's prover, measured again at the later revision at two profiles, gives its proof's time within a fiftieth of the record's table and its unmasked proof's size exactly",
-        all(
-            abs(hyv[n]["prove_ms"] / hvar[n]["prove_ms"] - 1) < 0.02 for n in HINOKI_HYBRID_CONTROLS
-        )
+        "the record's prover, measured again at the later revision at two profiles, proves in between a twentieth and a fifth less time than in the record's table, and its unmasked proof is the same size exactly",
+        all(0.05 < faster < 0.2 for faster in control_faster)
         and hyv[HINOKI_UNMASKED]["proof_bytes"] == hvar[HINOKI_UNMASKED]["proof_bytes"],
     )
     guard(
@@ -12013,14 +12045,13 @@ def define_figures():
     )
     guard(
         "hinoki_hybrid_separate",
-        "keeping the binary witness in columns of its own saves the hybrid between a twentieth and a tenth of its proof's time",
-        0.05 < 1 - hy["prove_ms"][0] / hy_joined["prove_ms"][0] < 0.1,
+        "keeping the binary witness in columns of its own saves the hybrid between a tenth and a fifth of its proof's time",
+        0.1 < 1 - hy["prove_ms"][0] / hy_joined["prove_ms"][0] < 0.2,
     )
     guard(
         "hinoki_hybrid_plotted",
-        "the hybrid's two profiles are masked configurations of the family; no masked profile of the record's prover is within the threshold of the hybrid's product of time and size",
-        HINOKI_PLOTTED_HYBRID == [HINOKI_HYBRID, HINOKI_HYBRID_JOINED]
-        and HINOKI_PLOTTED_PROFILES[True] == [],
+        "the hybrid with the binary witness in its own columns is a masked configuration of the family; with the binary witness in the arithmetic opening its product of time and size is not within the threshold, and no masked profile of the record's prover is either",
+        HINOKI_PLOTTED_HYBRID == [HINOKI_HYBRID] and HINOKI_PLOTTED_PROFILES[True] == [],
     )
     guard(
         "hinoki_rates_plotted",
@@ -12077,8 +12108,8 @@ def define_figures():
     )
     guard(
         "hinoki_rates_rest",
-        "the hybrid's proof less its commitment takes the same time within a fifteenth at every measured rate of the first code",
-        max(hybrid_rest) < (1 + 1 / 15) * min(hybrid_rest),
+        "the hybrid's proof less its commitment takes the same time within a tenth at every measured rate of the first code",
+        max(hybrid_rest) < 1.1 * min(hybrid_rest),
     )
     guard(
         "hinoki_rates_size",
@@ -12089,6 +12120,17 @@ def define_figures():
         "hinoki_rates_control",
         "the hybrid at its own rate, measured again in the sweep, proves in a time within a twentieth of its own table's",
         abs(rate_of(HINOKI_HYBRID, 6)["prove_ms"] / hy["prove_ms"][0] - 1) < 0.05,
+    )
+    slack_sizes = [
+        HINOKI_RATE_VARIANTS[f"hybrid-slack{suffix}"]["proof_bytes"]
+        / HINOKI_RATE_VARIANTS[f"hybrid{suffix}"]["proof_bytes"]
+        for suffix in ("", "-rate16", "-rate32")
+    ]
+    fig("hinoki_slack_size_pct", sig(100 * max(abs(r - 1) for r in slack_sizes), 2))
+    guard(
+        "hinoki_slack_size",
+        "an explicit slack below the Johnson bound changes the hybrid's proof size by under a fiftieth at each of the three rates that it is measured at",
+        all(abs(r - 1) < 0.02 for r in slack_sizes),
     )
     plain_rates = [rate_of(HINOKI_UNMASKED, log) for log in HINOKI_RATE_LOGS]
     plain_grinding = sorted(v["opening_BEEP_grinding_ms"] for v in plain_rates)
@@ -12864,8 +12906,8 @@ def define_figures():
     fig("tanuki_sumchecks_pct", round(100 * tanuki_sumchecks / tanuki_js["prove_ms"]))
     guard(
         "tanuki_sumchecks",
-        "the bit sum-check and the constraints together are between a quarter and a third of Tanuki's estimate of the IronwoodJoinSplit",
-        1 / 4 < tanuki_sumchecks / tanuki_js["prove_ms"] < 1 / 3,
+        "the bit sum-check and the constraints together are between a fifth and three tenths of Tanuki's estimate of the IronwoodJoinSplit",
+        0.2 < tanuki_sumchecks / tanuki_js["prove_ms"] < 0.3,
     )
     fig("tanuki_ijs_ms", round(tanuki_js["prove_ms"]))
     fig("tanuki_constraints_ms", round(tanuki_parts["constraints"]))
@@ -12927,10 +12969,14 @@ def define_figures():
             )
         ),
     )
+    fig(
+        "tanuki_experiment_control_over_pct",
+        round(100 * (tx_hybrid["prove_ms"] / hy["prove_ms"][0] - 1)),
+    )
     guard(
         "tanuki_experiment_control",
-        "the hybrid, measured again in the experiment's build, proves in a time within a hundredth of its own table's",
-        abs(tx_hybrid["prove_ms"] / hy["prove_ms"][0] - 1) < 0.01,
+        "the hybrid in the experiment's build, which is of an earlier revision, takes between a tenth and a quarter longer to prove than the hybrid's table has",
+        1.1 < tx_hybrid["prove_ms"] / hy["prove_ms"][0] < 1.25,
     )
     fig(
         "tanuki_experiment_best_over_pct",
@@ -13053,13 +13099,14 @@ def define_figures():
     fig("tanuki_estimate_sumchecks_ms", round(estimate_sumchecks))
     guard(
         "tanuki_experiment_sumchecks",
-        "the two sum-checks of the experiment's best variant together take between four and six times what the estimate charges for its own",
-        4 < experiment_sumchecks / estimate_sumchecks < 6,
+        "the two sum-checks of the experiment's best variant together take between six and eight times what the estimate charges for its own",
+        6 < experiment_sumchecks / estimate_sumchecks < 8,
     )
+    fig("experiment_product_over_term_x", round(experiment_product_ns / SUMCHECK_BIT_NS))
     guard(
         "experiment_product_over_term",
-        "a product of two hash bits in the Tanuki experiment is measured at between eight and fourteen times what a constraint's product term is charged",
-        8 < experiment_product_ns / SUMCHECK_BIT_NS < 14,
+        "a product of two hash bits in the Tanuki experiment is measured at between twelve and twenty times what a constraint's product term is charged",
+        12 < experiment_product_ns / SUMCHECK_BIT_NS < 20,
     )
     guard(
         "tanuki_zk_pallas_layers",
@@ -13100,8 +13147,8 @@ def define_figures():
     )
     guard(
         "tanuki_zk_against_hinoki",
-        "with Hinoki's masking Tanuki's estimated proof of the IronwoodJoinSplit takes between seven tenths and four fifths of the measured proof of Hinoki's hybrid",
-        0.7 < tanuki_zk["prove_ms"] / hy["prove_ms"][0] < 0.8,
+        "with Hinoki's masking Tanuki's estimated proof of the IronwoodJoinSplit takes between four fifths and nine tenths of the measured proof of Hinoki's hybrid",
+        0.8 < tanuki_zk["prove_ms"] / hy["prove_ms"][0] < 0.9,
     )
     guard(
         "tanuki_zk_against_kishu",
@@ -13320,8 +13367,9 @@ def define_figures():
     )
     guard(
         "tanuki_against_hinoki_constraints",
-        "Tanuki's constraints are estimated to take longer than the hybrid's reductions over Pallas are measured to, for the IronwoodJoinSplit",
-        savings[against_constraints] < 0,
+        "Tanuki's constraints for the IronwoodJoinSplit are estimated within a tenth of the hybrid's measured reductions over Pallas",
+        abs(savings[against_constraints])
+        < dict((n, h) for n, h, _ in against)[against_constraints] / 10,
     )
     guard(
         "tanuki_more_bits",
@@ -13353,13 +13401,13 @@ def define_figures():
     )
     guard(
         "tanuki_against_others",
-        "Tanuki's estimated proof of the IronwoodJoinSplit takes between three fifths and seven tenths of Hinoki's measured time with no masking",
-        0.6 < tanuki_js["prove_ms"] / (1000 * HINOKI_PROVE_S) < 0.7,
+        "Tanuki's estimated proof of the IronwoodJoinSplit takes between a half and two thirds of Hinoki's measured time with no masking",
+        0.5 < tanuki_js["prove_ms"] / (1000 * HINOKI_PROVE_S) < 2 / 3,
     )
     guard(
         "tanuki_against_kishu",
-        "Tanuki's estimated proof of the IronwoodJoinSplit takes longer than the model's one proof by Kishu with conventional hashes, no zero knowledge, and no proof-carrying data at the default floor, by between a quarter and two fifths",
-        1.25 < tanuki_js["prove_ms"] / tanuki_kishu_ms < 1.4,
+        "Tanuki's estimated proof of the IronwoodJoinSplit takes longer than the model's one proof by Kishu with conventional hashes, no zero knowledge, and no proof-carrying data at the default floor, by between a tenth and a third",
+        1.1 < tanuki_js["prove_ms"] / tanuki_kishu_ms < 4 / 3,
     )
     guard(
         "tanuki_against_kishu_recovery",
@@ -13465,29 +13513,33 @@ def define_figures():
     # The IronwoodJoinSplit by part, in Kishu's digits by its best configuration's route.
     js_a = one_p["arith"]
     assert one170_p["arith"] == js_a
-    js_fixed = sinsemilla_commit_units(js_a, 0)
-    js_keys = recovery_key_part(js_route)[0] - recovery_qk_units(js_a)
-    js_balance = IRONWOOD_RANGED_VALUES * range_digits(js_a, IRONWOOD_VALUE_BITS)
-    js_checks = IRONWOOD_JOINSPLIT_CHECK_MULTS * recovery_mult(
-        js_a
-    ) + IRONWOOD_JOINSPLIT_INPUTS * range_digits(js_a, BITS_PER_VALUE)
+    for name, notes in IRONWOOD_JOINSPLIT_PART_NOTES.items():
+        fig(f"ijs_ops_{name}", ops_text(IRONWOOD_JOINSPLIT_PARTS[name][1], notes))
+    js_part = lambda name, hp: ironwood_joinsplit_part(name, js_a, hp)
+    js_fixed, js_keys, js_balance, js_checks = (
+        js_part(name, HashPolicy.BLAKE3) for name in ("second_ivk", "keys", "balance", "checks")
+    )
     js_rest = set()
     for tag, hp in (("", HashPolicy.BLAKE3), ("level3_", LEVEL3_BLAKE2B)):
-        js_path = ironwood_joinsplit_path(js_a, hp)
-        js_input = (
-            recovery_cost(js_a, hp)
-            - recovery_key_part(js_route)[0]
-            - js_fixed
-            + js_path
-            - recovery_path(js_a, hp)
+        js_path = js_part("input_path", hp)
+        js_input = js_part("input", hp) + js_path
+        # The circuit is the sum of its parts, each as many times as it has it.
+        js_total = sum(
+            times * js_part(name, hp) for name, (times, _) in IRONWOOD_JOINSPLIT_PARTS.items()
         )
-        js_total = (
-            js_keys
-            + js_fixed
-            + IRONWOOD_JOINSPLIT_INPUTS * js_input
-            + js_outputs
-            + js_balance
-            + js_checks
+        assert (
+            abs(
+                js_total
+                - (
+                    js_keys
+                    + js_fixed
+                    + IRONWOOD_JOINSPLIT_INPUTS * js_input
+                    + js_outputs
+                    + js_balance
+                    + js_checks
+                )
+            )
+            < 1e-6
         )
         assert round(js_total) == APP[js][js_a][hp]
         fig(f"ijs_{tag}total_digits", fmt(APP[js][js_a][hp]))

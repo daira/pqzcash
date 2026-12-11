@@ -1,7 +1,7 @@
 diff --git a/halo2_proofs/src/plonk/bitz/circuit/layout.rs b/halo2_proofs/src/plonk/bitz/circuit/layout.rs
 --- a/halo2_proofs/src/plonk/bitz/circuit/layout.rs
 +++ b/halo2_proofs/src/plonk/bitz/circuit/layout.rs
-@@ -225,7 +225,11 @@
+@@ -225,7 +225,11 @@ impl Lookup {
  
  pub struct Layout {
      pub gates: Vec<(usize, Expr)>,
@@ -13,7 +13,7 @@ diff --git a/halo2_proofs/src/plonk/bitz/circuit/layout.rs b/halo2_proofs/src/pl
      pub widths: Vec<u8>,
      pub rows: usize,
      pub active: usize,
-@@ -252,7 +256,10 @@
+@@ -252,7 +256,10 @@ impl Layout {
          }
  
          let mut definitions = BTreeMap::new();
@@ -24,7 +24,7 @@ diff --git a/halo2_proofs/src/plonk/bitz/circuit/layout.rs b/halo2_proofs/src/pl
              let mut constant = Fp::ZERO;
              let mut terms = BTreeMap::new();
              if gate.affine(Fp::ONE, &mut constant, &mut terms).is_none() || constant != Fp::ZERO {
-@@ -285,7 +292,12 @@
+@@ -285,7 +292,12 @@ impl Layout {
                  .collect();
              definitions.insert(cell, definition);
              false
@@ -37,7 +37,7 @@ diff --git a/halo2_proofs/src/plonk/bitz/circuit/layout.rs b/halo2_proofs/src/pl
          if !definitions.is_empty() {
              for (_, gate) in &mut self.gates {
                  gate.substitute_linear(&definitions);
-@@ -392,6 +404,7 @@
+@@ -392,6 +404,7 @@ impl Layout {
                  .ok_or("layout too large")?
          ];
          let mut gates = Vec::new();
@@ -45,7 +45,7 @@ diff --git a/halo2_proofs/src/plonk/bitz/circuit/layout.rs b/halo2_proofs/src/pl
          for (column, mapping) in perm.iter().enumerate() {
              for (row, &target) in mapping.iter().enumerate() {
                  let start = (column, row);
-@@ -438,6 +451,7 @@
+@@ -438,6 +451,7 @@ impl Layout {
                              usize::MAX,
                              Expr::add(Expr::Atom(value), Expr::neg(Expr::Atom(head))),
                          ));
@@ -53,7 +53,7 @@ diff --git a/halo2_proofs/src/plonk/bitz/circuit/layout.rs b/halo2_proofs/src/pl
                      }
                  }
              }
-@@ -461,6 +475,14 @@
+@@ -461,6 +475,14 @@ impl Layout {
                  &Expr::scale,
              )
          };
@@ -68,7 +68,7 @@ diff --git a/halo2_proofs/src/plonk/bitz/circuit/layout.rs b/halo2_proofs/src/pl
          for row in 0..active {
              for (id, gate) in cs
                  .gates
-@@ -472,7 +494,10 @@
+@@ -472,7 +494,10 @@ impl Layout {
                  match expression.constant_value() {
                      Some(c) if c == Fp::ZERO => {}
                      Some(_) => return Err("constant gate fails"),
@@ -80,7 +80,7 @@ diff --git a/halo2_proofs/src/plonk/bitz/circuit/layout.rs b/halo2_proofs/src/pl
                  }
              }
          }
-@@ -489,9 +514,9 @@
+@@ -489,9 +514,9 @@ impl Layout {
                  table.insert(values);
              }
              let tuples: Vec<_> = table.iter().cloned().collect();
@@ -92,7 +92,7 @@ diff --git a/halo2_proofs/src/plonk/bitz/circuit/layout.rs b/halo2_proofs/src/pl
              for row in 0..active {
                  let values = lookup
                      .input_expressions
-@@ -508,25 +533,36 @@
+@@ -508,25 +533,36 @@ impl Layout {
                      }
                  } else {
                      inputs.push(values);
@@ -143,7 +143,7 @@ diff --git a/halo2_proofs/src/plonk/bitz/circuit/layout.rs b/halo2_proofs/src/pl
          let mut widths = vec![Fp::NUM_BITS as u8; cell_count];
          for lookup in &lookups {
              let widths_by_column = lookup.column_widths();
-@@ -556,7 +592,9 @@
+@@ -556,7 +592,9 @@ impl Layout {
          Ok((
              Self {
                  gates,
@@ -153,12 +153,10 @@ diff --git a/halo2_proofs/src/plonk/bitz/circuit/layout.rs b/halo2_proofs/src/pl
                  widths,
                  rows,
                  active,
-@@ -597,6 +635,21 @@
-     pub(crate) fn propagate_widths(&mut self) {
-         propagate_narrow_words(&self.gates, &mut self.widths);
+@@ -599,6 +637,21 @@ impl Layout {
      }
-+}
-+
+ }
+ 
 +/// The column and rotation of the first advice query in an expression.
 +fn first_advice(expr: &Expression<Fp>) -> Option<(usize, i32)> {
 +    expr.evaluate(
@@ -172,13 +170,15 @@ diff --git a/halo2_proofs/src/plonk/bitz/circuit/layout.rs b/halo2_proofs/src/pl
 +        &|a: Option<(usize, i32)>, b| a.or(b),
 +        &|inner, _| inner,
 +    )
- }
- 
++}
++
  fn propagate_narrow_words(gates: &[(usize, Expr)], widths: &mut [u8]) {
+     // BLAKE2b's packing rows express a wider word as a nonnegative
+     // bounded sum of earlier nibbles. Infer those widths from the equality.
 diff --git a/halo2_proofs/src/plonk/bitz/circuit/relation.rs b/halo2_proofs/src/plonk/bitz/circuit/relation.rs
 --- a/halo2_proofs/src/plonk/bitz/circuit/relation.rs
 +++ b/halo2_proofs/src/plonk/bitz/circuit/relation.rs
-@@ -358,7 +358,16 @@
+@@ -382,7 +382,16 @@ pub(crate) struct Relation {
      steps: Vec<Step>,
  }
  
@@ -195,7 +195,7 @@ diff --git a/halo2_proofs/src/plonk/bitz/circuit/relation.rs b/halo2_proofs/src/
      relation: Relation,
      widths: Vec<u8>,
      sources: Vec<Option<Var>>,
-@@ -412,6 +421,8 @@
+@@ -436,6 +445,8 @@ impl Relation {
          }
          let tables: Vec<_> = layout.lookups.iter().map(indexed_table).collect();
          let mut c = Compiler {
@@ -204,7 +204,7 @@ diff --git a/halo2_proofs/src/plonk/bitz/circuit/relation.rs b/halo2_proofs/src/
              sources: vec![None; layout.widths.len()],
              views: BTreeMap::new(),
              materialized: BTreeMap::new(),
-@@ -435,7 +446,9 @@
+@@ -461,7 +472,9 @@ impl Relation {
                  steps: Vec::new(),
              },
          };
@@ -215,42 +215,25 @@ diff --git a/halo2_proofs/src/plonk/bitz/circuit/relation.rs b/halo2_proofs/src/
              // A rewritten gate may expose a range that was absent when the
              // slot widths were inferred. Use the packed range checks only when
              // the stored width is already small enough. Keep public checks
-@@ -471,13 +484,32 @@
+@@ -497,9 +510,15 @@ impl Relation {
                  }
              }
          }
 -        for (lookup, table) in layout.lookups.into_iter().zip(tables) {
--            c.lookup(lookup, table)?;
+-            c.lookup(lookup, table, separate_at.is_some())?;
 +        for ((lookup, table), owners) in layout
 +            .lookups
 +            .into_iter()
 +            .zip(tables)
 +            .zip(layout.lookup_owners)
 +        {
-+            c.lookup(lookup, table, owners)?;
++            c.lookup(lookup, table, separate_at.is_some(), owners)?;
          }
 +        c.owner = BINARY_BINDINGS;
          match separate_at.filter(|_| c.relation.binary.bits != 0) {
              Some(rows) => c.bind_separated_binary(bindings, rows)?,
              None => c.bind_binary(bindings)?,
-         }
-+        if let Ok(path) = std::env::var("HALO2_BITZ_COUNTS") {
-+            let mut lines = String::from("column\trow\tbits\tproducts\tequations\n");
-+            for (owner, [bits, products, equations]) in &c.census {
-+                let (column, row) = match owner {
-+                    None => ("public".into(), "-".into()),
-+                    Some((usize::MAX, 0)) => ("lookup-tables".into(), "-".into()),
-+                    Some((usize::MAX, _)) => ("binary-bindings".into(), "-".into()),
-+                    Some((column, row)) => (column.to_string(), row.to_string()),
-+                };
-+                lines += &format!("{column}\t{row}\t{bits}\t{products}\t{equations}\n");
-+            }
-+            std::fs::write(path, lines).map_err(|_| "cannot write the counts")?;
-+        }
-         if c.relation.factored {
-             c.relation.products.sort_by_key(|term| term.factors.len());
-         }
-@@ -757,6 +789,7 @@
+@@ -806,6 +825,7 @@ impl Compiler {
      fn allocate(&mut self, width: usize) -> Var {
          let bit = self.relation.bits;
          self.relation.bits += width;
@@ -258,7 +241,7 @@ diff --git a/halo2_proofs/src/plonk/bitz/circuit/relation.rs b/halo2_proofs/src/
          self.view(bit, width)
      }
  
-@@ -913,6 +946,9 @@
+@@ -962,6 +982,9 @@ impl Compiler {
      fn emit(&mut self, mut poly: Poly) -> Result<(), &'static str> {
          poly.normalize();
          let equation = self.relation.equations.len();
@@ -268,10 +251,10 @@ diff --git a/halo2_proofs/src/plonk/bitz/circuit/relation.rs b/halo2_proofs/src/
          self.relation.equations.push(Equation {
              constant: poly.constant,
              linear: poly.linear,
-@@ -943,13 +979,16 @@
-         &mut self,
+@@ -993,13 +1016,16 @@ impl Compiler {
          lookup: layout::Lookup,
          indexed: Option<(LookupKind, Vec<[Fp; 4]>)>,
+         split_indexed: bool,
 +        owners: Vec<Owner>,
      ) -> Result<(), &'static str> {
          let widths = lookup.column_widths();
@@ -286,15 +269,15 @@ diff --git a/halo2_proofs/src/plonk/bitz/circuit/relation.rs b/halo2_proofs/src/
                      if row.len() != kind.columns() {
                          return Err("wrong indexed lookup arity");
                      }
-@@ -960,6 +999,7 @@
-                 })
-                 .collect::<Result<_, _>>()?;
+@@ -1013,6 +1039,7 @@ impl Compiler {
+                 return self.split_lookup(kind, &table, inputs);
+             }
              let width = (usize::BITS - inputs.len().leading_zeros()) as usize;
 +            self.owner = LOOKUP_TABLES;
              let counts = (0..table.len()).map(|_| self.allocate(width)).collect();
              self.relation
                  .steps
-@@ -983,7 +1023,8 @@
+@@ -1036,7 +1063,8 @@ impl Compiler {
          {
              // A cell's width already enforces membership in a complete
              // range table. A compound input needs its own bounded value.
@@ -304,7 +287,7 @@ diff --git a/halo2_proofs/src/plonk/bitz/circuit/relation.rs b/halo2_proofs/src/
                  let mut row = row.into_iter();
                  let expression = row.next().ok_or("missing range input")?;
                  if let Some(atom) = expression.atom() {
-@@ -1012,7 +1053,8 @@
+@@ -1065,7 +1093,8 @@ impl Compiler {
                      && c == a ^ b
                      && msb == c >> (XOR_TABLE_BITS - 1)
              });
@@ -317,7 +300,7 @@ diff --git a/halo2_proofs/src/plonk/bitz/circuit/relation.rs b/halo2_proofs/src/
 diff --git a/halo2_proofs/src/plonk/bitz/pcs.rs b/halo2_proofs/src/plonk/bitz/pcs.rs
 --- a/halo2_proofs/src/plonk/bitz/pcs.rs
 +++ b/halo2_proofs/src/plonk/bitz/pcs.rs
-@@ -425,9 +425,13 @@
+@@ -425,9 +425,13 @@ impl Opening<'_> {
      ) -> Option<PairedProof> {
          let mut opening = self.exchange("Halo2 BitZ ring switch v1", Wire::new());
          opening.transcript.absorb_slice(&reduction);
@@ -331,7 +314,7 @@ diff --git a/halo2_proofs/src/plonk/bitz/pcs.rs b/halo2_proofs/src/plonk/bitz/pc
          let claim = batch(&mut opening, arithmetic, binary);
          let (weights, target) = match self.binary_masks {
              Some(layout) => ring_switch::reduce_masked(
-@@ -442,6 +446,13 @@
+@@ -442,6 +446,13 @@ impl Opening<'_> {
              )?,
              None => ring_switch::reduce(&mut opening, self.shape, claim, Some(witness))?,
          };
@@ -348,18 +331,18 @@ diff --git a/halo2_proofs/src/plonk/bitz/pcs.rs b/halo2_proofs/src/plonk/bitz/pc
 diff --git a/halo2_proofs/src/plonk/bitz/proof/akita.rs b/halo2_proofs/src/plonk/bitz/proof/akita.rs
 --- a/halo2_proofs/src/plonk/bitz/proof/akita.rs
 +++ b/halo2_proofs/src/plonk/bitz/proof/akita.rs
-@@ -147,7 +147,10 @@
-         inputs: &[bool],
+@@ -150,7 +150,10 @@ impl AkitaKey {
      ) -> Result<AkitaProof, String> {
          let key = &self.native;
+         stage("Akita synthesis start");
 +        // Synthesis timed apart from proving, printed where HALO2_BITZ_PROVE_TIMINGS is set.
 +        let start = std::time::Instant::now();
          let advice = key.circuit_advice(circuit, instance)?;
 +        let synthesized = std::time::Instant::now();
+         stage("Akita synthesis");
          let (mut witness, values, operands) =
              key.relation.witness_from_advice(instance, inputs, |cell| {
-                 advice[key
-@@ -216,6 +219,13 @@
+@@ -220,6 +223,13 @@ impl AkitaKey {
              )
              .ok_or("masked Akita bridge or packed witness opening failed")?;
          stage("Akita opening");
@@ -373,7 +356,7 @@ diff --git a/halo2_proofs/src/plonk/bitz/proof/akita.rs b/halo2_proofs/src/plonk
          Ok(AkitaProof {
              root,
              binding,
-@@ -234,10 +244,13 @@
+@@ -238,10 +248,13 @@ impl AkitaKey {
      fn verify_inner(&self, instance: &[&[Fp]], proof: &AkitaProof) -> Option<()> {
          let key = &self.native;
          key.accepts_instance(instance).then_some(())?;
@@ -387,7 +370,7 @@ diff --git a/halo2_proofs/src/plonk/bitz/proof/akita.rs b/halo2_proofs/src/plonk
          let bridge = masked_pallas::verify(
              self.pallas,
              &key.relation,
-@@ -245,18 +258,31 @@
+@@ -249,18 +262,31 @@ impl AkitaKey {
              &proof.pallas,
              &mut transcript,
          )?;
@@ -424,7 +407,7 @@ diff --git a/halo2_proofs/src/plonk/bitz/proof/akita.rs b/halo2_proofs/src/plonk
 diff --git a/halo2_proofs/src/plonk/bitz/proof.rs b/halo2_proofs/src/plonk/bitz/proof.rs
 --- a/halo2_proofs/src/plonk/bitz/proof.rs
 +++ b/halo2_proofs/src/plonk/bitz/proof.rs
-@@ -418,7 +418,19 @@
+@@ -437,7 +437,19 @@ impl Key {
          instance: &[&[Fp]],
          inputs: &[bool],
      ) -> Result<Proof, String> {
@@ -445,7 +428,7 @@ diff --git a/halo2_proofs/src/plonk/bitz/proof.rs b/halo2_proofs/src/plonk/bitz/
      }
  
      fn circuit_advice<C: Circuit<Fp>>(
-@@ -593,9 +605,12 @@
+@@ -612,9 +624,12 @@ impl Key {
          {
              return None;
          }
@@ -458,15 +441,15 @@ diff --git a/halo2_proofs/src/plonk/bitz/proof.rs b/halo2_proofs/src/plonk/bitz/
          let (initial, initial_masks) = match (self.masks_pallas_arithmetic(), &proof.pallas) {
              (Some(layout), PallasProof::Masked(bytes)) => {
                  let claim = masked_pallas::verify(
-@@ -613,6 +628,7 @@
+@@ -632,6 +647,7 @@ impl Key {
              ),
              _ => return None,
          };
 +        marks.push(("pallas", std::time::Instant::now()));
          let (claim, point) = replay(&proof.bits, self.shape.log_bits(), initial, &mut transcript)?;
-         let weights = self.chunks.word_weights(&batch.words);
-         let weight = self.chunks.evaluate(&weights, &point);
-@@ -628,6 +644,7 @@
+         let chunks = self.chunks.as_ref()?;
+         let weights = chunks.word_weights(&batch.words);
+@@ -648,6 +664,7 @@ impl Key {
              }
              _ => return None,
          };
@@ -474,7 +457,7 @@ diff --git a/halo2_proofs/src/plonk/bitz/proof.rs b/halo2_proofs/src/plonk/bitz/
          let binary_claim = match &proof.binary {
              Some(binary) => Some(binary.verify(
                  &self.relation.binary,
-@@ -637,14 +654,16 @@
+@@ -657,14 +674,16 @@ impl Key {
              )?),
              None => None,
          };
@@ -492,7 +475,7 @@ diff --git a/halo2_proofs/src/plonk/bitz/proof.rs b/halo2_proofs/src/plonk/bitz/
              shape: self.shape,
              policy: &self.beep,
              root: proof.root,
-@@ -654,7 +673,16 @@
+@@ -674,7 +693,16 @@ impl Key {
              binary_masks: self.binary_masks,
              binary_circuit: self.masked_circuit(None),
          }

@@ -5,9 +5,9 @@ diff --git a/Cargo.toml b/Cargo.toml
  
  # Halo 2 PR #1019 provides Hinoki and the recovery gadgets.
  [patch.crates-io]
--halo2_gadgets = { git = "https://github.com/zcash/halo2.git", rev = "64b8146cc3903c2a02c4c4935a1aaa2a44750414" }
--halo2_poseidon = { git = "https://github.com/zcash/halo2.git", rev = "64b8146cc3903c2a02c4c4935a1aaa2a44750414" }
--halo2_proofs = { git = "https://github.com/zcash/halo2.git", rev = "64b8146cc3903c2a02c4c4935a1aaa2a44750414" }
+-halo2_gadgets = { git = "https://github.com/zcash/halo2.git", rev = "480c663ee5423a44ce726b79c46739122959b000" }
+-halo2_poseidon = { git = "https://github.com/zcash/halo2.git", rev = "480c663ee5423a44ce726b79c46739122959b000" }
+-halo2_proofs = { git = "https://github.com/zcash/halo2.git", rev = "480c663ee5423a44ce726b79c46739122959b000" }
 +halo2_gadgets = { path = "../halo2/halo2_gadgets" }
 +halo2_poseidon = { path = "../halo2/halo2_poseidon" }
 +halo2_proofs = { path = "../halo2/halo2_proofs" }
@@ -199,7 +199,7 @@ diff --git a/src/circuit/recovery/proof/binary.rs b/src/circuit/recovery/proof/b
 diff --git a/src/circuit/recovery/testing.rs b/src/circuit/recovery/testing.rs
 --- a/src/circuit/recovery/testing.rs
 +++ b/src/circuit/recovery/testing.rs
-@@ -179,7 +179,18 @@ impl RecoveryBenchmarkFixture {
+@@ -185,7 +185,18 @@ impl RecoveryBenchmarkFixture {
          let (circuit, instance) = join_split_fixture();
          let circuit = circuit.with_blake2b::<true>();
          let instances = instance.to_halo2_instance();
@@ -219,7 +219,7 @@ diff --git a/src/circuit/recovery/testing.rs b/src/circuit/recovery/testing.rs
              .expect("compile compact Recovery for Hinoki");
          let paths = paths(&circuit).expect("membership witness");
          Self {
-@@ -217,6 +228,16 @@ impl RecoveryBenchmarkFixture {
+@@ -223,6 +234,16 @@ impl RecoveryBenchmarkFixture {
      }
  }
  
@@ -236,25 +236,27 @@ diff --git a/src/circuit/recovery/testing.rs b/src/circuit/recovery/testing.rs
  /// The same Recovery benchmark with the experimental masked Akita bridge.
  pub struct RecoveryAkitaBenchmarkFixture {
      circuit: IronwoodJoinSplit<true>,
-@@ -238,7 +259,17 @@ impl RecoveryAkitaBenchmarkFixture {
+@@ -242,7 +263,19 @@ impl fmt::Debug for RecoveryAkitaBenchmarkFixture {
+ impl RecoveryAkitaBenchmarkFixture {
+     /// Compile the fixture with binary-only witness columns.
      pub fn build_separated() -> Self {
-         let (circuit, instance) = join_split_fixture();
-         let circuit = circuit.with_blake2b::<true>();
--        let key = AkitaRecoveryKey::compile_separated(&circuit, BENCHMARK_PROFILE)
+-        Self::build_separated_with_profile(SEPARATED_BENCHMARK_PROFILE)
 +        // The profile may be set from the environment, as for the other fixture.
 +        let ladder = std::env::var("HINOKI_LADDER").ok();
 +        let number = |name: &str| std::env::var(name).ok().map(|v| v.parse().expect("a number"));
-+        let profile = OpeningProfile {
-+            ladder: ladder.as_deref().unwrap_or(BENCHMARK_PROFILE.ladder),
-+            row_log: number("HINOKI_ROW_LOG").or(BENCHMARK_PROFILE.row_log),
-+            query_grinding: number("HINOKI_GRINDING").unwrap_or(BENCHMARK_PROFILE.query_grinding),
-+            recursive_k: number("HINOKI_FOLD").unwrap_or(BENCHMARK_PROFILE.recursive_k),
-+            ..BENCHMARK_PROFILE
-+        };
-+        let key = AkitaRecoveryKey::compile_separated(&circuit, profile)
-             .expect("compile Recovery with separate binary columns");
-         let paths = paths(&circuit).expect("membership witness");
-         Self {
++        Self::build_separated_with_profile(OpeningProfile {
++            ladder: ladder
++                .as_deref()
++                .unwrap_or(SEPARATED_BENCHMARK_PROFILE.ladder),
++            row_log: number("HINOKI_ROW_LOG").or(SEPARATED_BENCHMARK_PROFILE.row_log),
++            query_grinding: number("HINOKI_GRINDING")
++                .unwrap_or(SEPARATED_BENCHMARK_PROFILE.query_grinding),
++            recursive_k: number("HINOKI_FOLD").unwrap_or(SEPARATED_BENCHMARK_PROFILE.recursive_k),
++            ..SEPARATED_BENCHMARK_PROFILE
++        })
+     }
+ 
+     fn build_separated_with_profile(profile: OpeningProfile<'_>) -> Self {
 diff --git a/src/circuit.rs b/src/circuit.rs
 --- a/src/circuit.rs
 +++ b/src/circuit.rs
