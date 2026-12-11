@@ -2,22 +2,29 @@
 
 A recovery from Sprout spends notes of the Sprout pool without relying for its security on the
 hardness of finding discrete logarithms. Sprout's keys, note commitments, and nullifiers are all
-made with SHA-256, so the statement needs nothing of Sprout's that an attack on discrete logarithms
-breaks. What such an attack breaks in Sprout is its proof system, and this statement is proved by
-another.
+made with SHA-256, so the statement needs nothing from Sprout that an attack on discrete logarithms
+would break.
 
 This page gives a first draft of the statement. It is not a specification, the model does not
 price it yet, and nothing about it has been analysed. [What is not settled](#what-is-not-settled)
 lists the points that are open.
 
-## The statement
-
 The notation and the types are the protocol specification's [\[Zcash\]](#ref-zcash).
-$\mathsf{PRF^{addr}}$ and $\mathsf{PRF^{nfSprout}}$ are as it defines them, and so are
-$\mathsf{NoteCommit^{Sprout}}$, $\mathsf{MerkleDepth^{Sprout}}$, and $\mathsf{MerkleHash^{Sprout}}$.
-Inputs are indexed by $i \in \{1, 2\}$ and outputs by $j \in \{1, 2\}$. The outputs are Ironwood
-notes, and their part of the statement is the
-[IronwoodJoinSplit](statement-ironwood-joinsplit.md)'s.
+$\mathsf{PRF^{addr}}$, $\mathsf{PRF^{nfSprout}}$, and $\mathsf{NoteCommit^{Sprout}}$ are as
+it defines them. Inputs are indexed by $i \in \{1, 2\}$ and outputs by $j \in \{1, 2\}$. The
+outputs are Ironwood notes, and their part of the statement is the output side of the
+[IronwoodJoinSplit](statement-ironwood-joinsplit.md).
+
+Once the Sprout pool has been *closed to note creation*, its note commitment tree is
+[rehashed once](commitment-tree-hash.md). A leaf of the rehashed tree holds a note commitment
+alone, since the statement reads nothing of a Sprout note's ciphertext:
+
+$$
+\mathsf{MerkleLeafHash^{Sprout}}(\mathsf{pos}, \mathsf{cm}) =
+    \mathsf{MerkleRehash^{Sprout}}(\textsf{LEAF\_TAG}, \mathsf{pos}, \mathsf{cm})
+$$
+
+## The statement
 
 A nullifier is taken here as 32 bytes, the output of $\mathsf{SHA256Compress}$ in the order that it
 gives them, which is how implementations take it. The protocol specification types a Sprout
@@ -28,7 +35,7 @@ A valid instance of a Sprout recovery statement assures that given a primary inp
 
 $$
 \begin{array}{rl}
-  ( \mathsf{rt^{Sprout}} \!\!\!\!&{\small ⦂}\; \mathsf{MerkleHash^{Sprout}}, \\
+  ( \mathsf{rt^{Sprout}} \!\!\!\!&{\small ⦂}\; \mathsf{MerkleRehashNode^{Sprout}}, \\
     \mathsf{nf}^{\mathsf{old}}_{1..2} \!\!\!\!&{\small ⦂}\; \big(\mathbb{B}^{{\kern-0.1em\tiny\mathbb{Y}}[32]}\big)^{[2]}, \\
     \mathsf{cm}^{\mathsf{new}}_{x,1..2} \!\!\!\!&{\small ⦂}\; \{ 0\,..\,q_{\mathbb{P}}-1 \}^{[2]}, \\
     \mathsf{v^{net}} \!\!\!\!&{\small ⦂}\; \{ -2^{63}\,..\,2^{63}-1 \}, \\
@@ -40,8 +47,8 @@ the prover knows an auxiliary input:
 
 $$
 \begin{array}{rl}
-  ( \mathsf{path}_{1..2} \!\!\!\!&{\small ⦂}\; \big(\mathsf{MerkleHash^{Sprout}}^{[\mathsf{MerkleDepth^{Sprout}}]}\big)^{[2]}, \\
-    \mathsf{pos}_{1..2} \!\!\!\!&{\small ⦂}\; \{ 0\,..\,2^{\mathsf{MerkleDepth^{Sprout}}}-1 \}^{[2]}, \\
+  ( \mathsf{path}_{1..2} \!\!\!\!&{\small ⦂}\; \big(\mathsf{MerkleRehashNode^{Sprout}}^{[\mathsf{MerkleRehashDepth^{Sprout}}]}\big)^{[2]}, \\
+    \mathsf{pos}_{1..2} \!\!\!\!&{\small ⦂}\; \{ 0\,..\,2^{\mathsf{MerkleRehashDepth^{Sprout}}}-1 \}^{[2]}, \\
     \mathsf{a_{sk}}^{\mathsf{old}}_{1..2} \!\!\!\!&{\small ⦂}\; \big(\mathbb{B}^{[\ell_{\mathsf{a_{sk}}}]}\big)^{[2]}, \\
     \mathsf{v}^{\mathsf{old}}_{1..2} \!\!\!\!&{\small ⦂}\; \{ 0\,..\,2^{\ell_{\mathsf{value}}}-1 \}^{[2]}, \\
     \text{ρ}^{\mathsf{old}}_{1..2} \!\!\!\!&{\small ⦂}\; \big(\mathbb{B}^{[\ell_{\mathsf{PRFSprout}}]}\big)^{[2]}, \\
@@ -59,7 +66,7 @@ $$
 \begin{array}{l}
 \{\;\,   \text{let } \mathsf{a_{pk}}^{\mathsf{old}}_i = \mathsf{PRF^{addr}_{a_{sk}{}^{old}_\mathit{i}}}(0) \\
 \wedge\; \text{let } \mathsf{cm}^{\mathsf{old}}_i = \mathsf{NoteCommit^{Sprout}_{rcm^{old}_\mathit{i}}}(\mathsf{a_{pk}}^{\mathsf{old}}_i, \mathsf{v}^{\mathsf{old}}_i, \text{ρ}^{\mathsf{old}}_i) \\
-\wedge\; \big(\, \mathsf{v}^{\mathsf{old}}_i = 0 \;\vee\; (\mathsf{path}_i, \mathsf{pos}_i) \textsf{ is a valid Merkle path of depth } \mathsf{MerkleDepth^{Sprout}} \textsf{ from } \mathsf{cm}^{\mathsf{old}}_i \textsf{ to } \mathsf{rt^{Sprout}} \,\big) \\
+\wedge\; \big(\, \mathsf{v}^{\mathsf{old}}_i = 0 \;\vee\; (\mathsf{path}_i, \mathsf{pos}_i) \textsf{ is a valid Merkle path of depth } \mathsf{MerkleRehashDepth^{Sprout}} \textsf{ from } \mathsf{MerkleLeafHash^{Sprout}}(\mathsf{pos}_i, \mathsf{cm}^{\mathsf{old}}_i) \textsf{ to } \mathsf{rt^{Sprout}} \,\big) \\
 \wedge\; \mathsf{nf}^{\mathsf{old}}_i = \mathsf{PRF^{nfSprout}_{a_{sk}{}^{old}_\mathit{i}}}(\text{ρ}^{\mathsf{old}}_i)
 \;\}
 \end{array}
@@ -90,8 +97,8 @@ specification has them:
 - **Nullifier integrity**, $\mathsf{nf} = \mathsf{PRF^{nfSprout}_{a_{sk}}}(\text{ρ})$, is kept. The
   nullifier is the Sprout pool's own, so that a note spent by a JoinSplit cannot be recovered as
   well.
-- **Merkle path validity** is kept, with the JoinSplit's two conditions on a dummy note written as
-  one: a note of value zero needs no path.
+- **Merkle path validity** is kept, in the rehashed tree, with the JoinSplit's two conditions on a
+  dummy note written as one: a note of value zero needs no path.
 - **Non-malleability** is not kept. The JoinSplit binds a proof to its transaction by
   $\mathsf{h}_i = \mathsf{PRF^{pk}_{a_{sk}}}(i, \mathsf{h_{Sig}})$. Here the proof is a signature
   of knowledge on $\mathsf{SigHash}$, as in the IronwoodJoinSplit.
@@ -123,10 +130,9 @@ one does not.
   up to $2^{255} = 2^{\ell^{\mathsf{Orchard}}_{\mathsf{base}}}$. Such a $\text{ρ}$ is not the
   canonical encoding of a field element, which the IronwoodJoinSplit requires of an input's
   $\text{ρ}$, so what a later spend of a recovered note needs is to be worked out.
-- **The tree.** The statement above uses the Sprout tree as it is, which is hashed by SHA-256's
-  compression function. Whether it is rehashed at the freeze, as the trees of the other pools are
-  taken to be, depends on what security SHA-256's 256-bit output is accepted to give against a
-  quantum adversary, and on what the tree costs to hash in the circuit.
+- **The tree.** The rehashed tree's hash and its depth. Sprout's own tree is hashed by SHA-256's
+  compression function, which a discrete-logarithm-breaking adversary does not break, so for
+  Sprout the rehashing is to reduce the circuit and not for soundness.
 - **The freeze.** What consensus must enforce for the Sprout pool before this statement is used:
   that no note is added to its tree, and that JoinSplits are no longer accepted once their proofs
   can be forged.

@@ -34,16 +34,20 @@ $$
 \wedge\; \text{let } \mathsf{rcm}^{\mathsf{old}}_i = \mathsf{ToScalar^{Orchard}}\big(\mathsf{PRF^{expand}_{rseed^{old}_\mathit{i}}}([\mathtt{0x05}] \,||\, \underline{\text{ρ}}^{\mathsf{old}}_i)\big) \\
 \wedge\; \text{let } \mathsf{cm}^{\mathsf{old}}_i = \mathsf{NoteCommit^{Orchard}_{rcm^{old}_\mathit{i}}}\big(\mathsf{repr}_{\mathbb{P}}(\mathsf{g_d}^{\mathsf{old}}_i), \mathsf{repr}_{\mathbb{P}}(\mathsf{pk_d}^{\mathsf{old}}_i), \mathsf{v}^{\mathsf{old}}_i, \text{ρ}^{\mathsf{old}}_i, \text{ψ}^{\mathsf{old}}_i\big) \\
 \wedge\; \mathsf{cm}^{\mathsf{old}}_i \neq \bot \\
-\wedge\; \big(\, \mathsf{v}^{\mathsf{old}}_i = 0 \;\vee\; (\mathsf{path}_i, \mathsf{pos}_i) \textsf{ is a valid Merkle path of depth } \mathsf{MerkleRehashDepth} \textsf{ from } \mathsf{leaf}_i \textsf{ to } \mathsf{rt^{rehashed}} \,\big) \\
+\wedge\; \big(\, \mathsf{v}^{\mathsf{old}}_i = 0 \;\vee\; (\mathsf{path}_i, \mathsf{pos}_i) \textsf{ is a valid Merkle path of depth } \mathsf{MerkleRehashDepth^{Orchard}} \textsf{ from } \mathsf{leaf}_i \textsf{ to } \mathsf{rt^{rehashed}} \,\big) \\
 \wedge\; \mathsf{nf}^{\mathsf{old}}_i = \mathsf{DeriveNullifier_{nk}}(\text{ρ}^{\mathsf{old}}_i, \text{ψ}^{\mathsf{old}}_i, \mathsf{cm}^{\mathsf{old}}_i)
 \;\}
 \end{array}
 $$
 
-Here $\mathsf{leaf}_i$ is the rehashed tree's leaf for
-$\mathsf{Extract}_{\mathbb{P}}(\mathsf{cm}^{\mathsf{old}}_i)$, which is not settled: the
-IronwoodJoinSplit's leaf holds the commitment with $\text{ρ}$, and the form below holds it with the
-ciphertext.
+Here a leaf of the rehashed tree holds a note commitment alone:
+
+$$
+\mathsf{leaf}_i = \mathsf{MerkleRehash^{Orchard}}\big(\textsf{LEAF\_TAG}, \mathsf{pos}_i, \mathsf{Extract}_{\mathbb{P}}(\mathsf{cm}^{\mathsf{old}}_i)\big)
+$$
+
+$\mathsf{MerkleRehash}$ and $\textsf{LEAF\_TAG}$ are as on the [commitment tree's
+page](commitment-tree-hash.md). The form below has a leaf that holds the note's ciphertext as well.
 
 The nullifier is the Orchard pool's own, so that a note spent before the freeze cannot be recovered
 as well.
@@ -67,14 +71,19 @@ In this form a leaf of the rehashed tree holds the note commitment with the note
 for Sapling:
 
 $$
-\mathsf{leaf} = \mathsf{H}\big(\mathsf{cm}_x,\; \mathsf{ephemeralKey},\; \mathsf{C^{enc}}_{[0..51]},\; \mathsf{H}(\mathsf{C^{enc}}_{[52..]})\big)
+\mathsf{MerkleLeafHash^{Orchard}}(\mathsf{pos}, \mathsf{cm}, \mathsf{ephemeralKey}, \mathsf{C}, \mathsf{rest}) =
+    \mathsf{MerkleRehash^{Orchard}}(\textsf{LEAF\_TAG}, \mathsf{pos},\; \mathsf{cm} \;||\; \mathsf{ephemeralKey} \;||\; \mathsf{C} \;||\; \mathsf{rest})
 $$
+
+Here $\mathsf{C}$ is the first 52 bytes of the note's ciphertext, and $\mathsf{rest}$ is a
+digest of its other bytes, by a hash that is not yet chosen. $\mathsf{MerkleRehash}$ and
+$\textsf{LEAF\_TAG}$ are as on the [commitment tree's page](commitment-tree-hash.md).
 
 The statement has, for each input, the auxiliary inputs
 $\mathsf{epk}_i \;{\small ⦂}\; \mathbb{P}^*$,
 $\mathsf{C}_i \;{\small ⦂}\; \mathbb{B}^{{\kern-0.1em\tiny\mathbb{Y}}[52]}$, and
-$\mathsf{rest}_i \;{\small ⦂}\; \mathsf{MerkleRehash}$, and it no longer has $\mathsf{rseed}$,
-$\mathsf{v}$, and the diversifier's point as free witnesses.
+$\mathsf{rest}_i \;{\small ⦂}\; \mathsf{MerkleRehashNode^{Orchard}}$, and it no longer has
+$\mathsf{rseed}$, $\mathsf{v}$, and the diversifier's point as free witnesses.
 $\mathsf{ChaCha20Block}_{\mathsf{K}}(c)$ is the ChaCha20 block of key $\mathsf{K}$, an all-zero
 nonce, and counter $c$. Each input has these conditions before the others:
 
@@ -84,7 +93,7 @@ $$
 \wedge\; \text{let } \mathsf{P}_i = \mathsf{C}_i \oplus \text{the first 52 bytes of } \mathsf{ChaCha20Block}_{\mathsf{K}_\mathit{i}}(1) \\
 \wedge\; \text{let } (\mathsf{leadByte}_i, \mathsf{d}_i, \mathsf{v}^{\mathsf{old}}_i, \mathsf{rseed}^{\mathsf{old}}_i) \text{ be } \mathsf{P}_i \text{ parsed as 1, 11, 8, and 32 bytes, the value little-endian} \\
 \wedge\; \mathsf{leadByte}_i = \mathtt{0x02} \\
-\wedge\; \text{let } \mathsf{leaf}_i = \mathsf{H}\big(\mathsf{Extract}_{\mathbb{P}}(\mathsf{cm}^{\mathsf{old}}_i), \mathsf{repr}_{\mathbb{P}}(\mathsf{epk}_i), \mathsf{C}_i, \mathsf{rest}_i\big)
+\wedge\; \text{let } \mathsf{leaf}_i = \mathsf{MerkleLeafHash^{Orchard}}\big(\mathsf{pos}_i, \mathsf{Extract}_{\mathbb{P}}(\mathsf{cm}^{\mathsf{old}}_i), \mathsf{repr}_{\mathbb{P}}(\mathsf{epk}_i), \mathsf{C}_i, \mathsf{rest}_i\big)
 \;\}
 \end{array}
 $$

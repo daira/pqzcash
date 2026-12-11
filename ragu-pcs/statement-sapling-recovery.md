@@ -1,7 +1,7 @@
 # Recovery from Sapling
 
 A recovery from Sapling spends notes of the Sapling pool without relying for its security on the
-hardness of finding discrete logarithms, on one assumption: that nobody could find them while
+hardness of finding discrete logarithms, on the assumption that nobody could find them while
 notes could still be added to the pool.
 
 Sapling's note commitments are Pedersen commitments, which a discrete-logarithm-breaking adversary
@@ -9,18 +9,24 @@ can open to any note. So the statement cannot take a note from its commitment al
 note from the note's ciphertext, which is on the chain beside the commitment, by decrypting it in
 the circuit with the spender's incoming viewing key.
 
-This page gives a first draft of the statement, from the study's working notes. It is not a
-specification, the model does not price it yet, and nothing about it has been proved. [What is not
-settled](#what-is-not-settled) lists the points that are open.
+This page gives a first draft of the statement. It is not a specification, the model does not price
+it yet, and nothing about it has been proved. [What is not settled](#what-is-not-settled) lists the
+points that are open.
 
 ## The mechanism
 
-The pool's tree is rehashed once, at the freeze: the point after which no note commitment is added
-to it. A leaf of the rehashed tree holds a note commitment with its ciphertext:
+The pool's tree is rehashed once, at the *Sapling pool commitment freeze*: the point after which
+no note commitment is added to it. A leaf of the rehashed tree holds a note commitment with its
+ciphertext:
 
 $$
-\mathsf{leaf} = \mathsf{H}\big(\mathsf{cm}_u,\; \mathsf{ephemeralKey},\; \mathsf{C^{enc}}_{[0..51]},\; \mathsf{H}(\mathsf{C^{enc}}_{[52..]})\big)
+\mathsf{MerkleLeafHash^{Sapling}}(\mathsf{pos}, \mathsf{cm}, \mathsf{ephemeralKey}, \mathsf{C}, \mathsf{rest}) =
+    \mathsf{MerkleRehash^{Sapling}}(\textsf{LEAF\_TAG}, \mathsf{pos},\; \mathsf{cm} \;||\; \mathsf{ephemeralKey} \;||\; \mathsf{C} \;||\; \mathsf{rest})
 $$
+
+Here $\mathsf{C}$ is the first 52 bytes of the note's ciphertext, and $\mathsf{rest}$ is a
+digest of its other bytes, by a hash that is not yet chosen. $\mathsf{MerkleRehash}$ and
+$\textsf{LEAF\_TAG}$ are as on the [commitment tree's page](commitment-tree-hash.md).
 
 Only the first 52 bytes of the ciphertext carry the note: its lead byte, its diversifier, its
 value, and its $\mathsf{rseed}$ or $\mathsf{rcm}$. The rest is the memo and the authentication tag,
@@ -46,8 +52,8 @@ is not a proof:
 The notation and the types are the protocol specification's [\[Zcash\]](#ref-zcash), and the key
 derivation is ZIP 32's [\[ZIP-32\]](#ref-zip32). Inputs are indexed by $i \in \{1, 2\}$ and outputs
 by $j \in \{1, 2\}$. The outputs are Ironwood notes, and their part of the statement is the
-[IronwoodJoinSplit](statement-ironwood-joinsplit.md)'s. $\mathsf{MerkleRehash}$ is the type of the
-rehashed tree's hashes and $\mathsf{MerkleRehashDepth}$ its depth.
+[IronwoodJoinSplit](statement-ironwood-joinsplit.md)'s. $\mathsf{MerkleRehashNode^{Sapling}}$ is the
+type of the rehashed tree's hashes and $\mathsf{MerkleRehashDepth^{Sapling}}$ its depth.
 $\mathsf{ChaCha20Block}_{\mathsf{K}}(c)$ is the ChaCha20 block of key $\mathsf{K}$, an all-zero
 nonce, and counter $c$.
 
@@ -55,7 +61,7 @@ A valid instance of a Sapling recovery statement assures that given a primary in
 
 $$
 \begin{array}{rl}
-  ( \mathsf{rt^{rehashed}} \!\!\!\!&{\small ⦂}\; \mathsf{MerkleRehash}, \\
+  ( \mathsf{rt^{rehashed}} \!\!\!\!&{\small ⦂}\; \mathsf{MerkleRehashNode^{Sapling}}, \\
     \mathsf{nf}^{\mathsf{old}}_{1..2} \!\!\!\!&{\small ⦂}\; \big(\mathbb{B}^{{\kern-0.1em\tiny\mathbb{Y}}[32]}\big)^{[2]}, \\
     \mathsf{cm}^{\mathsf{new}}_{x,1..2} \!\!\!\!&{\small ⦂}\; \{ 0\,..\,q_{\mathbb{P}}-1 \}^{[2]}, \\
     \mathsf{v^{net}} \!\!\!\!&{\small ⦂}\; \{ -2^{63}\,..\,2^{63}-1 \}, \\
@@ -70,11 +76,11 @@ $$
   ( \mathsf{ask_{par}}, \mathsf{nsk_{par}} \!\!\!\!&{\small ⦂}\; \mathbb{F}_{r_{\mathbb{J}}}, \\
     \mathsf{ovk_{par}}, \mathsf{dk_{par}}, \mathsf{c_{par}} \!\!\!\!&{\small ⦂}\; \mathbb{B}^{{\kern-0.1em\tiny\mathbb{Y}}[32]}, \\
     \mathsf{index} \!\!\!\!&{\small ⦂}\; \{ 2^{31}\,..\,2^{32}-1 \}, \\
-    \mathsf{path}_{1..2} \!\!\!\!&{\small ⦂}\; \big(\mathsf{MerkleRehash}^{[\mathsf{MerkleRehashDepth}]}\big)^{[2]}, \\
+    \mathsf{path}_{1..2} \!\!\!\!&{\small ⦂}\; \big(\mathsf{MerkleRehashNode^{Sapling}}^{[\mathsf{MerkleRehashDepth^{Sapling}}]}\big)^{[2]}, \\
     \mathsf{pos}_{1..2} \!\!\!\!&{\small ⦂}\; \{ 0\,..\,2^{\mathsf{MerkleDepth^{Sapling}}}-1 \}^{[2]}, \\
     \mathsf{epk}_{1..2} \!\!\!\!&{\small ⦂}\; \mathbb{J}^{[2]}, \\
     \mathsf{C}_{1..2} \!\!\!\!&{\small ⦂}\; \big(\mathbb{B}^{{\kern-0.1em\tiny\mathbb{Y}}[52]}\big)^{[2]}, \\
-    \mathsf{rest}_{1..2} \!\!\!\!&{\small ⦂}\; \mathsf{MerkleRehash}^{[2]} )
+    \mathsf{rest}_{1..2} \!\!\!\!&{\small ⦂}\; \mathsf{MerkleRehashNode^{Sapling}}^{[2]} )
 \end{array}
 $$
 
@@ -112,8 +118,8 @@ $$
 \wedge\; \text{let } \mathsf{pk_d}_i = [\mathsf{ivk}]\, \mathsf{g_d}_i \\
 \wedge\; \text{let } \mathsf{rcm}_i = \mathsf{LEOS2IP}_{256}(\mathsf{r}_i) \text{ if } \mathsf{leadByte}_i = \mathtt{0x01}, \text{ otherwise } \mathsf{ToScalar^{Sapling}}(\mathsf{PRF^{expand}_{r_\mathit{i}}}([\mathtt{0x04}])) \\
 \wedge\; \text{let } \mathsf{cm}^{\mathsf{old}}_i = \mathsf{NoteCommit^{Sapling}_{rcm_\mathit{i}}}\big(\mathsf{repr}_{\mathbb{J}}(\mathsf{g_d}_i), \mathsf{repr}_{\mathbb{J}}(\mathsf{pk_d}_i), \mathsf{v}^{\mathsf{old}}_i\big) \\
-\wedge\; \text{let } \mathsf{leaf}_i = \mathsf{H}\big(\mathsf{Extract}_{\mathbb{J}^{(r)}}(\mathsf{cm}^{\mathsf{old}}_i), \mathsf{repr}_{\mathbb{J}}(\mathsf{epk}_i), \mathsf{C}_i, \mathsf{rest}_i\big) \\
-\wedge\; \big(\, \mathsf{v}^{\mathsf{old}}_i = 0 \;\vee\; (\mathsf{path}_i, \mathsf{pos}_i) \textsf{ is a valid Merkle path of depth } \mathsf{MerkleRehashDepth} \textsf{ from } \mathsf{leaf}_i \textsf{ to } \mathsf{rt^{rehashed}} \,\big) \\
+\wedge\; \text{let } \mathsf{leaf}_i = \mathsf{MerkleLeafHash^{Sapling}}\big(\mathsf{pos}_i, \mathsf{Extract}_{\mathbb{J}^{(r)}}(\mathsf{cm}^{\mathsf{old}}_i), \mathsf{repr}_{\mathbb{J}}(\mathsf{epk}_i), \mathsf{C}_i, \mathsf{rest}_i\big) \\
+\wedge\; \big(\, \mathsf{v}^{\mathsf{old}}_i = 0 \;\vee\; (\mathsf{path}_i, \mathsf{pos}_i) \textsf{ is a valid Merkle path of depth } \mathsf{MerkleRehashDepth^{Sapling}} \textsf{ from } \mathsf{leaf}_i \textsf{ to } \mathsf{rt^{rehashed}} \,\big) \\
 \wedge\; \text{let } \text{ρ}{\star}_i = \mathsf{repr}_{\mathbb{J}}\big(\mathsf{MixingPedersenHash}(\mathsf{cm}^{\mathsf{old}}_i, \mathsf{pos}_i)\big) \\
 \wedge\; \mathsf{nf}^{\mathsf{old}}_i = \mathsf{PRF^{nfSapling}_{nk{\star}}}(\text{ρ}{\star}_i)
 \;\}

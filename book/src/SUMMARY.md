@@ -25,6 +25,7 @@
 - [Interim PQ Protocol](interim-pq-protocol.md)
   - [Transparent Protocol](interim-pq-protocol/transparent.md) <!-- todo -->
   - [Shielded Protocol](interim-pq-protocol/shielded.md)
+    - [Commitment Tree Rehashing](interim-pq-protocol/shielded/commitment-tree-hash.md) <!-- todo -->
     - [The IronwoodJoinSplit](interim-pq-protocol/shielded/ironwood-joinsplit.md)
     - [Recovery from Orchard](interim-pq-protocol/shielded/orchard-recovery.md) <!-- todo -->
     - [Recovery from Sapling](interim-pq-protocol/shielded/sapling-recovery.md) <!-- todo -->
