@@ -6,7 +6,9 @@ for each profile, tab-separated: the profile's settings; from the untraced run, 
 the times and of the proof's size with its least and greatest, the prover's peak of allocated
 bytes above what was held before a proof, and the relation's counts; and from the traced run,
 the medians of the prover's stages and of the verifier's (hinoki-stages.py). A line of a log
-may begin with the time at which it arrived, which is dropped here.
+may begin with the time at which it arrived, which is dropped here. Where a log is of the
+Tanuki experiment's prover, the table has columns more, after the others: that prover's layout
+and the stage for its constraints with its parts. Its relation is the last that a log prints.
 """
 
 import pathlib
@@ -24,6 +26,25 @@ PROVE = re.compile(r"bitz_prove synthesis_ms=([\d.]+) prove_ms=([\d.]+)")
 RELATION = re.compile(
     r"native relation equations=(\d+) linear_terms=\d+ products=(\d+) slots=(\d+)"
     r" packed_bits=(\d+) padded_bits=(\d+)"
+)
+TANUKI = re.compile(
+    r"tanuki layout active_bits=(\d+) with_arithmetic_pads=(\d+) active_words=(\d+)"
+    r" packed_words=(\d+) native_products=(\d+) projected_products=(\d+) quotient_bits=(\d+)"
+)
+TANUKI_COLUMNS = (
+    "tanuki_active_bits",
+    "tanuki_bits_with_pads",
+    "tanuki_active_words",
+    "tanuki_packed_words",
+    "tanuki_native_products",
+    "tanuki_projected_products",
+    "tanuki_quotient_bits",
+)
+TANUKI_STAGES = (
+    "constraints",
+    "constraints: integer quotient",
+    "constraints: projections",
+    "constraints: native",
 )
 STAGES = (
     "witness",
@@ -83,8 +104,7 @@ def main():
         "traced_prove_ms",
         *(s.replace(": ", "_").replace(" ", "_") + "_ms" for s in STAGES),
     )
-    print("\t".join(columns))
-    rows = []
+    rows, more = [], []
     for path in sorted(directory.glob("variant-*.log")):
         if path.stem.endswith("-traced"):
             continue
@@ -94,7 +114,8 @@ def main():
         )
         runs = [m for m in RUN.findall(text) if int(m[0]) >= 1]
         timings = PROVE.findall(text)[1:]
-        relation = RELATION.search(text)
+        relation = RELATION.findall(text)[-1]
+        tanuki = TANUKI.search(text)
         sizes = [int(m[1]) for m in runs]
         row = [
             *header.groups(),
@@ -107,7 +128,7 @@ def main():
             max(sizes),
             round(median(int(m[4]) for m in runs)),
             round(median(int(m[5]) for m in runs)),
-            *relation.groups(),
+            *relation,
         ]
         traced = path.with_name(path.stem + "-traced.log")
         stages, traced_prove = {}, ""
@@ -123,6 +144,17 @@ def main():
             traced_prove = re.match(r"\d+ measured proofs; proof ([\d.]+) ms", out).group(1)
         row += [traced_prove, *(stages.get(s, "") for s in STAGES)]
         rows.append(row)
+        more.append(
+            [*tanuki.groups(), *(stages.get(s, "") for s in TANUKI_STAGES)] if tanuki else None
+        )
+    if any(more):
+        columns += (
+            *TANUKI_COLUMNS,
+            *(s.replace(": ", "_").replace(" ", "_") + "_ms" for s in TANUKI_STAGES),
+        )
+        empty = [""] * (len(TANUKI_COLUMNS) + len(TANUKI_STAGES))
+        rows = [row + (extra or empty) for row, extra in zip(rows, more)]
+    print("\t".join(columns))
     for row in rows:
         print("\t".join(str(field) for field in row))
 

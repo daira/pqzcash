@@ -1687,8 +1687,9 @@ RANGE_PRODUCT_WORD_MULTS = 437.7 / 2**27 * WORD_MULTS_PER_MS
 # A constraint's product term gathers committed bits from arbitrary places under weights that
 # are no equality polynomial, so it has no such tables. It is charged the measured rate of
 # the hybrid's bit sum-check, a weighted sum-check over the extension of the same field, for
-# each bit of its padded witness (the user). Akita's range check at base 64, which takes no
-# such tables either, is measured near ten times that (AKITA_STAGE1_NS).
+# each bit of its padded witness (the user). Two programs measure a sum-check with no such
+# structure near ten times that: Akita's range check at base 64 (AKITA_STAGE1_NS), and the
+# hash products of the Tanuki experiment (TANUKI_EXPERIMENT).
 SUMCHECK_BIT_NS = (
     1e6
     * HINOKI_HYBRID_VARIANTS[HINOKI_HYBRID]["bit_sumcheck_ms"]
@@ -7334,6 +7335,35 @@ HINOKI_APP_TITLES = {
 TANUKI_OPENING_DIGITS = 2
 # The applications priced: those that Hinoki's estimates cover, each from Kishu's counts for it.
 TANUKI_APPS = tuple(HINOKI_APP_TITLES)
+# An implementation of something like Tanuki by Hinoki's author, on a branch of the prototype:
+# a prover of its own beside Hinoki's, which lowers the Halo 2 circuit of the IronwoodJoinSplit
+# to constraints over the 64-bit field, with the products over Pallas under one quotient checked
+# modulo three sampled primes. It is measured as Hinoki is (estimates/tanuki-experiment.tsv, by
+# scripts/hinoki-variants.sh at the revisions below with the patches for them), at four
+# variants beside the hybrid from the same build: the hashes kept in Hinoki's binary relation;
+# the hashes as words over the 64-bit field with each XOR committed; with the XORs inlined
+# into the word additions; and with the gates' advice substituted as well, up to degree five.
+TANUKI_EXPERIMENT_REVISIONS = dict(
+    orchard="54bd7750f73e7e41d54c2ebd8bc0cdd989a7bbbf",
+    halo2="a65706e9aab395c1280a9e9d993d703c2dea3e39",
+)
+with (HERE / "estimates" / "tanuki-experiment.tsv").open() as f:
+    TANUKI_EXPERIMENT = {
+        row["variant"]: {
+            k: (v if k in ("variant", "ladder") else float(v) if v else None)
+            for k, v in row.items()
+        }
+        for row in csv.DictReader(f, delimiter="\t")
+    }
+TANUKI_EXPERIMENT_VARIANTS = {
+    "tanuki-binary": "the experiment, the hashes kept in Hinoki's binary relation",
+    "tanuki-words": "the experiment, the hashes as words over the small field, each XOR committed",
+    "tanuki-inlined": "the same, with the XORs inlined into the word additions",
+    "tanuki-compact": "the same, with the gates' advice substituted, up to degree five",
+}
+TANUKI_EXPERIMENT_BEST = "tanuki-compact"
+
+
 # The route that Tanuki's configurations take for a Pallas multiplication: the limb route nearly
 # doubles the bits, and every cost but the grinding follows the bits.
 TANUKI_ROUTE = KishuMulRoute.FINGERPRINT
@@ -12707,6 +12737,166 @@ def define_figures():
     fig("tanuki_zk_ijs_verify_ms", round(sum(tanuki_zk["verify_parts"].values())))
     fig("tanuki_zk_recovery_ms", round(tanuki_zk_recovery["prove_ms"]))
     fig("tanuki_zk_over_pct", round(100 * (tanuki_zk["prove_ms"] / tanuki_js["prove_ms"] - 1)))
+    # The Tanuki experiment, measured.
+    tx = TANUKI_EXPERIMENT
+    tx_best, tx_binary, tx_hybrid = (
+        tx[TANUKI_EXPERIMENT_BEST],
+        tx["tanuki-binary"],
+        tx[HINOKI_HYBRID],
+    )
+    for key, value in TANUKI_EXPERIMENT_REVISIONS.items():
+        fig(f"tanuki_experiment_{key}_rev", value[:7])
+    right = lambda c: f'<td style="text-align: right">{c}</td>'
+    fig(
+        "tanuki_experiment_rows",
+        "\n"
+        + "\n".join(
+            f"<tr><td>{what}</td>"
+            + right(f"{round(tx[name]['prove_ms'])} ms")
+            + right(f"{round(tx[name]['verify_ms'])} ms")
+            + right(f"{sig(tx[name]['proof_bytes'] / 1000, 3)} kbytes")
+            + right(f"{round(tx[name]['prove_peak_bytes'] / 1e6)} Mbytes")
+            + "</tr>"
+            for name, what in (
+                (HINOKI_HYBRID, "Hinoki's hybrid, from the same build"),
+                *TANUKI_EXPERIMENT_VARIANTS.items(),
+            )
+        ),
+    )
+    guard(
+        "tanuki_experiment_control",
+        "the hybrid, measured again in the experiment's build, proves in a time within a hundredth of its own table's",
+        abs(tx_hybrid["prove_ms"] / hy["prove_ms"][0] - 1) < 0.01,
+    )
+    fig(
+        "tanuki_experiment_best_over_pct",
+        round(100 * (tx_best["prove_ms"] / tx_hybrid["prove_ms"] - 1)),
+    )
+    fig(
+        "tanuki_experiment_binary_over_pct",
+        round(100 * (tx_binary["prove_ms"] / tx_hybrid["prove_ms"] - 1)),
+    )
+    guard(
+        "tanuki_experiment_slower",
+        "every variant of the experiment takes longer to prove than the hybrid from the same build",
+        all(tx[name]["prove_ms"] > tx_hybrid["prove_ms"] for name in TANUKI_EXPERIMENT_VARIANTS),
+    )
+    guard(
+        "tanuki_experiment_binary_fastest",
+        "the experiment's fastest variant is the one that keeps the hashes in Hinoki's binary relation",
+        min(TANUKI_EXPERIMENT_VARIANTS, key=lambda name: tx[name]["prove_ms"]) == "tanuki-binary",
+    )
+    guard(
+        "tanuki_experiment_best",
+        "of the experiment's three variants with the hashes in the small field, the one with the gates' advice substituted proves in the least time",
+        min(
+            (name for name in TANUKI_EXPERIMENT_VARIANTS if name != "tanuki-binary"),
+            key=lambda name: tx[name]["prove_ms"],
+        )
+        == TANUKI_EXPERIMENT_BEST,
+    )
+    # By stage, from the traced proofs, beside the estimate with Hinoki's masking.
+    tanuki_zk_parts = tanuki_zk["parts"]
+    estimate_opening = sum(tanuki_zk_parts[k] for k in ("trees", "opening", "grinding"))
+    stage_rows = (
+        (
+            "Building the witness",
+            *(v["witness_ms"] for v in (tx_hybrid, tx_binary, tx_best)),
+            None,
+        ),
+        (
+            "The commitment",
+            *(v["commit_ms"] for v in (tx_hybrid, tx_binary, tx_best)),
+            tanuki_zk_parts["commitment"],
+        ),
+        (
+            "The reductions over Pallas, or the constraints",
+            tx_hybrid["Pallas_reductions_ms"],
+            tx_binary["constraints_ms"],
+            tx_best["constraints_ms"],
+            tanuki_zk_parts["constraints"],
+        ),
+        (
+            "The bit sum-check",
+            *(v["bit_sumcheck_ms"] for v in (tx_hybrid, tx_binary, tx_best)),
+            tanuki_zk_parts["bit_sumcheck"],
+        ),
+        (
+            "The opening",
+            *(v["opening_ms"] for v in (tx_hybrid, tx_binary, tx_best)),
+            estimate_opening,
+        ),
+    )
+    ms_cell = lambda x: right("not charged" if x is None else f"{round(x)} ms")
+    fig(
+        "tanuki_experiment_stage_rows",
+        "\n"
+        + "\n".join(
+            f"<tr><td>{name}</td>" + "".join(map(ms_cell, cells)) + "</tr>"
+            for name, *cells in stage_rows
+        )
+        + "\n<tr><td>A proof</td>"
+        + "".join(
+            ms_cell(x)
+            for x in (
+                *(v["traced_prove_ms"] for v in (tx_hybrid, tx_binary, tx_best)),
+                tanuki_zk["prove_ms"],
+            )
+        )
+        + "</tr>",
+    )
+    guard(
+        "tanuki_experiment_stages_sum",
+        "the stages of the experiment's best variant sum to its traced proof within a hundredth",
+        abs(sum(row[3] for row in stage_rows) / tx_best["traced_prove_ms"] - 1) < 0.01,
+    )
+    guard(
+        "tanuki_experiment_opening_side",
+        "the commitment and the opening of the experiment's best variant are each within a tenth of the estimate's with Hinoki's masking",
+        abs(tx_best["commit_ms"] / tanuki_zk_parts["commitment"] - 1) < 0.1
+        and abs(tx_best["opening_ms"] / estimate_opening - 1) < 0.1,
+    )
+    guard(
+        "tanuki_experiment_opening_faster",
+        "the opening of the experiment's best variant takes under four fifths of the hybrid's",
+        tx_best["opening_ms"] < 0.8 * tx_hybrid["opening_ms"],
+    )
+    fig("tanuki_experiment_bits_ms", round(tx_best["bit_sumcheck_ms"]))
+    fig("tanuki_experiment_bits_binary_ms", round(tx_binary["bit_sumcheck_ms"]))
+    guard(
+        "tanuki_experiment_bits",
+        "the experiment's bit sum-check takes over three times as long where the hashes are words over the small field as where they are kept in the binary relation",
+        tx_best["bit_sumcheck_ms"] > 3 * tx_binary["bit_sumcheck_ms"],
+    )
+    fig("tanuki_experiment_constraints_ms", round(tx_best["constraints_ms"]))
+    fig("tanuki_experiment_native_ms", round(tx_best["constraints_native_ms"]))
+    fig("tanuki_experiment_native_products", fmt(round(tx_best["tanuki_native_products"])))
+    experiment_product_ns = (
+        1e6 * tx_best["constraints_native_ms"] / tx_best["tanuki_native_products"]
+    )
+    fig("tanuki_experiment_product_ns", sig(experiment_product_ns, 3))
+    fig("tanuki_experiment_quotient_ms", round(tx_best["constraints_integer_quotient_ms"]))
+    fig("tanuki_experiment_projections_ms", round(tx_best["constraints_projections_ms"]))
+    fig("tanuki_experiment_quotient_bits", fmt(round(tx_best["tanuki_quotient_bits"])))
+    guard(
+        "tanuki_experiment_native",
+        "the hashes' products are over two thirds of the constraints' stage of the experiment's best variant",
+        tx_best["constraints_native_ms"] > 2 / 3 * tx_best["constraints_ms"],
+    )
+    experiment_sumchecks = tx_best["bit_sumcheck_ms"] + tx_best["constraints_ms"]
+    estimate_sumchecks = tanuki_zk_parts["bit_sumcheck"] + tanuki_zk_parts["constraints"]
+    fig("tanuki_experiment_sumchecks_ms", round(experiment_sumchecks))
+    fig("tanuki_estimate_sumchecks_ms", round(estimate_sumchecks))
+    guard(
+        "tanuki_experiment_sumchecks",
+        "the two sum-checks of the experiment's best variant together take between four and six times what the estimate charges for its own",
+        4 < experiment_sumchecks / estimate_sumchecks < 6,
+    )
+    guard(
+        "experiment_product_over_term",
+        "a product of two hash bits in the Tanuki experiment is measured at between eight and fourteen times what a constraint's product term is charged",
+        8 < experiment_product_ns / SUMCHECK_BIT_NS < 14,
+    )
     guard(
         "tanuki_zk_pallas_layers",
         "the two layers of Hinoki's masking over Pallas add under a tenth of what its full masking adds",

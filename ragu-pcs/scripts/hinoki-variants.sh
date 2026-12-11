@@ -19,8 +19,12 @@
 # proof each, up to the full masking; only the last two ladders of masking, `masked` and
 # `masked-compact`, are zero-knowledge. The `hybrid` profiles are the prover that keeps Pallas
 # for the gates and runs the bit sum-check over the 64-bit field, with the binary relation's
-# witness in columns of its own or not; every other profile is the prover without that, which
-# the benchmark's switch HINOKI_MASKED_AKITA=0 selects.
+# witness in columns of its own or not. The `tanuki` profiles are the Tanuki experiment's
+# prover, which only the benchmark of its own branch has: with the hashes kept in the binary
+# relation; with them as words over the 64-bit field, each XOR committed; with the XORs
+# inlined into the word additions; and with the gates' advice substituted as well. Every
+# other profile is the prover without either, which the benchmark's switch
+# HINOKI_MASKED_AKITA=0 selects.
 set -uo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
 LADDER=beep-mask-pallas-compact:6-8
@@ -40,7 +44,11 @@ layer-gkr HINOKI_LADDER=beep-mask-gkr:6-8
 layer-folds HINOKI_LADDER=beep-mask-folds:6-8
 layer-pallas-bits HINOKI_LADDER=beep-mask-pallas-bits:6-8
 hybrid HINOKI_MASKED_AKITA=1
-hybrid-joined HINOKI_MASKED_AKITA=1 HINOKI_SEPARATE_BINARY=0"
+hybrid-joined HINOKI_MASKED_AKITA=1 HINOKI_SEPARATE_BINARY=0
+tanuki-binary HINOKI_MASKED_AKITA=1 HINOKI_TANUKI=binary
+tanuki-words HINOKI_MASKED_AKITA=1 HINOKI_TANUKI=full
+tanuki-inlined HINOKI_MASKED_AKITA=1 HINOKI_TANUKI=full-inlined
+tanuki-compact HINOKI_MASKED_AKITA=1 HINOKI_TANUKI=full-compact"
 
 mode=$1
 directory=$(cd "$2" && pwd)

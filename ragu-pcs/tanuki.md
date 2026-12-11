@@ -242,45 +242,110 @@ own fields, whose deciders stay the check of an opening and are low by that much
 Tal Derei, Hinoki's author, built a version of this arithmetization and [reported
 it](https://github.com/zcash/halo2/pull/1021#issuecomment-7598960535) on Hinoki's pull request. It
 is his reading of a description that was sent to him before this page had its present primes and
-column sums. Its code is the branch `tanuki-experiment` of zcash/halo2, at revision `57624ca9`. A
-compiler of his own lowers the same Halo 2 circuit of the IronwoodJoinSplit, with two inputs and two
-outputs and with masking, to constraints over the small field, with the products over Pallas checked
-modulo three fresh primes. On one worker of an Apple M3 Pro, the medians of ten warm proofs:
+column sums. A compiler of his own lowers the same Halo 2 circuit of the IronwoodJoinSplit, with
+masking, to constraints over the small field. The products over Pallas share one quotient, and are
+checked modulo three sampled primes. Its code is the branch `tanuki-experiment-recovery` of
+zcash/halo2 at <!--fig:tanuki_experiment_halo2_rev-->a65706e<!--/fig-->, with its benchmark on the
+branch `tanuki-experiment` of zcash/orchard
+at <!--fig:tanuki_experiment_orchard_rev-->54bd775<!--/fig-->.
 
-| | Proof |
-|---|---|
-| All of the circuit in the small field, as first compiled | about 1.02 s |
-| The same, with XORs inlined into word additions and more advice eliminated | 751 ms |
-| His hybrid: Pallas for the gates and lookups, the small field for the bit sum-check | 515 ms |
+On one worker of an Apple M3 Pro he reported about 1.02 s as first compiled, 751 ms with the XORs
+inlined and more advice eliminated, and 515 ms for his hybrid, which he kept.
 
-The first version's witness padded to twice the words of the hybrid's, and the second to the same
-number. He kept the hybrid, and gives the reason: Hinoki already had XORs that are linear over the
-binary field and whole-word additions checked by equations, and the version in the small field
-added quadratic checks for XORs and proved the Pasta gates in three sampled fields. The cheaper
-field operations did not make up for that.
+### Measured here
 
-This is the only measurement of anything like Tanuki, and it does not confirm the estimates on
-this page. Those
-give <!--fig:tanuki_zk_ijs_ms-->240<!--/fig--> ms for the same statement with zero knowledge,
-on a faster machine. The two differ in more than the machine:
+The experiment was measured for this page as Hinoki is, on one thread of the study's machine, the
+median of ten proofs, with synthesis left out ([how](../book/src/proof-systems/regenerating.md)).
+The experiment has four variants, and the same build runs the hybrid.
 
-- His circuit is compiled from a Halo 2 circuit, and keeps that circuit's products as they are,
-  of up to eight factors. The estimates assume a circuit written directly as constraints of degree
-  two. Their counts are Kishu's, and a circuit written so may need fewer multiplications than a
-  compiled one.
+<table class="compact">
+<thead><tr><th>Prover</th><th>Proof</th><th>Verifier</th><th>Proof size</th><th>Prover's peak</th></tr></thead>
+<tbody><!--fig:tanuki_experiment_rows-->
+<tr><td>Hinoki's hybrid, from the same build</td><td style="text-align: right">320 ms</td><td style="text-align: right">85 ms</td><td style="text-align: right">69.6 kbytes</td><td style="text-align: right">57 Mbytes</td></tr>
+<tr><td>the experiment, the hashes kept in Hinoki's binary relation</td><td style="text-align: right">442 ms</td><td style="text-align: right">94 ms</td><td style="text-align: right">76.6 kbytes</td><td style="text-align: right">66 Mbytes</td></tr>
+<tr><td>the experiment, the hashes as words over the small field, each XOR committed</td><td style="text-align: right">678 ms</td><td style="text-align: right">128 ms</td><td style="text-align: right">78.8 kbytes</td><td style="text-align: right">223 Mbytes</td></tr>
+<tr><td>the same, with the XORs inlined into the word additions</td><td style="text-align: right">592 ms</td><td style="text-align: right">121 ms</td><td style="text-align: right">76.7 kbytes</td><td style="text-align: right">199 Mbytes</td></tr>
+<tr><td>the same, with the gates' advice substituted, up to degree five</td><td style="text-align: right">505 ms</td><td style="text-align: right">117 ms</td><td style="text-align: right">70.5 kbytes</td><td style="text-align: right">189 Mbytes</td></tr><!--/fig--></tbody>
+</table>
+
+The <!--guard:tanuki_experiment_control:deee38-->hybrid agrees with [its own
+table](hinoki-measurements.md#the-hybrid-prover).<!--/guard--> <!--guard:tanuki_experiment_slower:34d2a0-->Every
+variant of the experiment is slower than
+it.<!--/guard--> <!--guard:tanuki_experiment_binary_fastest:cbda56-->The fastest keeps the hashes in
+Hinoki's binary relation, at <!--fig:tanuki_experiment_binary_over_pct-->38<!--/fig-->%
+more.<!--/guard--> <!--guard:tanuki_experiment_best:5c72cf-->Of the three with the hashes in the
+small field, which are the ones like Tanuki, the last is the fastest,
+at <!--fig:tanuki_experiment_best_over_pct-->58<!--/fig-->% more.<!--/guard-->
+
+### Where its time goes
+
+The table has the stages of the hybrid and of two variants, from traced proofs, beside this page's
+estimate with Hinoki's masking. The experiment's proofs are masked, as the hybrid's are.
+
+<table class="compact">
+<thead><tr><th>Stage</th><th>Hinoki's hybrid</th><th>The experiment, hashes in the binary relation</th><th>The experiment, hashes in the small field, its fastest such variant</th><th>The estimate</th></tr></thead>
+<tbody><!--fig:tanuki_experiment_stage_rows-->
+<tr><td>Building the witness</td><td style="text-align: right">42 ms</td><td style="text-align: right">44 ms</td><td style="text-align: right">12 ms</td><td style="text-align: right">not charged</td></tr>
+<tr><td>The commitment</td><td style="text-align: right">41 ms</td><td style="text-align: right">83 ms</td><td style="text-align: right">43 ms</td><td style="text-align: right">42 ms</td></tr>
+<tr><td>The reductions over Pallas, or the constraints</td><td style="text-align: right">18 ms</td><td style="text-align: right">45 ms</td><td style="text-align: right">146 ms</td><td style="text-align: right">23 ms</td></tr>
+<tr><td>The bit sum-check</td><td style="text-align: right">43 ms</td><td style="text-align: right">54 ms</td><td style="text-align: right">174 ms</td><td style="text-align: right">43 ms</td></tr>
+<tr><td>The opening</td><td style="text-align: right">184 ms</td><td style="text-align: right">220 ms</td><td style="text-align: right">135 ms</td><td style="text-align: right">133 ms</td></tr>
+<tr><td>A proof</td><td style="text-align: right">331 ms</td><td style="text-align: right">445 ms</td><td style="text-align: right">509 ms</td><td style="text-align: right">240 ms</td></tr><!--/fig--></tbody>
+</table>
+
+A <!--guard:tanuki_experiment_stages_sum:3b5a48-->variant's stages sum to its proof.<!--/guard-->
+The estimate's opening is its product trees, the rest of its opening, and its grinding.
+
+The <!--guard:tanuki_experiment_opening_side:dbf879-->experiment's commitment and its opening agree
+with the estimate's.<!--/guard--> <!--guard:tanuki_experiment_opening_faster:eca075-->Its opening is
+faster than the hybrid's, since it has no binary relation to open.<!--/guard--> The estimate took
+those parts from Hinoki's two provers, and the experiment is a third program, so that agreement is
+evidence for them.
+
+The two sum-checks are where the experiment and the estimate
+part. <!--guard:tanuki_experiment_sumchecks:ab5713-->Together they
+take <!--fig:tanuki_experiment_sumchecks_ms-->320<!--/fig--> ms in the experiment, where the
+estimate charges <!--fig:tanuki_estimate_sumchecks_ms-->65<!--/fig--> ms.<!--/guard--> Each has one
+cause that the measurements isolate.
+
+- **The bit sum-check.** <!--guard:tanuki_experiment_bits:74ecfe-->It
+  takes <!--fig:tanuki_experiment_bits_ms-->174<!--/fig--> ms where the hashes are words over the
+  small field, and <!--fig:tanuki_experiment_bits_binary_ms-->54<!--/fig--> ms where they are kept
+  in the binary relation.<!--/guard--> The difference is the hashes' bits. Each is a variable of its
+  own with a weight of its own, and the prover's routine is fast only for a word whose bits have
+  weights in geometric progression.
+- **The constraints.** <!--guard:tanuki_experiment_native:8d0f69-->Of
+  their <!--fig:tanuki_experiment_constraints_ms-->146<!--/fig--> ms, <!--fig:tanuki_experiment_native_ms-->105<!--/fig--> ms
+  is one sum-check for the hashes.<!--/guard--> It
+  has <!--fig:tanuki_experiment_native_products-->902,144<!--/fig--> products of two bits,
+  at <!--fig:tanuki_experiment_product_ns-->116<!--/fig--> ns each. The quotient over the integers
+  is <!--fig:tanuki_experiment_quotient_ms-->14<!--/fig--> ms and the sum-checks modulo the
+  primes <!--fig:tanuki_experiment_projections_ms-->25<!--/fig--> ms.
+
+So the experiment bears out the estimate's commitment and opening, and does not bear out its
+sum-checks. The estimate charges a bit of the bit sum-check, and a product term, at the hybrid's
+rate for a word's bit. The experiment measures about ten times that for a hash's bit and for a
+product of two. Its prover has no path made for either. Whether one can be made, as Akita makes one
+for its range check, is the open question, and it is [Kishu's
+too](kishu-made-of.md#digits-and-constraints).
+
+The two also differ in the circuit:
+
+- His is compiled from a Halo 2 circuit and keeps that circuit's products, of up to five factors
+  after substitution. So his quotient
+  is <!--fig:tanuki_experiment_quotient_bits-->2,428<!--/fig--> bits wide. The estimates assume a
+  circuit written directly as constraints of degree two. Their counts are Kishu's, and a circuit
+  written so may need fewer multiplications than a compiled one.
 - Both share one quotient among the relations. He draws a weight of 128 bits for each relation and
   three primes of 64 bits, and his claims modulo them reach the bit sum-check through columns of
   limb products. The estimates have weights that are a tensor of challenges, four primes of 45 bits,
-  and column sums that a native verifier lets be few.
-- His hashes are in the small field, as the estimates' are. His first version committed each XOR's
-  result with a quadratic check of its own. The version that he measured puts an XOR's expression
-  into the word addition that takes it, with no bit committed for it, which is how Kishu's count,
-  and so the estimates, have an XOR. What may differ is what those products cost: the estimates
-  charge all of the circuit's constraints <!--fig:tanuki_constraints_ms-->23<!--/fig--> ms.
+  and column sums that a native verifier lets be few. These parts are a small share of his time.
+- His hashes are in the small field, as the estimates' are. His first variant commits each XOR's
+  result with a check of its own. The others put an XOR's expression into the word addition that
+  takes it, with no bit committed for it, which is how Kishu's count, and so the estimates, have an
+  XOR.
 
-None of those is measured on this side. So the estimates are a claim about what a version written
-for the arithmetization could reach, and the implementation is evidence that a compiled one does
-not reach it. A way to test them is to lower the circuit's gates to degree two by hand and
+A way to test the estimates further is to lower the circuit's gates to degree two by hand and
 reoptimize them, after which a simpler compiler suffices.
 
 ## What is not priced

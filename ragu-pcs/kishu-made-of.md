@@ -320,8 +320,11 @@ That rate is transplanted, and it may be generous. The hybrid's sum-check is ove
 have weights in geometric progression, which is a structure of its
 own. <!--guard:range_base64_over_term:2cbdda-->Akita's range check at base 64, where it does not
 take the small tables, is measured at <!--fig:akita_range_base64_ns-->106<!--/fig--> ns a digit,
-about ten times a term's charge.<!--/guard--> No sum-check of constraints such as Kishu's has been
-measured.
+about ten times a term's charge.<!--/guard--> <!--guard:experiment_product_over_term:bd0138-->The
+[Tanuki experiment](tanuki.md#an-implementation) measures a product of two hash bits
+at <!--fig:tanuki_experiment_product_ns-->116<!--/fig--> ns, which is about as far above
+it.<!--/guard--> Neither program has a path made for such products, and no sum-check of constraints
+such as Kishu's has been measured with one.
 
 The nonzero's rate is derived, as one
 multiplication of an element of the extension by the constant, and has not been measured. A

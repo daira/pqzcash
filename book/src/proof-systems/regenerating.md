@@ -377,6 +377,24 @@ scripts/hinoki-variants.sh table DIRECTORY > estimates/hinoki-hybrid.tsv
 
 The census at these revisions is the table above unchanged.
 
+### The Tanuki experiment
+
+`TANUKI_EXPERIMENT` is
+[`estimates/tanuki-experiment.tsv`](../../../ragu-pcs/estimates/tanuki-experiment.tsv), by the same
+script at the revisions that `TANUKI_EXPERIMENT_REVISIONS` names: the branch `tanuki-experiment` of
+zcash/orchard and the branch `tanuki-experiment-recovery` of zcash/halo2. The patches for those
+revisions are [`scripts/patches/orchard/0007-*`](../../../ragu-pcs/scripts/patches/orchard/) and
+[`scripts/patches/halo2/0007-*`](../../../ragu-pcs/scripts/patches/halo2/), and each applies to an
+unpatched clone. They do what the patches for the hybrid's revision do, without the census of the
+binary relation, and time the experiment's synthesis apart from its proving. The script's `tanuki`
+profiles are the experiment's variants, and the hybrid is run beside them:
+
+```
+scripts/hinoki-variants.sh run DIRECTORY target/release/deps/recovery-* \
+    hybrid tanuki-binary tanuki-words tanuki-inlined tanuki-compact
+scripts/hinoki-variants.sh table DIRECTORY > estimates/tanuki-experiment.tsv
+```
+
 ### The earlier measurement
 
 `HINOKI_EARLIER` and `HINOKI_EARLIER_VERIFY_STAGE_MS` are typed from runs at the earlier revision,

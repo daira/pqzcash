@@ -11,7 +11,8 @@ that begins with a time in milliseconds, as a saved trace's may, is read at that
 
 It also reads the fixtures of the prototype's archived benchmark (scripts/hinoki-replay.sh),
 whose switches begin IRONWOOD_ and whose lines differ a little. A circuit with no binary
-relation, as the Action circuit's, has no stage for it.
+relation, as the Action circuit's, has no stage for it. The Tanuki experiment's prover marks
+its own stages, of which its constraints are one, with their three parts timed inside it.
 
 Usage, in the orchard checkout, on one thread of an idle machine:
 
@@ -30,10 +31,12 @@ STAGES = (
     "product sumcheck",
     "lookup reduction",
     "Pallas reductions",
+    "constraints",
     "bit sumcheck",
     "binary sumcheck",
     "opening",
 )
+TANUKI_STAGES = {"arithmetic": "constraints", "bits": "bit sumcheck"}
 
 
 def main():
@@ -49,6 +52,10 @@ def main():
             stage = m.group(1).replace("binary hash sumcheck", "binary sumcheck")
             # The prover that runs the bit sum-check over the 64-bit field prefixes its stages.
             stage = stage.removeprefix("Akita ")
+            # The Tanuki experiment's prover prefixes its own, and names two differently.
+            if stage.startswith("Tanuki "):
+                stage = stage.removeprefix("Tanuki ")
+                stage = TANUKI_STAGES.get(stage, stage)
             # A stage's time is from the line before it. The first stage of a proof follows
             # that proof's synthesis, which the benchmark times and which is taken off below.
             current[stage] = None if last is None else now - last
@@ -64,8 +71,16 @@ def main():
             current["product reduction"] = float(m.group(3))
             continue
         elif m := re.match(
-            r"bitz_opening binary_claim_ms=([\d.]+) ring_switch_ms=([\d.]+)", text
+            r"tanuki_arithmetic integer_ms=([\d.]+) projections_ms=([\d.]+) native_ms=([\d.]+)",
+            text,
         ):
+            # The constraints' parts: the shared quotient over the integers, the sum-checks
+            # modulo the primes, and the hashes' and lookups' over the 64-bit field.
+            current["constraints: integer quotient"] = float(m.group(1))
+            current["constraints: projections"] = float(m.group(2))
+            current["constraints: native"] = float(m.group(3))
+            continue
+        elif m := re.match(r"bitz_opening binary_claim_ms=([\d.]+) ring_switch_ms=([\d.]+)", text):
             current["binary claim"] = float(m.group(1))
             current["ring switch"] = float(m.group(2))
             continue
@@ -113,6 +128,9 @@ def main():
     for stage in stages:
         ms = median(stage) - (median("synthesis") if stage == "witness" else 0)
         print(f"{stage}\t{ms:.1f}")
+    for part in ("integer quotient", "projections", "native"):
+        if all(f"constraints: {part}" in r for r in runs):
+            print(f"constraints: {part}\t{median(f'constraints: {part}'):.1f}")
     for part in (
         "integer folds",
         "fingerprints",
