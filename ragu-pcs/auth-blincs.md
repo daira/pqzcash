@@ -51,11 +51,11 @@ constant that a circuit can use as it is.
 A Zoodles transaction of two spends by BLINCS and two outputs
 is <!--fig:app_zoodles_blincs_kishu-->83.1 million<!--/fig--> of Kishu's digits. At the frontier
 page's default floor, with zero knowledge, Kishu proves it
-in <!--fig:tx_zoodles_blincs_kishu_zk_s-->2.74<!--/fig--> s on one core,
+in <!--fig:tx_zoodles_blincs_kishu_zk_s-->2.56<!--/fig--> s on one core,
 in <!--fig:tx_zoodles_blincs_kishu_zk_steps-->6<!--/fig--> steps of a step
 of <!--fig:tx_zoodles_blincs_kishu_zk_rank-->$1.875 \times 2^{23}$<!--/fig--> digits. The same
 transaction with leanSPHINCS over BLAKE3
-takes <!--fig:tx_zoodles_leansphincs_blake3_kishu_zk_s-->0.381<!--/fig--> s. BitZ with zero
+takes <!--fig:tx_zoodles_leansphincs_blake3_kishu_zk_s-->0.372<!--/fig--> s. BitZ with zero
 knowledge proves the BLINCS transaction in <!--fig:tx_zoodles_blincs_bitz_zk_s-->3.12<!--/fig--> s,
 and Flock in <!--fig:tx_zoodles_blincs_flock_s-->6.11<!--/fig--> s. The frontier page's transaction
 list has it, so that its cost can be seen under any family and floor.

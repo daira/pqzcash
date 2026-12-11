@@ -363,8 +363,8 @@ model's orchard revision.
 `HINOKI_HYBRID_VARIANTS` is
 [`estimates/hinoki-hybrid.tsv`](../../../ragu-pcs/estimates/hinoki-hybrid.tsv), by the same script
 at the revisions that `HINOKI_HYBRID_REVISIONS` names, with the patches for those revisions:
-[`scripts/patches/orchard/0006-*`](../../../ragu-pcs/scripts/patches/orchard/) and
-[`scripts/patches/halo2/0006-*`](../../../ragu-pcs/scripts/patches/halo2/). They do what the
+[`scripts/patches/orchard/0008-*`](../../../ragu-pcs/scripts/patches/orchard/) and
+[`scripts/patches/halo2/0008-*`](../../../ragu-pcs/scripts/patches/halo2/). They do what the
 patches above do, and add the timers to the hybrid's prover and verifier. Each applies to an
 unpatched clone, not on top of the patches above. The script's `hybrid` profiles are that prover,
 and two of the earlier prover's profiles are run beside them as controls:
@@ -372,10 +372,12 @@ and two of the earlier prover's profiles are run beside them as controls:
 ```
 scripts/hinoki-variants.sh run DIRECTORY target/release/deps/recovery-* \
     hybrid hybrid-joined plain masked-compact
-scripts/hinoki-variants.sh table DIRECTORY > estimates/hinoki-hybrid.tsv
+scripts/hinoki-variants.sh table DIRECTORY \
+    hybrid hybrid-joined plain masked-compact > estimates/hinoki-hybrid.tsv
 ```
 
-The census at these revisions is the table above unchanged.
+No census is taken at these revisions. The relation has changed since the census above, which is
+of the record's revision.
 
 ### The first code's rate
 
@@ -383,14 +385,20 @@ The census at these revisions is the table above unchanged.
 [`estimates/hinoki-rates.tsv`](../../../ragu-pcs/estimates/hinoki-rates.tsv), by the same script at
 the hybrid's revisions with their patches. The script's `rate` profiles are the hybrid's two
 profiles and the earlier prover with no masking at first rates 1/16, 1/32, and 1/128, and each
-prover's own profile is run beside them for 1/64:
+prover's own profile is run beside them for 1/64. Its `slack` profiles are the hybrid with an
+explicit slack below the Johnson bound, at three rates:
 
 ```
 scripts/hinoki-variants.sh run DIRECTORY target/release/deps/recovery-* \
     hybrid hybrid-rate16 hybrid-rate32 hybrid-rate128 \
     hybrid-joined hybrid-joined-rate16 hybrid-joined-rate32 hybrid-joined-rate128 \
-    plain plain-rate16 plain-rate32 plain-rate128
-scripts/hinoki-variants.sh table DIRECTORY > estimates/hinoki-rates.tsv
+    plain plain-rate16 plain-rate32 plain-rate128 \
+    hybrid-slack hybrid-slack-rate16 hybrid-slack-rate32
+scripts/hinoki-variants.sh table DIRECTORY \
+    hybrid hybrid-rate16 hybrid-rate32 hybrid-rate128 \
+    hybrid-joined hybrid-joined-rate16 hybrid-joined-rate32 hybrid-joined-rate128 \
+    plain plain-rate16 plain-rate32 plain-rate128 \
+    hybrid-slack hybrid-slack-rate16 hybrid-slack-rate32 > estimates/hinoki-rates.tsv
 ```
 
 ### The Tanuki experiment

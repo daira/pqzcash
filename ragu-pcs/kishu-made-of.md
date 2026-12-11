@@ -80,22 +80,22 @@ By the Booleanity projection <!--guard:projection_digits_cheaper_merge_dearer:5a
 costs <!--fig:projection_bit_mults-->18<!--/fig--> word multiplications where the sum-check's
 costs <!--fig:sumcheck_bit_mults-->25<!--/fig-->, and a
 tribit <!--fig:projection_tribit_mults-->30<!--/fig-->
-against <!--fig:sumcheck_tribit_mults-->38<!--/fig-->. At a step
-of <!--fig:projection_step-->$2^{24}$<!--/fig--> digits a merge costs
-about <!--fig:projection_merge_mults-->330 million<!--/fig-->, <!--fig:projection_merge_over_sumcheck-->3.2<!--/fig-->
+against <!--fig:sumcheck_tribit_mults-->37<!--/fig-->. At a step
+of <!--fig:projection_step-->$1.5 \times 2^{23}$<!--/fig--> digits a merge costs
+about <!--fig:projection_merge_mults-->290 million<!--/fig-->, <!--fig:projection_merge_over_sumcheck-->3.1<!--/fig-->
 times the sum-check form's.<!--/guard--> <!--guard:projection_break_even:cb0c07-->The difference,
-about <!--fig:projection_merge_more_mults-->230 million<!--/fig--> word multiplications, hardly
+about <!--fig:projection_merge_more_mults-->200 million<!--/fig--> word multiplications, hardly
 moves with the step's length, while the saving grows with the circuits' digits. So the Booleanity
 projection is the dearer form for a small transaction and the cheaper one for a large one. Without
 zero knowledge, a recovery transaction of two
-inputs, <!--fig:projection_recovery2_digits-->3.7 million<!--/fig--> digits,
-is <!--fig:projection_recovery2_pct-->44<!--/fig-->% <!--fig:projection_recovery2_way-->dearer<!--/fig-->
+inputs, <!--fig:projection_recovery2_digits-->3.8 million<!--/fig--> digits,
+is <!--fig:projection_recovery2_pct-->35<!--/fig-->% <!--fig:projection_recovery2_way-->dearer<!--/fig-->
 by it; one of eight inputs, <!--fig:projection_recovery8_digits-->6.7 million<!--/fig--> digits,
-is <!--fig:projection_recovery8_pct-->5.5<!--/fig-->% <!--fig:projection_recovery8_way-->dearer<!--/fig-->;
+is <!--fig:projection_recovery8_pct-->2.4<!--/fig-->% <!--fig:projection_recovery8_way-->cheaper<!--/fig-->;
 and one of 32 inputs, <!--fig:projection_recovery32_digits-->27 million<!--/fig--> digits,
 is <!--fig:projection_recovery32_pct-->8.2<!--/fig-->% <!--fig:projection_recovery32_way-->cheaper<!--/fig-->.<!--/guard-->
 The saving has a ceiling, since a constraint's terms cost the same by either form: for a circuit of
-hashes it is about <!--fig:projection_blake3_saving_pct-->14<!--/fig-->% of a BLAKE3 compression's
+hashes it is about <!--fig:projection_blake3_saving_pct-->16<!--/fig-->% of a BLAKE3 compression's
 cost.
 
 The reason to leave the Booleanity projection out of [the rule of thumb](#a-rough-cost-model), and
@@ -243,7 +243,7 @@ commits more bits of a value for the same work.
 
 **Nor does the mask, nearly.** With zero knowledge, the masking fold samples and commits one
 coordinate for each digit of the accumulator. That is the larger part of a digit's
-cost: <!--fig:mask_share_ns-->18.9<!--/fig--> ns a digit in the recovery transaction,
+cost: <!--fig:mask_share_ns-->18.7<!--/fig--> ns a digit in the recovery transaction,
 against <!--fig:bit_image_ns-->3.26<!--/fig--> ns for a product. A wider digit makes the coordinate
 a little wider, which the comparison below leaves out, in the wider digit's favour.
 
@@ -266,11 +266,11 @@ the three table sizes measured.
 
 | Digit | Bits | Range check, a digit | A value bit | A value bit of the<br>last step, zk |
 |---|:---:|:---:|:---:|:---:|
-| a bit | 1 | none | <!--fig:per_bit_ns_2-->8.31<!--/fig--> ns | <!--fig:per_bit_ns_2_zk-->28.0<!--/fig--> ns |
-| base 4 | 2 | <!--fig:range_ns_4-->2.22 to 2.31<!--/fig--> ns | <!--fig:per_bit_ns_4-->3.63 to 3.68<!--/fig--> ns | <!--fig:per_bit_ns_4_zk-->13.5<!--/fig--> ns |
-| base 8, a tribit | 3 | <!--fig:range_ns_8-->4.73 to 9.05<!--/fig--> ns | <!--fig:per_bit_ns_8-->3.26 to 4.70<!--/fig--> ns | <!--fig:per_bit_ns_8_zk-->9.82 to 11.3<!--/fig--> ns |
+| a bit | 1 | none | <!--fig:per_bit_ns_2-->8.31<!--/fig--> ns | <!--fig:per_bit_ns_2_zk-->27.8<!--/fig--> ns |
+| base 4 | 2 | <!--fig:range_ns_4-->2.22 to 2.31<!--/fig--> ns | <!--fig:per_bit_ns_4-->3.63 to 3.68<!--/fig--> ns | <!--fig:per_bit_ns_4_zk-->13.4<!--/fig--> ns |
+| base 8, a tribit | 3 | <!--fig:range_ns_8-->4.73 to 9.05<!--/fig--> ns | <!--fig:per_bit_ns_8-->3.26 to 4.70<!--/fig--> ns | <!--fig:per_bit_ns_8_zk-->9.75 to 11.2<!--/fig--> ns |
 | base 16 | 4 | <!--fig:range_ns_16-->20.6 to 21.8<!--/fig--> ns | <!--fig:per_bit_ns_16-->6.42 to 6.70<!--/fig--> ns | <!--fig:per_bit_ns_16_zk-->11.3 to 11.6<!--/fig--> ns |
-| base 32 | 5 | <!--fig:range_ns_32-->51.6 to 54.0<!--/fig--> ns | <!--fig:per_bit_ns_32-->11.3 to 11.8<!--/fig--> ns | <!--fig:per_bit_ns_32_zk-->15.3 to 15.7<!--/fig--> ns |
+| base 32 | 5 | <!--fig:range_ns_32-->51.6 to 54.0<!--/fig--> ns | <!--fig:per_bit_ns_32-->11.3 to 11.8<!--/fig--> ns | <!--fig:per_bit_ns_32_zk-->15.2 to 15.7<!--/fig--> ns |
 | base 64 | 6 | <!--fig:range_ns_64-->106<!--/fig--> ns | <!--fig:per_bit_ns_64-->18.5 to 18.6<!--/fig--> ns | <!--fig:per_bit_ns_64_zk-->21.7 to 21.8<!--/fig--> ns |
 
 The result is clear where the mask is paid and close where it is
@@ -305,7 +305,7 @@ witness. Running the circuit to find the values is synthesis, which is not inclu
 time here.
 
 A step's constraints are charged as well as its digits. The constraint PIOP is a sum-check over the
-committed table, and costs about <!--fig:constraint_term_mults-->30<!--/fig--> word multiplications
+committed table, and costs about <!--fig:constraint_term_mults-->21<!--/fig--> word multiplications
 for each product term of a constraint. The range check's products are charged at the Booleanity
 sum-check's rate, <!--fig:bool_sumcheck_per_bit-->9.8<!--/fig-->. A nonzero coefficient of a linear
 combination costs <!--fig:nonzero_small_mults-->2<!--/fig--> for a small constant,
@@ -319,19 +319,22 @@ equality polynomial. A constraint's product term has neither: its factors gather
 anywhere in the table, and its weight is a sum over the constraints that use it. So a term is
 charged the measured rate of a weighted sum-check over the same field that has no such tables. That
 is the bit sum-check of [Hinoki's hybrid
-prover](hinoki-measurements.md#the-hybrid-prover), <!--fig:constraint_term_ns-->10<!--/fig--> ns for
-each bit of its padded witness. <!--guard:constraint_term_over_range:236379-->A term is charged over
-three times a product of the range check.<!--/guard-->
+prover](hinoki-measurements.md#the-hybrid-prover), <!--fig:constraint_term_ns-->7.0<!--/fig--> ns
+for each bit of its padded witness. <!--guard:constraint_term_over_range:6aa2a6-->A term's charge
+is <!--fig:constraint_term_over_range_x-->2.2<!--/fig--> times that of a product of the range
+check.<!--/guard-->
 
 That rate is transplanted, and it may be generous. The hybrid's sum-check is over words whose bits
 have weights in geometric progression, which is a structure of its
-own. <!--guard:range_base64_over_term:2cbdda-->Akita's range check at base 64, where it does not
+own. <!--guard:range_base64_over_term:6ac7f4-->Akita's range check at base 64, where it does not
 take the small tables, is measured at <!--fig:akita_range_base64_ns-->106<!--/fig--> ns a digit,
-about ten times a term's charge.<!--/guard--> <!--guard:experiment_product_over_term:bd0138-->The
-[Tanuki experiment](tanuki.md#an-implementation) measures a product of two hash bits
-at <!--fig:tanuki_experiment_product_ns-->116<!--/fig--> ns, which is about as far above
-it.<!--/guard--> Neither program has a path made for such products, and no sum-check of constraints
-such as Kishu's has been measured with one.
+which is <!--fig:range_base64_over_term_x-->15<!--/fig--> times a term's
+charge.<!--/guard--> <!--guard:experiment_product_over_term:ddeba3-->The [Tanuki
+experiment](tanuki.md#an-implementation) measures a product of two hash bits
+at <!--fig:tanuki_experiment_product_ns-->116<!--/fig--> ns, which
+is <!--fig:experiment_product_over_term_x-->16<!--/fig--> times a term's charge.<!--/guard-->
+Neither program has a path made for such products, and no sum-check of constraints such as Kishu's
+has been measured with one.
 
 The nonzero's rate is derived, as one
 multiplication of an element of the extension by the constant, and has not been measured. A
@@ -497,10 +500,10 @@ is <!--fig:fp64_poseidon_mults-->276<!--/fig--> constraints
 with <!--fig:poseidon_fp64_piop_nonzeros-->13,800<!--/fig--> nonzeros of field constants, where a
 BLAKE3 compression is <!--fig:blake3_piop_terms-->7,536<!--/fig-->
 with <!--fig:blake3_piop_nonzeros-->37,760<!--/fig--> of small ones, and these are charged at the
-rates above. <!--guard:hash_blake3_dearer_by_under_half:b3bbfb-->Per 64 bytes absorbed, commitments
-and constraints together, BLAKE3 costs <!--fig:blake3_64b_mults-->590,000<!--/fig--> word
-multiplications and Poseidon <!--fig:poseidon_64b_mults-->290,000<!--/fig-->, so BLAKE3 is the
-dearer by <!--fig:hash_64b_within_pct-->106<!--/fig-->%.<!--/guard--> BLAKE3 is the default all the
+rates above. <!--guard:hash_blake3_dearer_by_under_half:44ed44-->Per 64 bytes absorbed, commitments
+and constraints together, BLAKE3 costs <!--fig:blake3_64b_mults-->520,000<!--/fig--> word
+multiplications and Poseidon <!--fig:poseidon_64b_mults-->280,000<!--/fig-->, so BLAKE3 is the
+dearer by <!--fig:hash_64b_within_pct-->83<!--/fig-->%.<!--/guard--> BLAKE3 is the default all the
 same. An arithmetic hash such as Poseidon is more exposed to cryptanalytic attack, and BLAKE3's cost
 is still deployable. The rates behind both figures are rough besides, and the margin moves with
 them. Both hashes are kept as variants of Kishu on the frontier page, each a family of its own in
@@ -513,16 +516,16 @@ The unit costs above, gathered. A digit is one committed bit or tribit. A term i
 of a constraint. A digit's range check has products of its own, at their own rate. The word
 multiplications are native 64-bit ones on the prover.
 
-**A rule of thumb.** <!--guard:digit_cost_rule:adbec9-->Costs are counted in doodads, a unit of
+**A rule of thumb.** <!--guard:digit_cost_rule:d938f7-->Costs are counted in doodads, a unit of
 about <!--fig:digit_rule_unit_mults-->1.9<!--/fig--> word multiplications. A bit
 costs <!--fig:bit_doodads-->13<!--/fig--> doodads and a
 tribit <!--fig:tribit_doodads-->19<!--/fig-->, all in: about three to commit the digit, about five
 to build it, and the rest for its range check. With zero knowledge a digit costs one doodad more. A
-product term of a constraint costs <!--fig:doodads_per_term-->20<!--/fig--> doodads, which covers
+product term of a constraint costs <!--fig:doodads_per_term-->15<!--/fig--> doodads, which covers
 its coefficients.<!--/guard--> That figure is a heuristic: it allows a term a few coefficients, as a
 hash's terms have. Where a constraint's linear combinations are very large, as in [selecting one of
 many fixed points](kishu-circuits.md#selecting-a-fixed-point), the count is precise
-instead: <!--fig:doodads_per_wide_term-->16<!--/fig--> doodads for each of the constraint's terms,
+instead: <!--fig:doodads_per_wide_term-->11<!--/fig--> doodads for each of the constraint's terms,
 and one doodad for each of its nonzero coefficients, which is a nonzero's two word multiplications.
 The model's own costs, which the rule approximates to within a twentieth, are in the table. What a
 transaction pays once, for its opening and its mask, and what its merges cost, have a rule of thumb
@@ -531,7 +534,7 @@ of their own under [What the writer pays](kishu-circuits.md#what-the-writer-pays
 | What | Digits | Terms | Prover work |
 |---|---|---|---|
 | a committed digit | 1 | | <!--fig:kishu_digit_mults-->5.62<!--/fig--> word multiplications to commit, <!--fig:kishu_digit_mults_masked-->7.83<!--/fig--> under zero knowledge, and <!--fig:kishu_witness_digit_mults-->9.5<!--/fig--> to build; <!--fig:bool_sumcheck_per_bit-->9.8<!--/fig--> for each product of its range check, one for a bit and the equivalent of 2.25 for a tribit |
-| a constraint term | | 1 | <!--fig:constraint_term_mults-->30<!--/fig--> word multiplications; a nonzero <!--fig:nonzero_small_mults-->2<!--/fig--> or <!--fig:nonzero_field_mults-->4<!--/fig--> |
+| a constraint term | | 1 | <!--fig:constraint_term_mults-->21<!--/fig--> word multiplications; a nonzero <!--fig:nonzero_small_mults-->2<!--/fig--> or <!--fig:nonzero_field_mults-->4<!--/fig--> |
 | a field element of $\mathbb{F}_q$; a product in $E$ | <!--fig:fp64_digits-->22<!--/fig-->; <!--fig:e_mult_digits-->44<!--/fig--> | 1 | |
 | a step | its length, chosen | | its digits' commitment and its constraints' PIOP |
 | the merge of one step | <!--fig:kishu21_blake3_digits-->1.2 million<!--/fig--> in a step of $2^{21}$ digits | | as a step's |

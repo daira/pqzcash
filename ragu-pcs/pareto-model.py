@@ -1669,8 +1669,8 @@ BLAKE2B_384_BITS_KISHU = blake2or3_bits(12, 64, 66, 68, BLAKE2B_384_OUTPUT_WORDS
 # beside the hybrid's as controls (estimates/hinoki-hybrid.tsv, by scripts/hinoki-variants.sh
 # at the revisions below with the later patches).
 HINOKI_HYBRID_REVISIONS = dict(
-    orchard="1763f46a6e16d4bfb367b4719dad803cd8021c1a",
-    halo2="64b8146cc3903c2a02c4c4935a1aaa2a44750414",
+    orchard="b869a8bdb874eaf6dcc44bf8a15d38f3dde51034",
+    halo2="480c663ee5423a44ce726b79c46739122959b000",
 )
 with (HERE / "estimates" / "hinoki-hybrid.tsv").open() as f:
     HINOKI_HYBRID_VARIANTS = {
@@ -1822,8 +1822,8 @@ DOODADS_PER_TRIBIT = 11  # a tribit's range check, the equivalent of 2.25 produc
 DOODADS_PER_DIGIT = 8  # a digit's commitment, about three, and building it, about five
 DOODADS_PER_DIGIT_ZK = 1  # more for a digit with zero knowledge: the masked matrix's rate
 DOODADS_PER_MASK_DIGIT = 30  # the masking fold, a digit of the step's length
-DOODADS_PER_TERM = 20  # a product term of a constraint, with a few coefficients
-DOODADS_PER_WIDE_TERM = 16  # a product term alone, where coefficients are counted
+DOODADS_PER_TERM = 15  # a product term of a constraint, with a few coefficients
+DOODADS_PER_WIDE_TERM = 11  # a product term alone, where coefficients are counted
 DOODADS_PER_NONZERO = 1  # a counted coefficient
 # What a transaction pays once, by the rule: the opening that makes its proof succinct, and with
 # zero knowledge the mask and the opening of the masked accumulator. It follows the step's
@@ -1837,8 +1837,8 @@ DOODADS_ONCE_DOUBLING = 72e6  # more for each doubling of the step
 DOODADS_ONCE_ZK = 340e6  # the mask and the opening at that step, less the digits' rate
 DOODADS_ONCE_ZK_DOUBLING = 38e6
 DOODADS_ONCE_ZK_DIGIT = 38  # a digit of the step's length: the mask, and the wider opening
-DOODADS_MERGE_FIRST = 26.5e6  # a merge of a first step, which has no fold
-DOODADS_MERGE = 55e6  # any other merge, before its digits in use
+DOODADS_MERGE_FIRST = 24e6  # a merge of a first step, which has no fold
+DOODADS_MERGE = 52e6  # any other merge, before its digits in use
 
 
 def doodads(digits, piop, zk=False):
@@ -6840,7 +6840,8 @@ def hinoki_record_of(v):
         equations=round(v["equations"]),
         products=round(v["products"]),
         slots=round(v["slots"]),
-        rate_logs=tuple(int(x) for x in v["ladder"].rsplit(":", 1)[1].split("-")),
+        # the rates, before any explicit slack below the Johnson bound
+        rate_logs=tuple(int(x) for x in v["ladder"].rsplit(":", 1)[1].split("~")[0].split("-")),
         rows_log=round(v["rows_log"]),
         fold_log=round(v["fold"]),
         query_grinding_bits=round(v["grinding"]),
@@ -9952,14 +9953,26 @@ def define_figures():
     )
     guard(
         "curve_operations_match_recovery",
-        "the recovery circuit's field multiplications fall with its fixed-base windows, fewest in the Boolean circuits, more in Kishu by the limb route, more in BitZ, more in Kishu by the fingerprint route, and most at the prime fields' windows of three bits; the recovery-circuit estimate's count, which had every addition complete, is within a twentieth of five fixed-base multiplications, a variable-base one, and 160 complete additions at the curve operations' counts with every addition complete",
+        "the recovery circuit's field multiplications fall with its fixed-base windows, fewest in the Boolean circuits, more in BitZ and in Kishu by the limb route, which are within a fiftieth of each other, more still in Kishu by the fingerprint route, and most at the prime fields' windows of three bits; the recovery-circuit estimate's count, which had every addition complete, is within a twentieth of five fixed-base multiplications, a variable-base one, and 160 complete additions at the curve operations' counts with every addition complete",
         abs(estimate_curve_mults / RECOVERY_MULTS_COMPLETE - 1) < 0.05
         and RECOVERY_MULTS < RECOVERY_MULTS_COMPLETE
         and all(recovery_kishu_mults(route) < RECOVERY_MULTS for route in MULT_ROUTES)
         and all(and_logic_recovery_mults(field) < RECOVERY_MULTS for field in AND_LOGIC_ARITHS)
         and and_logic_recovery_mults(Arithmetization.BOOLEAN)
-        < recovery_kishu_mults(KishuMulRoute.LIMBS)
-        < and_logic_recovery_mults(Arithmetization.BITZ)
+        < min(
+            and_logic_recovery_mults(Arithmetization.BITZ),
+            recovery_kishu_mults(KishuMulRoute.LIMBS),
+        )
+        and abs(
+            and_logic_recovery_mults(Arithmetization.BITZ)
+            / recovery_kishu_mults(KishuMulRoute.LIMBS)
+            - 1
+        )
+        < 0.02
+        and max(
+            and_logic_recovery_mults(Arithmetization.BITZ),
+            recovery_kishu_mults(KishuMulRoute.LIMBS),
+        )
         < recovery_kishu_mults(KishuMulRoute.FINGERPRINT),
     )
     for route in MULT_ROUTES:
@@ -10027,15 +10040,20 @@ def define_figures():
     fig("constraint_term_ns", sig(SUMCHECK_BIT_NS, 2))
     base64_ns = statistics.median(AKITA_STAGE1_NS[64])
     fig("akita_range_base64_ns", sig(base64_ns, 3))
-    guard(
-        "constraint_term_over_range",
-        "a constraint's product term is charged between three and four times what a product of the range check is",
-        3 < CONSTRAINT_TERM_WORD_MULTS / RANGE_PRODUCT_WORD_MULTS < 4,
+    fig(
+        "constraint_term_over_range_x",
+        sig(CONSTRAINT_TERM_WORD_MULTS / RANGE_PRODUCT_WORD_MULTS, 2),
     )
     guard(
+        "constraint_term_over_range",
+        "a constraint's product term is charged between twice and three times what a product of the range check is",
+        2 < CONSTRAINT_TERM_WORD_MULTS / RANGE_PRODUCT_WORD_MULTS < 3,
+    )
+    fig("range_base64_over_term_x", round(base64_ns / SUMCHECK_BIT_NS))
+    guard(
         "range_base64_over_term",
-        "Akita's measured range check at base 64 costs a digit between eight and twelve times what a constraint's product term is charged",
-        8 < base64_ns / SUMCHECK_BIT_NS < 12,
+        "Akita's measured range check at base 64 costs a digit between twelve and twenty times what a constraint's product term is charged",
+        12 < base64_ns / SUMCHECK_BIT_NS < 20,
     )
     fig("nonzero_small_mults", NONZERO_SMALL_WORD_MULTS)
     fig("nonzero_field_mults", NONZERO_FIELD_WORD_MULTS)
@@ -10058,8 +10076,8 @@ def define_figures():
     fig("hash_64b_within_pct", round(100 * abs(blake3_64b / poseidon_64b - 1)))
     guard(
         "hash_blake3_dearer_by_under_half",
-        "with commitments and constraints charged, BLAKE3 costs between twice and two and a half times what Poseidon over the 64-bit field does per 64 bytes absorbed in Kishu's merge",
-        2 < blake3_64b / poseidon_64b < 2.5,
+        "with commitments and constraints charged, BLAKE3 costs between one and a half times and twice what Poseidon over the 64-bit field does per 64 bytes absorbed in Kishu's merge",
+        1.5 < blake3_64b / poseidon_64b < 2,
     )
     fig("blake3_piop_terms", fmt(piop_terms(BLAKE3_PIOP)))
     fig("blake3_piop_nonzeros", fmt(BLAKE3_PIOP[1] + BLAKE3_PIOP[5]))
@@ -11469,7 +11487,7 @@ def define_figures():
     fig("selection_doodads_per_point", sig(2 * SELECTION_LIMBS * DOODADS_PER_NONZERO, 2))
     guard(
         "digit_cost_rule",
-        "a doodad is a little under two word multiplications; a bit costs 13 doodads and a tribit 19, all in, about three of them to commit the digit and about five to build it, with one more for a digit with zero knowledge; the mask costs 30 doodads for each digit of the step's length; a product term costs 20, or 16 and one for each coefficient where they are counted; each digit's cost, the mask's, a counted term's and coefficient's, a BLAKE3 compression's, and a Keccak permutation's are within a twentieth of the rule",
+        "a doodad is a little under two word multiplications; a bit costs 13 doodads and a tribit 19, all in, about three of them to commit the digit and about five to build it, with one more for a digit with zero knowledge; the mask costs 30 doodads for each digit of the step's length; a product term costs 15, or 11 and one for each coefficient where they are counted; each digit's cost, the mask's, a counted term's and coefficient's, a BLAKE3 compression's, and a Keccak permutation's are within a twentieth of the rule",
         all(
             within(digit_cost(bits, masked), digit_rule(bits, masked))
             for bits in (1, 3)
@@ -11925,13 +11943,15 @@ def define_figures():
     fig("hinoki_over_bitz_x", sig(hy["prove_ms"][0] / 1000 * RATE_PER_S / bitz_js[1], 2))
     guard(
         "bitz_probably_optimistic",
-        "Hinoki's measured time for the IronwoodJoinSplit with its experimental masking is over four times this model's time for BitZ in one proof with zero knowledge",
-        hy["prove_ms"][0] / 1000 * RATE_PER_S > 4 * bitz_js[1],
+        "Hinoki's measured time for the IronwoodJoinSplit with its experimental masking is over three times this model's time for BitZ in one proof with zero knowledge",
+        hy["prove_ms"][0] / 1000 * RATE_PER_S > 3 * bitz_js[1],
     )
     # The hybrid prover at the later revision.
     fig("hinoki_hybrid_orchard_rev", HINOKI_HYBRID_REVISIONS["orchard"][:7])
     fig("hinoki_plotted_hybrid", len(HINOKI_PLOTTED_HYBRID))
     fig("hinoki_plotted_rates", len(HINOKI_PLOTTED_RATES))
+    assert len(HINOKI_PLOTTED_HYBRID) + len(HINOKI_PLOTTED_RATES) > 1  # the page says "rates"
+    fig("hinoki_plotted_hybrid_rates", len(HINOKI_PLOTTED_HYBRID) + len(HINOKI_PLOTTED_RATES))
     fig("hinoki_hybrid_halo2_rev", HINOKI_HYBRID_REVISIONS["halo2"][:7])
     fig("hinoki_hybrid_prove_s", sig(hy["prove_ms"][0] / 1000, 3))
     fig("hinoki_hybrid_proof_kb", kb(hy["proof_bytes"]))
@@ -11996,12 +12016,13 @@ def define_figures():
             + "</tr>"
         )
     fig("hinoki_hybrid_rows", "\n" + "\n".join(hybrid_rows))
+    control_faster = [1 - hyv[n]["prove_ms"] / hvar[n]["prove_ms"] for n in HINOKI_HYBRID_CONTROLS]
+    fig("hinoki_hybrid_control_faster_min_pct", round(100 * min(control_faster)))
+    fig("hinoki_hybrid_control_faster_max_pct", round(100 * max(control_faster)))
     guard(
         "hinoki_hybrid_controls",
-        "the record's prover, measured again at the later revision at two profiles, gives its proof's time within a fiftieth of the record's table and its unmasked proof's size exactly",
-        all(
-            abs(hyv[n]["prove_ms"] / hvar[n]["prove_ms"] - 1) < 0.02 for n in HINOKI_HYBRID_CONTROLS
-        )
+        "the record's prover, measured again at the later revision at two profiles, proves in between a twentieth and a fifth less time than in the record's table, and its unmasked proof is the same size exactly",
+        all(0.05 < faster < 0.2 for faster in control_faster)
         and hyv[HINOKI_UNMASKED]["proof_bytes"] == hvar[HINOKI_UNMASKED]["proof_bytes"],
     )
     guard(
@@ -12013,14 +12034,13 @@ def define_figures():
     )
     guard(
         "hinoki_hybrid_separate",
-        "keeping the binary witness in columns of its own saves the hybrid between a twentieth and a tenth of its proof's time",
-        0.05 < 1 - hy["prove_ms"][0] / hy_joined["prove_ms"][0] < 0.1,
+        "keeping the binary witness in columns of its own saves the hybrid between a tenth and a fifth of its proof's time",
+        0.1 < 1 - hy["prove_ms"][0] / hy_joined["prove_ms"][0] < 0.2,
     )
     guard(
         "hinoki_hybrid_plotted",
-        "the hybrid's two profiles are masked configurations of the family; no masked profile of the record's prover is within the threshold of the hybrid's product of time and size",
-        HINOKI_PLOTTED_HYBRID == [HINOKI_HYBRID, HINOKI_HYBRID_JOINED]
-        and HINOKI_PLOTTED_PROFILES[True] == [],
+        "the hybrid with the binary witness in its own columns is a masked configuration of the family; with the binary witness in the arithmetic opening its product of time and size is not within the threshold, and no masked profile of the record's prover is either",
+        HINOKI_PLOTTED_HYBRID == [HINOKI_HYBRID] and HINOKI_PLOTTED_PROFILES[True] == [],
     )
     guard(
         "hinoki_rates_plotted",
@@ -12077,8 +12097,8 @@ def define_figures():
     )
     guard(
         "hinoki_rates_rest",
-        "the hybrid's proof less its commitment takes the same time within a fifteenth at every measured rate of the first code",
-        max(hybrid_rest) < (1 + 1 / 15) * min(hybrid_rest),
+        "the hybrid's proof less its commitment takes the same time within a tenth at every measured rate of the first code",
+        max(hybrid_rest) < 1.1 * min(hybrid_rest),
     )
     guard(
         "hinoki_rates_size",
@@ -12089,6 +12109,17 @@ def define_figures():
         "hinoki_rates_control",
         "the hybrid at its own rate, measured again in the sweep, proves in a time within a twentieth of its own table's",
         abs(rate_of(HINOKI_HYBRID, 6)["prove_ms"] / hy["prove_ms"][0] - 1) < 0.05,
+    )
+    slack_sizes = [
+        HINOKI_RATE_VARIANTS[f"hybrid-slack{suffix}"]["proof_bytes"]
+        / HINOKI_RATE_VARIANTS[f"hybrid{suffix}"]["proof_bytes"]
+        for suffix in ("", "-rate16", "-rate32")
+    ]
+    fig("hinoki_slack_size_pct", sig(100 * max(abs(r - 1) for r in slack_sizes), 2))
+    guard(
+        "hinoki_slack_size",
+        "an explicit slack below the Johnson bound changes the hybrid's proof size by under a fiftieth at each of the three rates that it is measured at",
+        all(abs(r - 1) < 0.02 for r in slack_sizes),
     )
     plain_rates = [rate_of(HINOKI_UNMASKED, log) for log in HINOKI_RATE_LOGS]
     plain_grinding = sorted(v["opening_BEEP_grinding_ms"] for v in plain_rates)
@@ -12864,8 +12895,8 @@ def define_figures():
     fig("tanuki_sumchecks_pct", round(100 * tanuki_sumchecks / tanuki_js["prove_ms"]))
     guard(
         "tanuki_sumchecks",
-        "the bit sum-check and the constraints together are between a quarter and a third of Tanuki's estimate of the IronwoodJoinSplit",
-        1 / 4 < tanuki_sumchecks / tanuki_js["prove_ms"] < 1 / 3,
+        "the bit sum-check and the constraints together are between a fifth and three tenths of Tanuki's estimate of the IronwoodJoinSplit",
+        0.2 < tanuki_sumchecks / tanuki_js["prove_ms"] < 0.3,
     )
     fig("tanuki_ijs_ms", round(tanuki_js["prove_ms"]))
     fig("tanuki_constraints_ms", round(tanuki_parts["constraints"]))
@@ -12927,10 +12958,14 @@ def define_figures():
             )
         ),
     )
+    fig(
+        "tanuki_experiment_control_over_pct",
+        round(100 * (tx_hybrid["prove_ms"] / hy["prove_ms"][0] - 1)),
+    )
     guard(
         "tanuki_experiment_control",
-        "the hybrid, measured again in the experiment's build, proves in a time within a hundredth of its own table's",
-        abs(tx_hybrid["prove_ms"] / hy["prove_ms"][0] - 1) < 0.01,
+        "the hybrid in the experiment's build, which is of an earlier revision, takes between a tenth and a quarter longer to prove than the hybrid's table has",
+        1.1 < tx_hybrid["prove_ms"] / hy["prove_ms"][0] < 1.25,
     )
     fig(
         "tanuki_experiment_best_over_pct",
@@ -13053,13 +13088,14 @@ def define_figures():
     fig("tanuki_estimate_sumchecks_ms", round(estimate_sumchecks))
     guard(
         "tanuki_experiment_sumchecks",
-        "the two sum-checks of the experiment's best variant together take between four and six times what the estimate charges for its own",
-        4 < experiment_sumchecks / estimate_sumchecks < 6,
+        "the two sum-checks of the experiment's best variant together take between six and eight times what the estimate charges for its own",
+        6 < experiment_sumchecks / estimate_sumchecks < 8,
     )
+    fig("experiment_product_over_term_x", round(experiment_product_ns / SUMCHECK_BIT_NS))
     guard(
         "experiment_product_over_term",
-        "a product of two hash bits in the Tanuki experiment is measured at between eight and fourteen times what a constraint's product term is charged",
-        8 < experiment_product_ns / SUMCHECK_BIT_NS < 14,
+        "a product of two hash bits in the Tanuki experiment is measured at between twelve and twenty times what a constraint's product term is charged",
+        12 < experiment_product_ns / SUMCHECK_BIT_NS < 20,
     )
     guard(
         "tanuki_zk_pallas_layers",
@@ -13100,8 +13136,8 @@ def define_figures():
     )
     guard(
         "tanuki_zk_against_hinoki",
-        "with Hinoki's masking Tanuki's estimated proof of the IronwoodJoinSplit takes between seven tenths and four fifths of the measured proof of Hinoki's hybrid",
-        0.7 < tanuki_zk["prove_ms"] / hy["prove_ms"][0] < 0.8,
+        "with Hinoki's masking Tanuki's estimated proof of the IronwoodJoinSplit takes between four fifths and nine tenths of the measured proof of Hinoki's hybrid",
+        0.8 < tanuki_zk["prove_ms"] / hy["prove_ms"][0] < 0.9,
     )
     guard(
         "tanuki_zk_against_kishu",
@@ -13320,8 +13356,9 @@ def define_figures():
     )
     guard(
         "tanuki_against_hinoki_constraints",
-        "Tanuki's constraints are estimated to take longer than the hybrid's reductions over Pallas are measured to, for the IronwoodJoinSplit",
-        savings[against_constraints] < 0,
+        "Tanuki's constraints for the IronwoodJoinSplit are estimated within a tenth of the hybrid's measured reductions over Pallas",
+        abs(savings[against_constraints])
+        < dict((n, h) for n, h, _ in against)[against_constraints] / 10,
     )
     guard(
         "tanuki_more_bits",
@@ -13353,13 +13390,13 @@ def define_figures():
     )
     guard(
         "tanuki_against_others",
-        "Tanuki's estimated proof of the IronwoodJoinSplit takes between three fifths and seven tenths of Hinoki's measured time with no masking",
-        0.6 < tanuki_js["prove_ms"] / (1000 * HINOKI_PROVE_S) < 0.7,
+        "Tanuki's estimated proof of the IronwoodJoinSplit takes between a half and two thirds of Hinoki's measured time with no masking",
+        0.5 < tanuki_js["prove_ms"] / (1000 * HINOKI_PROVE_S) < 2 / 3,
     )
     guard(
         "tanuki_against_kishu",
-        "Tanuki's estimated proof of the IronwoodJoinSplit takes longer than the model's one proof by Kishu with conventional hashes, no zero knowledge, and no proof-carrying data at the default floor, by between a quarter and two fifths",
-        1.25 < tanuki_js["prove_ms"] / tanuki_kishu_ms < 1.4,
+        "Tanuki's estimated proof of the IronwoodJoinSplit takes longer than the model's one proof by Kishu with conventional hashes, no zero knowledge, and no proof-carrying data at the default floor, by between a tenth and a third",
+        1.1 < tanuki_js["prove_ms"] / tanuki_kishu_ms < 4 / 3,
     )
     guard(
         "tanuki_against_kishu_recovery",
