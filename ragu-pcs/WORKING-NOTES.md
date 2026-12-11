@@ -9010,3 +9010,42 @@ second stage more; the sketch's two holes; and Goldilocks as the checking field.
 
 **The device's leaf** in the hardware-wallet pages is charged for building its digits as a step's
 digits are (the user): its online work is 0.275 ms on an M4 core, from 0.239 ms.
+
+## 2026-12-11, night: Hinoki's hybrid at the prototype's faster prover
+
+zcash/pqzcash#53 is merged. Branch `hinoki-faster-prover`, from the merged main; local until the
+user pushes, and then a draft pull request.
+
+**The prototype moved** to orchard b869a8b, which pins halo2 480c663: a faster bit sum-check and
+binary projection, the indexed tables of the own-columns layout lowered to gates over Pallas, and a
+smaller opening. Its trace now marks synthesis itself and ends each stage's line with a time. Its
+own profile for the hybrid sets the slack below the Johnson bound explicitly, as `6-8~14-10`, and
+counts queries as distinct.
+
+**Measured**, the IronwoodJoinSplit on one thread, synthesis left out. The hybrid: 272 ms, 63
+kbytes, verifier 70 ms, where it was 319 ms, 69 kbytes, and 85 ms. By rate: 242 ms and 72 kbytes at
+1/16, 252 ms and 67 kbytes at 1/32, 327 ms and 62 kbytes at 1/128. The explicit slack changes the
+size by under 2% at three rates, and is in no configuration. The earlier prover is 9% and 10%
+faster at this revision than its record, which is still of its own revision.
+
+**In the model**: the hybrid's table and the sweep are of this revision, with the eighth patches;
+the sixth are removed. The masked configurations are the hybrid with its own columns at 1/16,
+1/32, and 1/64; with the binary witness joined it is outside the threshold now. No census at this
+revision. The script's table mode takes profile names.
+
+**What followed in the estimates**, since a constraint term is charged the hybrid's bit sum-check
+rate, now 7.0 ns: a term is 15 doodads and a counted term 11; Kishu with zero knowledge is 0.320 s
+in one proof and 0.405 s with proof-carrying data; Tanuki is 209 ms, and 228 ms with masking, 44 ms
+under the hybrid.
+
+**Why a masked proof's size varies** from run to run: the openings are Merkle multiproofs, the
+queries follow the transcript, and a masked proof's transcript is fresh each time. An unmasked
+proof is the same size every time.
+
+**Open**: the record of the earlier prover could move to this revision, which needs its twelve
+profiles and a census; why the explicit slack does not shrink the proof at 1/64; and what the
+entry above lists.
+
+**How to work here**: a pattern that must match a no-break space has it written explicitly; a
+figure before a noun carries the noun; and a command holds one here-document, which I broke three
+times today.
