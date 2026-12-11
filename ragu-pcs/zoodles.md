@@ -152,7 +152,7 @@ tachygrams, <!--fig:zoodles_epoch_per_block-->256<!--/fig--> a block. The exclus
 nullifier's two neighbours as one leaf with its path of <!--fig:zoodles_epoch_hashes-->22<!--/fig-->
 hashes, two 256-bit comparisons, and the epoch range
 check: <!--fig:app_zoodles_epoch_kishu-->250,000<!--/fig--> Kishu digits. That
-takes <!--fig:tx_zoodles_epoch_kishu_s-->0.121<!--/fig--> s a note an epoch in a step
+takes <!--fig:tx_zoodles_epoch_kishu_s-->0.122<!--/fig--> s a note an epoch in a step
 of <!--fig:tx_zoodles_epoch_kishu_rank-->$1.875 \times 2^{20}$<!--/fig--> digits on one core,
 without zero knowledge, since the lineage never leaves the wallet. On that count the tree is well
 ahead. The bucket route as Tachyon folds it, at a capacity chosen for digits, is still to be priced
@@ -162,17 +162,17 @@ beside it, and [The epoch's tachygram set](zoodles-epoch-set.md) compares the re
 
 On one core, in Kishu, for two inputs and two outputs: a transaction authorized by preimage
 is <!--fig:app_zoodles_preimage_kishu-->238,715<!--/fig--> committed digits and
-takes <!--fig:tx_zoodles_preimage_kishu_zk_s-->0.252<!--/fig--> s with zero knowledge in a step
+takes <!--fig:tx_zoodles_preimage_kishu_zk_s-->0.254<!--/fig--> s with zero knowledge in a step
 of <!--fig:tx_zoodles_preimage_kishu_zk_rank-->$1.625 \times 2^{20}$<!--/fig--> digits,
-or <!--fig:tx_zoodles_preimage_kishu_s-->0.121<!--/fig--> s without. One authorized by leanSPHINCS
+or <!--fig:tx_zoodles_preimage_kishu_s-->0.122<!--/fig--> s without. One authorized by leanSPHINCS
 with BLAKE3 is <!--fig:app_zoodles_leansphincs_blake3_kishu-->3.66 million<!--/fig--> digits
-and <!--fig:tx_zoodles_leansphincs_blake3_kishu_zk_s-->0.345<!--/fig--> s with zero knowledge in a
+and <!--fig:tx_zoodles_leansphincs_blake3_kishu_zk_s-->0.365<!--/fig--> s with zero knowledge in a
 step
 of <!--fig:tx_zoodles_leansphincs_blake3_kishu_zk_rank-->$1.375 \times 2^{21}$<!--/fig--> digits,
 in <!--fig:tx_zoodles_leansphincs_blake3_kishu_zk_steps-->2<!--/fig--> steps; the frontier page has
 the BLAKE2s and Keccak variants. Tachyon's own four tachyactions in Kishu with zero knowledge
-take <!--fig:tx_tachyon4_kishu_zk_s-->0.306<!--/fig--> s, so Zoodles by preimage
-is <!--fig:zoodles_preimage_of_tachyon_pct-->82<!--/fig--> percent of them; on Pedersen-IPA they
+take <!--fig:tx_tachyon4_kishu_zk_s-->0.318<!--/fig--> s, so Zoodles by preimage
+is <!--fig:zoodles_preimage_of_tachyon_pct-->80<!--/fig--> percent of them; on Pedersen-IPA they
 take <!--fig:tx_tachyon4_pedersen_s-->5.91<!--/fig--> s. At these step ranks a step commits
 $2^{\text{step rank}}$ bits, between a quarter and the whole of Ragu's $2^{13}$ Pallas coefficients
 in bits, which is the fifth bullet above. The [frontier

@@ -38,16 +38,16 @@ at the [170-bit floor](#the-170-bit-floor).
 
 The <!--guard:matrix_moves_147_blake3_wide,kishu_masked_matrix_same_at_150,matrix_moves_150_unmasked:0f0c57-->accumulation
 matrix agrees about where the floor's cost begins. Of
-the <!--fig:matrix_configurations_both_floors-->574<!--/fig--> lattice configurations shown at both
-floors, <!--fig:matrix_moves_147-->153<!--/fig--> take a larger matrix at 147 bits than at 128:
+the <!--fig:matrix_configurations_both_floors-->532<!--/fig--> lattice configurations shown at both
+floors, <!--fig:matrix_moves_147-->147<!--/fig--> take a larger matrix at 147 bits than at 128:
 BLAKE3 configurations of the Akita variants, whose merges' many slices make wide accumulators,
-and <!--fig:matrix_moves_147_kishu-->144<!--/fig--> Kishu configurations of $2^{23}$ digits or more
+and <!--fig:matrix_moves_147_kishu-->138<!--/fig--> Kishu configurations of $2^{23}$ digits or more
 without zero knowledge, the longest accumulators of all. At
-150 bits <!--fig:matrix_moves_150-->27<!--/fig--> more would move. One is a masked matrix, that of
+150 bits <!--fig:matrix_moves_150-->15<!--/fig--> more would move. One is a masked matrix, that of
 Akita over Pasta with commitments over $\mathbb{F}_{2^{64} - 59}$ and BLAKE3 at step rank 17. The
-other <!--fig:matrix_moves_150_unmasked-->26<!--/fig--> are unmasked matrices, each from degree 512
+other <!--fig:matrix_moves_150_unmasked-->14<!--/fig--> are unmasked matrices, each from degree 512
 to 1,024: those of the configurations of Akita over Pasta with those commitments,
-and <!--fig:matrix_moves_150_kishu-->24<!--/fig--> of Kishu's configurations without zero knowledge,
+and <!--fig:matrix_moves_150_kishu-->12<!--/fig--> of Kishu's configurations without zero knowledge,
 from a step of <!--fig:matrix_moves_150_kishu_from-->$1.375 \times 2^{23}$<!--/fig--> digits.
 Kishu's masked matrices are the same at 147 and 150 bits.<!--/guard-->
 
@@ -169,7 +169,7 @@ statement, and a signature scheme's own hash.
 The frontier page's [choice of hashes](pareto-template.html#hashes-in-circuits) gives two other
 readings of this floor, for comparison with that one. With the box "SHA3-384 as 192-bit hash"
 ticked, the hash is SHA3-384. Its capacity is 768 bits, and in Kishu its permutation
-costs <!--fig:keccak_over_blake3_kishu-->12<!--/fig--> times a BLAKE3 compression. Under
+costs <!--fig:keccak_over_blake3_kishu-->13<!--/fig--> times a BLAKE3 compression. Under
 "conventional hashes only (BLAKE3)" the hash is BLAKE3 at this floor too: the lattice parameters are
 this floor's, and the hashing has a proof only up to the work above.
 
@@ -282,11 +282,11 @@ A signature scheme at the 192-bit level compounds its cost with the proof system
 only, the frontier page's transaction list has a Zoodles transaction whose two spends are authorized
 by one SLH-DSA-SHAKE-192s signature, which the [SLH-DSA page](auth-slhdsa.md)
 describes: <!--fig:app_zoodles_slhdsa192s_kishu-->283 million<!--/fig--> of Kishu's digits, which
-Kishu proves with zero knowledge in <!--fig:sigtx_slhdsa_147_s-->7.28<!--/fig--> s on one core at
-the default floor with BLAKE3, and in <!--fig:sigtx_slhdsa_level3_blake2b_s-->10.4<!--/fig--> s at
+Kishu proves with zero knowledge in <!--fig:sigtx_slhdsa_147_s-->9.94<!--/fig--> s on one core at
+the default floor with BLAKE3, and in <!--fig:sigtx_slhdsa_level3_blake2b_s-->13.1<!--/fig--> s at
 this floor with BLAKE2b-384. With leanSPHINCS over BLAKE3 as the signature those
-are <!--fig:sigtx_leansphincs_147_s-->0.345<!--/fig--> s
-and <!--fig:sigtx_leansphincs_level3_blake2b_s-->0.453<!--/fig--> s.
+are <!--fig:sigtx_leansphincs_147_s-->0.365<!--/fig--> s
+and <!--fig:sigtx_leansphincs_level3_blake2b_s-->0.474<!--/fig--> s.
 
 ## How much to trust the Module-SIS parameters
 

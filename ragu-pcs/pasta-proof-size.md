@@ -674,7 +674,7 @@ a BLAKE3 compression in the quantum-key signature. In Kishu a Boolean hash costs
 and the integer arithmetic simulates $\mathbb{F}_p$ without a bit decomposition per operation, with
 range checks free. Costed component by component in this arithmetization, the recovery circuit
 is <!--fig:app_recovery_kishu_limbs-->1.9 million<!--/fig--> digits by the limb route
-or <!--fig:app_recovery_kishu_fingerprint-->0.84 million<!--/fig--> by the fingerprint route, since
+or <!--fig:app_recovery_kishu_fingerprint-->0.85 million<!--/fig--> by the fingerprint route, since
 a Pasta multiplication cannot be checked modulo one fixed field alone, so either its limbs' carries
 are committed or BitZ's random-prime fingerprint runs in three instances whose column sums are
 committed per step, against <!--fig:app_recovery_pasta_poseidon-->550,000<!--/fig--> Pasta gates,
