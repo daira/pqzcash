@@ -48,7 +48,8 @@ def main():
         # by those.
         if m := re.match(r"(\d+\.\d+) (.*)", text):
             now, text = float(m.group(1)), m.group(2)
-        if m := re.match(r"full_bitz completed (.+)", text):
+        # A later revision ends a stage's line with its own time, which is not read here.
+        if m := re.match(r"full_bitz completed (.+?)(?: ns=\d+)?$", text):
             stage = m.group(1).replace("binary hash sumcheck", "binary sumcheck")
             # The prover that runs the bit sum-check over the 64-bit field prefixes its stages.
             stage = stage.removeprefix("Akita ")
@@ -56,6 +57,15 @@ def main():
             if stage.startswith("Tanuki "):
                 stage = stage.removeprefix("Tanuki ")
                 stage = TANUKI_STAGES.get(stage, stage)
+            # A later revision marks where synthesis starts and ends, so that the stage after
+            # it is the witness alone.
+            if stage == "synthesis start":
+                last = now
+                continue
+            if stage == "synthesis":
+                current["synthesis marked"] = True
+                last = now
+                continue
             # A stage's time is from the line before it. The first stage of a proof follows
             # that proof's synthesis, which the benchmark times and which is taken off below.
             current[stage] = None if last is None else now - last
@@ -126,7 +136,8 @@ def main():
 
     print(f"{len(runs)} measured proofs; proof {median('prove'):.1f} ms")
     for stage in stages:
-        ms = median(stage) - (median("synthesis") if stage == "witness" else 0)
+        within = stage == "witness" and not all("synthesis marked" in r for r in runs)
+        ms = median(stage) - (median("synthesis") if within else 0)
         print(f"{stage}\t{ms:.1f}")
     for part in ("integer quotient", "projections", "native"):
         if all(f"constraints: {part}" in r for r in runs):

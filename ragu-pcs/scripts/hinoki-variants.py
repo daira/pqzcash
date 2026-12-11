@@ -2,7 +2,7 @@
 """The table of Hinoki's benchmark by opening profile, from the logs of hinoki-variants.sh.
 
 Reads variant-NAME.log and variant-NAME-traced.log in the directory named and prints one row
-for each profile, tab-separated: the profile's settings; from the untraced run, the medians of
+for each profile, or for each of the profiles named after the directory, tab-separated: the profile's settings; from the untraced run, the medians of
 the times and of the proof's size with its least and greatest, the prover's peak of allocated
 bytes above what was held before a proof, and the relation's counts; and from the traced run,
 the medians of the prover's stages and of the verifier's (hinoki-stages.py). A line of a log
@@ -81,6 +81,7 @@ def median(values):
 
 def main():
     directory = pathlib.Path(sys.argv[1])
+    wanted = set(sys.argv[2:])
     columns = (
         "variant",
         "ladder",
@@ -107,6 +108,8 @@ def main():
     rows, more = [], []
     for path in sorted(directory.glob("variant-*.log")):
         if path.stem.endswith("-traced"):
+            continue
+        if wanted and path.stem.removeprefix("variant-") not in wanted:
             continue
         text = text_of(path)
         header = re.match(
