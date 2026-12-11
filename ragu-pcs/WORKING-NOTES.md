@@ -9073,3 +9073,36 @@ in the lump and an input's one addition fewer.
 **Open**: the two hash variants that are still written as one compression less another
 (`NONFINAL_PIOP`); the recovery page's own description of the key's part, which is
 by hand; and what the entries above list.
+
+## 2026-12-11, night: the recovery statements for the older pools, as first drafts
+
+zcash/pqzcash#54 is merged. Branch `recovery-statements`, from the merged main, local.
+
+**Three pages** under the shielded protocol in the book: recovery from Orchard, from Sapling, and
+from Sprout. Each is a first draft from the entries of 2026-12-06, in the specification's notation,
+with its own list of what is not settled. None is in the model.
+
+- **Sprout**: the JoinSplit statement's conditions for an input, which are all hashes; no
+  decryption.
+- **Sapling**: the note is taken from its ciphertext, decrypted in the circuit; the keys by one ZIP
+  32 step from the parent's key.
+- **Orchard**: the IronwoodJoinSplit's input with Orchard's derivations, and a second form with the
+  ciphertext and two ways of pinning the diversified base. Which form is undecided.
+
+**An output's rho** (the user): the input's nullifier truncated, plus an offset, so that each
+pool's values have a range of their own in the 255-bit encoding of a field element. Sapling:
+$(\mathsf{LEOS2IP}_{256}(\mathsf{nf}) \bmod 2^{252}) + 5 \cdot 2^{252}$. Sprout:
+$(\mathsf{LEOS2IP}_{256}(\mathsf{nf}) \bmod 2^{253}) + 6 \cdot 2^{252}$. Sapling's truncation is
+covered by the specification's assumption on BLAKE2s truncated to 251 bits, since collision
+resistance at 251 bits implies it at a longer truncation that keeps those bits. Sprout's makes an
+additional assumption, on truncated SHA256Compress.
+
+**The specification types a Sprout nullifier as bits**, and encodes it as bytes without giving the
+order. That is an error there, which the user will correct; the Sprout page says so, and its last
+two sentences on it come out when the specification is corrected.
+
+**Next** (the user): write the recovery circuits for Orchard, Sapling, and Sprout.
+
+**Open, beyond the pages' own lists**: a rho at or above the field's modulus is not a canonical
+encoding, and the IronwoodJoinSplit types an input's rho as a field element, so a later spend of a
+recovered note needs that statement changed or another one.
