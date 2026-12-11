@@ -8986,3 +8986,24 @@ field; rates measured across families at one proof size.
 **How to work here**: a guard that keeps a list of its own can drift from the page, so it reads
 the list that the figures come from; a table column must not hold two quantities at two rates; and
 a guess at where a program's time goes is checked against its stage timers before it is told.
+
+## 2026-12-11, later: Hinoki at four rates, and the pull request's end
+
+Branch `tanuki`, draft zcash/pqzcash#53. The user pushed up to the notes of the entry above, and
+the description was rewritten then. The commits of this entry are local.
+
+**The rates.** The prototype's policy takes a first code's rate from 1/16 to 1/128 only. The hybrid
+over that whole range, the IronwoodJoinSplit on one thread: 300 ms and 76.4 kbytes at 1/16, 309 ms
+and 72.0 kbytes at 1/32, 330 ms and 69.5 kbytes at 1/64, 380 ms and 66.8 kbytes at 1/128. Only the
+commitment follows the rate, from 14 ms to 82 ms; the rest of a proof is about 290 ms at every
+rate. So the rate does not explain the difference between Hinoki's time and BitZ's, and a rate
+nearer to a half would save the hybrid a few milliseconds. The hybrid at 1/16 and 1/32 is a
+configuration of the family (the user). The sweep's own run at 1/64 is 3% above the hybrid's
+table: the times are good to about that, since the opening's grinding is a random search.
+
+**The pull request ends here** (the user). Left for later work: BitZ at lower rates, which would
+give its proof size at Hinoki's rates and needs a reading of what its proof-of-concept accepts;
+whether a merge can defer the fingerprint route's weights to the decider; a sum-check with a path
+made for single bits and for products of bits; whether a dense table of weights costs Akita's
+second stage more; the sketch's two holes; Goldilocks as the checking field; and the device's
+leaf in the hardware-wallet pages, whose digits are not charged for being built.
