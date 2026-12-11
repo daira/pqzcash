@@ -359,8 +359,10 @@ reoptimize them, after which a simpler compiler suffices.
 - **A lookup argument.** Kishu's constraints select a table's entry with a coefficient for every
   entry, so each selection pays for the whole table, in the prover and again in this verifier.
   Hinoki has a lookup argument, and Tanuki could have one.
-- **Hashes in a binary relation.** Hinoki's relation over the binary field could carry the hashes
-  with its internal bits kept out of the lift. Whether that beats Kishu's way depends on the
-  binary sum-check's rate, which is the least settled of Hinoki's.
+- **Hashes in a binary relation.** Hinoki's hybrid carries the hashes in its relation over the
+  binary field, with their bits in columns of their own, out of the lift. Of [the experiment's
+  variants](#measured-here), <!--guard:tanuki_experiment_binary_fastest:cbda56-->the one that keeps
+  the hashes there is the fastest.<!--/guard--> So as measured, the binary relation is the cheaper
+  home for the hashes. Whether a sum-check made for single bits would change that is open.
 - **Padding.** As for Hinoki, the measurements do not say whether a cost follows the bits in use
   or the length that they are padded to.
