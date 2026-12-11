@@ -7470,7 +7470,7 @@ proofs and signatures could then be forged.
 
 The user's requirements: balance must not
 depend on an adversary not knowing their own notes; for spend authority that is only
-desirable; an adversary with discrete logarithms who knows an address knows its notes.
+desirable; a discrete-logarithm-breaking adversary who knows an address knows its notes.
 
 **The mechanism** (the user's): a Merkle tree whose leaves hold a note commitment with its
 note ciphertext; the statement witnesses the incoming viewing key, decrypts with it, and

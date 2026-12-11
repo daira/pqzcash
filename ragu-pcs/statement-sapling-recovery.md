@@ -4,7 +4,7 @@ A recovery from Sapling spends notes of the Sapling pool without relying for its
 hardness of finding discrete logarithms, on one assumption: that nobody could find them while
 notes could still be added to the pool.
 
-Sapling's note commitments are Pedersen commitments, which an adversary with discrete logarithms
+Sapling's note commitments are Pedersen commitments, which a discrete-logarithm-breaking adversary
 can open to any note. So the statement cannot take a note from its commitment alone. It takes the
 note from the note's ciphertext, which is on the chain beside the commitment, by decrypting it in
 the circuit with the spender's incoming viewing key.

@@ -54,7 +54,7 @@ ZIP 2005 derives $\mathsf{rcm}$ from the whole note, with a lead byte of its own
 from $\mathsf{rseed}$ and $\text{ρ}$, which leaves the address and the value out of the hash. So a
 second opening of a commitment is a solution of an equation whose two sides have independent
 inputs: one side is a hash of $\mathsf{rseed}'$, and the other is a function of
-$\mathsf{g_d}'$ and $\mathsf{v}'$. An adversary with discrete logarithms can look for a match
+$\mathsf{g_d}'$ and $\mathsf{v}'$. A discrete-logarithm-breaking adversary can look for a match
 between the two sides, which is a claw, at about $2^{126}$ work by the notes' estimate. So the note
 is still bound, but to that bound and not to the hash's collision resistance.
 
@@ -134,11 +134,11 @@ secret becomes free.
   gives the simpler argument.
 - **The shape.** Two notes in and two Ironwood notes out is the IronwoodJoinSplit's shape, taken
   here so that the statements can be compared. It has not been decided for recovery.
-- **The key binding.** Orchard's $\mathsf{Commit^{ivk}}$ is not binding against an adversary with
-  discrete logarithms, so a witnessed $\mathsf{ivk}$ would give a note as many nullifiers as wanted.
-  Balance needs the keys derived from $\mathsf{sk}$, as ZIP 2005's Recovery Statement has them and
-  the IronwoodJoinSplit's conditions for the keys do. Whether a wallet's Orchard keys were all
-  derived so is to be checked against ZIP 32.
+- **The key binding.** Orchard's $\mathsf{Commit^{ivk}}$ is not binding against a
+  discrete-logarithm-breaking adversary, so a witnessed $\mathsf{ivk}$ would give a note as many
+  nullifiers as wanted. Balance needs the keys derived from $\mathsf{sk}$, as ZIP 2005's Recovery
+  Statement has them and the IronwoodJoinSplit's conditions for the keys do. Whether a wallet's
+  Orchard keys were all derived so is to be checked against ZIP 32.
 - **The leaf's hash and the tree's**, and the tree's depth.
 - **The freeze.** The Orchard pool is closed to deposits and still allows payments within it, which
   add notes. What consensus must enforce before this statement is used: that no note is added to
