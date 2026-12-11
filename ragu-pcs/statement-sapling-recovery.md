@@ -1,7 +1,7 @@
-# Recovery from Sapling
+# The SaplingToIronwood statement
 
-A recovery from Sapling spends notes of the Sapling pool without relying for its security on the
-hardness of finding discrete logarithms, on the assumption that nobody could find them while
+The SaplingToIronwood statement spends notes of the Sapling pool without relying for its security on
+the hardness of finding discrete logarithms, on the assumption that nobody could find them while
 notes could still be added to the pool.
 
 Sapling's note commitments are Pedersen commitments, which a discrete-logarithm-breaking adversary
@@ -15,9 +15,8 @@ points that are open.
 
 ## The mechanism
 
-The pool's tree is rehashed once, at the *Sapling pool commitment freeze*: the point after which
-no note commitment is added to it. A leaf of the rehashed tree holds a note commitment with its
-ciphertext:
+The pool's tree is [rehashed once](commitment-tree-hash.md), after the Sapling pool has been *closed
+to note creation*. A leaf of the rehashed tree holds a note commitment with its ciphertext:
 
 $$
 \mathsf{MerkleLeafHash^{Sapling}}(\mathsf{pos}, \mathsf{cm}, \mathsf{ephemeralKey}, \mathsf{C}, \mathsf{rest}) =
@@ -36,12 +35,13 @@ The statement witnesses an incoming viewing key, derives the ciphertext's key fr
 52 bytes, and accepts only if the note that they encode opens the commitment. The reasoning, which
 is not a proof:
 
-- After the freeze, the bytes in a leaf are fixed. A candidate $\mathsf{ivk}'$ gives one key and so
-  one plaintext, and the statement accepts it only if that plaintext opens the commitment. So each
-  $\mathsf{ivk}'$ is one trial.
-- Before the freeze, the circuits never checked a ciphertext, so a sender could plant any bytes.
-  But a planted ciphertext that decrypts under a second key to a note of another value needs that
-  note to open the same commitment, which needed discrete logarithms at the time.
+- After the pool is closed to note creation, the bytes in a leaf are fixed. A candidate
+  $\mathsf{ivk}'$ gives one key and so one plaintext, and the statement accepts it only if that
+  plaintext opens the commitment. So each $\mathsf{ivk}'$ is one trial.
+- Before the pool was closed to note creation, the circuits never checked a ciphertext, so a sender
+  could plant any bytes. But a planted ciphertext that decrypts under a second key to a note of
+  another value needs that note to open the same commitment, which needed discrete logarithms at the
+  time.
 - So the commitment does the committing, and the ciphertext only selects the opening. No binding
   property of the encryption is needed, and the authentication tag is not checked: one ciphertext
   can be made to verify under several keys. What is needed is that the key's ChaCha20 block behaves
@@ -57,7 +57,7 @@ type of the rehashed tree's hashes and $\mathsf{MerkleRehashDepth^{Sapling}}$ it
 $\mathsf{ChaCha20Block}_{\mathsf{K}}(c)$ is the ChaCha20 block of key $\mathsf{K}$, an all-zero
 nonce, and counter $c$.
 
-A valid instance of a Sapling recovery statement assures that given a primary input:
+A valid instance of a SaplingToIronwood statement assures that given a primary input:
 
 $$
 \begin{array}{rl}
@@ -80,7 +80,11 @@ $$
     \mathsf{pos}_{1..2} \!\!\!\!&{\small ⦂}\; \{ 0\,..\,2^{\mathsf{MerkleDepth^{Sapling}}}-1 \}^{[2]}, \\
     \mathsf{epk}_{1..2} \!\!\!\!&{\small ⦂}\; \mathbb{J}^{[2]}, \\
     \mathsf{C}_{1..2} \!\!\!\!&{\small ⦂}\; \big(\mathbb{B}^{{\kern-0.1em\tiny\mathbb{Y}}[52]}\big)^{[2]}, \\
-    \mathsf{rest}_{1..2} \!\!\!\!&{\small ⦂}\; \mathsf{MerkleRehashNode^{Sapling}}^{[2]} )
+    \mathsf{rest}_{1..2} \!\!\!\!&{\small ⦂}\; \mathsf{MerkleRehashNode^{Sapling}}^{[2]}, \\
+    \mathsf{leadByte}_{1..2} \!\!\!\!&{\small ⦂}\; \mathbb{B}^{{\kern-0.1em\tiny\mathbb{Y}}[2]}, \\
+    \mathsf{d}_{1..2} \!\!\!\!&{\small ⦂}\; \big(\mathbb{B}^{[88]}\big)^{[2]}, \\
+    \mathsf{v}^{\mathsf{old}}_{1..2} \!\!\!\!&{\small ⦂}\; \{ 0\,..\,2^{64}-1 \}^{[2]}, \\
+    \mathsf{r}_{1..2} \!\!\!\!&{\small ⦂}\; \big(\mathbb{B}^{{\kern-0.1em\tiny\mathbb{Y}}[32]}\big)^{[2]} )
 \end{array}
 $$
 
@@ -111,7 +115,7 @@ $$
 \begin{array}{l}
 \{\;\,   \text{let } \mathsf{K}_i = \mathsf{KDF^{Sapling}}\big([h_{\mathbb{J}} \cdot \mathsf{ivk}]\, \mathsf{epk}_i,\; \mathsf{repr}_{\mathbb{J}}(\mathsf{epk}_i)\big) \\
 \wedge\; \text{let } \mathsf{P}_i = \mathsf{C}_i \oplus \text{the first 52 bytes of } \mathsf{ChaCha20Block}_{\mathsf{K}_\mathit{i}}(1) \\
-\wedge\; \text{let } (\mathsf{leadByte}_i, \mathsf{d}_i, \mathsf{v}^{\mathsf{old}}_i, \mathsf{r}_i) \text{ be } \mathsf{P}_i \text{ parsed as 1, 11, 8, and 32 bytes, the value little-endian} \\
+\wedge\; \mathsf{P}_i = [\mathsf{leadByte}_i] \;||\; \mathsf{LEBS2OSP}_{88}(\mathsf{d}_i) \;||\; \mathsf{I2LEOSP}_{64}(\mathsf{v}^{\mathsf{old}}_i) \;||\; \mathsf{r}_i \\
 \wedge\; \mathsf{leadByte}_i \in \{ \mathtt{0x01}, \mathtt{0x02} \} \\
 \wedge\; \text{let } \mathsf{g_d}_i = \mathsf{DiversifyHash^{Sapling}}(\mathsf{d}_i) \\
 \wedge\; \mathsf{g_d}_i \neq \bot \\
@@ -159,12 +163,12 @@ auxiliary input on it.
 - **The commitment's randomness.** A note from before Canopy carries $\mathsf{rcm}$ in its
   plaintext, with lead byte $\mathtt{0x01}$. A later note carries $\mathsf{rseed}$, with lead byte
   $\mathtt{0x02}$, and $\mathsf{rcm}$ is derived from it.
-- **The nullifier** is the Sapling pool's own, in the pool's own nullifier set, so that a note
-  spent before the freeze cannot be recovered as well. It takes the note's position in the Sapling
-  tree, which the rehashed tree keeps.
+- **The nullifier** is the Sapling pool's own, in the pool's own nullifier set, so that a note spent
+  before the pool was closed to note creation cannot be recovered as well. It takes the note's
+  position in the Sapling tree, which the rehashed tree keeps.
 - **Not checked**: the authentication tag, and the memo. The statement's checks are meant to be a
   subset of what recipients' wallets checked. A check stricter than theirs would let a sender,
-  before the freeze, pay with a note that recovery rejects.
+  before the pool was closed to note creation, pay with a note that recovery rejects.
 
 ## What is not settled
 
@@ -189,9 +193,9 @@ auxiliary input on it.
 - **A wallet that holds an account's key without its parent.** The key binding above needs the
   parent's key. Whether such a wallet can be served at all is open.
 - **The leaf's hash and the tree's**, and the tree's depth.
-- **The freeze.** What consensus must enforce for the Sapling pool before this statement is used:
-  that no note is added to its tree, and that the old protocol's spends are no longer accepted once
-  their proofs and signatures can be forged.
+- **Closing the pool to note creation.** What consensus must enforce for the Sapling pool before
+  this statement is used: that no note is added to its tree, and that the old protocol's spends are
+  no longer accepted once their proofs and signatures can be forged.
 - **The argument.** It is to have the shape of ZIP 2005's [\[ZIP-2005\]](#ref-zip2005) informal
   argument for the binding of note commitments, with decryption under a fresh key in the place of
   its hash, and the ChaCha permutation modelled directly, since the adversary knows the key. Before

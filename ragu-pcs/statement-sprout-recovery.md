@@ -1,7 +1,7 @@
-# Recovery from Sprout
+# The SproutToIronwood statement
 
-A recovery from Sprout spends notes of the Sprout pool without relying for its security on the
-hardness of finding discrete logarithms. Sprout's keys, note commitments, and nullifiers are all
+The SproutToIronwood statement spends notes of the Sprout pool without relying for its security on
+the hardness of finding discrete logarithms. Sprout's keys, note commitments, and nullifiers are all
 made with SHA-256, so the statement needs nothing from Sprout that an attack on discrete logarithms
 would break.
 
@@ -15,14 +15,13 @@ it defines them. Inputs are indexed by $i \in \{1, 2\}$ and outputs by $j \in \{
 outputs are Ironwood notes, and their part of the statement is the output side of the
 [IronwoodJoinSplit](statement-ironwood-joinsplit.md).
 
-Once the Sprout pool has been *closed to note creation*, its note commitment tree is
-[rehashed once](commitment-tree-hash.md). A leaf of the rehashed tree holds a note commitment
-alone, since the statement reads nothing of a Sprout note's ciphertext:
-
-$$
-\mathsf{MerkleLeafHash^{Sprout}}(\mathsf{pos}, \mathsf{cm}) =
-    \mathsf{MerkleRehash^{Sprout}}(\textsf{LEAF\_TAG}, \mathsf{pos}, \mathsf{cm})
-$$
+The Sprout pool was *closed to note creation* at NU7, which disallowed version 4 transactions
+[\[ZIP-2003\]](#ref-zip2003), the last format that could hold a JoinSplit. So its note commitment
+tree is static, and no JoinSplit proof is accepted any longer. It is
+[rehashed once](commitment-tree-hash.md). A leaf of the rehashed tree holds a 32-byte note
+commitment alone, since the statement reads nothing of a Sprout note's ciphertext. If a
+384-bit hash is chosen, the note commitment is zero-padded to 48 bytes in each Merkle tree
+leaf.
 
 ## The statement
 
@@ -31,7 +30,7 @@ gives them, which is how implementations take it. The protocol specification typ
 nullifier as a sequence of bits and encodes it as bytes without giving the order. That is an
 error in the specification, which will be corrected to the type used here.
 
-A valid instance of a Sprout recovery statement assures that given a primary input:
+A valid instance of a SproutToIronwood statement assures that given a primary input:
 
 $$
 \begin{array}{rl}
@@ -66,7 +65,7 @@ $$
 \begin{array}{l}
 \{\;\,   \text{let } \mathsf{a_{pk}}^{\mathsf{old}}_i = \mathsf{PRF^{addr}_{a_{sk}{}^{old}_\mathit{i}}}(0) \\
 \wedge\; \text{let } \mathsf{cm}^{\mathsf{old}}_i = \mathsf{NoteCommit^{Sprout}_{rcm^{old}_\mathit{i}}}(\mathsf{a_{pk}}^{\mathsf{old}}_i, \mathsf{v}^{\mathsf{old}}_i, \text{ρ}^{\mathsf{old}}_i) \\
-\wedge\; \big(\, \mathsf{v}^{\mathsf{old}}_i = 0 \;\vee\; (\mathsf{path}_i, \mathsf{pos}_i) \textsf{ is a valid Merkle path of depth } \mathsf{MerkleRehashDepth^{Sprout}} \textsf{ from } \mathsf{MerkleLeafHash^{Sprout}}(\mathsf{pos}_i, \mathsf{cm}^{\mathsf{old}}_i) \textsf{ to } \mathsf{rt^{Sprout}} \,\big) \\
+\wedge\; \big(\, \mathsf{v}^{\mathsf{old}}_i = 0 \;\vee\; (\mathsf{path}_i, \mathsf{pos}_i) \textsf{ is a valid Merkle path of depth } \mathsf{MerkleRehashDepth^{Sprout}} \textsf{ from } \mathsf{cm}^{\mathsf{old}}_i \textsf{ to } \mathsf{rt^{Sprout}} \,\big) \\
 \wedge\; \mathsf{nf}^{\mathsf{old}}_i = \mathsf{PRF^{nfSprout}_{a_{sk}{}^{old}_\mathit{i}}}(\text{ρ}^{\mathsf{old}}_i)
 \;\}
 \end{array}
@@ -110,9 +109,9 @@ specification has them:
 A Sprout note commitment is a SHA-256 hash of the whole note with its randomness, and a paying key
 is a SHA-256 hash of its spending key. Neither is a commitment or a key in a group. So the binding
 of a note to its commitment, and of a spender to the note's paying key, rests on SHA-256 as it does
-in Sprout today. The statements for [Sapling](statement-sapling-recovery.md) and
-[Orchard](statement-orchard-recovery.md) have to decrypt a note's ciphertext to bind the note. This
-one does not.
+in Sprout today. The [SaplingToIronwood](statement-sapling-recovery.md) and
+[OrchardToIronwood](statement-orchard-recovery.md) statements have to decrypt a note's ciphertext to
+bind the note. This one does not.
 
 ## What is not settled
 
@@ -133,9 +132,6 @@ one does not.
 - **The tree.** The rehashed tree's hash and its depth. Sprout's own tree is hashed by SHA-256's
   compression function, which a discrete-logarithm-breaking adversary does not break, so for
   Sprout the rehashing is to reduce the circuit and not for soundness.
-- **The freeze.** What consensus must enforce for the Sprout pool before this statement is used:
-  that no note is added to its tree, and that JoinSplits are no longer accepted once their proofs
-  can be forged.
 - **The turnstile.** How the value that leaves the Sprout pool is accounted for.
 - **SHA-256's security here.** The statement rests on the collision resistance of SHA-256 and of
   its compression function, and on the functions $\mathsf{PRF^{addr}}$ and
@@ -147,3 +143,5 @@ one does not.
 
 - <a id="ref-zcash"></a>[Zcash] Daira-Emma Hopwood, Sean Bowe, Taylor Hornby, Nathan Wilcox. Zcash
   Protocol Specification. <https://zips.z.cash/protocol/protocol.pdf>
+- <a id="ref-zip2003"></a>[ZIP-2003] Daira-Emma Hopwood. ZIP 2003: Disallow version 4
+  transactions. <https://zips.z.cash/zip-2003>

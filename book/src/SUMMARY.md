@@ -27,9 +27,9 @@
   - [Shielded Protocol](interim-pq-protocol/shielded.md)
     - [Commitment Tree Rehashing](interim-pq-protocol/shielded/commitment-tree-hash.md) <!-- todo -->
     - [The IronwoodJoinSplit](interim-pq-protocol/shielded/ironwood-joinsplit.md)
-    - [Recovery from Orchard](interim-pq-protocol/shielded/orchard-recovery.md) <!-- todo -->
-    - [Recovery from Sapling](interim-pq-protocol/shielded/sapling-recovery.md) <!-- todo -->
-    - [Recovery from Sprout](interim-pq-protocol/shielded/sprout-recovery.md) <!-- todo -->
+    - [The OrchardToIronwood Statement](interim-pq-protocol/shielded/orchard-recovery.md) <!-- todo -->
+    - [The SaplingToIronwood Statement](interim-pq-protocol/shielded/sapling-recovery.md) <!-- todo -->
+    - [The SproutToIronwood Statement](interim-pq-protocol/shielded/sprout-recovery.md) <!-- todo -->
 - [Zoodles](zoodles.md) <!-- todo -->
   - [What Zoodles Hashes](zoodles/messages.md) <!-- todo -->
   - [The Epoch's Tachygram Set](zoodles/epoch-set.md) <!-- todo -->
