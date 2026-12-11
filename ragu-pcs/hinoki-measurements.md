@@ -172,7 +172,7 @@ takes <!--fig:hinoki_hybrid_verify_ms-->85.3<!--/fig--> ms, and its prover's pe
 is <!--fig:hinoki_hybrid_prove_peak_mb-->57<!--/fig--> Mbytes. <!--guard:hinoki_hybrid_separate:0b19cc-->Without
 the binary witness in its own columns a proof
 takes <!--fig:hinoki_hybrid_joined_ms-->350<!--/fig--> ms, so the separate columns
-save <!--fig:hinoki_hybrid_separate_ms-->32<!--/fig--> ms.<!--/guard--> <!--guard:hinoki_hybrid_plotted:6518e1-->The
+save <!--fig:hinoki_hybrid_separate_ms-->32<!--/fig--> ms.<!--/guard--> <!--guard:hinoki_hybrid_plotted:9a5bdc-->The
 hybrid's two profiles are the family's masked configurations, shown where zero knowledge is
 required.<!--/guard-->
 
@@ -187,6 +187,51 @@ The <!--guard:hinoki_hybrid_binary:fb3a32-->largest part of the opening is the b
 claim, the masked sum-check of the hashes, at <!--fig:hinoki_hybrid_binary_ms-->63.4<!--/fig--> ms,
 which is <!--fig:hinoki_hybrid_binary_pct-->19<!--/fig-->% of the proof.<!--/guard--> The ring
 switch is <!--fig:hinoki_hybrid_ring_switch_ms-->14.0<!--/fig--> ms.
+
+### Other rates of the first code
+
+The hybrid's two profiles and the earlier prover with no masking were also measured at four rates of
+the first code, from <!--fig:hinoki_rates_first-->1/16<!--/fig-->
+to <!--fig:hinoki_rates_last-->1/128<!--/fig-->, with the rest of the profile as the benchmark's
+own. The prototype's policy takes no rate of the first code outside that range.
+
+<table class="compact">
+<thead><tr><th>Prover</th><th>First rate</th><th>Proof</th><th>Verifier</th><th>Proof size</th><th>Commitment</th><th>Grinding</th></tr></thead>
+<tbody><!--fig:hinoki_rates_rows-->
+<tr><td>hybrid, the binary witness in its own columns</td><td style="text-align: right">1/16</td><td style="text-align: right">300 ms</td><td style="text-align: right">87 ms</td><td style="text-align: right">76.4 kbytes</td><td style="text-align: right">14 ms</td><td style="text-align: right">19 ms</td></tr>
+<tr><td>hybrid, the binary witness in its own columns</td><td style="text-align: right">1/32</td><td style="text-align: right">309 ms</td><td style="text-align: right">88 ms</td><td style="text-align: right">72.0 kbytes</td><td style="text-align: right">24 ms</td><td style="text-align: right">21 ms</td></tr>
+<tr><td>hybrid, the binary witness in its own columns</td><td style="text-align: right">1/64</td><td style="text-align: right">330 ms</td><td style="text-align: right">86 ms</td><td style="text-align: right">69.5 kbytes</td><td style="text-align: right">42 ms</td><td style="text-align: right">26 ms</td></tr>
+<tr><td>hybrid, the binary witness in its own columns</td><td style="text-align: right">1/128</td><td style="text-align: right">380 ms</td><td style="text-align: right">89 ms</td><td style="text-align: right">66.8 kbytes</td><td style="text-align: right">82 ms</td><td style="text-align: right">34 ms</td></tr>
+<tr><td>hybrid, the binary witness in the arithmetic opening</td><td style="text-align: right">1/16</td><td style="text-align: right">319 ms</td><td style="text-align: right">85 ms</td><td style="text-align: right">76.8 kbytes</td><td style="text-align: right">14 ms</td><td style="text-align: right">13 ms</td></tr>
+<tr><td>hybrid, the binary witness in the arithmetic opening</td><td style="text-align: right">1/32</td><td style="text-align: right">336 ms</td><td style="text-align: right">85 ms</td><td style="text-align: right">72.3 kbytes</td><td style="text-align: right">24 ms</td><td style="text-align: right">15 ms</td></tr>
+<tr><td>hybrid, the binary witness in the arithmetic opening</td><td style="text-align: right">1/64</td><td style="text-align: right">353 ms</td><td style="text-align: right">84 ms</td><td style="text-align: right">70.0 kbytes</td><td style="text-align: right">42 ms</td><td style="text-align: right">25 ms</td></tr>
+<tr><td>hybrid, the binary witness in the arithmetic opening</td><td style="text-align: right">1/128</td><td style="text-align: right">403 ms</td><td style="text-align: right">86 ms</td><td style="text-align: right">67.3 kbytes</td><td style="text-align: right">82 ms</td><td style="text-align: right">31 ms</td></tr>
+<tr><td>the record's prover, no masking</td><td style="text-align: right">1/16</td><td style="text-align: right">333 ms</td><td style="text-align: right">86 ms</td><td style="text-align: right">72.2 kbytes</td><td style="text-align: right">9 ms</td><td style="text-align: right">15 ms</td></tr>
+<tr><td>the record's prover, no masking</td><td style="text-align: right">1/32</td><td style="text-align: right">368 ms</td><td style="text-align: right">87 ms</td><td style="text-align: right">67.5 kbytes</td><td style="text-align: right">17 ms</td><td style="text-align: right">46 ms</td></tr>
+<tr><td>the record's prover, no masking</td><td style="text-align: right">1/64</td><td style="text-align: right">340 ms</td><td style="text-align: right">83 ms</td><td style="text-align: right">66.3 kbytes</td><td style="text-align: right">32 ms</td><td style="text-align: right">15 ms</td></tr>
+<tr><td>the record's prover, no masking</td><td style="text-align: right">1/128</td><td style="text-align: right">422 ms</td><td style="text-align: right">86 ms</td><td style="text-align: right">64.0 kbytes</td><td style="text-align: right">67 ms</td><td style="text-align: right">48 ms</td></tr><!--/fig--></tbody>
+</table>
+
+The rate moves the hybrid's time and size only a
+little. <!--guard:hinoki_rates_commitment:73f352-->Its commitment follows the codeword, about
+doubling at each halving of the rate, from <!--fig:hinoki_rates_commit_first_ms-->14<!--/fig--> ms
+to <!--fig:hinoki_rates_commit_last_ms-->82<!--/fig--> ms.<!--/guard--> <!--guard:hinoki_rates_rest:c2ba95-->The
+rest of a proof does not follow the rate: it is
+between <!--fig:hinoki_rates_rest_min_ms-->285<!--/fig-->
+and <!--fig:hinoki_rates_rest_max_ms-->298<!--/fig--> ms at every
+rate.<!--/guard--> <!--guard:hinoki_rates_size:9be9d1-->The proof
+is <!--fig:hinoki_rates_kb_first-->76.4 kbytes<!--/fig--> at the highest rate
+and <!--fig:hinoki_rates_kb_last-->66.8 kbytes<!--/fig--> at the
+lowest, <!--fig:hinoki_rates_size_pct-->14<!--/fig-->% more.<!--/guard--> So a rate nearer to a
+half, as BitZ's proof-of-concept is measured at, would save the hybrid a few milliseconds of
+commitment and no more.
+
+The <!--guard:hinoki_rates_control:8fbea7-->hybrid at its own rate agrees with its table
+above.<!--/guard--> The times are good to a few percent: the opening's grinding is a random
+search. <!--guard:hinoki_rates_grinding:40a49f-->The earlier prover's time is not monotone in the
+rate, because the grinding that its profile needs differs from one rate to the
+next.<!--/guard--> <!--guard:hinoki_rates_plotted:ec4c04-->The hybrid at the two rates above its own
+is a configuration of the family as well, shown where zero knowledge is required.<!--/guard-->
 
 The rates and the estimates below are still the earlier prover's, with no masking. No estimate
 for another circuit is of the hybrid.

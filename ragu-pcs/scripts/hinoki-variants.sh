@@ -19,7 +19,9 @@
 # proof each, up to the full masking; only the last two ladders of masking, `masked` and
 # `masked-compact`, are zero-knowledge. The `hybrid` profiles are the prover that keeps Pallas
 # for the gates and runs the bit sum-check over the 64-bit field, with the binary relation's
-# witness in columns of its own or not. The `tanuki` profiles are the Tanuki experiment's
+# witness in columns of its own or not. The `rate` profiles are the hybrid and the prover with
+# no masking at other rates of the first code, 1/16 to 1/128, with the rest of the profile as
+# the benchmark's own. The `tanuki` profiles are the Tanuki experiment's
 # prover, which only the benchmark of its own branch has: with the hashes kept in the binary
 # relation; with them as words over the 64-bit field, each XOR committed; with the XORs
 # inlined into the word additions; and with the gates' advice substituted as well. Every
@@ -45,6 +47,15 @@ layer-folds HINOKI_LADDER=beep-mask-folds:6-8
 layer-pallas-bits HINOKI_LADDER=beep-mask-pallas-bits:6-8
 hybrid HINOKI_MASKED_AKITA=1
 hybrid-joined HINOKI_MASKED_AKITA=1 HINOKI_SEPARATE_BINARY=0
+hybrid-rate16 HINOKI_MASKED_AKITA=1 HINOKI_LADDER=beep-mask-pallas-compact:4-8
+hybrid-rate32 HINOKI_MASKED_AKITA=1 HINOKI_LADDER=beep-mask-pallas-compact:5-8
+hybrid-rate128 HINOKI_MASKED_AKITA=1 HINOKI_LADDER=beep-mask-pallas-compact:7-8
+hybrid-joined-rate16 HINOKI_MASKED_AKITA=1 HINOKI_SEPARATE_BINARY=0 HINOKI_LADDER=beep-mask-pallas-compact:4-8
+hybrid-joined-rate32 HINOKI_MASKED_AKITA=1 HINOKI_SEPARATE_BINARY=0 HINOKI_LADDER=beep-mask-pallas-compact:5-8
+hybrid-joined-rate128 HINOKI_MASKED_AKITA=1 HINOKI_SEPARATE_BINARY=0 HINOKI_LADDER=beep-mask-pallas-compact:7-8
+plain-rate16 HINOKI_LADDER=beep:4-8
+plain-rate32 HINOKI_LADDER=beep:5-8
+plain-rate128 HINOKI_LADDER=beep:7-8
 tanuki-binary HINOKI_MASKED_AKITA=1 HINOKI_TANUKI=binary
 tanuki-words HINOKI_MASKED_AKITA=1 HINOKI_TANUKI=full
 tanuki-inlined HINOKI_MASKED_AKITA=1 HINOKI_TANUKI=full-inlined

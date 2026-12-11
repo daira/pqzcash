@@ -377,6 +377,22 @@ scripts/hinoki-variants.sh table DIRECTORY > estimates/hinoki-hybrid.tsv
 
 The census at these revisions is the table above unchanged.
 
+### The first code's rate
+
+`HINOKI_RATE_VARIANTS` is
+[`estimates/hinoki-rates.tsv`](../../../ragu-pcs/estimates/hinoki-rates.tsv), by the same script at
+the hybrid's revisions with their patches. The script's `rate` profiles are the hybrid's two
+profiles and the earlier prover with no masking at first rates 1/16, 1/32, and 1/128, and each
+prover's own profile is run beside them for 1/64:
+
+```
+scripts/hinoki-variants.sh run DIRECTORY target/release/deps/recovery-* \
+    hybrid hybrid-rate16 hybrid-rate32 hybrid-rate128 \
+    hybrid-joined hybrid-joined-rate16 hybrid-joined-rate32 hybrid-joined-rate128 \
+    plain plain-rate16 plain-rate32 plain-rate128
+scripts/hinoki-variants.sh table DIRECTORY > estimates/hinoki-rates.tsv
+```
+
 ### The Tanuki experiment
 
 `TANUKI_EXPERIMENT` is

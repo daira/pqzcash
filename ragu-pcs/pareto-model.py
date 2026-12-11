@@ -6957,6 +6957,46 @@ HINOKI_PLOTTED_HYBRID = [
     for n in sorted(HINOKI_HYBRID_PROFILES, key=hinoki_hybrid_product)
     if hinoki_hybrid_product(n) <= HINOKI_PROFILE_THRESHOLD * _least_masked
 ]
+# The hybrid's two profiles and the record's prover with no masking, each at four rates of the
+# first code, 1/16 to 1/128, with the rest of the profile as the benchmark's own
+# (estimates/hinoki-rates.tsv, by scripts/hinoki-variants.sh at the hybrid's revisions with
+# their patches). The prototype's policy takes no rate of the first code outside that range.
+# The hybrid with its own binary columns at the two rates above its own, 1/16 and 1/32, is a
+# configuration of the family as well where its product is within the threshold (the user).
+with (HERE / "estimates" / "hinoki-rates.tsv").open() as f:
+    HINOKI_RATE_VARIANTS = {
+        row["variant"]: {
+            k: (v if k in ("variant", "ladder") else float(v) if v else None)
+            for k, v in row.items()
+        }
+        for row in csv.DictReader(f, delimiter="\t")
+    }
+HINOKI_RATE_LOGS = (4, 5, 6, 7)
+HINOKI_RATE_PROVERS = {
+    HINOKI_HYBRID: "hybrid, the binary witness in its own columns",
+    HINOKI_HYBRID_JOINED: "hybrid, the binary witness in the arithmetic opening",
+    HINOKI_UNMASKED: "the record's prover, no masking",
+}
+
+
+def hinoki_rate_variant(prover, rate_log):
+    """The sweep's row for a prover at a rate of the first code."""
+    own = rate_log == 6  # the benchmark's own profile
+    return HINOKI_RATE_VARIANTS[prover if own else f"{prover}-rate{2**rate_log}"]
+
+
+assert all(
+    hinoki_rate_variant(prover, log)["ladder"].endswith(f":{log}-8")
+    for prover in HINOKI_RATE_PROVERS
+    for log in HINOKI_RATE_LOGS
+)
+HINOKI_RATE_PROFILES = ("hybrid-rate16", "hybrid-rate32")
+HINOKI_PLOTTED_RATES = [
+    n
+    for n in HINOKI_RATE_PROFILES
+    if HINOKI_RATE_VARIANTS[n]["prove_ms"] * HINOKI_RATE_VARIANTS[n]["proof_bytes"]
+    <= HINOKI_PROFILE_THRESHOLD * _least_masked
+]
 # The prototype's archived benchmark, replayed at the revision it names (scripts/hinoki-replay.sh):
 # its Action circuit, which has no binary relation, and an earlier recovery circuit, whose
 # compiled relations' counts these are. The replay's sweep proves each at several opening
@@ -8610,6 +8650,13 @@ for _name in HINOKI_PLOTTED_HYBRID:
             f", bit sum-check over the 64-bit field, {HINOKI_HYBRID_PROFILES[_name]}",
         )
     )
+for _name in HINOKI_PLOTTED_RATES:
+    points.append(
+        hinoki_point(
+            hinoki_record_of(HINOKI_RATE_VARIANTS[_name]),
+            f", bit sum-check over the 64-bit field, {HINOKI_HYBRID_PROFILES[HINOKI_HYBRID]}",
+        )
+    )
 for _masked in (True, False):
     for _name in HINOKI_PLOTTED_PROFILES[_masked]:
         if _name != HINOKI_UNMASKED:
@@ -8623,7 +8670,7 @@ points.append(hinoki_point(hinoki_variant_record(HINOKI_UNMASKED), ""))
 _hinoki_measured = points[-1]
 assert len({p["label"] for p in points if p["family"] == Family.HINOKI_PASTA}) == sum(
     map(len, HINOKI_PLOTTED_PROFILES.values())
-) + len(HINOKI_PLOTTED_HYBRID)
+) + len(HINOKI_PLOTTED_HYBRID) + len(HINOKI_PLOTTED_RATES)
 for _design, _name in HINOKI_DESIGNS.items():
     _by_length = {}
     for (_app, _d), _e in HINOKI_ESTIMATES.items():
@@ -11877,6 +11924,7 @@ def define_figures():
     # The hybrid prover at the later revision.
     fig("hinoki_hybrid_orchard_rev", HINOKI_HYBRID_REVISIONS["orchard"][:7])
     fig("hinoki_plotted_hybrid", len(HINOKI_PLOTTED_HYBRID))
+    fig("hinoki_plotted_rates", len(HINOKI_PLOTTED_RATES))
     fig("hinoki_hybrid_halo2_rev", HINOKI_HYBRID_REVISIONS["halo2"][:7])
     fig("hinoki_hybrid_prove_s", sig(hy["prove_ms"][0] / 1000, 3))
     fig("hinoki_hybrid_proof_kb", kb(hy["proof_bytes"]))
@@ -11963,13 +12011,86 @@ def define_figures():
     )
     guard(
         "hinoki_hybrid_plotted",
-        "the masked configurations of the family are the hybrid's two profiles; no masked profile of the record's prover is within the threshold of the hybrid's product of time and size",
+        "the hybrid's two profiles are masked configurations of the family; no masked profile of the record's prover is within the threshold of the hybrid's product of time and size",
         HINOKI_PLOTTED_HYBRID == [HINOKI_HYBRID, HINOKI_HYBRID_JOINED]
-        and HINOKI_PLOTTED_PROFILES[True] == []
+        and HINOKI_PLOTTED_PROFILES[True] == [],
+    )
+    guard(
+        "hinoki_rates_plotted",
+        "the hybrid at first rates 1/16 and 1/32 has a product of time and size within the threshold of the least, and the family's measured masked configurations are those two and the hybrid's two profiles",
+        HINOKI_PLOTTED_RATES == list(HINOKI_RATE_PROFILES)
         and sum(
             p["family"] == Family.HINOKI_PASTA and "estimated" not in p and p["zk"] for p in points
         )
-        == 2,
+        == len(HINOKI_PLOTTED_HYBRID) + len(HINOKI_PLOTTED_RATES),
+    )
+    # The sweep of the first code's rate.
+    rate_of = hinoki_rate_variant
+    right = lambda c: f'<td style="text-align: right">{c}</td>'
+    fig(
+        "hinoki_rates_rows",
+        "\n"
+        + "\n".join(
+            f"<tr><td>{what}</td>"
+            + right(f"1/{2**log}")
+            + right(f"{round(v['prove_ms'])} ms")
+            + right(f"{round(v['verify_ms'])} ms")
+            + right(f"{sig(v['proof_bytes'] / 1000, 3)} kbytes")
+            + right(f"{round(v['commit_ms'])} ms")
+            + right(f"{round(v['opening_BEEP_grinding_ms'])} ms")
+            + "</tr>"
+            for prover, what in HINOKI_RATE_PROVERS.items()
+            for log in HINOKI_RATE_LOGS
+            for v in [rate_of(prover, log)]
+        ),
+    )
+    hybrid_rates = [rate_of(HINOKI_HYBRID, log) for log in HINOKI_RATE_LOGS]
+    fig("hinoki_rates_first", f"1/{2 ** HINOKI_RATE_LOGS[0]}")
+    fig("hinoki_rates_last", f"1/{2 ** HINOKI_RATE_LOGS[-1]}")
+    fig("hinoki_rates_prove_first_ms", round(hybrid_rates[0]["prove_ms"]))
+    fig("hinoki_rates_prove_last_ms", round(hybrid_rates[-1]["prove_ms"]))
+    fig("hinoki_rates_commit_first_ms", round(hybrid_rates[0]["commit_ms"]))
+    fig("hinoki_rates_commit_last_ms", round(hybrid_rates[-1]["commit_ms"]))
+    hybrid_rest = [v["prove_ms"] - v["commit_ms"] for v in hybrid_rates]
+    fig("hinoki_rates_rest_min_ms", round(min(hybrid_rest)))
+    fig("hinoki_rates_rest_max_ms", round(max(hybrid_rest)))
+    fig("hinoki_rates_kb_first", f"{sig(hybrid_rates[0]['proof_bytes'] / 1000, 3)} kbytes")
+    fig("hinoki_rates_kb_last", f"{sig(hybrid_rates[-1]['proof_bytes'] / 1000, 3)} kbytes")
+    fig(
+        "hinoki_rates_size_pct",
+        round(100 * (hybrid_rates[0]["proof_bytes"] / hybrid_rates[-1]["proof_bytes"] - 1)),
+    )
+    guard(
+        "hinoki_rates_commitment",
+        "the hybrid's commitment takes between one and a half times and a little over twice as long at each halving of the first code's rate",
+        all(
+            1.5 < b["commit_ms"] / a["commit_ms"] < 2.1
+            for a, b in zip(hybrid_rates, hybrid_rates[1:])
+        ),
+    )
+    guard(
+        "hinoki_rates_rest",
+        "the hybrid's proof less its commitment takes the same time within a fifteenth at every measured rate of the first code",
+        max(hybrid_rest) < (1 + 1 / 15) * min(hybrid_rest),
+    )
+    guard(
+        "hinoki_rates_size",
+        "the hybrid's proof at the highest measured rate of the first code is between a tenth and a fifth larger than at the lowest",
+        1.1 < hybrid_rates[0]["proof_bytes"] / hybrid_rates[-1]["proof_bytes"] < 1.2,
+    )
+    guard(
+        "hinoki_rates_control",
+        "the hybrid at its own rate, measured again in the sweep, proves in a time within a twentieth of its own table's",
+        abs(rate_of(HINOKI_HYBRID, 6)["prove_ms"] / hy["prove_ms"][0] - 1) < 0.05,
+    )
+    plain_rates = [rate_of(HINOKI_UNMASKED, log) for log in HINOKI_RATE_LOGS]
+    plain_grinding = sorted(v["opening_BEEP_grinding_ms"] for v in plain_rates)
+    guard(
+        "hinoki_rates_grinding",
+        "the record's prover with no masking does not take more time at each lower rate; its grinding is under 20 ms at two of the four rates and over 40 ms at the other two",
+        [v["prove_ms"] for v in plain_rates] != sorted(v["prove_ms"] for v in plain_rates)
+        and plain_grinding[1] < 20
+        and plain_grinding[2] > 40,
     )
     # The profiles, and which of them are configurations.
     masking_of = lambda v: (
