@@ -12,8 +12,9 @@ building. Like Hinoki it is one proof with no accumulation. For zero knowledge i
 Hinoki's masking, which is experimental; the estimates are without it but where they say otherwise.
 
 Its comparison is mainly with Hinoki. Both are hash-based and rest on no lattice assumption, and
-they make different trades: Hinoki proves Pallas arithmetic natively and pays for sum-checks and a
-lift over Pallas, and Tanuki has a small checking field and pays to emulate Pallas. Kishu is a
+they make different trades. Hinoki proves Pallas arithmetic natively and keeps a relation over the
+binary field for its hashes. Tanuki has one small checking field for everything, and pays to emulate
+Pallas and to have its hashes as constraints. Kishu is a
 different kind of candidate. Its opening is Akita's, which rests on lattice assumptions, and for one
 who accepts those it reaches a higher security floor efficiently.
 
@@ -37,7 +38,8 @@ who accepts those it reaches a higher security floor efficiently.
 - **Commitment and opening.** Hinoki's: the bits packed into the binary field under a hash-based
   code, and opened by BEEP. The exponent lift carries a claim over the extension, which is two
   coordinates of 64 bits, so it needs <!--fig:tanuki_digits-->2<!--/fig--> product trees for each
-  column where Hinoki's Pallas element needs <!--fig:hinoki_shape_digits-->3<!--/fig-->.
+  column, as Hinoki's hybrid prover does. The earlier prover's Pallas element
+  needed <!--fig:hinoki_shape_digits-->3<!--/fig-->.
 
 ## Its price
 
@@ -106,10 +108,11 @@ but its words have weights in geometric progression. A hash's single bits and a 
 products do not, so this part of the estimate may be generous.
 
 That <!--guard:tanuki_against_others:8c8bff-->estimate, <!--fig:tanuki_ijs_ms-->234<!--/fig--> ms,
-is <!--fig:tanuki_under_hinoki_pct-->34<!--/fig-->% under Hinoki's
-measured <!--fig:hinoki_prove_s-->0.353<!--/fig--> s for the same statement with no
-masking.<!--/guard--> Its proof is <!--fig:tanuki_ijs_kb-->65 kbytes<!--/fig-->, and its assumptions
-are a hash function's, as Hinoki's are.
+is <!--fig:tanuki_under_hinoki_pct-->34<!--/fig-->% under
+the <!--fig:hinoki_prove_s-->0.353<!--/fig--> s that Hinoki's earlier prover is measured at for the
+same statement with no masking.<!--/guard--> That is the only measurement of Hinoki with none. Its
+proof is <!--fig:tanuki_ijs_kb-->65 kbytes<!--/fig-->, and its assumptions are a hash function's, as
+Hinoki's are.
 
 Against <!--guard:tanuki_against_kishu:24404e-->Kishu, the estimate
 is <!--fig:tanuki_over_kishu_pct-->34<!--/fig-->% above
@@ -123,35 +126,46 @@ digits directly.
 
 ## Against Hinoki, part by part
 
-The table sets Tanuki's estimate for the IronwoodJoinSplit against Hinoki's measured proof of it.
+The table sets Tanuki's estimate for the IronwoodJoinSplit, with Hinoki's masking, against the
+measured proof of Hinoki's [hybrid prover](hinoki-measurements.md#the-hybrid-prover), which is
+masked.
 
 <table class="compact">
-<thead><tr><th>Part</th><th>Hinoki, measured</th><th>Tanuki, estimated</th><th>Saving</th></tr></thead>
+<thead><tr><th>Part</th><th>Hinoki's hybrid, measured</th><th>Tanuki, estimated</th><th>Saving</th></tr></thead>
 <tbody><!--fig:tanuki_against_hinoki_rows-->
-<tr><td>The binary relation's sum-check</td><td style="text-align: right">60 ms</td><td style="text-align: right">0 ms</td><td style="text-align: right">60 ms</td></tr>
-<tr><td>Building the witness</td><td style="text-align: right">45 ms</td><td style="text-align: right">13 ms</td><td style="text-align: right">33 ms</td></tr>
-<tr><td>The bit sum-check</td><td style="text-align: right">62 ms</td><td style="text-align: right">43 ms</td><td style="text-align: right">19 ms</td></tr>
-<tr><td>The product trees</td><td style="text-align: right">92 ms</td><td style="text-align: right">74 ms</td><td style="text-align: right">18 ms</td></tr>
-<tr><td>The products over Pallas, or the constraints</td><td style="text-align: right">14 ms</td><td style="text-align: right">23 ms</td><td style="text-align: right">-9 ms</td></tr>
-<tr><td>The rest of the opening</td><td style="text-align: right">31 ms</td><td style="text-align: right">34 ms</td><td style="text-align: right">-2 ms</td></tr>
-<tr><td>The commitment</td><td style="text-align: right">33 ms</td><td style="text-align: right">33 ms</td><td style="text-align: right">0 ms</td></tr>
-<tr><td>Grinding</td><td style="text-align: right">15 ms</td><td style="text-align: right">16 ms</td><td style="text-align: right">0 ms</td></tr>
-<tr><td>A proof</td><td style="text-align: right">353 ms</td><td style="text-align: right">234 ms</td><td style="text-align: right">119 ms</td></tr><!--/fig--></tbody>
+<tr><td>Building the witness</td><td style="text-align: right">42 ms</td><td style="text-align: right">13 ms</td><td style="text-align: right">30 ms</td></tr>
+<tr><td>The commitment</td><td style="text-align: right">41 ms</td><td style="text-align: right">42 ms</td><td style="text-align: right">-1 ms</td></tr>
+<tr><td>The reductions over Pallas, or the constraints</td><td style="text-align: right">18 ms</td><td style="text-align: right">23 ms</td><td style="text-align: right">-5 ms</td></tr>
+<tr><td>The bit sum-check</td><td style="text-align: right">43 ms</td><td style="text-align: right">43 ms</td><td style="text-align: right">0 ms</td></tr>
+<tr><td>The product trees</td><td style="text-align: right">53 ms</td><td style="text-align: right">74 ms</td><td style="text-align: right">-21 ms</td></tr>
+<tr><td>The binary relation's claim, and the ring switch</td><td style="text-align: right">76 ms</td><td style="text-align: right">0 ms</td><td style="text-align: right">76 ms</td></tr>
+<tr><td>The rest of the opening, with its grinding</td><td style="text-align: right">47 ms</td><td style="text-align: right">59 ms</td><td style="text-align: right">-12 ms</td></tr>
+<tr><td>A proof</td><td style="text-align: right">319 ms</td><td style="text-align: right">253 ms</td><td style="text-align: right">66 ms</td></tr><!--/fig--></tbody>
 </table>
 
-Each <!--guard:tanuki_against_hinoki_sums:b5e7cb-->column sums to its proof's
-time.<!--/guard--> <!--guard:tanuki_against_hinoki:157103-->The largest saving, about half of the
-whole, is that there is no binary relation to
-prove.<!--/guard--> <!--guard:tanuki_against_hinoki_witness:fc52bc-->Building the witness saves the
-next most, since Hinoki's stage also evaluates and packs the binary
-relation's.<!--/guard--> <!--guard:tanuki_against_hinoki_next:cdb84f-->The bit sum-check, which runs
-over a small field, and the product trees, which have two digits where Hinoki's have three, save
-much less.<!--/guard--> <!--guard:tanuki_against_hinoki_constraints:f44487-->The constraints take
-longer than Hinoki's products over Pallas.<!--/guard--> <!--guard:tanuki_more_bits:7dbbf4-->The two
-witnesses are nearly the same size: Tanuki's has <!--fig:tanuki_bits_over_hinoki_x-->1.1<!--/fig-->
-times the bits of Hinoki's, and pads to the same length.<!--/guard--> Hinoki's curve arithmetic is
-native, a slot for each field element. Tanuki's commits a result of 255 bits for each product, and
-one quotient for all of them.
+Each <!--guard:tanuki_against_hinoki_sums:b77eea-->column sums to its proof's time.<!--/guard-->
+Tanuki's estimate is <!--fig:tanuki_saving_ms-->66<!--/fig--> ms under the
+hybrid's, <!--fig:tanuki_saving_pct-->21<!--/fig-->% of it.
+The <!--guard:tanuki_against_hinoki:2852e5-->largest saving is that there is no binary relation to
+open.<!--/guard--> Building <!--guard:tanuki_against_hinoki_witness:4c8f5b-->the witness saves the
+next most, since the hybrid's stage also evaluates and packs the binary relation's.<!--/guard-->
+The <!--guard:tanuki_against_hinoki_bits:eafc88-->bit sum-check is level: Tanuki's is charged at the
+hybrid's own rate.<!--/guard--> The <!--guard:tanuki_against_hinoki_trees:7ee2b4-->product trees go
+the other way.<!--/guard--> The hybrid's cover its arithmetic columns alone, and Tanuki's cover the
+whole witness, the hashes' bits among them.
+The <!--guard:tanuki_against_hinoki_constraints:27ed34-->constraints take longer than the hybrid's
+reductions over Pallas.<!--/guard-->
+
+The hybrid has adopted most of what this page argued for: the small field for the bit sum-check,
+and the hashes out of the lift. What is left of Tanuki's estimated lead is the one thing that the
+hybrid kept, its binary relation, against what Tanuki pays to be rid of it, which is trees over the
+hashes' bits. That lead rests on the rate of Tanuki's sum-checks, which [the experiment
+below](#an-implementation) does not bear out.
+
+The <!--guard:tanuki_more_bits:dc1e8c-->two witnesses are nearly the same size: Tanuki's
+has <!--fig:tanuki_bits_over_hinoki_x-->1.1<!--/fig--> times the bits of the hybrid's, and pads to
+the same length.<!--/guard--> Hinoki's curve arithmetic is native, a slot for each field element.
+Tanuki's commits a result of 255 bits for each product, and one quotient for all of them.
 
 Hinoki's [hybrid prover](hinoki-measurements.md#the-hybrid-prover) keeps the binary relation's bits
 out of the lift, in columns of their own, and

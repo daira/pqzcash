@@ -13223,24 +13223,41 @@ def define_figures():
     hk_untraced = HINOKI_PROVE_S * 1000 / hk["traced_prove_ms"]
     hst = {k: v * hk_untraced for k, v in hk["stage_ms"].items()}
     hk_by_part = hinoki_parts(hk)
+    # The rows are against the hybrid, which is masked, so Tanuki's side is its estimate with
+    # Hinoki's masking. The hybrid's stages are its traced proofs', scaled to its untraced one.
+    hy_row = HINOKI_HYBRID_VARIANTS[HINOKI_HYBRID]
+    hy_untraced = hy_row["prove_ms"] / hy_row["traced_prove_ms"]
+    hy_binary = hy_row["opening_binary_claim_ms"] + hy_row["opening_ring_switch_ms"]
+    tz = tanuki_zk["parts"]
     against = [
-        ("The binary relation's sum-check", hk_by_part["binary"] * hk_untraced, 0),
-        ("Building the witness", hk_by_part["packing"] * hk_untraced, tanuki_parts["witness"]),
-        ("The bit sum-check", hst["bits"], tanuki_parts["bit_sumcheck"]),
-        ("The product trees", hst["product_trees"], tanuki_parts["trees"]),
-        (
-            "The products over Pallas, or the constraints",
-            hst["products"] + hst["lookups"],
-            tanuki_parts["constraints"],
-        ),
-        (
-            "The rest of the opening",
-            hst["rest"] + hst["beep"] - hst["beep_grinding"],
-            tanuki_parts["opening"],
-        ),
-        ("The commitment", hst["commitment"], tanuki_parts["commitment"]),
-        ("Grinding", hst["beep_grinding"], tanuki_parts["grinding"]),
+        (name, h * hy_untraced, tanuki)
+        for name, h, tanuki in (
+            ("Building the witness", hy_row["witness_ms"], tz["witness"]),
+            ("The commitment", hy_row["commit_ms"], tz["commitment"]),
+            (
+                "The reductions over Pallas, or the constraints",
+                hy_row["Pallas_reductions_ms"],
+                tz["constraints"],
+            ),
+            ("The bit sum-check", hy_row["bit_sumcheck_ms"], tz["bit_sumcheck"]),
+            ("The product trees", hy_row["opening_product_reduction_ms"], tz["trees"]),
+            ("The binary relation's claim, and the ring switch", hy_binary, 0),
+            (
+                "The rest of the opening, with its grinding",
+                hy_row["opening_ms"] - hy_row["opening_product_reduction_ms"] - hy_binary,
+                tz["opening"] + tz["grinding"],
+            ),
+        )
     ]
+    (
+        against_witness,
+        against_commitment,
+        against_constraints,
+        against_bits,
+        against_trees,
+        against_binary,
+        against_rest,
+    ) = (name for name, _, _ in against)
     against_cell = lambda x: f'<td style="text-align: right">{round(x)} ms</td>'
     fig(
         "tanuki_against_hinoki_rows",
@@ -13258,8 +13275,9 @@ def define_figures():
     lift_bits_share = hk["binary_bits"] / hk["witness_bits"]
     lift_min = lift_bits_share * hst["product_trees"]
     lift_max = lift_bits_share * hk_by_part["bits"] * hk_untraced
-    tanuki_saving = 1000 * HINOKI_PROVE_S - tanuki_js["prove_ms"]
+    tanuki_saving = hy["prove_ms"][0] - tanuki_zk["prove_ms"]
     savings = {name: h - t for name, h, t in against}
+    by_saving = sorted(savings, key=savings.get, reverse=True)
     fig("hinoki_binary_lift_min_ms", round(lift_min))
     fig("hinoki_binary_lift_max_ms", round(lift_max))
     hybrid_separate_ms = (
@@ -13267,39 +13285,44 @@ def define_figures():
         - HINOKI_HYBRID_VARIANTS[HINOKI_HYBRID]["prove_ms"]
     )
     fig("tanuki_saving_ms", round(tanuki_saving))
-    fig("tanuki_bits_over_hinoki_x", sig(tanuki_js["witness_bits"] / hk["witness_bits"], 2))
+    fig("tanuki_saving_pct", round(100 * tanuki_saving / hy["prove_ms"][0]))
+    fig("tanuki_bits_over_hinoki_x", sig(tanuki_js["witness_bits"] / hy_row["witness_bits"], 2))
     guard(
         "tanuki_against_hinoki_sums",
-        "part by part, Tanuki's estimate and Hinoki's measured proof of the IronwoodJoinSplit each sum to the whole within a hundredth",
-        abs(sum(h for _, h, _ in against) / (1000 * HINOKI_PROVE_S) - 1) < 0.01
-        and abs(sum(t for _, _, t in against) / tanuki_js["prove_ms"] - 1) < 0.01,
+        "part by part, Tanuki's estimate with Hinoki's masking and the hybrid's measured proof of the IronwoodJoinSplit each sum to the whole within a hundredth",
+        abs(sum(h for _, h, _ in against) / hy["prove_ms"][0] - 1) < 0.01
+        and abs(sum(t for _, _, t in against) / tanuki_zk["prove_ms"] - 1) < 0.01,
     )
     guard(
         "tanuki_against_hinoki",
-        "having no binary relation to prove is the largest of Tanuki's savings against Hinoki's measured proof of the IronwoodJoinSplit, at between nine twentieths and three fifths of the whole saving",
-        max(savings, key=savings.get) == against[0][0]
-        and 0.45 < savings[against[0][0]] / tanuki_saving < 0.6,
+        "having no binary relation to open is the largest of Tanuki's savings against the hybrid's measured proof of the IronwoodJoinSplit",
+        by_saving[0] == against_binary,
     )
     guard(
         "tanuki_against_hinoki_witness",
-        "against Hinoki's measured proof of the IronwoodJoinSplit, building Tanuki's witness saves between a fifth and a third of the whole saving",
-        1 / 5 < savings[against[1][0]] / tanuki_saving < 1 / 3,
+        "against the hybrid's measured proof of the IronwoodJoinSplit, building the witness is the second largest of Tanuki's savings",
+        by_saving[1] == against_witness,
     )
     guard(
-        "tanuki_against_hinoki_next",
-        "against Hinoki's measured proof of the IronwoodJoinSplit, Tanuki's bit sum-check and its product trees each save between a tenth and a fifth of the whole saving",
-        all(0.1 < savings[against[i][0]] / tanuki_saving < 0.2 for i in (2, 3)),
+        "tanuki_against_hinoki_bits",
+        "Tanuki's bit sum-check for the IronwoodJoinSplit is estimated within a twentieth of the hybrid's measured one",
+        abs(savings[against_bits]) < dict((n, h) for n, h, _ in against)[against_bits] / 20,
+    )
+    guard(
+        "tanuki_against_hinoki_trees",
+        "Tanuki's product trees for the IronwoodJoinSplit are estimated to take longer than the hybrid's measured ones, by between a quarter and a half",
+        1.25 < tz["trees"] / dict((n, h) for n, h, _ in against)[against_trees] < 1.5,
     )
     guard(
         "tanuki_against_hinoki_constraints",
-        "Tanuki's constraints are estimated to take longer than Hinoki's products and lookups over Pallas are measured to, for the IronwoodJoinSplit",
-        savings[against[4][0]] < 0,
+        "Tanuki's constraints are estimated to take longer than the hybrid's reductions over Pallas are measured to, for the IronwoodJoinSplit",
+        savings[against_constraints] < 0,
     )
     guard(
         "tanuki_more_bits",
-        "Tanuki's witness for the IronwoodJoinSplit has more bits than Hinoki's, by under a tenth, and pads to the same length",
-        1 < tanuki_js["witness_bits"] / hk["witness_bits"] < 1.1
-        and tanuki_js["padded_log"] == hk["padded_log"],
+        "Tanuki's witness for the IronwoodJoinSplit has more bits than the hybrid's, by under a tenth, and pads to the same length",
+        1 < tanuki_js["witness_bits"] / hy_row["witness_bits"] < 1.1
+        and 2 ** tanuki_js["padded_log"] == hy_row["padded_bits"],
     )
     guard(
         "tanuki_binary_lift",
