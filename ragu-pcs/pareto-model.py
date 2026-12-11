@@ -1681,6 +1681,33 @@ with (HERE / "estimates" / "hinoki-hybrid.tsv").open() as f:
         for row in csv.DictReader(f, delimiter="\t")
     }
 HINOKI_HYBRID, HINOKI_HYBRID_JOINED = "hybrid", "hybrid-joined"
+# An implementation of something like Tanuki by Hinoki's author, on a branch of the prototype:
+# a prover of its own beside Hinoki's, which lowers the Halo 2 circuit of the IronwoodJoinSplit
+# to constraints over the 64-bit field, with the products over Pallas under one quotient checked
+# modulo three sampled primes. It is measured as Hinoki is (estimates/tanuki-experiment.tsv, by
+# scripts/hinoki-variants.sh at the revisions below with the patches for them), at four
+# variants beside the hybrid from the same build: the hashes kept in Hinoki's binary relation;
+# the hashes as words over the 64-bit field with each XOR committed; with the XORs inlined
+# into the word additions; and with the gates' advice substituted as well, up to degree five.
+TANUKI_EXPERIMENT_REVISIONS = dict(
+    orchard="54bd7750f73e7e41d54c2ebd8bc0cdd989a7bbbf",
+    halo2="a65706e9aab395c1280a9e9d993d703c2dea3e39",
+)
+with (HERE / "estimates" / "tanuki-experiment.tsv").open() as f:
+    TANUKI_EXPERIMENT = {
+        row["variant"]: {
+            k: (v if k in ("variant", "ladder") else float(v) if v else None)
+            for k, v in row.items()
+        }
+        for row in csv.DictReader(f, delimiter="\t")
+    }
+TANUKI_EXPERIMENT_VARIANTS = {
+    "tanuki-binary": "the experiment, the hashes kept in Hinoki's binary relation",
+    "tanuki-words": "the experiment, the hashes as words over the small field, each XOR committed",
+    "tanuki-inlined": "the same, with the XORs inlined into the word additions",
+    "tanuki-compact": "the same, with the gates' advice substituted, up to degree five",
+}
+TANUKI_EXPERIMENT_BEST = "tanuki-compact"
 # A product of the range check runs at the measured rate of the Booleanity sum-check, whose
 # first rounds Akita computes from small tables (BOOL_CHECK's rate, asserted there).
 RANGE_PRODUCT_WORD_MULTS = 437.7 / 2**27 * WORD_MULTS_PER_MS
@@ -1698,6 +1725,19 @@ SUMCHECK_BIT_NS = (
     / HINOKI_HYBRID_VARIANTS[HINOKI_HYBRID]["padded_bits"]
 )
 CONSTRAINT_TERM_WORD_MULTS = SUMCHECK_BIT_NS / 1e6 * WORD_MULTS_PER_MS
+# Building the witness: turning the circuit's values into the committed bits or digits, and
+# packing them. Synthesis, which is running the circuit, is in no family's proving time. The
+# rate is the Tanuki experiment's measured stage for it, net of synthesis, for each bit of its
+# witness, where the hashes are words over the 64-bit field as Kishu's and Tanuki's are. Kishu
+# is charged it for each committed digit, and Tanuki for each bit.
+WITNESS_BIT_NS = (
+    1e6
+    * TANUKI_EXPERIMENT[TANUKI_EXPERIMENT_BEST]["witness_ms"]
+    * TANUKI_EXPERIMENT[TANUKI_EXPERIMENT_BEST]["prove_ms"]
+    / TANUKI_EXPERIMENT[TANUKI_EXPERIMENT_BEST]["traced_prove_ms"]
+    / TANUKI_EXPERIMENT[TANUKI_EXPERIMENT_BEST]["tanuki_active_bits"]
+)
+WITNESS_DIGIT_WORD_MULTS = WITNESS_BIT_NS / 1e6 * WORD_MULTS_PER_MS
 NONZERO_SMALL_WORD_MULTS = WORD_MULTS[LatticeVariant.PASTA_Q64]
 NONZERO_FIELD_WORD_MULTS = 2 * WORD_MULTS[LatticeVariant.PASTA_Q64]
 XOR_BIT_PIOP = (1, 4, 0)
@@ -1774,16 +1814,17 @@ def piop_range_word_mults(piop):
 
 
 # The rule of thumb for a circuit's cost (the page "What Kishu is made of"), in doodads. The
-# unit is a quarter of a committed bit's cost, a little under four word multiplications; the
-# guard `digit_cost_rule` holds each constant to the model's costs.
-DOODADS_PER_BIT = 3  # a bit's range check, one product
-DOODADS_PER_TRIBIT = 6  # a tribit's range check, the equivalent of 2.25 products
-DOODADS_PER_DIGIT = 1  # a digit's commitment
-DOODADS_PER_DIGIT_ZK = 1 / 2  # more for a digit with zero knowledge: the masked matrix's rate
-DOODADS_PER_MASK_DIGIT = 14  # the masking fold, a digit of the step's length
-DOODADS_PER_TERM = 10  # a product term of a constraint, with a few coefficients
-DOODADS_PER_WIDE_TERM = 8  # a product term alone, where coefficients are counted
-DOODADS_PER_NONZERO = 1 / 2  # a counted coefficient
+# unit is a thirteenth of a bit's whole cost, a little under two word multiplications; the
+# guard `digit_cost_rule` holds each constant to the model's costs. A digit's cost is all that
+# using it costs in a step: building it, committing it, and its range check.
+DOODADS_PER_BIT = 5  # a bit's range check, one product
+DOODADS_PER_TRIBIT = 11  # a tribit's range check, the equivalent of 2.25 products
+DOODADS_PER_DIGIT = 8  # a digit's commitment, about three, and building it, about five
+DOODADS_PER_DIGIT_ZK = 1  # more for a digit with zero knowledge: the masked matrix's rate
+DOODADS_PER_MASK_DIGIT = 30  # the masking fold, a digit of the step's length
+DOODADS_PER_TERM = 20  # a product term of a constraint, with a few coefficients
+DOODADS_PER_WIDE_TERM = 16  # a product term alone, where coefficients are counted
+DOODADS_PER_NONZERO = 1  # a counted coefficient
 # What a transaction pays once, by the rule: the opening that makes its proof succinct, and with
 # zero knowledge the mask and the opening of the masked accumulator. It follows the step's
 # length: without zero knowledge its rank alone, counted in doublings from ONCE_RULE_RANK, and
@@ -1791,22 +1832,22 @@ DOODADS_PER_NONZERO = 1 / 2  # a counted coefficient
 # use in the step that a merge with a fold takes in. The guard `once_rule` holds these to the
 # step table's costs.
 ONCE_RULE_RANK = 21
-DOODADS_ONCE = 100e6  # the opening at a step of 2^ONCE_RULE_RANK digits
-DOODADS_ONCE_DOUBLING = 36e6  # more for each doubling of the step
-DOODADS_ONCE_ZK = 170e6  # the mask and the opening at that step, less the digits' rate
-DOODADS_ONCE_ZK_DOUBLING = 19e6
-DOODADS_ONCE_ZK_DIGIT = 19  # a digit of the step's length: the mask, and the wider opening
-DOODADS_MERGE_FIRST = 10.5e6  # a merge of a first step, which has no fold
-DOODADS_MERGE = 24e6  # any other merge, before its digits in use
+DOODADS_ONCE = 200e6  # the opening at a step of 2^ONCE_RULE_RANK digits
+DOODADS_ONCE_DOUBLING = 72e6  # more for each doubling of the step
+DOODADS_ONCE_ZK = 340e6  # the mask and the opening at that step, less the digits' rate
+DOODADS_ONCE_ZK_DOUBLING = 38e6
+DOODADS_ONCE_ZK_DIGIT = 38  # a digit of the step's length: the mask, and the wider opening
+DOODADS_MERGE_FIRST = 26.5e6  # a merge of a first step, which has no fold
+DOODADS_MERGE = 55e6  # any other merge, before its digits in use
 
 
 def doodads(digits, piop, zk=False):
-    """A circuit's cost by the rule of thumb, to a whole doodad: one for each digit, three more
-    for a bit or six more for a tribit, a half more for each digit with zero knowledge, and
-    DOODADS_PER_TERM for each product term. The digits' tribits are read off the range check's
+    """A circuit's cost by the rule of thumb, to a whole doodad: DOODADS_PER_DIGIT for each
+    digit, DOODADS_PER_BIT more for a bit or DOODADS_PER_TRIBIT more for a tribit, one more for
+    each digit with zero knowledge, and DOODADS_PER_TERM for each product term. The digits' tribits are read off the range check's
     products beyond one a digit, which only tribits have. A term's figure is a heuristic that
     allows it a few coefficients. Where a constraint's linear combinations are very large the
-    count is precise instead: DOODADS_PER_WIDE_TERM for each of its terms and a half for each
+    count is precise instead: DOODADS_PER_WIDE_TERM for each of its terms and one for each
     of its nonzeros, a nonzero's two word multiplications. With zero knowledge this is the circuit's cost in any step; the
     transaction's mask is mask_doodads, once."""
     _, _, _, range_products, wide_terms, wide_nonzeros = (*piop, 0, 0, 0)[:PIOP_PARTS]
@@ -2630,6 +2671,7 @@ KISHU_CAP_DIGIT_WORD_MULTS = (
     )
     / DIGITS[LatticeVariant.PASTA_Q64]
     + RANGE_PRODUCT_WORD_MULTS
+    + WITNESS_DIGIT_WORD_MULTS
 )
 KISHU_COMPRESSION_WORD_MULTS = BLAKE3_BITS * KISHU_CAP_DIGIT_WORD_MULTS + piop_word_mults(
     BLAKE3_PIOP
@@ -7335,34 +7377,6 @@ HINOKI_APP_TITLES = {
 TANUKI_OPENING_DIGITS = 2
 # The applications priced: those that Hinoki's estimates cover, each from Kishu's counts for it.
 TANUKI_APPS = tuple(HINOKI_APP_TITLES)
-# An implementation of something like Tanuki by Hinoki's author, on a branch of the prototype:
-# a prover of its own beside Hinoki's, which lowers the Halo 2 circuit of the IronwoodJoinSplit
-# to constraints over the 64-bit field, with the products over Pallas under one quotient checked
-# modulo three sampled primes. It is measured as Hinoki is (estimates/tanuki-experiment.tsv, by
-# scripts/hinoki-variants.sh at the revisions below with the patches for them), at four
-# variants beside the hybrid from the same build: the hashes kept in Hinoki's binary relation;
-# the hashes as words over the 64-bit field with each XOR committed; with the XORs inlined
-# into the word additions; and with the gates' advice substituted as well, up to degree five.
-TANUKI_EXPERIMENT_REVISIONS = dict(
-    orchard="54bd7750f73e7e41d54c2ebd8bc0cdd989a7bbbf",
-    halo2="a65706e9aab395c1280a9e9d993d703c2dea3e39",
-)
-with (HERE / "estimates" / "tanuki-experiment.tsv").open() as f:
-    TANUKI_EXPERIMENT = {
-        row["variant"]: {
-            k: (v if k in ("variant", "ladder") else float(v) if v else None)
-            for k, v in row.items()
-        }
-        for row in csv.DictReader(f, delimiter="\t")
-    }
-TANUKI_EXPERIMENT_VARIANTS = {
-    "tanuki-binary": "the experiment, the hashes kept in Hinoki's binary relation",
-    "tanuki-words": "the experiment, the hashes as words over the small field, each XOR committed",
-    "tanuki-inlined": "the same, with the XORs inlined into the word additions",
-    "tanuki-compact": "the same, with the gates' advice substituted, up to degree five",
-}
-TANUKI_EXPERIMENT_BEST = "tanuki-compact"
-
 
 # The route that Tanuki's configurations take for a Pallas multiplication: the limb route nearly
 # doubles the bits, and every cost but the grinding follows the bits.
@@ -7426,6 +7440,7 @@ def tanuki_application(app, route, hp=HashPolicy.BLAKE3, zk=False):
     assert hybrid["rows_log"] == HINOKI["rows_log"]
     columns_filled = math.ceil(bits / 2 ** HINOKI["rows_log"])
     parts = dict(
+        witness=bits * WITNESS_BIT_NS / 1e6,
         trees=hybrid["opening_product_reduction_ms"]
         * hybrid["prove_ms"]
         / hybrid["traced_prove_ms"]
@@ -7443,6 +7458,7 @@ def tanuki_application(app, route, hp=HashPolicy.BLAKE3, zk=False):
     masking = HINOKI_MASKING if zk else None
     if zk:
         parts = dict(
+            witness=parts["witness"],
             trees=parts["trees"],  # measured masked already
             # the sum-checks' rate is measured on a masked proof
             bit_sumcheck=parts["bit_sumcheck"],
@@ -8179,7 +8195,7 @@ def kishu_costs(
         )
         / DIGITS[LatticeVariant.PASTA_Q64]
     )
-    per_step_digit = per_digit + bool_per_bit
+    per_step_digit = per_digit + bool_per_bit + WITNESS_DIGIT_WORD_MULTS
     step_log = step_rank + math.log2(circuits)  # the whole step's length, for its own transcript
     overhead = kishu_step_overhead_digits(step_log, hp)
     capacity = math.floor(circuits * 2**step_rank - digits - overhead)
@@ -9672,12 +9688,12 @@ def define_figures():
     # The rows of the costs table of "Writing Kishu Circuits", in the page's order, by the
     # name of each row's figures. The two recovery circuits' rows are in millions.
     COSTS_TABLE = {
-        "add32": (33, (1, 0, 0)),
-        "add32_three": (34, (1, 0, 0)),
         "fp64_mult": (
             FP64_DIGITS,
             piop_sum((1, (1, 0, 0)), (1, word_range_piop(FP64_BITS))),
         ),
+        "add32": (33, (1, 0, 0)),
+        "add32_three": (34, (1, 0, 0)),
         "xor32_uncommitted": (0, (32, 0, 0)),
         "xor32_committed": (32, (32, 0, 0)),
         "xor32_committed_chain": (32, piop_sum((32, XOR3_PIOP))),
@@ -9889,14 +9905,14 @@ def define_figures():
     )
     guard(
         "curve_operations_match_recovery",
-        "the recovery circuit's field multiplications fall with its fixed-base windows, fewest in the Boolean circuits, no more in BitZ than in Kishu by the limb route, more in Kishu by the fingerprint route, and most at the prime fields' windows of three bits; the recovery-circuit estimate's count, which had every addition complete, is within a twentieth of five fixed-base multiplications, a variable-base one, and 160 complete additions at the curve operations' counts with every addition complete",
+        "the recovery circuit's field multiplications fall with its fixed-base windows, fewest in the Boolean circuits, more in Kishu by the limb route, more in BitZ, more in Kishu by the fingerprint route, and most at the prime fields' windows of three bits; the recovery-circuit estimate's count, which had every addition complete, is within a twentieth of five fixed-base multiplications, a variable-base one, and 160 complete additions at the curve operations' counts with every addition complete",
         abs(estimate_curve_mults / RECOVERY_MULTS_COMPLETE - 1) < 0.05
         and RECOVERY_MULTS < RECOVERY_MULTS_COMPLETE
         and all(recovery_kishu_mults(route) < RECOVERY_MULTS for route in MULT_ROUTES)
         and all(and_logic_recovery_mults(field) < RECOVERY_MULTS for field in AND_LOGIC_ARITHS)
         and and_logic_recovery_mults(Arithmetization.BOOLEAN)
+        < recovery_kishu_mults(KishuMulRoute.LIMBS)
         < and_logic_recovery_mults(Arithmetization.BITZ)
-        <= recovery_kishu_mults(KishuMulRoute.LIMBS)
         < recovery_kishu_mults(KishuMulRoute.FINGERPRINT),
     )
     for route in MULT_ROUTES:
@@ -9984,6 +10000,7 @@ def define_figures():
         )
         / DIGITS[LatticeVariant.PASTA_Q64]
         + BOOL_CHECK["sumcheck"][0]
+        + WITNESS_DIGIT_WORD_MULTS
     )
     blake3_64b = BLAKE3_BITS * per_digit_default + piop_word_mults(BLAKE3_PIOP)
     poseidon_64b = FP64_POSEIDON_MULTS * FP64_DIGITS * per_digit_default + piop_word_mults(
@@ -10998,22 +11015,26 @@ def define_figures():
         all(0.4 < r < 0.6 for r in of_count),
     )
     # The rule of thumb for a circuit's writer (the page "What Kishu is made of"), in doodads,
-    # a unit of a quarter of a committed bit's cost: the constants at DOODADS_PER_BIT. A
-    # digit's cost here is its commitment and its range check; with zero knowledge its
-    # commitment is under the masked matrix. The mask is apart: the recovery configuration's fold
+    # a unit of a thirteenth of a bit's whole cost: the constants at DOODADS_PER_BIT. A
+    # digit's cost here is building it, its commitment, and its range check; with zero
+    # knowledge its commitment is under the masked matrix. The mask is apart: the recovery configuration's fold
     # over its step's digits, which a transaction pays once. A hash's cost is its bits' and its
     # constraints', nonzeros included. The guard holds the rule to within a twentieth of the
     # model's costs: for each width of digit, with and without zero knowledge; for the mask;
     # for a term and a nonzero where they are counted; and for a BLAKE3 compression and a
     # Keccak permutation, whose constraints differ in shape.
     bit_doodads = DOODADS_PER_BIT + DOODADS_PER_DIGIT
-    rule_unit = (digit_mults + RANGE_PRODUCTS[1] * RANGE_PRODUCT_WORD_MULTS) / bit_doodads
+    rule_unit = (
+        WITNESS_DIGIT_WORD_MULTS + digit_mults + RANGE_PRODUCTS[1] * RANGE_PRODUCT_WORD_MULTS
+    ) / bit_doodads
     mask_per_digit = p["fold"] / 2 ** p["step_rank"]
 
     def digit_cost(bits, masked):
         """The model's cost of a digit in doodads; `masked` is under the masked matrix."""
         commit = digit_mults_masked if masked else digit_mults
-        return (commit + RANGE_PRODUCTS[bits] * RANGE_PRODUCT_WORD_MULTS) / rule_unit
+        return (
+            WITNESS_DIGIT_WORD_MULTS + commit + RANGE_PRODUCTS[bits] * RANGE_PRODUCT_WORD_MULTS
+        ) / rule_unit
 
     def bit_circuit_fit(bits, piop):
         """The model's cost of a circuit of bits over the rule's, without zero knowledge."""
@@ -11143,9 +11164,9 @@ def define_figures():
     fig("merge_rule_doodads", rule_millions(DOODADS_MERGE))
     guard(
         "once_rule",
-        "by the rule of thumb a transaction pays once, without zero knowledge, an amount at a step of 2^21 digits and more for each doubling of the step, and with zero knowledge a rate for each digit of the step's length, 14 doodads of it the mask, with an amount at 2^21 digits and more for each doubling; a merge of a first step and any other merge before its digits in use are an amount each; against the step table the rule is within an eighth at every step length without zero knowledge and for every merge, and within 3% with zero knowledge",
+        "by the rule of thumb a transaction pays once, without zero knowledge, an amount at a step of 2^21 digits and more for each doubling of the step, and with zero knowledge a rate for each digit of the step's length, 30 doodads of it the mask, with an amount at 2^21 digits and more for each doubling; a merge of a first step and any other merge before its digits in use are an amount each; against the step table the rule is within an eighth at every step length without zero knowledge and for every merge, and within 3% with zero knowledge",
         ONCE_RULE_RANK == 21
-        and DOODADS_PER_MASK_DIGIT == 14
+        and DOODADS_PER_MASK_DIGIT == 30
         and all(abs(fit - 1) < 1 / 8 for fit in once_fits[False] + merge_fits)
         and all(abs(fit - 1) < 0.03 for fit in once_fits[True])
         and len(once_fits[False]) >= 10
@@ -11300,7 +11321,10 @@ def define_figures():
     # no range check beyond its bit image.
     term_ns = RANGE_PRODUCT_WORD_MULTS / WORD_MULTS_PER_MS * 1e6
     ns_of = lambda mults: mults / WORD_MULTS_PER_MS * 1e6
-    plain_ns, masked_ns = ns_of(digit_mults), ns_of(digit_mults_masked + mask_per_digit)
+    plain_ns, masked_ns = (
+        ns_of(WITNESS_DIGIT_WORD_MULTS + digit_mults),
+        ns_of(WITNESS_DIGIT_WORD_MULTS + digit_mults_masked + mask_per_digit),
+    )
 
     def per_bit_ns(base, masked):
         """A value bit's cost in a digit of `base`, at each measured table size."""
@@ -11347,14 +11371,20 @@ def define_figures():
     )
     guard(
         "narrow_bases_least_per_bit",
-        "without zero knowledge a value bit costs least in a digit of base 4 and next least in one of base 8, at every measured table size, and both cost less than a bit or a digit of base 16 to 64",
+        "without zero knowledge a value bit costs less in a digit of base 4 or of base 8 than in a bit or a digit of base 16 to 64, at every measured table size",
         all(
             per_bit_ns(n, False)[i] < per_bit_ns(b, False)[i]
             for n in (4, 8)
             for b in (2, 16, 32, 64)
             for i in sizes
-        )
-        and all(per_bit_ns(4, False)[i] < per_bit_ns(8, False)[i] for i in sizes),
+        ),
+    )
+    guard(
+        "base4_cheaper_at_smallest_only",
+        "without zero knowledge a value bit costs less in a digit of base 4 than in one of base 8 at the smallest measured table alone, and with zero knowledge at none",
+        [per_bit_ns(4, False)[i] < per_bit_ns(8, False)[i] for i in sizes]
+        == [True] + [False] * (len(sizes) - 1)
+        and not any(per_bit_ns(4, True)[i] < per_bit_ns(8, True)[i] for i in sizes),
     )
     for bits, name in ((1, "bit"), (3, "tribit")):
         fig(f"{name}_doodads", f"{digit_rule(bits, False):g}")
@@ -11385,18 +11415,20 @@ def define_figures():
     fig("selection_doodads_per_point", sig(2 * SELECTION_LIMBS * DOODADS_PER_NONZERO, 2))
     guard(
         "digit_cost_rule",
-        "a doodad is a little under four word multiplications; a bit costs four doodads and a tribit seven, one of them for the digit's commitment, with half a doodad more for a digit with zero knowledge; the mask costs 14 doodads for each digit of the step's length; a product term costs 10, or 8 and a half for each coefficient where they are counted; each digit's cost, the mask's, a counted term's and coefficient's, a BLAKE3 compression's, and a Keccak permutation's are within a twentieth of the rule",
+        "a doodad is a little under two word multiplications; a bit costs 13 doodads and a tribit 19, all in, about three of them to commit the digit and about five to build it, with one more for a digit with zero knowledge; the mask costs 30 doodads for each digit of the step's length; a product term costs 20, or 16 and one for each coefficient where they are counted; each digit's cost, the mask's, a counted term's and coefficient's, a BLAKE3 compression's, and a Keccak permutation's are within a twentieth of the rule",
         all(
             within(digit_cost(bits, masked), digit_rule(bits, masked))
             for bits in (1, 3)
             for masked in (False, True)
         )
         and within(mask_per_digit / rule_unit, DOODADS_PER_MASK_DIGIT)
+        and within(digit_mults / rule_unit, 3)
+        and within(WITNESS_DIGIT_WORD_MULTS / rule_unit, 5)
         and within(CONSTRAINT_TERM_WORD_MULTS / rule_unit, DOODADS_PER_WIDE_TERM)
         and within(NONZERO_SMALL_WORD_MULTS / rule_unit, DOODADS_PER_NONZERO)
         and within(bit_circuit_fit(BLAKE3_BITS, BLAKE3_PIOP), 1)
         and within(bit_circuit_fit(KECCAK_BITS, KECCAK_PIOP), 1)
-        and 3.5 < rule_unit < 4,
+        and 1.8 < rule_unit < 2,
     )
     guard(
         "kishu_step_room",
@@ -11499,7 +11531,7 @@ def define_figures():
         )
         / DIGITS[LatticeVariant.PASTA_Q64]
     )
-    cap_digit = masked_digit + RANGE_PRODUCT_WORD_MULTS
+    cap_digit = masked_digit + RANGE_PRODUCT_WORD_MULTS + WITNESS_DIGIT_WORD_MULTS
     cap_compression = BLAKE3_BITS * cap_digit + piop_word_mults(BLAKE3_PIOP)
     cap_net = {
         k: k * cap_compression - kishu_cap_work(k, cap_digit)
@@ -12674,6 +12706,7 @@ def define_figures():
             *(
                 f"{round(e['parts'][k])} ms"
                 for k in (
+                    "witness",
                     "trees",
                     "bit_sumcheck",
                     "opening",
@@ -12696,6 +12729,9 @@ def define_figures():
     fig("tanuki_limbs_bits_x", sig(tanuki_limbs["witness_bits"] / tanuki_js["witness_bits"], 2))
     tanuki_parts = tanuki_js["parts"]
     fig("tanuki_trees_pct", round(100 * tanuki_parts["trees"] / tanuki_js["prove_ms"]))
+    fig("tanuki_witness_ns", sig(WITNESS_BIT_NS, 2))
+    fig("tanuki_witness_ms", round(tanuki_parts["witness"]))
+    fig("kishu_witness_digit_mults", sig(WITNESS_DIGIT_WORD_MULTS, 2))
     tanuki_sumchecks = tanuki_parts["bit_sumcheck"] + tanuki_parts["constraints"]
     fig("tanuki_sumchecks_pct", round(100 * tanuki_sumchecks / tanuki_js["prove_ms"]))
     guard(
@@ -12802,7 +12838,7 @@ def define_figures():
         (
             "Building the witness",
             *(v["witness_ms"] for v in (tx_hybrid, tx_binary, tx_best)),
-            None,
+            tanuki_zk_parts["witness"],
         ),
         (
             "The commitment",
@@ -13065,11 +13101,8 @@ def define_figures():
     hst = {k: v * hk_untraced for k, v in hk["stage_ms"].items()}
     hk_by_part = hinoki_parts(hk)
     against = [
-        (
-            "The binary relation: its sum-check, and packing its witness",
-            (hk_by_part["binary"] + hk_by_part["packing"]) * hk_untraced,
-            0,
-        ),
+        ("The binary relation's sum-check", hk_by_part["binary"] * hk_untraced, 0),
+        ("Building the witness", hk_by_part["packing"] * hk_untraced, tanuki_parts["witness"]),
         ("The bit sum-check", hst["bits"], tanuki_parts["bit_sumcheck"]),
         ("The product trees", hst["product_trees"], tanuki_parts["trees"]),
         (
@@ -13120,19 +13153,24 @@ def define_figures():
     )
     guard(
         "tanuki_against_hinoki",
-        "having no binary relation is the largest of Tanuki's savings against Hinoki's measured proof of the IronwoodJoinSplit, at over three quarters of the whole saving",
+        "having no binary relation to prove is the largest of Tanuki's savings against Hinoki's measured proof of the IronwoodJoinSplit, at between nine twentieths and three fifths of the whole saving",
         max(savings, key=savings.get) == against[0][0]
-        and savings[against[0][0]] > 0.75 * tanuki_saving,
+        and 0.45 < savings[against[0][0]] / tanuki_saving < 0.6,
+    )
+    guard(
+        "tanuki_against_hinoki_witness",
+        "against Hinoki's measured proof of the IronwoodJoinSplit, building Tanuki's witness saves between a fifth and a third of the whole saving",
+        1 / 5 < savings[against[1][0]] / tanuki_saving < 1 / 3,
     )
     guard(
         "tanuki_against_hinoki_next",
         "against Hinoki's measured proof of the IronwoodJoinSplit, Tanuki's bit sum-check and its product trees each save between a tenth and a fifth of the whole saving",
-        all(0.1 < savings[against[i][0]] / tanuki_saving < 0.2 for i in (1, 2)),
+        all(0.1 < savings[against[i][0]] / tanuki_saving < 0.2 for i in (2, 3)),
     )
     guard(
         "tanuki_against_hinoki_constraints",
         "Tanuki's constraints are estimated to take longer than Hinoki's products and lookups over Pallas are measured to, for the IronwoodJoinSplit",
-        savings[against[3][0]] < 0,
+        savings[against[4][0]] < 0,
     )
     guard(
         "tanuki_more_bits",
@@ -13267,8 +13305,8 @@ def define_figures():
     )
     guard(
         "ironwood_joinsplit_one_step",
-        "at the 147-bit floor, with proof-carrying data Kishu's best configuration for the IronwoodJoinSplit takes two steps, by the limb route, and one proof with no proof-carrying data, which is by the fingerprint route and makes the opening proof too, takes less time than those steps, by between a sixth and a fifth",
-        0.8 * js_w < one_w < 5 / 6 * js_w
+        "at the 147-bit floor, with proof-carrying data Kishu's best configuration for the IronwoodJoinSplit takes two steps, by the limb route, and one proof with no proof-carrying data, which is by the fingerprint route and makes the opening proof too, takes less time than those steps, by between a fifth and a quarter",
+        0.75 * js_w < one_w < 0.8 * js_w
         and tx_steps(js_p, js, HashPolicy.BLAKE3) == 2
         and kishu_route(js_p["arith"]) == KishuMulRoute.LIMBS
         and js_route == KishuMulRoute.FINGERPRINT,

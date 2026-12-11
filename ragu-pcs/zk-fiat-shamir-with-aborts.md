@@ -434,13 +434,13 @@ attempts per fold.
   nanoseconds. These are costs at Pasta's modulus. What a post-quantum Zcash would prove with such a
   fold is a migration, which [the frontier page](pareto-template.html#transaction-prover) prices
   with Kishu, whose commitments are at a 64-bit modulus. Recovering one or four Tachyon or Ironwood
-  notes into a Zoodles note takes <!--fig:zk_note_migration_min_s-->0.148<!--/fig-->
-  to <!--fig:zk_note_migration_max_s-->0.281<!--/fig--> s of prover there without zero knowledge,
-  and <!--fig:zk_note_migration_zk_min_s-->0.297<!--/fig-->
-  to <!--fig:zk_note_migration_zk_max_s-->0.468<!--/fig--> s with
+  notes into a Zoodles note takes <!--fig:zk_note_migration_min_s-->0.153<!--/fig-->
+  to <!--fig:zk_note_migration_max_s-->0.299<!--/fig--> s of prover there without zero knowledge,
+  and <!--fig:zk_note_migration_zk_min_s-->0.302<!--/fig-->
+  to <!--fig:zk_note_migration_zk_max_s-->0.485<!--/fig--> s with
   it. <!--guard:kishu_migration_zk_overhead:b6f488-->So zero knowledge
-  adds <!--fig:zk_note_zk_over_plain_pct_min-->56<!--/fig-->
-  to <!--fig:zk_note_zk_over_plain_pct_max-->100<!--/fig--> percent to such a transaction: the mask,
+  adds <!--fig:zk_note_zk_over_plain_pct_min-->54<!--/fig-->
+  to <!--fig:zk_note_zk_over_plain_pct_max-->98<!--/fig--> percent to such a transaction: the mask,
   and an opening of the masked accumulator, whose coordinates are several times as wide as the
   unmasked digits.<!--/guard--> [§5.8](#58-the-users-online-cost) moves the attempts and the
   obligations off the device's critical path. The merge circuit sees only the accepted attempt.
@@ -605,7 +605,7 @@ take a tenth digit plane. The page's transaction measure prices the user's whole
 each attempt commits the whole mask. On the page's $\ell_\infty$ route
 ([§5.5](#55-checking-the-ranks-with-akitas-estimator)) the matrix does not move across these widths,
 so that measure alone prefers a far wider mask, and 48 is
-within <!--fig:kishu_zk_alpha_page_excess_pct-->6.3<!--/fig--> percent of its least ([its
+within <!--fig:kishu_zk_alpha_page_excess_pct-->5.8<!--/fig--> percent of its least ([its
 zero-knowledge section](pareto-template.html#zero-knowledge)); what a wider mask costs there is
 outside the measure, the coordinates' bits and digit planes in the transfer and the aggregator's
 range checks, and the public merges' rate. On this section's Euclidean route a wider mask costs rank

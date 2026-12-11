@@ -266,7 +266,7 @@ its best configuration, at the 147-bit floor with BLAKE3 and with zero knowledge
 
 | Proof system | Circuit | Steps | Time | Proof |
 |---|---|---|---|---|
-| Kishu, in one proof | <!--fig:app_ironwood_joinsplit_kishu-->2.26 million<!--/fig--> digits | 1 | <!--fig:tx_ironwood_joinsplit_one_step_s-->0.316<!--/fig--> s | <!--fig:tx_ironwood_joinsplit_one_step_kb-->74 kbytes<!--/fig--> |
+| Kishu, in one proof | <!--fig:app_ironwood_joinsplit_kishu-->2.26 million<!--/fig--> digits | 1 | <!--fig:tx_ironwood_joinsplit_one_step_s-->0.324<!--/fig--> s | <!--fig:tx_ironwood_joinsplit_one_step_kb-->74 kbytes<!--/fig--> |
 | BitZ, in one proof | <!--fig:app_ironwood_joinsplit_bitz-->6.08 million<!--/fig--> bits | <!--fig:tx_ironwood_joinsplit_bitz_zk_steps-->1<!--/fig--> | <!--fig:tx_ironwood_joinsplit_bitz_zk_s-->0.0732<!--/fig--> s | <!--fig:tx_ironwood_joinsplit_bitz_zk_kb-->315 kbytes<!--/fig--> |
 | Flock with ARC | <!--fig:app_ironwood_joinsplit_flock-->957 million<!--/fig--> AND gates | <!--fig:tx_ironwood_joinsplit_flock_zk_steps-->229<!--/fig--> | <!--fig:tx_ironwood_joinsplit_flock_zk_s-->73.6<!--/fig--> s | <!--fig:tx_ironwood_joinsplit_flock_zk_kb-->378 kbytes<!--/fig--> |
 
@@ -293,8 +293,8 @@ the opening proof itself. Kishu so at each floor, with zero knowledge, on one co
 
 | Floor and hash | Step | Time | Proof |
 |---|---|---|---|
-| 170 bits, BLAKE2b-384 | <!--fig:tx_ironwood_joinsplit_level3_one_step_rank-->$2^{22}$<!--/fig--> digits | <!--fig:tx_ironwood_joinsplit_level3_one_step_s-->0.434<!--/fig--> s | <!--fig:tx_ironwood_joinsplit_level3_one_step_kb-->87 kbytes<!--/fig--> |
-| 147 bits, BLAKE3 | <!--fig:tx_ironwood_joinsplit_one_step_rank-->$1.125 \times 2^{21}$<!--/fig--> digits | <!--fig:tx_ironwood_joinsplit_one_step_s-->0.316<!--/fig--> s | <!--fig:tx_ironwood_joinsplit_one_step_kb-->74 kbytes<!--/fig--> |
+| 170 bits, BLAKE2b-384 | <!--fig:tx_ironwood_joinsplit_level3_one_step_rank-->$2^{22}$<!--/fig--> digits | <!--fig:tx_ironwood_joinsplit_level3_one_step_s-->0.448<!--/fig--> s | <!--fig:tx_ironwood_joinsplit_level3_one_step_kb-->87 kbytes<!--/fig--> |
+| 147 bits, BLAKE3 | <!--fig:tx_ironwood_joinsplit_one_step_rank-->$1.125 \times 2^{21}$<!--/fig--> digits | <!--fig:tx_ironwood_joinsplit_one_step_s-->0.324<!--/fig--> s | <!--fig:tx_ironwood_joinsplit_one_step_kb-->74 kbytes<!--/fig--> |
 
 The proof's size is the frontier page's for that configuration. At the 170-bit floor the
 step <!--guard:ironwood_joinsplit_level3_dearer:3adc97-->takes <!--fig:tx_ironwood_joinsplit_level3_one_step_x-->1.4<!--/fig-->
@@ -305,11 +305,11 @@ opening proof is <!--fig:tx_ironwood_joinsplit_level3_one_step_opening_s-->0.275
 opening prover on a dense polynomial.
 
 With proof-carrying data, Kishu's best configuration at the 147-bit floor
-is <!--guard:ironwood_joinsplit_one_step:9efeec--><!--fig:tx_ironwood_joinsplit_kishu_zk_steps-->2<!--/fig-->
+is <!--guard:ironwood_joinsplit_one_step:afc8de--><!--fig:tx_ironwood_joinsplit_kishu_zk_steps-->2<!--/fig-->
 steps of <!--fig:tx_ironwood_joinsplit_kishu_zk_rank-->$1.5 \times 2^{21}$<!--/fig--> digits,
 by <!--fig:ijs_kishu_pcd_route-->limbs<!--/fig-->, which
-take <!--fig:tx_ironwood_joinsplit_kishu_zk_s-->0.395<!--/fig--> s up to the handoff. The one proof
-takes <!--fig:tx_ironwood_joinsplit_one_step_less_pct-->20<!--/fig-->% less time than that, and it
+take <!--fig:tx_ironwood_joinsplit_kishu_zk_s-->0.414<!--/fig--> s up to the handoff. The one proof
+takes <!--fig:tx_ironwood_joinsplit_one_step_less_pct-->22<!--/fig-->% less time than that, and it
 makes the opening proof as well.<!--/guard--> The steps' time leaves the opening proof to an
 aggregator.
 

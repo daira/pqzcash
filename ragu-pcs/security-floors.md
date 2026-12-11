@@ -169,7 +169,7 @@ statement, and a signature scheme's own hash.
 The frontier page's [choice of hashes](pareto-template.html#hashes-in-circuits) gives two other
 readings of this floor, for comparison with that one. With the box "SHA3-384 as 192-bit hash"
 ticked, the hash is SHA3-384. Its capacity is 768 bits, and in Kishu its permutation
-costs <!--fig:keccak_over_blake3_kishu-->13<!--/fig--> times a BLAKE3 compression. Under
+costs <!--fig:keccak_over_blake3_kishu-->12<!--/fig--> times a BLAKE3 compression. Under
 "conventional hashes only (BLAKE3)" the hash is BLAKE3 at this floor too: the lattice parameters are
 this floor's, and the hashing has a proof only up to the work above.
 
@@ -239,7 +239,7 @@ is <!--fig:level3_kishu_merge_digits_m-->2.7<!--/fig--> million digits,
 against <!--fig:kishu_merge_digits_m-->1.2<!--/fig--> million at 147 bits, so its shortest step
 is <!--fig:level3_kishu_shortest_step-->$1.75 \times 2^{21}$<!--/fig--> digits
 against <!--fig:kishu_shortest_step-->$1.625 \times 2^{20}$<!--/fig-->. The merge's commitments
-cost <!--fig:level3_kishu_prover_x-->3.5<!--/fig--> times as much and the
+cost <!--fig:level3_kishu_prover_x-->3.0<!--/fig--> times as much and the
 proof <!--fig:level3_kishu_bytes_pct-->18<!--/fig-->% larger.<!--/guard--> In Kishu's cubic
 extension a multiplication is six field products with three values of output. Its sum-checks'
 prover, measured in the quadratic extension, is taken at twice that rate, for the six field products
@@ -282,11 +282,11 @@ A signature scheme at the 192-bit level compounds its cost with the proof system
 only, the frontier page's transaction list has a Zoodles transaction whose two spends are authorized
 by one SLH-DSA-SHAKE-192s signature, which the [SLH-DSA page](auth-slhdsa.md)
 describes: <!--fig:app_zoodles_slhdsa192s_kishu-->283 million<!--/fig--> of Kishu's digits, which
-Kishu proves with zero knowledge in <!--fig:sigtx_slhdsa_147_s-->9.94<!--/fig--> s on one core at
-the default floor with BLAKE3, and in <!--fig:sigtx_slhdsa_level3_blake2b_s-->13.1<!--/fig--> s at
+Kishu proves with zero knowledge in <!--fig:sigtx_slhdsa_147_s-->10.9<!--/fig--> s on one core at
+the default floor with BLAKE3, and in <!--fig:sigtx_slhdsa_level3_blake2b_s-->14.1<!--/fig--> s at
 this floor with BLAKE2b-384. With leanSPHINCS over BLAKE3 as the signature those
-are <!--fig:sigtx_leansphincs_147_s-->0.365<!--/fig--> s
-and <!--fig:sigtx_leansphincs_level3_blake2b_s-->0.474<!--/fig--> s.
+are <!--fig:sigtx_leansphincs_147_s-->0.381<!--/fig--> s
+and <!--fig:sigtx_leansphincs_level3_blake2b_s-->0.488<!--/fig--> s.
 
 ## How much to trust the Module-SIS parameters
 

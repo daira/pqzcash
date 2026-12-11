@@ -648,19 +648,19 @@ digits: a committed bit is one digit, and its arithmetic is native over the 64-b
 quadratic extension, each product's output committed as
 tribits, <!--fig:e_mult_digits-->44<!--/fig--> digits. In a step of $2^{21}$ digits with BLAKE3 it
 comes to a proof of <!--fig:kishu21_blake3_kb-->74 kbytes<!--/fig-->, a merge prover
-of <!--fig:kishu21_blake3_prover-->2.2e7<!--/fig--> word multiplications for the merge's
+of <!--fig:kishu21_blake3_prover-->3.6e7<!--/fig--> word multiplications for the merge's
 commitments, and a merge of <!--fig:kishu21_blake3_digits-->1.2 million<!--/fig--> digits in the
 sum-check form; with
-Poseidon <!--fig:kishu21_poseidon_kb-->74 kbytes<!--/fig-->, <!--fig:kishu21_poseidon_prover-->1.3e7<!--/fig-->
+Poseidon <!--fig:kishu21_poseidon_kb-->74 kbytes<!--/fig-->, <!--fig:kishu21_poseidon_prover-->2.1e7<!--/fig-->
 and <!--fig:kishu21_poseidon_digits-->0.72 million<!--/fig--> digits. The Booleanity projection's
 verifier scans <!--fig:bool_projection_scan-->3.1 million<!--/fig--> public coefficients, which
 recursion cannot afford. So against BitZ at step rank 17 its proof
 is <!--fig:kishu_vs_bitz_bytes-->7.3<!--/fig--> times smaller and its merge
-prover <!--fig:kishu_vs_bitz_prover_min-->51<!--/fig-->
-to <!--fig:kishu_vs_bitz_prover_max-->87<!--/fig-->
+prover <!--fig:kishu_vs_bitz_prover_min-->32<!--/fig-->
+to <!--fig:kishu_vs_bitz_prover_max-->53<!--/fig-->
 times. <!--guard:kishu_blake3_dominates_pasta_q64:c39183-->Against the 64-bit Akita variant, which
 commits every wire of a hash gate as a 255-bit value, its merge prover under BLAKE3
-is <!--fig:kishu_vs_pasta_q64_blake3_prover-->140<!--/fig--> times smaller, so under conventional
+is <!--fig:kishu_vs_pasta_q64_blake3_prover-->84<!--/fig--> times smaller, so under conventional
 hashes it dominates that variant on every measure but the merge's count, whose units
 differ.<!--/guard--> Quang Dao thinks the prover is likely overestimated here: the commitment rows
 are sized by the loose security analysis, with its grinding, and a tighter analysis would cut them,
@@ -674,7 +674,7 @@ a BLAKE3 compression in the quantum-key signature. In Kishu a Boolean hash costs
 and the integer arithmetic simulates $\mathbb{F}_p$ without a bit decomposition per operation, with
 range checks free. Costed component by component in this arithmetization, the recovery circuit
 is <!--fig:app_recovery_kishu_limbs-->1.9 million<!--/fig--> digits by the limb route
-or <!--fig:app_recovery_kishu_fingerprint-->0.85 million<!--/fig--> by the fingerprint route, since
+or <!--fig:app_recovery_kishu_fingerprint-->0.84 million<!--/fig--> by the fingerprint route, since
 a Pasta multiplication cannot be checked modulo one fixed field alone, so either its limbs' carries
 are committed or BitZ's random-prime fingerprint runs in three instances whose column sums are
 committed per step, against <!--fig:app_recovery_pasta_poseidon-->550,000<!--/fig--> Pasta gates,
