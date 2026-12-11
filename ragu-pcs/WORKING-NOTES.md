@@ -8931,3 +8931,58 @@ families at one proof size.
 **How to work here**: a command holds one here-document; scratch never goes under the system's
 temporary directory; and a reason that someone gives for a result is quoted as theirs until the
 code or a measurement bears it out.
+
+## 2026-12-11: the Tanuki experiment measured, the constraint term's rate, and the witness
+
+Branch `tanuki`, draft zcash/pqzcash#53, pushed up to the notes of the entry above, with its
+description rewritten then. The three commits of this entry are local.
+
+**The experiment.** Its driver is the branch `tanuki-experiment` of zcash/orchard, which pins the
+branch `tanuki-experiment-recovery` of zcash/halo2. Measured as Hinoki is, on one thread, with
+synthesis left out: the hybrid from the same build 320 ms; the experiment with the hashes kept in
+the binary relation 442 ms; with the hashes as words over the 64-bit field and each XOR committed
+678 ms; with the XORs inlined 592 ms; with the gates' advice substituted as well 505 ms. By stage,
+that last variant's commitment and opening agree with Tanuki's estimate within a tenth. Its two
+sum-checks do not: 320 ms where the estimate charged 65 ms. The bit sum-check is 174 ms with the
+hashes as words and 54 ms with them in the binary relation, since each hash bit has a weight of its
+own and the routine is fast only for a word's bits. The constraints are 146 ms, of which 105 ms is
+902,144 products of two bits at 116 ns each. The quotient over the integers, which I had guessed
+was the cost, is 15 ms.
+
+**The constraint term's rate.** A term in Kishu and Tanuki had the Booleanity sum-check's rate,
+3.3 ns, which Akita reaches by small tables that a constraint cannot use. It is now the hybrid's
+measured bit sum-check rate, 10.2 ns for each padded bit (the user), and the range check's products
+keep the old rate. Two programs measure an unstructured product near ten times the new charge:
+Akita's range check at base 64, and the experiment. So the charge may still be generous, and the
+pages say so.
+
+**The witness.** Building the witness is charged in Kishu, for each digit, and in Tanuki, for each
+bit, at the experiment's measured 3.2 ns. Synthesis is in no family's time, and will not affect
+which proof system is chosen (the user).
+
+**The doodad is halved** (the user: the rule is the all-in cost of using a digit, so building it
+goes in, and 6.5 and 9.5 were awkward). A bit is 13 and a tribit 19; one more with zero knowledge;
+the mask 30 for each digit of the step's length; a term 20, or 16 and one for each coefficient.
+
+**The figures as they stand**, the IronwoodJoinSplit at the default floor. Kishu with zero
+knowledge: 0.324 s in one proof, 0.414 s with proof-carrying data. Kishu's one proof with no zero
+knowledge: 174 ms. Tanuki: 234 ms, and 253 ms with Hinoki's masking. Hinoki's hybrid, measured:
+0.319 s.
+
+**Checked and found sound**: Kishu needs no sum-check of its own for its linear claim. Akita's
+second stage is a sum-check over the committed digits that takes the opening claim as a public
+table of weights, fused with its relation, so a claim with arbitrary weights joins that stage.
+
+**Next** (the user): the range of rates extended so that Hinoki and Tanuki can be compared with BitZ
+at one proof size, which is a benchmark.
+
+**Open**: a sum-check with a path made for single bits and for products of bits, which would test
+the rate; whether a dense table of weights costs Akita's second stage more than the weights that
+its measured opening had; the pull request's description, which says that the experiment's
+slowness is not investigated; whether a merge can defer the fingerprint route's weights to the
+decider, which is next in the user's order; the sketch's two holes; Goldilocks as the checking
+field; rates measured across families at one proof size.
+
+**How to work here**: a guard that keeps a list of its own can drift from the page, so it reads
+the list that the figures come from; a table column must not hold two quantities at two rates; and
+a guess at where a program's time goes is checked against its stage timers before it is told.
