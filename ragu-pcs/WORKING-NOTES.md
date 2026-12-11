@@ -8804,7 +8804,7 @@ Tanuki has two; a share for the PIOP that is taken from the paper's table for an
 no grinding charged to BitZ.
 
 **Open**: the form of the weights; rates measured across families, BitZ at Hinoki's and Hinoki at
-BitZ's, so that they compare at one proof size (the user, for later); Tanuki with a checking field
+BitZ's, so that they compare at the same rate (the user, for later); Tanuki with a checking field
 of one prime of about 110 bits, which would give one tree a column; uncommitted intermediates
 after Aerie; and the open items of the entry above.
 
@@ -8926,7 +8926,7 @@ takes 751 ms where the hybrid takes 515 ms on its author's machine, which needs 
 that drives it, not yet found, and a timed run; then whether a merge can defer the fingerprint
 route's weights to the decider. Also open: the page's Tanuki guards hold several claims each; the
 sketch's two holes; Goldilocks as the checking field (the user, for later); rates measured across
-families at one proof size.
+families at the same rate.
 
 **How to work here**: a command holds one here-document; scratch never goes under the system's
 temporary directory; and a reason that someone gives for a result is quoted as theirs until the
@@ -8974,14 +8974,14 @@ second stage is a sum-check over the committed digits that takes the opening cla
 table of weights, fused with its relation, so a claim with arbitrary weights joins that stage.
 
 **Next** (the user): the range of rates extended so that Hinoki and Tanuki can be compared with BitZ
-at one proof size, which is a benchmark.
+at the same rate, which is a benchmark.
 
 **Open**: a sum-check with a path made for single bits and for products of bits, which would test
 the rate; whether a dense table of weights costs Akita's second stage more than the weights that
 its measured opening had; the pull request's description, which says that the experiment's
 slowness is not investigated; whether a merge can defer the fingerprint route's weights to the
 decider, which is next in the user's order; the sketch's two holes; Goldilocks as the checking
-field; rates measured across families at one proof size.
+field; rates measured across families at the same rate.
 
 **How to work here**: a guard that keeps a list of its own can drift from the page, so it reads
 the list that the figures come from; a table column must not hold two quantities at two rates; and
@@ -9002,8 +9002,11 @@ configuration of the family (the user). The sweep's own run at 1/64 is 3% above 
 table: the times are good to about that, since the opening's grinding is a random search.
 
 **The pull request ends here** (the user). Left for later work: BitZ at lower rates, which would
-give its proof size at Hinoki's rates and needs a reading of what its proof-of-concept accepts;
+compare the two at the same rate (it is not known that BitZ can reach Hinoki's proof size) and
+needs a reading of what its proof-of-concept accepts;
 whether a merge can defer the fingerprint route's weights to the decider; a sum-check with a path
 made for single bits and for products of bits; whether a dense table of weights costs Akita's
-second stage more; the sketch's two holes; Goldilocks as the checking field; and the device's
-leaf in the hardware-wallet pages, whose digits are not charged for being built.
+second stage more; the sketch's two holes; and Goldilocks as the checking field.
+
+**The device's leaf** in the hardware-wallet pages is charged for building its digits as a step's
+digits are (the user): its online work is 0.275 ms on an M4 core, from 0.239 ms.
