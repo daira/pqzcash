@@ -30,7 +30,7 @@ takes <!--fig:tx_recovery_kishu_zk_s-->0.298<!--/fig--> s on one core
 in <!--fig:tx_recovery_kishu_zk_steps-->2<!--/fig--> steps
 of <!--fig:tx_recovery_kishu_zk_rank-->$1.625 \times 2^{20}$<!--/fig--> digits. BitZ with zero
 knowledge takes <!--fig:tx_recovery_bitz_zk_s-->0.443<!--/fig--> s, and
-Flock <!--fig:tx_recovery_flock_zk_s-->31.8<!--/fig--> s.
+Flock <!--fig:tx_recovery_flock_zk_s-->31.2<!--/fig--> s.
 
 ## The signature method as an arm of the Recovery Statement
 
@@ -109,7 +109,7 @@ of the circuit, and <!--fig:recovery_key_doodads_zk_pct-->30<!--/fig--> percent
 zero knowledge. <!--guard:recovery_shared_key_saves:cbb9d9-->A zero-knowledge recovery transaction
 of four notes under one key takes <!--fig:tx_recovery4_shared_kishu_zk_s-->0.459<!--/fig--> s, where
 four notes each with its own authorization
-take <!--fig:tx_recovery4_separate_kishu_zk_s-->0.501<!--/fig--> s: <!--fig:tx_recovery4_shared_saving_pct-->8<!--/fig--> percent
+take <!--fig:tx_recovery4_separate_kishu_zk_s-->0.500<!--/fig--> s: <!--fig:tx_recovery4_shared_saving_pct-->8<!--/fig--> percent
 less. For two notes it is <!--fig:tx_recovery2_shared_kishu_zk_s-->0.350<!--/fig--> s
 against <!--fig:tx_recovery2_separate_kishu_zk_s-->0.368<!--/fig--> s, <!--fig:tx_recovery2_shared_saving_pct-->5<!--/fig--> percent
 less. The saving is less than the key's share, since most of a transaction's time is the opening of
@@ -127,8 +127,8 @@ under one key:
 
 | Scheme | Each note with its own authorization | The key's part proved once | Saving |
 |---|---:|---:|---:|
-| Kishu, zero knowledge | <!--fig:tx_recovery4_separate_kishu_zk_s-->0.501<!--/fig--> s | <!--fig:tx_recovery4_shared_kishu_zk_s-->0.459<!--/fig--> s | <!--fig:tx_recovery4_shared_saving_pct-->8<!--/fig-->% |
-| Flock with ARC | <!--fig:tx_recovery4_separate_flock_s-->126<!--/fig--> s | <!--fig:tx_recovery4_shared_flock_s-->113<!--/fig--> s | <!--fig:tx_recovery4_shared_flock_saving_pct-->11<!--/fig-->% |
+| Kishu, zero knowledge | <!--fig:tx_recovery4_separate_kishu_zk_s-->0.500<!--/fig--> s | <!--fig:tx_recovery4_shared_kishu_zk_s-->0.459<!--/fig--> s | <!--fig:tx_recovery4_shared_saving_pct-->8<!--/fig-->% |
+| Flock with ARC | <!--fig:tx_recovery4_separate_flock_s-->124<!--/fig--> s | <!--fig:tx_recovery4_shared_flock_s-->111<!--/fig--> s | <!--fig:tx_recovery4_shared_flock_saving_pct-->11<!--/fig-->% |
 | BitZ with ARC, zero knowledge | <!--fig:tx_recovery4_separate_bitz_s-->0.625<!--/fig--> s | <!--fig:tx_recovery4_shared_bitz_s-->0.505<!--/fig--> s | <!--fig:tx_recovery4_shared_bitz_saving_pct-->19<!--/fig-->% |
 
 ## The IronwoodJoinSplit

@@ -82,10 +82,10 @@ The table gives the estimates for a proof on one thread, by part.
 <table class="compact">
 <thead><tr><th>Circuit</th><th>Pallas by</th><th>Witness bits</th><th>Building the witness</th><th>Trees</th><th>Bit sum-check</th><th>Rest of opening</th><th>Commit-<br>ment</th><th>Grinding</th><th>Constraints</th><th>Proof</th><th>Proof size</th></tr></thead>
 <tbody><!--fig:tanuki_rows-->
-<tr><td>The IronwoodJoinSplit</td><td>limbs</td><td style="text-align: right">10.9 million</td><td style="text-align: right">34 ms</td><td style="text-align: right">179 ms</td><td style="text-align: right">118 ms</td><td style="text-align: right">92 ms</td><td style="text-align: right">131 ms</td><td style="text-align: right">16 ms</td><td style="text-align: right">27 ms</td><td style="text-align: right">596 ms</td><td style="text-align: right">76 kbytes</td></tr>
-<tr><td>The IronwoodJoinSplit</td><td>fingerprint</td><td style="text-align: right">3.98 million</td><td style="text-align: right">13 ms</td><td style="text-align: right">66 ms</td><td style="text-align: right">30 ms</td><td style="text-align: right">34 ms</td><td style="text-align: right">33 ms</td><td style="text-align: right">16 ms</td><td style="text-align: right">19 ms</td><td style="text-align: right">209 ms</td><td style="text-align: right">65 kbytes</td></tr>
-<tr><td>A recovery transaction of one input</td><td>limbs</td><td style="text-align: right">4.57 million</td><td style="text-align: right">15 ms</td><td style="text-align: right">75 ms</td><td style="text-align: right">59 ms</td><td style="text-align: right">39 ms</td><td style="text-align: right">65 ms</td><td style="text-align: right">16 ms</td><td style="text-align: right">10 ms</td><td style="text-align: right">279 ms</td><td style="text-align: right">71 kbytes</td></tr>
-<tr><td>A recovery transaction of one input</td><td>fingerprint</td><td style="text-align: right">1.59 million</td><td style="text-align: right">5 ms</td><td style="text-align: right">27 ms</td><td style="text-align: right">15 ms</td><td style="text-align: right">13 ms</td><td style="text-align: right">16 ms</td><td style="text-align: right">16 ms</td><td style="text-align: right">7 ms</td><td style="text-align: right">99 ms</td><td style="text-align: right">59 kbytes</td></tr>
+<tr><td>The IronwoodJoinSplit</td><td>limbs</td><td style="text-align: right">10.7 million</td><td style="text-align: right">34 ms</td><td style="text-align: right">177 ms</td><td style="text-align: right">118 ms</td><td style="text-align: right">91 ms</td><td style="text-align: right">131 ms</td><td style="text-align: right">16 ms</td><td style="text-align: right">27 ms</td><td style="text-align: right">592 ms</td><td style="text-align: right">76 kbytes</td></tr>
+<tr><td>The IronwoodJoinSplit</td><td>fingerprint</td><td style="text-align: right">3.95 million</td><td style="text-align: right">13 ms</td><td style="text-align: right">66 ms</td><td style="text-align: right">30 ms</td><td style="text-align: right">33 ms</td><td style="text-align: right">33 ms</td><td style="text-align: right">16 ms</td><td style="text-align: right">19 ms</td><td style="text-align: right">208 ms</td><td style="text-align: right">65 kbytes</td></tr>
+<tr><td>A recovery transaction of one input</td><td>limbs</td><td style="text-align: right">4.51 million</td><td style="text-align: right">14 ms</td><td style="text-align: right">74 ms</td><td style="text-align: right">59 ms</td><td style="text-align: right">38 ms</td><td style="text-align: right">65 ms</td><td style="text-align: right">16 ms</td><td style="text-align: right">10 ms</td><td style="text-align: right">277 ms</td><td style="text-align: right">71 kbytes</td></tr>
+<tr><td>A recovery transaction of one input</td><td>fingerprint</td><td style="text-align: right">1.58 million</td><td style="text-align: right">5 ms</td><td style="text-align: right">27 ms</td><td style="text-align: right">15 ms</td><td style="text-align: right">13 ms</td><td style="text-align: right">16 ms</td><td style="text-align: right">16 ms</td><td style="text-align: right">7 ms</td><td style="text-align: right">99 ms</td><td style="text-align: right">59 kbytes</td></tr>
 <tr><td>A Bonsai verifier</td><td>none in it</td><td style="text-align: right">16.5 million</td><td style="text-align: right">52 ms</td><td style="text-align: right">271 ms</td><td style="text-align: right">118 ms</td><td style="text-align: right">140 ms</td><td style="text-align: right">131 ms</td><td style="text-align: right">16 ms</td><td style="text-align: right">113 ms</td><td style="text-align: right">841 ms</td><td style="text-align: right">76 kbytes</td></tr>
 <tr><td>A Bonsai verifier with BLAKE3 for BLAKE2s</td><td>none in it</td><td style="text-align: right">14.4 million</td><td style="text-align: right">46 ms</td><td style="text-align: right">237 ms</td><td style="text-align: right">118 ms</td><td style="text-align: right">122 ms</td><td style="text-align: right">131 ms</td><td style="text-align: right">16 ms</td><td style="text-align: right">98 ms</td><td style="text-align: right">767 ms</td><td style="text-align: right">76 kbytes</td></tr>
 <tr><td>A leanSPHINCS verifier with BLAKE3</td><td>none in it</td><td style="text-align: right">3.41 million</td><td style="text-align: right">11 ms</td><td style="text-align: right">57 ms</td><td style="text-align: right">30 ms</td><td style="text-align: right">29 ms</td><td style="text-align: right">33 ms</td><td style="text-align: right">16 ms</td><td style="text-align: right">23 ms</td><td style="text-align: right">198 ms</td><td style="text-align: right">65 kbytes</td></tr>
@@ -100,14 +100,14 @@ follows the bits. So Tanuki's configurations take the fingerprint route.<!--/gua
 two routes are closer, because Akita's cost follows a digit's size and not only the count.
 
 For <!--guard:tanuki_parts:287583-->the IronwoodJoinSplit by the fingerprint route the product trees
-are the largest part, at <!--fig:tanuki_trees_pct-->31<!--/fig-->%, even at two
+are the largest part, at <!--fig:tanuki_trees_pct-->32<!--/fig-->%, even at two
 digits.<!--/guard--> <!--guard:tanuki_sumchecks:647684-->The bit sum-check and the constraints
 together are <!--fig:tanuki_sumchecks_pct-->23<!--/fig-->%.<!--/guard--> Both are at one rate, and
 that rate is transplanted. The hybrid's bit sum-check is a weighted sum-check over the same field,
 but its words have weights in geometric progression. A hash's single bits and a constraint's
 products do not, so this part of the estimate may be generous.
 
-That <!--guard:tanuki_against_others:d1c8a5-->estimate, <!--fig:tanuki_ijs_ms-->209<!--/fig--> ms,
+That <!--guard:tanuki_against_others:d1c8a5-->estimate, <!--fig:tanuki_ijs_ms-->208<!--/fig--> ms,
 is <!--fig:tanuki_under_hinoki_pct-->41<!--/fig-->% under
 the <!--fig:hinoki_prove_s-->0.353<!--/fig--> s that Hinoki's earlier prover is measured at for the
 same statement with no masking.<!--/guard--> That is the only measurement of Hinoki with none. Its
@@ -115,7 +115,7 @@ proof is <!--fig:tanuki_ijs_kb-->65 kbytes<!--/fig-->, and its assumptions are 
 Hinoki's are.
 
 Against <!--guard:tanuki_against_kishu:41866c-->Kishu, the estimate
-is <!--fig:tanuki_over_kishu_pct-->23<!--/fig-->% above
+is <!--fig:tanuki_over_kishu_pct-->22<!--/fig-->% above
 the <!--fig:tanuki_kishu_ijs_ms-->170<!--/fig--> ms that the model gives one proof with no zero
 knowledge.<!--/guard--> <!--guard:tanuki_against_kishu_recovery:bae790-->For a recovery transaction
 of one input it is <!--fig:tanuki_recovery_ms-->99<!--/fig--> ms against
@@ -139,8 +139,8 @@ masked.
 <tr><td>The bit sum-check</td><td style="text-align: right">30 ms</td><td style="text-align: right">30 ms</td><td style="text-align: right">0 ms</td></tr>
 <tr><td>The product trees</td><td style="text-align: right">47 ms</td><td style="text-align: right">66 ms</td><td style="text-align: right">-18 ms</td></tr>
 <tr><td>The binary relation's claim, and the ring switch</td><td style="text-align: right">61 ms</td><td style="text-align: right">0 ms</td><td style="text-align: right">61 ms</td></tr>
-<tr><td>The rest of the opening, with its grinding</td><td style="text-align: right">44 ms</td><td style="text-align: right">59 ms</td><td style="text-align: right">-16 ms</td></tr>
-<tr><td>A proof</td><td style="text-align: right">272 ms</td><td style="text-align: right">228 ms</td><td style="text-align: right">45 ms</td></tr><!--/fig--></tbody>
+<tr><td>The rest of the opening, with its grinding</td><td style="text-align: right">44 ms</td><td style="text-align: right">59 ms</td><td style="text-align: right">-15 ms</td></tr>
+<tr><td>A proof</td><td style="text-align: right">272 ms</td><td style="text-align: right">227 ms</td><td style="text-align: right">45 ms</td></tr><!--/fig--></tbody>
 </table>
 
 Each <!--guard:tanuki_against_hinoki_sums:b77eea-->column sums to its proof's time.<!--/guard-->
@@ -190,7 +190,7 @@ of its opening are scaled so. Its two sum-checks and its trees are not. Their ra
 the hybrid's proof, which is masked, so the estimate with no zero knowledge already pays for
 masking them. The proof and the verifier have what the masking adds to Hinoki's.
 
-That <!--guard:tanuki_zk:812d86-->gives <!--fig:tanuki_zk_ijs_ms-->228<!--/fig--> ms for the
+That <!--guard:tanuki_zk:812d86-->gives <!--fig:tanuki_zk_ijs_ms-->227<!--/fig--> ms for the
 IronwoodJoinSplit, <!--fig:tanuki_zk_over_pct-->9<!--/fig-->% more than with
 none.<!--/guard--> <!--guard:tanuki_zk_against_hinoki:92a2e0-->Hinoki's hybrid prover, which is
 masked, is measured at <!--fig:tanuki_zk_hinoki_ms-->272<!--/fig--> ms for
@@ -312,7 +312,7 @@ estimate with Hinoki's masking. The experiment's proofs are masked, as the hybri
 <tr><td>The reductions over Pallas, or the constraints</td><td style="text-align: right">18 ms</td><td style="text-align: right">45 ms</td><td style="text-align: right">146 ms</td><td style="text-align: right">19 ms</td></tr>
 <tr><td>The bit sum-check</td><td style="text-align: right">43 ms</td><td style="text-align: right">54 ms</td><td style="text-align: right">174 ms</td><td style="text-align: right">30 ms</td></tr>
 <tr><td>The opening</td><td style="text-align: right">184 ms</td><td style="text-align: right">220 ms</td><td style="text-align: right">135 ms</td><td style="text-align: right">125 ms</td></tr>
-<tr><td>A proof</td><td style="text-align: right">331 ms</td><td style="text-align: right">445 ms</td><td style="text-align: right">509 ms</td><td style="text-align: right">228 ms</td></tr><!--/fig--></tbody>
+<tr><td>A proof</td><td style="text-align: right">331 ms</td><td style="text-align: right">445 ms</td><td style="text-align: right">509 ms</td><td style="text-align: right">227 ms</td></tr><!--/fig--></tbody>
 </table>
 
 A <!--guard:tanuki_experiment_stages_sum:3b5a48-->variant's stages sum to its proof.<!--/guard-->

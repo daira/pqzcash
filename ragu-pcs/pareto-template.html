@@ -1025,10 +1025,10 @@ code { font-family: var(--mono); font-size: 0.92em; }
   <p>The decider is the measured verifier at the paper's
   slope, <!--fig:flock_akita_decider_ms-->5.40<!--/fig--> ms, where the $\mathbb{F}_2$ family's
   is <!--fig:f2_decider_ms_min-->0.404<!--/fig--> ms. In the transaction measure a Pasta gate of the
-  recovery circuit is about <!--fig:ands_per_pasta_gate-->533<!--/fig--> AND gates here, since a
+  recovery circuit is about <!--fig:ands_per_pasta_gate-->525<!--/fig--> AND gates here, since a
   Pallas multiplication in a Boolean circuit is about <!--fig:bool_mult_ands-->120,000<!--/fig--> of
   them. So the recovery circuit costs
-  about <!--fig:flock_akita_mults_per_pasta_gate-->5,800<!--/fig--> word multiplications per Pasta
+  about <!--fig:flock_akita_mults_per_pasta_gate-->5,700<!--/fig--> word multiplications per Pasta
   gate in this family, against <!--fig:pasta_q64_mults_per_pasta_gate-->1,900<!--/fig--> for Akita over Pasta with commitments over $\mathbb{F}_{2^{64} - 59}$. The family would suit an application that is a Boolean
   circuit in its own right, such as the batches of hashes that Flock targets; the recovery circuit,
   which is Pasta arithmetic, is not one.</p>
@@ -1269,7 +1269,7 @@ code { font-family: var(--mono); font-size: 0.92em; }
   small field, pays the embedding and simulation overhead that the small-field
   survey <a href="#ref-ska26">[Ska26, §5]</a> quantifies, and the Ironwood recovery circuit is Pasta
   arithmetic. The transaction measure prices that at
-  about <!--fig:ands_per_pasta_gate-->533<!--/fig--> AND gates per Pasta gate.</p>
+  about <!--fig:ands_per_pasta_gate-->525<!--/fig--> AND gates per Pasta gate.</p>
   <h3 id="hinoki">Hinoki, a measured prototype</h3>
   <p>Hinoki is a prototype by Tal Derei
   (<a href="https://github.com/zcash/halo2/pull/1021">zcash/halo2#1021</a>): BitZ's commitment
@@ -1652,9 +1652,9 @@ code { font-family: var(--mono); font-size: 0.92em; }
   The opening of the masked accumulator, which makes the proof succinct, is <!--fig:tx_recovery_kishu_zk_opening_s-->0.218<!--/fig--> s,
   <!--fig:tx_recovery_kishu_zk_opening_pct-->73<!--/fig-->% of it; without zero knowledge the accumulator is opened unmasked,
   in <!--fig:tx_recovery_kishu_opening_s-->0.119<!--/fig--> s of that transaction's <!--fig:tx_recovery_kishu_s-->0.151<!--/fig--> s.
-  The rest, <!--fig:tx_recovery_kishu_zk_step_part_s-->0.0480<!--/fig--> s, is the steps themselves, of which the best configuration has two with zero knowledge and one
+  The rest, <!--fig:tx_recovery_kishu_zk_step_part_s-->0.0477<!--/fig--> s, is the steps themselves, of which the best configuration has two with zero knowledge and one
   longer one without: their digits' commitment, their
-  constraints, and their range checks. Without zero knowledge they take <!--fig:tx_recovery_kishu_step_part_s-->0.0320<!--/fig--> s.
+  constraints, and their range checks. Without zero knowledge they take <!--fig:tx_recovery_kishu_step_part_s-->0.0311<!--/fig--> s.
   What zero knowledge adds to a step is the masked
   matrix, module rank 2 at degree 1,024 in place of module rank 1 at 512, which raises the
   commitment rate from <!--fig:kishu_digit_mults-->5.62<!--/fig-->
@@ -1662,7 +1662,7 @@ code { font-family: var(--mono); font-size: 0.92em; }
   length either way, since a shorter accumulator is cheaper to open: with zero knowledge and without it the best
   configuration is <!--fig:tx_recovery_kishu_zk_steps-->2<!--/fig--> steps
   of <!--fig:tx_recovery_kishu_zk_rank-->$1.625 \times 2^{20}$<!--/fig--> digits.<!--/guard--> The constraint
-  PIOP is <!--fig:tx_recovery_kishu_zk_piop_ms-->15.8<!--/fig--> ms.</p>
+  PIOP is <!--fig:tx_recovery_kishu_zk_piop_ms-->15.7<!--/fig--> ms.</p>
   <p>Three things set it.</p>
   <h5 id="zk-sampler">The sampler</h5>
   <p>The sampler is the one term that is pure implementation. The
@@ -2003,8 +2003,8 @@ code { font-family: var(--mono); font-size: 0.92em; }
   <p><!--guard:window_choice_gains:e457c9-->Of
   the <!--fig:window_choice_apps-->15<!--/fig--> applications with such multiplications,
   <!--fig:window_choice_wider_zk-->6<!--/fig--> take wider windows at their best configuration with zero knowledge, and gain
-  up to <!--fig:window_choice_gain_zk_pct_max-->2.9<!--/fig-->% over the circuit's own windows. Without zero
-  knowledge the gain is at most <!--fig:window_choice_gain_plain_pct_max-->5.6<!--/fig-->%. With zero knowledge the single recovery
+  up to <!--fig:window_choice_gain_zk_pct_max-->3.1<!--/fig-->% over the circuit's own windows. Without zero
+  knowledge the gain is at most <!--fig:window_choice_gain_plain_pct_max-->6.0<!--/fig-->%. With zero knowledge the single recovery
   transaction keeps the circuit's own windows.<!--/guard--> Two recovery inputs proved separately
   take <!--fig:window_choice_recovery2_windows-->32<!--/fig--> windows for a full-width
   scalar, <!--fig:window_choice_recovery2_widths-->31 of 8 bits and 1 of 7 bits<!--/fig-->, in a step
@@ -2024,15 +2024,15 @@ code { font-family: var(--mono); font-size: 0.92em; }
   and <!--fig:app_recovery_pasta_blake3-->0.772 million<!--/fig--> with a BLAKE3 one. Over a 64‑bit field
   a multiplication is about <!--fig:recovery_mult_goldilocks-->1,100<!--/fig--> gates, with nine
   29‑bit limbs and no lookups, so the circuit
-  is <!--fig:app_recovery_goldilocks_poseidon-->5.41<!--/fig-->
-  and <!--fig:app_recovery_goldilocks_blake3-->5.63<!--/fig--> million gates; at a 128‑bit field,
+  is <!--fig:app_recovery_goldilocks_poseidon-->5.36<!--/fig-->
+  and <!--fig:app_recovery_goldilocks_blake3-->5.57<!--/fig--> million gates; at a 128‑bit field,
   with 61‑bit limbs, about <!--fig:recovery_mult_field128-->700<!--/fig--> gates
-  give <!--fig:app_recovery_field128_poseidon-->3.64<!--/fig-->
-  and <!--fig:app_recovery_field128_blake3-->3.86<!--/fig--> million.</p>
+  give <!--fig:app_recovery_field128_poseidon-->3.61<!--/fig-->
+  and <!--fig:app_recovery_field128_blake3-->3.82<!--/fig--> million.</p>
   <p>In a Boolean circuit a multiplication is about <!--fig:bool_mult_ands-->120,000<!--/fig--> AND
   gates, the 255‑bit product by Karatsuba and Toom–Cook and a Montgomery reduction by a prime of no
   special form. A 64‑bit addition is 64 ANDs and an XOR is free, so the hashes cost half their Pasta
-  gates. The circuit is <!--fig:app_recovery_boolean-->0.411 billion<!--/fig--> AND gates, the
+  gates. The circuit is <!--fig:app_recovery_boolean-->0.405 billion<!--/fig--> AND gates, the
   multiplications nearly all of it.</p>
   <p>In BitZ's integer arithmetization a multiplication is <!--fig:bitz_gate_bits-->510<!--/fig-->
   committed bits, the value and the quotient, checked as one integer relation, while a hash gate is
@@ -2041,7 +2041,7 @@ code { font-family: var(--mono); font-size: 0.92em; }
   by the limb route or <!--fig:mult_fingerprint_digits-->85<!--/fig--> by the fingerprint route,
   which pays per step instead. The circuit
   is <!--fig:app_recovery_kishu_limbs-->1.9 million<!--/fig-->
-  or <!--fig:app_recovery_kishu_fingerprint-->0.84 million<!--/fig--> digits, plus its constraint
+  or <!--fig:app_recovery_kishu_fingerprint-->0.83 million<!--/fig--> digits, plus its constraint
   PIOP, which the <a href="#kishu">Kishu section</a> prices. The bit arithmetizations hash the path
   with BLAKE3 under either policy, since Poseidon over Pallas's field would cost them 240
   multiplications a node.</p>
@@ -2234,10 +2234,10 @@ code { font-family: var(--mono); font-size: 0.92em; }
   sum-checks over the accumulator's <!--fig:digits_pasta_q64-->85<!--/fig--> digits per coefficient in
   Pasta's field, and <!--fig:tx_recovery_pasta_q64_blake3_s-->1,410<!--/fig--> s at
   step rank <!--fig:tx_recovery_pasta_q64_blake3_rank-->17<!--/fig--> under the default BLAKE3 trees; Akita
-  over its 64‑bit field <!--fig:tx_recovery_fp64_s-->4.57<!--/fig--> s with Poseidon; and
+  over its 64‑bit field <!--fig:tx_recovery_fp64_s-->4.52<!--/fig--> s with Poseidon; and
   Pedersen-IPA, at its 128‑bit floor and the checked-in configuration,
-  about <!--fig:tx_recovery_pedersen_minutes-->4.95<!--/fig--> minutes,
-  in <!--fig:tx_recovery_pedersen_steps-->270<!--/fig--> steps of step rank 13,
+  about <!--fig:tx_recovery_pedersen_minutes-->4.97<!--/fig--> minutes,
+  in <!--fig:tx_recovery_pedersen_steps-->271<!--/fig--> steps of step rank 13,
   or <!--fig:tx_recovery_pedersen_best_minutes-->1.25<!--/fig--> minutes at
   step rank <!--fig:tx_recovery_pedersen_best_rank-->17<!--/fig-->
   with <!--fig:tx_recovery_pedersen_best_E-->74<!--/fig--> endoscalings per step.<!--/guard--></p>

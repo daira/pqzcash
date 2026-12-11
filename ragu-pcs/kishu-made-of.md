@@ -88,7 +88,7 @@ about <!--fig:projection_merge_more_mults-->200 million<!--/fig--> word multipl
 moves with the step's length, while the saving grows with the circuits' digits. So the Booleanity
 projection is the dearer form for a small transaction and the cheaper one for a large one. Without
 zero knowledge, a recovery transaction of two
-inputs, <!--fig:projection_recovery2_digits-->3.8 million<!--/fig--> digits,
+inputs, <!--fig:projection_recovery2_digits-->3.7 million<!--/fig--> digits,
 is <!--fig:projection_recovery2_pct-->35<!--/fig-->% <!--fig:projection_recovery2_way-->dearer<!--/fig-->
 by it; one of eight inputs, <!--fig:projection_recovery8_digits-->6.7 million<!--/fig--> digits,
 is <!--fig:projection_recovery8_pct-->2.4<!--/fig-->% <!--fig:projection_recovery8_way-->cheaper<!--/fig-->;
@@ -585,7 +585,7 @@ Tachyon's circuits fits. Kishu differs in these ways:
   multiplication <!--fig:mult_fingerprint_digits-->85<!--/fig-->
   or <!--fig:mult_limbs_digits-->374<!--/fig--> digits by relation, since the field is not Pasta's.
   That is why the recovery circuit
-  is <!--fig:app_recovery_kishu_fingerprint-->0.84 million<!--/fig--> digits
+  is <!--fig:app_recovery_kishu_fingerprint-->0.83 million<!--/fig--> digits
   against <!--fig:app_recovery_pasta_poseidon-->550,000<!--/fig--> Pasta gates, and why Zoodles,
   with no Pasta arithmetic, suits it. Kishu is not specialized to Pasta at all. Given that, it does
   well on Pasta in prover time, as the frontier page's transaction measure shows, and it would do as

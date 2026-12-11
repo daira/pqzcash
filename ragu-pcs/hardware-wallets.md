@@ -301,7 +301,7 @@ accumulator, and the handoff's fold beside the fold of the host's own accumulato
 circuit's first step instead would lengthen the step that the mask covers, and costs more.
 
 The frontier page has this as an application. With zero knowledge it
-takes <!--fig:tx_recovery_wallet_kishu_zk_s-->0.349<!--/fig--> s in Kishu,
+takes <!--fig:tx_recovery_wallet_kishu_zk_s-->0.348<!--/fig--> s in Kishu,
 in <!--fig:tx_recovery_wallet_kishu_zk_steps-->2<!--/fig--> steps
 of <!--fig:tx_recovery_wallet_kishu_zk_rank-->$2^{21}$<!--/fig--> digits. <!--guard:wallet_handoff_costs:611950-->That
 is <!--fig:tx_recovery_wallet_over_alone_pct-->17<!--/fig--> percent more than the recovery
