@@ -9049,3 +9049,27 @@ entry above lists.
 **How to work here**: a pattern that must match a no-break space has it written explicitly; a
 figure before a noun carries the noun; and a command holds one here-document, which I broke three
 times today.
+
+## 2026-12-11, late: the circuits counted from their operations
+
+Branch `hinoki-faster-prover`, draft zcash/pqzcash#54; this commit is local until the user pushes.
+
+**The change** (the user: the subtractions were error-prone). The recovery circuit and the
+IronwoodJoinSplit are records of operations, each a number of times, priced by one function in
+Kishu and one elsewhere. No circuit is another with parts taken away, and the estimate's lump of
+14,500 multiplications is gone. The IronwoodJoinSplit's table of parts has its operations written
+from the same records.
+
+**What the lump was hiding**: the nullifier's Poseidon over Pallas's base field, charged 288
+multiplications, and two single complete additions in a recovered note, of $[\alpha]\,G$ to
+$\mathsf{ak}$ and of $\mathsf{cm}$ in the nullifier. An input of the IronwoodJoinSplit has the
+second alone. Sinsemilla's additions are named exception-excluding where the operations are listed
+(the user).
+
+**The control**: 335 figures of the two circuits, in every arithmetization and policy, recorded
+before and after. All are within 1.7%, and the differences are the 52 multiplications of rounding
+in the lump and an input's one addition fewer.
+
+**Open**: the two hash variants that are still written as one compression less another
+(`NONFINAL_PIOP`); the recovery page's own description of the key's part, which is
+by hand; and what the entries above list.
