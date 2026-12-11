@@ -10882,7 +10882,12 @@ def define_figures():
     fig("tx_recovery_kishu_route", p["route"].value)
     fig("tx_recovery_kishu_s", secs(w))
     fig("tx_recovery_kishu_rank", tex_step(step_rank_text(p)))
-    fig("tx_recovery_kishu_steps", tx_steps(p, "recovery", HashPolicy.POSEIDON))
+    recovery_steps = tx_steps(p, "recovery", HashPolicy.POSEIDON)
+    fig("tx_recovery_kishu_steps", recovery_steps)
+    fig(
+        "tx_recovery_kishu_steps_text",
+        "a step" if recovery_steps == 1 else f"{recovery_steps} steps",
+    )
     p, w = best_for(Family.BITZ_ARC, "recovery")
     fig("tx_recovery_bitz_s", secs(w))
     fig("tx_recovery_bitz_rank", p["step_rank"])

@@ -2227,9 +2227,8 @@ code { font-family: var(--mono); font-size: 0.92em; }
   its chain of folds could be planned shallower, for a faster opening and a larger proof.</p>
   <h4 id="tx-results">Results</h4>
   <p><!--guard:bitz_recovery_one_step,pasta_q64_recovery_sumchecks:58afac-->For the recovery circuit, per
-  note on one core, Kishu takes <!--fig:tx_recovery_kishu_s-->0.163<!--/fig--> s in a step of <!--fig:tx_recovery_kishu_rank-->$1.125 \times 2^{21}$<!--/fig--> digits,
-  in <!--fig:tx_recovery_kishu_steps-->1<!--/fig--> merges by
-  the <!--fig:tx_recovery_kishu_route-->limbs<!--/fig--> route, and BitZ with
+  note on one core, Kishu takes <!--fig:tx_recovery_kishu_s-->0.163<!--/fig--> s in <!--fig:tx_recovery_kishu_steps_text-->a step<!--/fig--> of <!--fig:tx_recovery_kishu_rank-->$1.125 \times 2^{21}$<!--/fig--> digits
+  by the <!--fig:tx_recovery_kishu_route-->limbs<!--/fig--> route, and BitZ with
   ARC <!--fig:tx_recovery_bitz_s-->0.441<!--/fig--> s at
   step rank <!--fig:tx_recovery_bitz_rank-->22<!--/fig-->, where one step holds the circuit; Akita over Pasta with commitments over $\mathbb{F}_{2^{64} - 59}$ takes about <!--fig:tx_recovery_pasta_q64_s-->23.0<!--/fig--> s at
   step rank <!--fig:tx_recovery_pasta_q64_rank-->17<!--/fig--> with Poseidon, nearly all of it the fold's
