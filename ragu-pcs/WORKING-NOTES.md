@@ -8546,3 +8546,467 @@ above but for the first.
 **How to work here**: the proof of concept's benchmark needs `RAYON_NUM_THREADS=1` as well as its
 own flag for one thread; vary one parameter in both programs before calling a gap unexplained; and
 measure the circuit that is plotted, since another circuit's curve has its knee elsewhere.
+
+## 2026-12-09, night: to do later, a planner that prices a row by its digit base
+
+Recorded at the user's word, for later. Akita's opening has a floor of about 110 ms for a Kishu step
+of up to $2^{21}$ digits, and is about four fifths of a Kishu proof at every size. The floor is the
+tail of the fold chain: every opening ends in the same last levels, and a row there costs several
+times what it does at the top, since the digit base rises from $2^3$ to $2^6$ as the witness
+shortens. The planner's score is proof bytes at a weight of $2^{18}$ plus the folds' output
+lengths, with no account of the digit base, so it always folds to the end.
+
+Two things follow, the second of which is the new one.
+
+- **The run already deferred**: plan and time the Kishu shapes at a lower weight, $2^4$, and plot
+  each configuration at both weights. At nine planes and $2^{22}$ coefficients that weight saved 21%
+  of the opening for 19 kbytes. A Kishu step with no zero knowledge is opened at one plane, which
+  has not been timed at another weight.
+- **Change the planner's objective** (the user: we can change the planner). A score that prices a
+  row of a fold by its digit base, from the measured costs of a row at each base, would let the
+  planner find schedules that are both small and fast, where a lower weight can only trade bytes
+  for time. It needs the planner's cost of a level made a function of its base, in the patch for
+  the Akita checkout; the rows' measured costs by base, of which two are in the entry of
+  2026-12-08, afternoon; and then the same planning and timing run as above.
+
+The comparison that this bears on: with no zero knowledge the IronwoodJoinSplit in one proof is
+195 ms in Kishu against an estimated 217 ms in Tanuki, so a fifth of Kishu's opening decides which
+is ahead.
+
+## 2026-12-09, night: Tanuki, and Kishu's one proof
+
+zcash/pqzcash#52 is merged. Branch `tanuki`, from the merged `main`, three commits, not pushed.
+
+**Tanuki** (the user's design and name) is Kishu's arithmetization over Hinoki's commitment and
+opening: a variable is an integer of a declared width, committed as its bits, so no range check is
+proved; constraints of degree two over the 64-bit field's extension; Pallas by the fingerprint
+route; hashes in the arithmetization; and a lift of two digits. The other reading, a hash-based
+commitment to field elements, was set aside: such a code gains nothing from a digit being small,
+and a field element costs about a hundred times a bit to commit. It has a page of the book and is
+a family on the plot, estimated from parts with stated sources. For the IronwoodJoinSplit it is
+217 ms, with the product trees 42% of that and the two transplanted parts, the trees at two digits
+and the bit sum-check, 51%. It has no verifier's time yet, so it is plotted only where both
+measures are the transaction prover; the decider's cost is the next thing to estimate (the user).
+
+**The arithmetization is shared** (the user). Kishu's witness is defined for the writer of a
+circuit as integers of declared widths below the modulus, which are then split into as many
+tribits as possible with the remainder as bits; the model's `word_digits` already did this. So a
+word of $k$ bits is $k$ bits in both designs, and one description of a gadget serves both.
+
+**Hinoki's hashes are 45% of its proof**, 268 ms: the binary sum-check, the same bits' share of the
+Pallas side, and packing. In Kishu's arithmetization the same hashes are fewer bits by 1.6 times,
+since an addition is linear over a prime field and a carry chain over the binary one. The hash
+bits pay the Pallas side for nothing, which could be avoided: the comment posted on zcash/halo2#1021
+suggests columns of their own for the binary relation's bits and bindings in the binary field.
+
+**Kishu's one proof was overcharged.** A step's room left out the step's own transcript and the
+fingerprint route's, which are verified in a merge above; one proof has no merge above it. With
+that corrected the IronwoodJoinSplit in one proof with zero knowledge is 0.346 s at the 147-bit
+floor, from 0.380 s, and is 2% cheaper than two steps with proof-carrying data, where it was 8%
+dearer. Shorter steps with no merge are offered for one proof alone; they change nothing, because
+Akita's opening is nearly flat below $2^{21}$ digits, at about 110 ms. That floor is why Tanuki
+is ahead on a recovery transaction of one input, 98 ms against 133 ms, and behind on the
+IronwoodJoinSplit, 217 ms against 195 ms: Kishu has a floor and Tanuki a slope.
+
+**Open**: Tanuki's decider; whether Hinoki's costs follow the bits in use or the padded length,
+on which Tanuki's standing against Kishu for a small circuit depends; the other applications in
+Tanuki, which need each application's constraint counts kept as counts; hashes in a binary
+relation that skips the lift; the planner, in the entry above; and the older guard on Hinoki's
+estimates, which still bundles six claims.
+
+**How to work here**: a configuration that is in the page's data and selected may still be drawn
+at no setting, so ask the page for the table's rows at the settings a reader would use; and read
+the code before explaining a label, since "of them the merge" described the configuration and not
+what one proof used of it.
+
+## 2026-12-10: the decider, Tanuki's standing, and Hinoki's new revision (unfinished)
+
+Branch `tanuki`, from the merged `main`, not pushed. This entry covers the commits since the
+entry "Tanuki, and Kishu's one proof", and an update of Hinoki that is part done.
+
+**Deciders.** Hinoki's verifier was timed inside its stages. At the revision then measured the
+binary relation was 58% of it, and about 39 ms followed neither the products nor the gates, which
+a two-circuit fit had put into the rate for a product; the rule for other circuits is now taken
+from the stages. Tanuki's decider is estimated as the opening's verification, at two digits of
+three, and one pass over Kishu's coefficients. The checkbox for no proof-carrying data now sets
+what a decider is (the user): with it on, a decider is the whole verification of the one proof,
+shown for the transaction prover's application, and Kishu's has the evaluation of its constraints
+added. The model has no such count for BitZ, the $\mathbb{F}_2$ family, or Akita's own fields.
+
+**Tanuki** is a codename, pending a decision of whether to merge its changes into Hinoki (the
+user). It is priced on the ten applications of hashes alone as well, and set against Hinoki part
+by part. A Halo 2 circuit can be compiled to its arithmetization, which I first denied; the user
+would rather, for production, translate the gadgets into Clean, prove them correct, and run that
+to emit the constraints. Later, LogUp is to be tried in Kishu (the user).
+
+**The PLONK with FRI prototype is removed** from the model and the pages (the user).
+
+**Hinoki has moved, and the model has not followed yet.** The prototype now has masking for zero
+knowledge, incomplete additions in its scalar multiplications as this study suggested, a binary
+relation of about half the bits, and additions of whole words checked by equations. It gains a
+commit every hour or two, so a revision is named and not chased. Measured and tracked at orchard
+c454be8, which pins halo2 65459b3:
+
+- `estimates/hinoki-variants.tsv`, by `scripts/hinoki-variants.sh`: seven opening profiles, one
+  thread, ten proofs each, with the prover's and the verifier's stages. With compact masking a
+  proof takes 386 ms and is 71.7 kbytes, with a verifier of 91 ms and a prover's peak of 70
+  Mbytes of allocated bytes; with no masking 353 ms, 66.3 kbytes, and 85 ms. The earlier revision
+  took 594 ms with no masking. Masking costs about 8%. A second run on a quiet machine agreed
+  within 1% for six profiles.
+- The patches for that revision, with no revision in their names: the backend's timers and its
+  census, and the circuit's profile switches, counting allocator, and census tests.
+
+Done and not yet tracked, because the model's guards tie the census to the measured record: the
+census at that revision. The IronwoodJoinSplit is 2,401,348 bits outside the binary relation,
+1,301,396 inside, 33,668 products, and 18,836 equations; complete point additions are 17 regions
+where they were 2,565; a BLAKE3 compression is about 11,000 bits of the binary relation where it
+was 18,400. "Compact" is a form of the masking, not of the opening: there is no unmasked compact
+profile.
+
+**What remains of the update**, one change to make together (the user: redo the census first,
+then update everything at once, at the latest revision):
+
+1. The model's measured record, the verifier's stages, and the measured configurations, from
+   the table: with zero knowledge the masked compact profiles whose product of time and size is
+   within 15% of the best, labelled as experimental masking; and two with no masking.
+2. The census table and what is built on it. The prototype's circuit is now what the model
+   called the design with Orchard's gadgets, so the two designs become one, with its gadgets'
+   costs read from the new regions.
+3. The rates, from the unmasked profile's stages, by the binary relation's bits, since the
+   benchmark no longer prints its gates; then the estimates for other circuits, and Tanuki.
+4. The pages: Hinoki's measurements, its arithmetization where it gives counts, Tanuki, and the
+   frontier page's Hinoki section, which still says that it is not zero-knowledge.
+5. The earlier revision's patches removed, and its analyses that were not made again either made
+   again or said to be of that revision: the replay's check of the rates, the opening's
+   profiles, and the grid's shapes against the BitZ paper's code.
+
+A first step of item 1 was begun and set aside, since it does not run until item 2 is done with
+it: the measured record read from the table, with the earlier one kept under another name.
+
+**What the new revision does to Tanuki's case.** Two of its three advantages over the earlier
+Hinoki were things that Hinoki could do for itself, and has: a smaller arithmetic witness and a
+leaner binary relation. What is left is the field of the constraints: the sum-checks over Pallas,
+three digits in the lift, and a binary relation whose sum-check is still 61 ms and whose
+verification is over half of the verifier. The user expects the gap to narrow and Tanuki to keep
+a substantial lead; that is not yet computed.
+
+**How to work here**: say which revision a figure is of before quoting it, and check a pull
+request's head again before starting on it; a census that attributes each gate to a cell must be
+kept in step with any pass that removes gates; and write a script or a commit message with the
+file tool whenever a command would need a second here-document.
+
+## 2026-12-10, later: Hinoki's new revision in the model, and where Tanuki stands
+
+Branch `tanuki`, not pushed. The update that the entry above lists is made, in one commit.
+
+**The model's Hinoki** is of orchard c454be8, which pins halo2 65459b3. Its record is read from the
+table of profiles. Five profiles are measured configurations: three with compact masking, shown
+where zero knowledge is required, and two with none. With no masking a proof takes 0.353 s and is
+66 kbytes, with a verifier of 85 ms; with compact masking, 0.386 s and 72 kbytes. The estimates for
+other circuits are of a proof with no masking, so with zero knowledge the family shows the
+IronwoodJoinSplit alone.
+
+**One design.** The prototype's circuit has incomplete additions in its scalar multiplications and
+exception-excluding ones in Sinsemilla, by a running product of differences. So the design that
+took Orchard's gadgets is gone, and a circuit with curve arithmetic is priced from the census of
+the prototype's own. The model's other families already price Sinsemilla with a check on each
+addition (the user: every proof system should have that optimization).
+
+**Kept from earlier revisions**, in a last section of the measurements page (the user): the
+replay's check of the rates and of the verifier's rule, the opening's profiles, and the product
+trees against the BitZ paper's code. The earlier measurement is `HINOKI_EARLIER` in the model, and
+its patches stay so that those figures can be regenerated. Nothing at the new revision checks that
+its rates carry to another circuit, since one circuit is measured there.
+
+**Tanuki's lead has narrowed.** Its estimate for the IronwoodJoinSplit is 269 ms, 24% under
+Hinoki's 353 ms, where it was 217 ms against 594 ms. Hinoki's witness is now 3.70 million bits and
+Tanuki's is 6.14 million, since Hinoki's curve arithmetic is native and Tanuki commits a quotient
+beside each product. So the product trees, the rest of the opening, and the commitment each take
+longer in Tanuki, and what it saves is the binary relation and the bit sum-check over Pallas. For
+circuits of hashes alone it is between three tenths and two fifths of Hinoki's estimate. Its
+verifier is 20 ms against 85 ms. Against Kishu with no zero knowledge it is 38% above for the
+IronwoodJoinSplit and 6% under for a recovery transaction of one input.
+
+**How to read that** (the user). Tanuki's comparison is mainly with Hinoki: both are hash-based
+and avoid lattice assumptions, with different trades. Kishu's advantage is that it reaches a higher
+security floor efficiently for one who accepts lattice assumptions. Kishu, Hinoki, and Tanuki are
+all leading candidates. And Tanuki's circuits and profile have not been chosen again for it: the
+circuits are Kishu's, chosen for Akita's costs, and the profile is Hinoki's for a witness of half
+the length, with a first rate of 1/64 that doubles Tanuki's commitment. Improvements are to be
+expected.
+
+**Open**: Tanuki with its own profile and with circuits chosen for a count of bits; a lookup
+argument in Tanuki and Kishu, whose constraints pay for a table at every selection; a second
+circuit measured at the new revision, to check the rates; estimates of a masked proof for other
+circuits; whether a cost follows the bits in use or the padded length, which the new revision's
+one witness, 88% full, does not settle; and the items of the entry of 2026-12-09, night, that are
+not the decider.
+
+**How to work here**: a hash application's priced range is from half the measured circuit's length
+to four times it, which now excludes the circuits hashed with SHA-3 for Tanuki; and a variable
+named in the figures' function may shadow a helper of the model, so run the model after each
+block.
+
+## 2026-12-10, evening: one quotient, Tanuki's zero knowledge, and the masking by layer
+
+Branch `tanuki`, a draft as zcash/pqzcash#53. The commits after the pull request was opened are
+not pushed.
+
+**One quotient for a step's multiplications**, on Kishu's fingerprint route, which Tanuki takes
+(the user had assumed it was already so). A multiplication commits its result alone; the verifier
+draws a weight for each relation after the witness is committed; and the prover commits one integer
+for the weighted sum before the primes are drawn. Deferring reductions in the usual sense gains
+nothing on this route: an addition is a linear form and free, and each multiplication's result is
+needed. The limb route and BitZ are left alone (the user). The IronwoodJoinSplit in Kishu is 2.26
+million digits, from 2.98 million, and one proof of it with zero knowledge takes 0.308 s, from
+0.346 s. Tanuki's witness for it is 3.98 million bits, from 6.14 million, which pads to Hinoki's
+length, and its estimate is 175 ms, from 269 ms: half of Hinoki's 353 ms.
+
+**Where it comes from.** Campanelli and Hall-Andersen have the fingerprinting, and a quotient for
+each reduction. Aerie replaces the quotients of its divisibility checks by a random projection
+drawn after the commitment, which is this. Both are cited on the circuits page. Aerie also keeps
+out of its commitment whatever is defined from committed data, and reduces a claim on it by a
+further sum-check stage; with one quotient shared, that would let a formula's unreduced
+intermediates go uncommitted. That is not counted and would be a protocol design.
+
+**What the shared quotient needs proved** is sketched on the circuits page, with its bounds
+computed by the model. Two things came out of it. Three primes test the one identity to 126.4
+bits, where they gave a relation with its own quotient 127.6, so both are under 128. And a weight
+for each relation is a hash for every few relations: little for a native verifier, far too much
+inside a merge's circuit. Weights that are a tensor of one challenge for each bit of the index
+cost nothing for each relation and need a fourth prime. **Not decided** (asked of the user): which
+form to take. The model prices a weight for each relation and does not charge a merge for
+deriving them, so its configurations with proof-carrying data are low by that.
+
+**Hinoki and the binary relation's bits.** At the measured revision, which is still the head, the
+binary relation's bits go through the whole Pallas side of the opening. What landed is that the
+relation is smaller: XORs are derived wires, and word additions are equations over Pallas. A
+follow-up comment on zcash/halo2#1021 says so. Word additions give some of the slice's bits a
+Pallas weight of their own, so binding in the binary field no longer covers everything.
+
+**Tanuki with zero knowledge** is priced by Hinoki's compact masking, from Hinoki's circuit at
+one profile with the masking and without: 197 ms for the IronwoodJoinSplit, 13% over its 175 ms,
+against Hinoki's measured 386 ms and Kishu's 308 ms. The user's caution: Hinoki's masking is
+probably not optimized, so this is likely an upper estimate, and for the same reason Hinoki's
+cost is no ground for raising BitZ's derived charge for zero knowledge.
+
+**The masking by layer.** Five more profiles mask one more layer each, in the full form. Full
+masking adds 102 ms to a proof. The commitment and BEEP are 78 ms of that, and the two layers over
+Pallas together 6.5 ms, within the difference between two runs. So the part that Tanuki would do in
+its own field is small, and its estimate has 4.9 ms for it. A benchmark of a masked sum-check
+over the 64-bit field was not written; the user took the bound as enough.
+
+**Tanuki against the model's BitZ.** BitZ's 73 ms for the IronwoodJoinSplit is a proof of about 315
+kbytes at rate 1/2. At rate 1/64, Hinoki's and Tanuki's, the model's configuration with zero
+knowledge is 167 ms and 136 kbytes, and at 1/32 it is 122 ms and 140 kbytes, against Tanuki's 197 ms
+and 71 kbytes with zero knowledge. The rest of the difference is one product tree a column where
+Tanuki has two; a share for the PIOP that is taken from the paper's table for another workload; and
+no grinding charged to BitZ.
+
+**Open**: the form of the weights; rates measured across families, BitZ at Hinoki's and Hinoki at
+BitZ's, so that they compare at the same rate (the user, for later); Tanuki with a checking field
+of one prime of about 110 bits, which would give one tree a column; uncommitted intermediates
+after Aerie; and the open items of the entry above.
+
+**How to work here**: a profile's ladder says how much is masked, and only two ladders are
+zero-knowledge, so a table of profiles is filtered by kind before anything is plotted; a figure
+marker cannot sit inside a math span; and before saying that a prototype has or lacks a feature,
+read the revision's source and its own protocol notes.
+
+## 2026-12-10, night: the fingerprint route's column sums corrected, and four short primes
+
+Branch `tanuki`, draft zcash/pqzcash#53; these commits are not pushed.
+
+**The mistake.** A column sum is a row's weight times a digit, added down a column, and it is
+checked as one claim in the 64-bit field, so it must not wrap around the modulus. The model had
+about the square root of a step's length in terms for each sum, with 52-bit primes and a 61-bit
+word. Those do not fit: with Kishu's signed digits of magnitude up to 4 such a sum reaches about 64
+bits. The route's first version had sums of $2^9$ terms over bits, which was consistent; the count
+drifted to the square split when the digits became tribits. Nothing tied the three factors
+together. Every figure for Kishu on the fingerprint route before this, the merged pages' among
+them, undercounts the sums. The user found it by asking how many values a sum has.
+
+**As it is now.** A guard holds the bound: a weight, times the most terms, times the digit's
+magnitude, below half the modulus for Kishu and below it for bits. The shared quotient's weights
+are a tensor of one challenge for each bit of a relation's index (the user), so a merge derives
+nothing for each relation. The route takes four primes of the shortest length that tests the
+identity to 128 bits, which is 45 bits (the user: a fourth prime costs less than longer primes do,
+since a shorter prime leaves room for more terms). How many terms a sum has is a trade between
+the prover and the verifier (the user): square where a merge verifies the step, and as many as
+exactness allows for one proof, where the verifier's work on the sums is to stay a small part of
+its time. Tanuki is charged the route's sums, which it was not, and its verifier the weights.
+
+**Results.** Kishu's fingerprint route is ahead of its limb route in every case. The
+IronwoodJoinSplit in one proof with zero knowledge is 0.307 s, and with proof-carrying data
+0.337 s. Tanuki is 175 ms for it with no zero knowledge and 198 ms with. Between the correction
+and the four short primes the tree briefly held three 54-bit primes, at which the route lost to
+limbs and Tanuki was 229 ms; those figures are in one commit's pages only.
+
+**Open**: a column sum's word is as wide as the field, whose modulus is 59 below $2^{64}$, so a
+word can hold a few values that are not below the modulus, and the sketch does not argue them
+away; the sketch's worked steps are for a weight for each relation, and the tensor form has one
+sentence; the shared quotient on the limb route, which the user set aside; sums over columns that
+hold only bits, which could be longer in Kishu; and the constants that recompute the 64-bit
+modulus, to fold into one.
+
+**How to work here**: when a width is the product of several factors, guard the product; a
+parameter that is a trade between two parties should say which party's cost binds in each
+setting; and before building on a route, check its own bound.
+
+## 2026-12-10, last: a merge's charge, the page's defaults, and where the branch stands
+
+Branch `tanuki`, draft zcash/pqzcash#53. The commits since the pull request was opened are not
+pushed, and its description is of the branch as it was then.
+
+**A merge is charged for the fingerprint route's weights**: two multiplications for each row of
+the grid and two for each column, for each prime, in its circuit. Each merged step takes the grid
+that costs it fewest digits, which is square or twice as tall. At $2^{21}$ digits the merge's
+multiplications are 1.08 million digits beside 91,000 for the column sums. So with proof-carrying
+data the limb route is the cheaper, and with one proof the fingerprint route is. The counts are
+from how the claim has to be checked, not from an implementation, and the work may be deferrable
+to the decider (the user is fairly sure that it is), which the circuits page says is not worked
+out.
+
+**The figures as they stand**, with zero knowledge at the default floor. Kishu, the
+IronwoodJoinSplit: 0.307 s in one proof by the fingerprint route, and 0.376 s in two steps with
+proof-carrying data by limbs. Tanuki: 175 ms with no zero knowledge, 198 ms with Hinoki's masking.
+Hinoki, measured at orchard c454be8: 353 ms with no masking, 386 ms with compact masking.
+
+**The frontier page opens** at 128-bit hash-based soundness and no proof-carrying data (the user).
+
+**Tal Derei built Tanuki**, compiled from the Halo 2 circuit: 751 ms on an M3 Pro, against 515 ms
+for a hybrid that keeps Pallas for the gates and takes the 64-bit field for the bit sum-check, which
+he kept. Tanuki's page reports it and says that it does not confirm the page's estimates. The
+prototype has moved to halo2 70562ba5 and orchard 1763f46a: that hybrid, the hash-only columns out
+of the arithmetic opening, and reused work in the opening. The model's Hinoki is two steps behind.
+
+**Open, in the order that the user set**: the model's Hinoki moved to that revision, which is a
+benchmark; then whether a merge can defer the route's weights. After those: the sketch's two holes,
+which are the tensor form's argument and a 64-bit word's values that are not below the modulus;
+guards of today that hold more than one claim; and the pull request's description.
+
+## 2026-12-10, end: Hinoki's hybrid prover measured, and Tanuki's trees from it
+
+Branch `tanuki`, draft zcash/pqzcash#53, pushed only up to the commit that cites the origin of
+fingerprinting; everything after is local. The pull request's description is of the branch as it
+was then and is to be rewritten against the live text once the branch is pushed.
+
+**The hybrid.** At orchard 1763f46, which pins halo2 64b8146, the prototype has a second prover:
+Pallas for the gates and lookups, the bit sum-check over a 64-bit field, and fingerprints that
+bind its integer sums to the claim over Pallas. Its author calls that field "Akita"; the study's
+code does not (the user), and the model calls the prover Hinoki. It is always masked. Measured
+on the IronwoodJoinSplit: a proof 0.319 s, 69 kbytes, verifier 85 ms, where the earlier prover
+with compact masking takes 0.386 s. With the binary witness not in columns of its own it is
+0.350 s. Its opening by part: the binary relation's claim 63 ms, the product trees 54 ms, BEEP
+40 ms, the ring switch 14 ms, fingerprints 4 ms. So the hashes are a fifth of a proof and its
+largest item. The earlier prover, run again as a control, agrees with its table within 2%.
+
+**In the model**: the hybrid's two profiles are the family's masked configurations
+(`estimates/hinoki-hybrid.tsv`); the record that rates and estimates come from is still the
+earlier prover's with no masking. The patches for the new revisions are the sixth of each
+directory, and each applies to an unpatched clone. The scratch build is beside the orchard clone,
+with the patched halo2 next to it.
+
+**Tanuki's trees** are now at the hybrid's measured two-digit trees, for each column that the
+witness fills, in place of the earlier prover's three-digit trees at two thirds. Tanuki is 183 ms
+for the IronwoodJoinSplit with no zero knowledge and 207 ms with. Its bit sum-check is still a
+transplanted rate, 13 ms; the hybrid's own over the same field is 44 ms for a witness padded so,
+which is an upper reference, since it carries weights from Pallas in limbs. With that the proof
+would be 213 ms.
+
+**The Tanuki experiment** (branch `tanuki-experiment` of zcash/halo2, at 57624ca9) was read, not
+built. It shares one quotient, with a weight for each relation and three 64-bit primes, keeps the
+Halo 2 circuit's products of up to eight factors, and after its author's second pass has an XOR
+as the estimates have it: its expression inside the word addition that takes it, with no bit
+committed. So the two differ in what the products cost and in the circuit, not in how an XOR is
+treated. I had said otherwise twice.
+
+**Next, in the order that the user set**: build that experiment with stage timers and find why it
+takes 751 ms where the hybrid takes 515 ms on its author's machine, which needs the orchard side
+that drives it, not yet found, and a timed run; then whether a merge can defer the fingerprint
+route's weights to the decider. Also open: the page's Tanuki guards hold several claims each; the
+sketch's two holes; Goldilocks as the checking field (the user, for later); rates measured across
+families at the same rate.
+
+**How to work here**: a command holds one here-document; scratch never goes under the system's
+temporary directory; and a reason that someone gives for a result is quoted as theirs until the
+code or a measurement bears it out.
+
+## 2026-12-11: the Tanuki experiment measured, the constraint term's rate, and the witness
+
+Branch `tanuki`, draft zcash/pqzcash#53, pushed up to the notes of the entry above, with its
+description rewritten then. The three commits of this entry are local.
+
+**The experiment.** Its driver is the branch `tanuki-experiment` of zcash/orchard, which pins the
+branch `tanuki-experiment-recovery` of zcash/halo2. Measured as Hinoki is, on one thread, with
+synthesis left out: the hybrid from the same build 320 ms; the experiment with the hashes kept in
+the binary relation 442 ms; with the hashes as words over the 64-bit field and each XOR committed
+678 ms; with the XORs inlined 592 ms; with the gates' advice substituted as well 505 ms. By stage,
+that last variant's commitment and opening agree with Tanuki's estimate within a tenth. Its two
+sum-checks do not: 320 ms where the estimate charged 65 ms. The bit sum-check is 174 ms with the
+hashes as words and 54 ms with them in the binary relation, since each hash bit has a weight of its
+own and the routine is fast only for a word's bits. The constraints are 146 ms, of which 105 ms is
+902,144 products of two bits at 116 ns each. The quotient over the integers, which I had guessed
+was the cost, is 15 ms.
+
+**The constraint term's rate.** A term in Kishu and Tanuki had the Booleanity sum-check's rate,
+3.3 ns, which Akita reaches by small tables that a constraint cannot use. It is now the hybrid's
+measured bit sum-check rate, 10.2 ns for each padded bit (the user), and the range check's products
+keep the old rate. Two programs measure an unstructured product near ten times the new charge:
+Akita's range check at base 64, and the experiment. So the charge may still be generous, and the
+pages say so.
+
+**The witness.** Building the witness is charged in Kishu, for each digit, and in Tanuki, for each
+bit, at the experiment's measured 3.2 ns. Synthesis is in no family's time, and will not affect
+which proof system is chosen (the user).
+
+**The doodad is halved** (the user: the rule is the all-in cost of using a digit, so building it
+goes in, and 6.5 and 9.5 were awkward). A bit is 13 and a tribit 19; one more with zero knowledge;
+the mask 30 for each digit of the step's length; a term 20, or 16 and one for each coefficient.
+
+**The figures as they stand**, the IronwoodJoinSplit at the default floor. Kishu with zero
+knowledge: 0.324 s in one proof, 0.414 s with proof-carrying data. Kishu's one proof with no zero
+knowledge: 174 ms. Tanuki: 234 ms, and 253 ms with Hinoki's masking. Hinoki's hybrid, measured:
+0.319 s.
+
+**Checked and found sound**: Kishu needs no sum-check of its own for its linear claim. Akita's
+second stage is a sum-check over the committed digits that takes the opening claim as a public
+table of weights, fused with its relation, so a claim with arbitrary weights joins that stage.
+
+**Next** (the user): the range of rates extended so that Hinoki and Tanuki can be compared with BitZ
+at the same rate, which is a benchmark.
+
+**Open**: a sum-check with a path made for single bits and for products of bits, which would test
+the rate; whether a dense table of weights costs Akita's second stage more than the weights that
+its measured opening had; the pull request's description, which says that the experiment's
+slowness is not investigated; whether a merge can defer the fingerprint route's weights to the
+decider, which is next in the user's order; the sketch's two holes; Goldilocks as the checking
+field; rates measured across families at the same rate.
+
+**How to work here**: a guard that keeps a list of its own can drift from the page, so it reads
+the list that the figures come from; a table column must not hold two quantities at two rates; and
+a guess at where a program's time goes is checked against its stage timers before it is told.
+
+## 2026-12-11, later: Hinoki at four rates, and the pull request's end
+
+Branch `tanuki`, draft zcash/pqzcash#53. The user pushed up to the notes of the entry above, and
+the description was rewritten then. The commits of this entry are local.
+
+**The rates.** The prototype's policy takes a first code's rate from 1/16 to 1/128 only. The hybrid
+over that whole range, the IronwoodJoinSplit on one thread: 300 ms and 76.4 kbytes at 1/16, 309 ms
+and 72.0 kbytes at 1/32, 330 ms and 69.5 kbytes at 1/64, 380 ms and 66.8 kbytes at 1/128. Only the
+commitment follows the rate, from 14 ms to 82 ms; the rest of a proof is about 290 ms at every
+rate. So the rate does not explain the difference between Hinoki's time and BitZ's, and a rate
+nearer to a half would save the hybrid a few milliseconds. The hybrid at 1/16 and 1/32 is a
+configuration of the family (the user). The sweep's own run at 1/64 is 3% above the hybrid's
+table: the times are good to about that, since the opening's grinding is a random search.
+
+**The pull request ends here** (the user). Left for later work: BitZ at lower rates, which would
+compare the two at the same rate (it is not known that BitZ can reach Hinoki's proof size) and
+needs a reading of what its proof-of-concept accepts;
+whether a merge can defer the fingerprint route's weights to the decider; a sum-check with a path
+made for single bits and for products of bits; whether a dense table of weights costs Akita's
+second stage more; the sketch's two holes; and Goldilocks as the checking field.
+
+**The device's leaf** in the hardware-wallet pages is charged for building its digits as a step's
+digits are (the user): its online work is 0.275 ms on an M4 core, from 0.239 ms.

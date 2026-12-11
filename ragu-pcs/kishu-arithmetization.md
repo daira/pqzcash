@@ -39,11 +39,22 @@ $\mathbf{v} \in \Fqpow{m}$ is indexed from 0. The first entry is the constant on
 $\mathbf{v}_0 = 1$, and the public inputs follow, padded to length $m$ with zeros.
 
 A witness is a vector of $N$ small integers, $\mathbf{w} \in \mathbb{Z}^N$, read as elements of
-$\mathbb{F}_q$. The circuit fixes each position's alphabet: a tribit, in $\{0, \ldots, 7\}$, or a
-bit, in $\{0, 1\}$. The entries are called digits. More specifically, a circuit orders its $N$
-positions by width: tribits at $[0, \theta)$, and bits at $[\theta, N\mkern-1.5mu)$. The first digit
-must be a tribit with value 1, i.e. $\theta > 0$ and $\mathbf{w}_0 = 1$. The order costs nothing,
-since digits can always be reordered.
+$\mathbb{F}_q$. For the user-facing arithmetization, we can consider each witness element
+$\mathbf{w}_i$ to be an integer in the range $[0, 2^{k_i})$. This range is called the alphabet
+of an element. The $k_i$ are fixed by the circuit, such that for all $i$, $2^{k_i} < q$.
+
+In practice we can compile this down to a lower-level, more restrictive model by splitting each
+element into tribits in $\{0, \ldots, 7\}$, and bits in $\{0, 1\}$. Each element is split into
+as many tribits as possible, with the remainder as bits. It turns out that this does not change
+the expressiveness of the arithmetization: an element is a linear combination of its digits, and
+the constraint system described below supports replacing any linear form with another over its
+digits, without raising the degree.
+
+Without loss of generality, assume this has been done, so that $\mathbf{w}$ now only contains
+tribits and bits. Each of these entries is called a digit. More specifically, a circuit orders
+its $N$ positions by width: tribits at $[0, \theta)$, and bits at $[\theta, N\mkern-1.5mu)$.
+The first digit must be a tribit with value 1, i.e. $\theta > 0$ and $\mathbf{w}_0 = 1$. The
+order costs nothing, since digits can always be reordered.
 
 The circuit is defined by the position $\theta$, and for each constraint index
 $j \in \{0, \ldots, m - 1\}$,

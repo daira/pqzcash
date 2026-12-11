@@ -40,34 +40,38 @@ action	witness non-identity point	5	0	10	5
 action	witness point	1	0	4	2
 action	y canonicity	4	5359	12	24
 action	(total)		4159049	44613	13009
-joinsplit	(binary-bindings)	0	2300	1016	3392
+joinsplit	(binary-bindings)	0	2300	1016	8692
 joinsplit	(lookup-tables)	0	9225	0	0
-joinsplit	Sinsemilla symbol	487	7702	0	487
-joinsplit	ZIP 2005 BLAKE2b	4	279752	0	1088
-joinsplit	ZIP 32 internal rivk	1	48708	0	192
-joinsplit	add input for domain ConstantLength<2>	2	2295	0	6
-joinsplit	bind canonical base field limbs	21	3060	0	21
+joinsplit	13 words range check	2	6380	0	26
+joinsplit	Sinsemilla additions	5	869596	4408	2440
+joinsplit	Sinsemilla symbol	487	9724	0	487
+joinsplit	ZIP 2005 BLAKE2b	4	89776	0	344
+joinsplit	ZIP 32 internal rivk	1	15518	0	62
+joinsplit	add input for domain ConstantLength<2>	2	765	0	3
+joinsplit	bind canonical base field limbs	3	0	0	3
 joinsplit	bind nonzero input root to anchor	2	768	4	6
-joinsplit	bind selected point	510	83	1020	1020
-joinsplit	bits of canonical limbs	33	4105	0	160
-joinsplit	c = a + b	2	0	0	2
-joinsplit	complete point addition	2565	4824136	51515	30783
-joinsplit	integer equality	49	55869	0	244
-joinsplit	mux	2	1532	8	4
-joinsplit	nonzero value	7	2295	7	7
-joinsplit	pack canonical limbs into pallas::Base	7	765	0	8
-joinsplit	permute state	2	69360	3328	272
-joinsplit	range-check base words	25	6400	0	100
-joinsplit	range-checked carries	49	16348	0	244
-joinsplit	range-checked scalar reduction limbs	82	103360	0	340
-joinsplit	select fixed-base window	576	294932	12644	1152
+joinsplit	bits of canonical limbs	31	652	0	152
+joinsplit	complete point addition	17	8211	1734	191
+joinsplit	incomplete fixed-base addition	558	284580	2232	1116
+joinsplit	integer equality	47	32919	0	178
+joinsplit	mux	2	1534	8	4
+joinsplit	nonzero value	5	1275	5	5
+joinsplit	overflow check	2	1020	10	8
+joinsplit	pack canonical limbs into pallas::Base	7	510	0	7
+joinsplit	permute state	2	70125	3328	272
+joinsplit	range-check base words	23	5952	0	92
+joinsplit	range-checked carries	47	15812	0	236
+joinsplit	range-checked scalar reduction limbs	78	97842	0	324
+joinsplit	select fixed-base window	576	296062	12644	1152
 joinsplit	signed balance range	1	7652	217	31
-joinsplit	sum join-split values	1	1785	0	4
-joinsplit	unsigned note value	4	30608	868	124
-joinsplit	witness point	516	261120	2064	1032
-joinsplit	(total)		6034160	72691	40719
-joinsplit	binary relation: BLAKE3 path of 32 levels	2	1211296	0	0
-joinsplit	binary relation: BLAKE2b of 33 bytes	3	184920	0	0
-joinsplit	binary relation: BLAKE2b of 97 bytes	1	62152	0	0
-joinsplit	binary relation: BLAKE2b of 65 bytes	4	247584	0	0
-joinsplit	binary relation: BLAKE2b of 169 bytes	4	494368	0	0
+joinsplit	sum join-split values	1	1283	0	3
+joinsplit	unsigned note value	4	30863	868	124
+joinsplit	variable-base scalar mul	2	537944	7174	2868
+joinsplit	witness nonidentity point	2	1020	4	2
+joinsplit	witness point	4	2040	16	8
+joinsplit	(total)		2401348	33668	18836
+joinsplit	binary relation: BLAKE3 path of 32 levels	2	758212	0	0
+joinsplit	binary relation: BLAKE2b of 33 bytes	3	93654	0	0
+joinsplit	binary relation: BLAKE2b of 97 bytes	1	37326	0	0
+joinsplit	binary relation: BLAKE2b of 65 bytes	4	136484	0	0
+joinsplit	binary relation: BLAKE2b of 169 bytes	4	275720	0	0

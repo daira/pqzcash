@@ -1,0 +1,547 @@
+diff --git a/halo2_proofs/src/plonk/bitz/circuit/layout.rs b/halo2_proofs/src/plonk/bitz/circuit/layout.rs
+--- a/halo2_proofs/src/plonk/bitz/circuit/layout.rs
++++ b/halo2_proofs/src/plonk/bitz/circuit/layout.rs
+@@ -227,7 +227,11 @@ impl Lookup {
+ 
+ pub struct Layout {
+     pub gates: Vec<(usize, Expr)>,
++    /// For each gate, the first advice cell that it queries, before copy cycles are resolved.
++    pub gate_owners: Vec<Option<CellAddress>>,
+     pub lookups: Vec<Lookup>,
++    /// For each lookup and each of its input rows, the first advice cell that the row queries.
++    pub lookup_owners: Vec<Vec<Option<CellAddress>>>,
+     pub widths: Vec<u8>,
+     pub rows: usize,
+     pub active: usize,
+@@ -254,7 +258,10 @@ impl Layout {
+         }
+ 
+         let mut definitions = BTreeMap::new();
++        // The owners of the gates that are kept, for the census, stay in step with the gates.
++        let mut keep = Vec::with_capacity(self.gates.len());
+         self.gates.retain(|(_, gate)| {
++            let kept = (|| {
+             let mut constant = Fp::ZERO;
+             let mut terms = BTreeMap::new();
+             if gate.affine(Fp::ONE, &mut constant, &mut terms).is_none() || constant != Fp::ZERO {
+@@ -287,7 +294,12 @@ impl Layout {
+                 .collect();
+             definitions.insert(cell, definition);
+             false
++            })();
++            keep.push(kept);
++            kept
+         });
++        let mut keep = keep.into_iter();
++        self.gate_owners.retain(|_| keep.next().unwrap());
+         if !definitions.is_empty() {
+             for (_, gate) in &mut self.gates {
+                 gate.substitute_linear(&definitions);
+@@ -394,6 +406,7 @@ impl Layout {
+                 .ok_or("layout too large")?
+         ];
+         let mut gates = Vec::new();
++        let mut gate_owners = Vec::new();
+         for (column, mapping) in perm.iter().enumerate() {
+             for (row, &target) in mapping.iter().enumerate() {
+                 let start = (column, row);
+@@ -440,6 +453,7 @@ impl Layout {
+                             usize::MAX,
+                             Expr::add(Expr::Atom(value), Expr::neg(Expr::Atom(head))),
+                         ));
++                        gate_owners.push(None);
+                     }
+                 }
+             }
+@@ -463,6 +477,14 @@ impl Layout {
+                 &Expr::scale,
+             )
+         };
++        let owner = |expr: &Expression<Fp>, row: usize| {
++            first_advice(expr).map(|(column, rotation)| {
++                (
++                    column,
++                    (row as i64 + i64::from(rotation)).rem_euclid(rows as i64) as usize,
++                )
++            })
++        };
+         for row in 0..active {
+             for (id, gate) in cs
+                 .gates
+@@ -474,7 +496,10 @@ impl Layout {
+                 match expression.constant_value() {
+                     Some(c) if c == Fp::ZERO => {}
+                     Some(_) => return Err("constant gate fails"),
+-                    None => gates.push((id, expression)),
++                    None => {
++                        gates.push((id, expression));
++                        gate_owners.push(owner(gate, row));
++                    }
+                 }
+             }
+         }
+@@ -491,9 +516,9 @@ impl Layout {
+                 table.insert(values);
+             }
+             let tuples: Vec<_> = table.iter().cloned().collect();
+-            let inputs = groups
++            let (inputs, owners) = groups
+                 .entry((tuples, lookup.key_positions.clone()))
+-                .or_insert_with(Vec::new);
++                .or_insert_with(|| (Vec::new(), Vec::new()));
+             for row in 0..active {
+                 let values = lookup
+                     .input_expressions
+@@ -510,25 +535,36 @@ impl Layout {
+                     }
+                 } else {
+                     inputs.push(values);
++                    owners.push(
++                        lookup
++                            .input_expressions
++                            .iter()
++                            .find_map(|expr| owner(expr, row)),
++                    );
+                 }
+             }
+         }
+-        let lookups: Vec<_> = groups
++        let (lookups, lookup_owners): (Vec<_>, Vec<_>) = groups
+             .into_iter()
+-            .filter(|(_, inputs)| !inputs.is_empty())
+-            .map(|((table, key_positions), inputs)| Lookup {
+-                key_positions,
+-                table: table
+-                    .into_iter()
+-                    .map(|row| {
+-                        row.into_iter()
+-                            .map(|encoded| Fp::from_repr_vartime(encoded).unwrap())
+-                            .collect()
+-                    })
+-                    .collect(),
+-                inputs,
++            .filter(|(_, (inputs, _))| !inputs.is_empty())
++            .map(|((table, key_positions), (inputs, owners))| {
++                (
++                    Lookup {
++                        key_positions,
++                        table: table
++                            .into_iter()
++                            .map(|row| {
++                                row.into_iter()
++                                    .map(|encoded| Fp::from_repr_vartime(encoded).unwrap())
++                                    .collect()
++                            })
++                            .collect(),
++                        inputs,
++                    },
++                    owners,
++                )
+             })
+-            .collect();
++            .unzip();
+         let mut widths = vec![Fp::NUM_BITS as u8; cell_count];
+         for lookup in &lookups {
+             let widths_by_column = lookup.column_widths();
+@@ -558,7 +594,9 @@ impl Layout {
+         Ok((
+             Self {
+                 gates,
++                gate_owners,
+                 lookups,
++                lookup_owners,
+                 widths,
+                 rows,
+                 active,
+@@ -601,6 +639,21 @@ impl Layout {
+     }
+ }
+ 
++/// The column and rotation of the first advice query in an expression.
++fn first_advice(expr: &Expression<Fp>) -> Option<(usize, i32)> {
++    expr.evaluate(
++        &|_| None,
++        &|_| None,
++        &|_| None,
++        &|query| Some((query.column_index, query.rotation.0)),
++        &|_| None,
++        &|inner| inner,
++        &|a: Option<(usize, i32)>, b| a.or(b),
++        &|a: Option<(usize, i32)>, b| a.or(b),
++        &|inner, _| inner,
++    )
++}
++
+ fn propagate_narrow_words(gates: &[(usize, Expr)], widths: &mut [u8]) {
+     // BLAKE2b's packing rows express a wider word as a nonnegative
+     // bounded sum of earlier nibbles. Infer those widths from the equality.
+diff --git a/halo2_proofs/src/plonk/bitz/circuit/relation.rs b/halo2_proofs/src/plonk/bitz/circuit/relation.rs
+--- a/halo2_proofs/src/plonk/bitz/circuit/relation.rs
++++ b/halo2_proofs/src/plonk/bitz/circuit/relation.rs
+@@ -362,7 +362,16 @@ pub(crate) struct Relation {
+     steps: Vec<Step>,
+ }
+ 
++/// What compiling added, by the advice cell that owns the gate or lookup row being compiled.
++/// Owners that are not cells: `None` for the public inputs' gates, and the two below.
++type Owner = Option<layout::CellAddress>;
++const LOOKUP_TABLES: Owner = Some((usize::MAX, 0));
++const BINARY_BINDINGS: Owner = Some((usize::MAX, 1));
++
+ struct Compiler {
++    owner: Owner,
++    /// Witness bits, products, and equations by owner.
++    census: BTreeMap<Owner, [usize; 3]>,
+     relation: Relation,
+     widths: Vec<u8>,
+     sources: Vec<Option<Var>>,
+@@ -428,6 +437,8 @@ impl Relation {
+         }
+         let tables: Vec<_> = layout.lookups.iter().map(indexed_table).collect();
+         let mut c = Compiler {
++            owner: None,
++            census: BTreeMap::new(),
+             sources: vec![None; layout.widths.len()],
+             views: BTreeMap::new(),
+             materialized: BTreeMap::new(),
+@@ -451,7 +462,9 @@ impl Relation {
+                 steps: Vec::new(),
+             },
+         };
+-        for (_, gate) in layout.gates {
++        // The census owners are not kept in step with compact advice; only the census reads them.
++        for ((_, gate), owner) in layout.gates.into_iter().zip(layout.gate_owners) {
++            c.owner = owner;
+             // A rewritten gate may expose a range that was absent when the
+             // slot widths were inferred. Use the packed range checks only when
+             // the stored width is already small enough. Keep public checks
+@@ -487,13 +500,32 @@ impl Relation {
+                 }
+             }
+         }
+-        for (lookup, table) in layout.lookups.into_iter().zip(tables) {
+-            c.lookup(lookup, table)?;
++        for ((lookup, table), owners) in layout
++            .lookups
++            .into_iter()
++            .zip(tables)
++            .zip(layout.lookup_owners)
++        {
++            c.lookup(lookup, table, owners)?;
+         }
++        c.owner = BINARY_BINDINGS;
+         match separate_at.filter(|_| c.relation.binary.bits != 0) {
+             Some(rows) => c.bind_separated_binary(bindings, rows)?,
+             None => c.bind_binary(bindings)?,
+         }
++        if let Ok(path) = std::env::var("HALO2_BITZ_COUNTS") {
++            let mut lines = String::from("column\trow\tbits\tproducts\tequations\n");
++            for (owner, [bits, products, equations]) in &c.census {
++                let (column, row) = match owner {
++                    None => ("public".into(), "-".into()),
++                    Some((usize::MAX, 0)) => ("lookup-tables".into(), "-".into()),
++                    Some((usize::MAX, _)) => ("binary-bindings".into(), "-".into()),
++                    Some((column, row)) => (column.to_string(), row.to_string()),
++                };
++                lines += &format!("{column}\t{row}\t{bits}\t{products}\t{equations}\n");
++            }
++            std::fs::write(path, lines).map_err(|_| "cannot write the counts")?;
++        }
+         if c.relation.factored {
+             c.relation.products.sort_by_key(|term| term.factors.len());
+         }
+@@ -773,6 +805,7 @@ impl Compiler {
+     fn allocate(&mut self, width: usize) -> Var {
+         let bit = self.relation.bits;
+         self.relation.bits += width;
++        self.census.entry(self.owner).or_default()[0] += width;
+         self.view(bit, width)
+     }
+ 
+@@ -929,6 +962,9 @@ impl Compiler {
+     fn emit(&mut self, mut poly: Poly) -> Result<(), &'static str> {
+         poly.normalize();
+         let equation = self.relation.equations.len();
++        let counts = self.census.entry(self.owner).or_default();
++        counts[1] += poly.products.len();
++        counts[2] += 1;
+         self.relation.equations.push(Equation {
+             constant: poly.constant,
+             linear: poly.linear,
+@@ -959,13 +995,16 @@ impl Compiler {
+         &mut self,
+         lookup: layout::Lookup,
+         indexed: Option<(LookupKind, Vec<[Fp; 4]>)>,
++        owners: Vec<Owner>,
+     ) -> Result<(), &'static str> {
+         let widths = lookup.column_widths();
+         if let Some((kind, table)) = indexed {
+             let inputs: Vec<[Value; 4]> = lookup
+                 .inputs
+                 .into_iter()
+-                .map(|row| {
++                .zip(owners)
++                .map(|(row, owner)| {
++                    self.owner = owner;
+                     if row.len() != kind.columns() {
+                         return Err("wrong indexed lookup arity");
+                     }
+@@ -976,6 +1015,7 @@ impl Compiler {
+                 })
+                 .collect::<Result<_, _>>()?;
+             let width = (usize::BITS - inputs.len().leading_zeros()) as usize;
++            self.owner = LOOKUP_TABLES;
+             let counts = (0..table.len()).map(|_| self.allocate(width)).collect();
+             self.relation
+                 .steps
+@@ -999,7 +1039,8 @@ impl Compiler {
+         {
+             // A cell's width already enforces membership in a complete
+             // range table. A compound input needs its own bounded value.
+-            for row in lookup.inputs {
++            for (row, owner) in lookup.inputs.into_iter().zip(owners) {
++                self.owner = owner;
+                 let mut row = row.into_iter();
+                 let expression = row.next().ok_or("missing range input")?;
+                 if let Some(atom) = expression.atom() {
+@@ -1028,7 +1069,8 @@ impl Compiler {
+                     && c == a ^ b
+                     && msb == c >> (XOR_TABLE_BITS - 1)
+             });
+-        for row in lookup.inputs {
++        for (row, owner) in lookup.inputs.into_iter().zip(owners) {
++            self.owner = owner;
+             let inputs = self.lookup_inputs(row, &widths)?;
+             if xor_table {
+                 for (&value, width) in
+diff --git a/halo2_proofs/src/plonk/bitz/pcs.rs b/halo2_proofs/src/plonk/bitz/pcs.rs
+--- a/halo2_proofs/src/plonk/bitz/pcs.rs
++++ b/halo2_proofs/src/plonk/bitz/pcs.rs
+@@ -426,9 +426,13 @@ impl Opening<'_> {
+     ) -> Option<PairedProof> {
+         let mut opening = self.exchange("Halo2 BitZ ring switch v1", Wire::new());
+         opening.transcript.absorb_slice(&reduction);
++        // The binary relation's claim and the ring switch timed apart, printed where
++        // HALO2_BITZ_OPENING_TIMINGS is set.
++        let start = std::time::Instant::now();
+         let binary = self
+             .masked_binary_claim(&mut opening, committed.binary_masks.as_deref())?
+             .or(binary);
++        let binary_done = std::time::Instant::now();
+         let claim = batch(&mut opening, arithmetic, binary);
+         let (weights, target) = match self.binary_masks {
+             Some(layout) => ring_switch::reduce_masked(
+@@ -443,6 +447,13 @@ impl Opening<'_> {
+             )?,
+             None => ring_switch::reduce(&mut opening, self.shape, claim, Some(witness))?,
+         };
++        if std::env::var_os("HALO2_BITZ_OPENING_TIMINGS").is_some() {
++            eprintln!(
++                "bitz_opening binary_claim_ms={:.3} ring_switch_ms={:.3}",
++                (binary_done - start).as_secs_f64() * 1e3,
++                binary_done.elapsed().as_secs_f64() * 1e3
++            );
++        }
+         let claim = PackedClaim {
+             root: self.root.0,
+             binding: self.binding,
+diff --git a/halo2_proofs/src/plonk/bitz/proof/akita.rs b/halo2_proofs/src/plonk/bitz/proof/akita.rs
+--- a/halo2_proofs/src/plonk/bitz/proof/akita.rs
++++ b/halo2_proofs/src/plonk/bitz/proof/akita.rs
+@@ -148,7 +148,10 @@ impl AkitaKey {
+         inputs: &[bool],
+     ) -> Result<AkitaProof, String> {
+         let key = &self.native;
++        // Synthesis timed apart from proving, printed where HALO2_BITZ_PROVE_TIMINGS is set.
++        let start = std::time::Instant::now();
+         let advice = key.circuit_advice(circuit, instance)?;
++        let synthesized = std::time::Instant::now();
+         let (mut witness, values, operands) =
+             key.relation.witness_from_advice(instance, inputs, |cell| {
+                 advice[key
+@@ -217,6 +220,13 @@ impl AkitaKey {
+             )
+             .ok_or("masked Akita bridge or packed witness opening failed")?;
+         stage("Akita opening");
++        if std::env::var_os("HALO2_BITZ_PROVE_TIMINGS").is_some() {
++            eprintln!(
++                "bitz_prove synthesis_ms={:.3} prove_ms={:.3}",
++                (synthesized - start).as_secs_f64() * 1e3,
++                synthesized.elapsed().as_secs_f64() * 1e3
++            );
++        }
+         Ok(AkitaProof {
+             root,
+             binding,
+@@ -235,10 +245,13 @@ impl AkitaKey {
+     fn verify_inner(&self, instance: &[&[Fp]], proof: &AkitaProof) -> Option<()> {
+         let key = &self.native;
+         key.accepts_instance(instance).then_some(())?;
++        // Timers for the verifier's stages, printed where HALO2_BITZ_VERIFY_TIMINGS is set.
++        let mut marks = vec![("start", std::time::Instant::now())];
+         let mut transcript = key.transcript(instance, proof.root, &proof.binding);
+         transcript.absorb_slice(TRANSCRIPT_TAG);
+         check_work(&mut transcript, proof.nonce)?;
+         let mut batch = key.batch(instance, &mut transcript);
++        marks.push(("batch", std::time::Instant::now()));
+         let bridge = masked_pallas::verify(
+             self.pallas,
+             &key.relation,
+@@ -246,18 +259,31 @@ impl AkitaKey {
+             &proof.pallas,
+             &mut transcript,
+         )?;
++        marks.push(("pallas", std::time::Instant::now()));
+         let terminal = self.bits.verify(
+             &batch.words,
+             key.shape.log_bits(),
+             &proof.bits,
+             &mut transcript,
+         )?;
++        marks.push(("bits", std::time::Instant::now()));
+         let mut context = [0; 32];
+         transcript.fill_sampling_bytes(&mut context);
+         let (rows, columns) = opening_weights(key, &terminal);
+         let claim = open_claim(&proof.bits, &terminal, &bridge, &rows, &columns);
+-        self.opening(proof.root, &proof.binding, context, None)
+-            .verify_akita(self.opening, &claim, &proof.opening)
++        marks.push(("opening_weights", std::time::Instant::now()));
++        let verified = self
++            .opening(proof.root, &proof.binding, context, None)
++            .verify_akita(self.opening, &claim, &proof.opening);
++        marks.push(("opening", std::time::Instant::now()));
++        if std::env::var_os("HALO2_BITZ_VERIFY_TIMINGS").is_some() {
++            let line: Vec<_> = marks
++                .windows(2)
++                .map(|w| format!("{}_ms={:.3}", w[1].0, (w[1].1 - w[0].1).as_secs_f64() * 1e3))
++                .collect();
++            eprintln!("bitz_verify {}", line.join(" "));
++        }
++        verified
+     }
+ 
+     fn opening<'a>(
+diff --git a/halo2_proofs/src/plonk/bitz/proof/tanuki.rs b/halo2_proofs/src/plonk/bitz/proof/tanuki.rs
+--- a/halo2_proofs/src/plonk/bitz/proof/tanuki.rs
++++ b/halo2_proofs/src/plonk/bitz/proof/tanuki.rs
+@@ -268,13 +268,17 @@ impl TanukiKey {
+         instance: &[&[Fp]],
+         inputs: &[bool],
+     ) -> Result<TanukiProof, String> {
++        // Synthesis timed apart from the rest, printed where HALO2_BITZ_PROVE_TIMINGS is set.
++        let entered = std::time::Instant::now();
+         let key = &self.frontend;
+         let evaluated = self
+             .word
+             .as_ref()
+             .map(|word| word.evaluate(inputs))
+             .transpose()?;
++        let start = std::time::Instant::now();
+         let advice = key.circuit_advice(circuit, instance)?;
++        let synthesis = start.elapsed();
+         let (mut data, values, operands) = key.relation.witness_from_advice(
+             instance,
+             evaluated.as_deref().unwrap_or(inputs),
+@@ -330,6 +334,13 @@ impl TanukiKey {
+             .prove_akita(self.opening, &claim, &data, &padded.witness, &committed)
+             .ok_or("Tanuki packed witness opening")?;
+         stage("Tanuki opening");
++        if std::env::var_os("HALO2_BITZ_PROVE_TIMINGS").is_some() {
++            eprintln!(
++                "bitz_prove synthesis_ms={:.3} prove_ms={:.3}",
++                synthesis.as_secs_f64() * 1e3,
++                (entered.elapsed() - synthesis).as_secs_f64() * 1e3
++            );
++        }
+         Ok(TanukiProof {
+             root,
+             binding,
+diff --git a/halo2_proofs/src/plonk/bitz/proof.rs b/halo2_proofs/src/plonk/bitz/proof.rs
+--- a/halo2_proofs/src/plonk/bitz/proof.rs
++++ b/halo2_proofs/src/plonk/bitz/proof.rs
+@@ -465,7 +465,19 @@ impl Key {
+         instance: &[&[Fp]],
+         inputs: &[bool],
+     ) -> Result<Proof, String> {
+-        self.prove_inner(self.circuit_advice(circuit, instance)?, instance, inputs)
++        // Synthesis timed apart from proving, printed where HALO2_BITZ_PROVE_TIMINGS is set.
++        let start = std::time::Instant::now();
++        let advice = self.circuit_advice(circuit, instance)?;
++        let synthesized = std::time::Instant::now();
++        let proof = self.prove_inner(advice, instance, inputs);
++        if std::env::var_os("HALO2_BITZ_PROVE_TIMINGS").is_some() {
++            eprintln!(
++                "bitz_prove synthesis_ms={:.3} prove_ms={:.3}",
++                (synthesized - start).as_secs_f64() * 1e3,
++                synthesized.elapsed().as_secs_f64() * 1e3
++            );
++        }
++        proof
+     }
+ 
+     fn circuit_advice<C: Circuit<Fp>>(
+@@ -640,9 +652,12 @@ impl Key {
+         {
+             return None;
+         }
++        // Timers for the verifier's stages, printed where HALO2_BITZ_VERIFY_TIMINGS is set.
++        let mut marks = vec![("start", std::time::Instant::now())];
+         let mut transcript = self.transcript(instance, proof.root, &proof.witness_binding);
+         check_work(&mut transcript, proof.batch_nonce)?;
+         let mut batch = self.batch(instance, &mut transcript);
++        marks.push(("batch", std::time::Instant::now()));
+         let (initial, initial_masks) = match (self.masks_pallas_arithmetic(), &proof.pallas) {
+             (Some(layout), PallasProof::Masked(bytes)) => {
+                 let claim = masked_pallas::verify(
+@@ -660,6 +675,7 @@ impl Key {
+             ),
+             _ => return None,
+         };
++        marks.push(("pallas", std::time::Instant::now()));
+         let (claim, point) = replay(&proof.bits, self.shape.log_bits(), initial, &mut transcript)?;
+         let weights = self.chunks.word_weights(&batch.words);
+         let weight = self.chunks.evaluate(&weights, &point);
+@@ -675,6 +691,7 @@ impl Key {
+             }
+             _ => return None,
+         };
++        marks.push(("bits", std::time::Instant::now()));
+         let binary_claim = match &proof.binary {
+             Some(binary) => Some(binary.verify(
+                 &self.relation.binary,
+@@ -684,14 +701,16 @@ impl Key {
+             )?),
+             None => None,
+         };
++        marks.push(("binary", std::time::Instant::now()));
+         let (weights, columns, context) = self.opening(&point, scale, &mut transcript);
++        marks.push(("opening_weights", std::time::Instant::now()));
+         let arithmetic = ArithmeticClaim {
+             rows: &weights,
+             columns: &columns,
+             value,
+             pallas_masks: &pallas_masks,
+         };
+-        Opening {
++let verified =         Opening {
+             shape: self.shape,
+             policy: &self.beep,
+             root: proof.root,
+@@ -701,7 +720,16 @@ impl Key {
+             binary_masks: self.binary_masks,
+             binary_circuit: self.masked_circuit(None),
+         }
+-        .verify(&arithmetic, binary_claim, &proof.opening)
++        .verify(&arithmetic, binary_claim, &proof.opening);
++        marks.push(("opening", std::time::Instant::now()));
++        if std::env::var_os("HALO2_BITZ_VERIFY_TIMINGS").is_some() {
++            let line: Vec<_> = marks
++                .windows(2)
++                .map(|w| format!("{}_ms={:.3}", w[1].0, (w[1].1 - w[0].1).as_secs_f64() * 1e3))
++                .collect();
++            eprintln!("bitz_verify {}", line.join(" "));
++        }
++        verified
+     }
+ 
+     fn prove_clear_pallas(

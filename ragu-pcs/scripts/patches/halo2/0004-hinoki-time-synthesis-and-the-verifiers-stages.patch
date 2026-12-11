@@ -1,0 +1,90 @@
+diff --git a/halo2_proofs/src/plonk/bitz/proof.rs b/halo2_proofs/src/plonk/bitz/proof.rs
+index f6bf83b..68e955e 100644
+--- a/halo2_proofs/src/plonk/bitz/proof.rs
++++ b/halo2_proofs/src/plonk/bitz/proof.rs
+@@ -416,7 +416,19 @@ impl Key {
+         instance: &[&[Fp]],
+         inputs: &[bool],
+     ) -> Result<Proof, String> {
+-        self.prove_inner(self.circuit_advice(circuit, instance)?, instance, inputs)
++        // Synthesis timed apart from proving, printed where HALO2_BITZ_PROVE_TIMINGS is set.
++        let start = std::time::Instant::now();
++        let advice = self.circuit_advice(circuit, instance)?;
++        let synthesized = std::time::Instant::now();
++        let proof = self.prove_inner(advice, instance, inputs);
++        if std::env::var_os("HALO2_BITZ_PROVE_TIMINGS").is_some() {
++            eprintln!(
++                "bitz_prove synthesis_ms={:.3} prove_ms={:.3}",
++                (synthesized - start).as_secs_f64() * 1e3,
++                synthesized.elapsed().as_secs_f64() * 1e3
++            );
++        }
++        proof
+     }
+ 
+     fn circuit_advice<C: Circuit<Fp>>(
+@@ -591,9 +603,12 @@ impl Key {
+         {
+             return None;
+         }
++        // Timers for the verifier's stages, printed where HALO2_BITZ_VERIFY_TIMINGS is set.
++        let mut marks = vec![("start", std::time::Instant::now())];
+         let mut transcript = self.transcript(instance, proof.root, &proof.witness_binding);
+         check_work(&mut transcript, proof.batch_nonce)?;
+         let mut batch = self.batch(instance, &mut transcript);
++        marks.push(("batch", std::time::Instant::now()));
+         let (initial, initial_masks) = match (self.masks_pallas_arithmetic(), &proof.pallas) {
+             (Some(layout), PallasProof::Masked(bytes)) => {
+                 let claim = masked_pallas::verify(
+@@ -611,6 +626,7 @@ impl Key {
+             ),
+             _ => return None,
+         };
++        marks.push(("pallas", std::time::Instant::now()));
+         let (claim, point) = replay(&proof.bits, self.shape.log_bits(), initial, &mut transcript)?;
+         let weights = self.chunks.word_weights(&batch.words);
+         let weight = self.chunks.evaluate(&weights, &point);
+@@ -626,6 +642,7 @@ impl Key {
+             }
+             _ => return None,
+         };
++        marks.push(("bits", std::time::Instant::now()));
+         let binary_claim = match &proof.binary {
+             Some(binary) => Some(binary.verify(
+                 &self.relation.binary,
+@@ -635,14 +652,16 @@ impl Key {
+             )?),
+             None => None,
+         };
++        marks.push(("binary", std::time::Instant::now()));
+         let (weights, columns, context) = self.opening(&point, scale, &mut transcript);
++        marks.push(("opening_weights", std::time::Instant::now()));
+         let arithmetic = ArithmeticClaim {
+             rows: &weights,
+             columns: &columns,
+             value,
+             pallas_masks: &pallas_masks,
+         };
+-        Opening {
++let verified =         Opening {
+             shape: self.shape,
+             policy: &self.beep,
+             root: proof.root,
+@@ -652,7 +671,16 @@ impl Key {
+             binary_masks: self.binary_masks,
+             binary_circuit: self.masked_circuit(None),
+         }
+-        .verify(&arithmetic, binary_claim, &proof.opening)
++        .verify(&arithmetic, binary_claim, &proof.opening);
++        marks.push(("opening", std::time::Instant::now()));
++        if std::env::var_os("HALO2_BITZ_VERIFY_TIMINGS").is_some() {
++            let line: Vec<_> = marks
++                .windows(2)
++                .map(|w| format!("{}_ms={:.3}", w[1].0, (w[1].1 - w[0].1).as_secs_f64() * 1e3))
++                .collect();
++            eprintln!("bitz_verify {}", line.join(" "));
++        }
++        verified
+     }
+ 
+     fn prove_clear_pallas(

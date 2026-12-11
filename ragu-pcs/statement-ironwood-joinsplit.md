@@ -128,12 +128,12 @@ be <!--fig:ironwood_joinsplit_tree_height-->32<!--/fig-->, the same depth as the
 Ironwood commitment trees.
 
 A level costs the circuit one hash for each
-input, <!--fig:ijs_tree_level_pct-->0.76<!--/fig-->% of the circuit in Kishu at the 147-bit floor,
+input, <!--fig:ijs_tree_level_pct-->1.0<!--/fig-->% of the circuit in Kishu at the 147-bit floor,
 and doubles the tree's capacity. As a very conservative bound on how long the levels last: if blocks
 of <!--fig:ijs_tree_bound_block_mb-->100<!--/fig--> Mbytes came
 every <!--fig:ijs_tree_bound_block_s-->10<!--/fig--> seconds and held nothing but proofs of this
 statement, each adding its two commitments, the tree would fill
-in <!--fig:ijs_tree_bound_days-->186<!--/fig--> days. That is not a load to plan for: a chain that
+in <!--fig:ijs_tree_bound_days-->185<!--/fig--> days. That is not a load to plan for: a chain that
 had reduced its block time and raised its block size so far would also have changed the circuit, or
 moved to another shielded pool.
 
@@ -225,30 +225,30 @@ exceptional cases, and conclude that an output that has none cannot be included.
 
 The model charges each part in every arithmetization. In BitZ the circuit
 is <!--fig:app_ironwood_joinsplit_bitz-->6.08 million<!--/fig--> bits, and in
-Flock <!--fig:app_ironwood_joinsplit_flock-->957 million<!--/fig--> AND gates. The table below
-takes one arithmetization as its example, Kishu's by the fingerprint route, and its counts are in
-digits. In Kishu the circuit
-is <!--fig:app_ironwood_joinsplit_level3_kishu-->4.77 million<!--/fig--> digits at the 170-bit
+Flock <!--fig:app_ironwood_joinsplit_flock-->957 million<!--/fig--> AND gates. The table below takes
+one arithmetization as its example, and its counts are in digits: Kishu's as its one proof has it,
+with multiplications by <!--fig:ijs_kishu_route-->fingerprint<!--/fig-->. In Kishu the circuit
+is <!--fig:app_ironwood_joinsplit_level3_kishu-->4.05 million<!--/fig--> digits at the 170-bit
 [security floor](security-floors.md) with BLAKE2b-384,
-and <!--fig:app_ironwood_joinsplit_kishu-->2.98 million<!--/fig--> at the 147-bit floor with BLAKE3.
+and <!--fig:app_ironwood_joinsplit_kishu-->2.26 million<!--/fig--> at the 147-bit floor with BLAKE3.
 The floors differ in the hash of the rehashed tree alone.
 
 | Part | Operations | Digits, 170 bits | Digits, 147 bits |
 |---|---|---|---|
-| The keys, once | four BLAKE2b compressions ($\mathsf{H^{ask}}$, $\mathsf{H^{nk}}$, $\mathsf{H^{rivk\_legacy}}$, $\mathsf{H^{rivk\_int}}$); two fixed-base multiplications ($[\mathsf{ask}]\, \mathcal{G}$ and $\mathsf{Commit^{ivk}}$'s randomness); 51 Sinsemilla chunks; four reductions of hash outputs | <!--fig:ijs_keys_digits-->284,245<!--/fig--> | the same |
-| The second incoming viewing key | one fixed-base multiplication | <!--fig:ijs_second_ivk_digits-->27,727<!--/fig--> | the same |
-| An input, but for its path (each of two) | three BLAKE2b compressions ($\text{ψ}$, and two for $\mathsf{rcm}$); 109 Sinsemilla chunks; two fixed-base multiplications ($\mathsf{NoteCommit}$'s randomness and the nullifier's); the variable-base multiplication $[\mathsf{ivk}]\, \mathsf{g_d}$; the nullifier's Poseidon; two reductions | <!--fig:ijs_input_rest_digits-->659,479<!--/fig--> | the same |
+| The keys, once | four BLAKE2b compressions ($\mathsf{H^{ask}}$, $\mathsf{H^{nk}}$, $\mathsf{H^{rivk\_legacy}}$, $\mathsf{H^{rivk\_int}}$); two fixed-base multiplications ($[\mathsf{ask}]\, \mathcal{G}$ and $\mathsf{Commit^{ivk}}$'s randomness); 51 Sinsemilla chunks; four reductions of hash outputs | <!--fig:ijs_keys_digits-->232,990<!--/fig--> | the same |
+| The second incoming viewing key | one fixed-base multiplication | <!--fig:ijs_second_ivk_digits-->17,272<!--/fig--> | the same |
+| An input, but for its path (each of two) | three BLAKE2b compressions ($\text{ψ}$, and two for $\mathsf{rcm}$); 109 Sinsemilla chunks; two fixed-base multiplications ($\mathsf{NoteCommit}$'s randomness and the nullifier's); the variable-base multiplication $[\mathsf{ivk}]\, \mathsf{g_d}$; the nullifier's Poseidon; two reductions | <!--fig:ijs_input_rest_digits-->407,114<!--/fig--> | the same |
 | An input's path (each of two) | the leaf and <!--fig:ironwood_joinsplit_tree_height-->32<!--/fig--> levels, each hashed | <!--fig:ijs_level3_path_digits-->1,267,200<!--/fig--> | <!--fig:ijs_path_digits-->374,352<!--/fig--> |
-| An output (each of two) | three BLAKE2b compressions ($\text{ψ}$, and two for $\mathsf{rcm}$); 109 Sinsemilla chunks; one fixed-base multiplication; two reductions | <!--fig:ironwood_output_digits-->298,552<!--/fig--> | the same |
+| An output (each of two) | three BLAKE2b compressions ($\text{ψ}$, and two for $\mathsf{rcm}$); 109 Sinsemilla chunks; one fixed-base multiplication; two reductions | <!--fig:ironwood_output_digits-->223,242<!--/fig--> | the same |
 | Balance | a range check of each of the five values | <!--fig:ijs_balance_digits-->110<!--/fig--> | the same |
-| Dummy inputs, points of the curve, and canonical $\text{ρ}$ | <!--fig:ijs_check_mults-->21<!--/fig--> field multiplications: one for $\mathsf{ak}$, one for each input's path, and three for each of six points; and a range check of each input's $\text{ρ}$ | <!--fig:ijs_checks_digits-->3,740<!--/fig--> | the same |
-| **Total** | | <!--fig:ijs_level3_total_digits-->4,766,285<!--/fig--> | <!--fig:ijs_total_digits-->2,980,589<!--/fig--> |
+| Dummy inputs, points of the curve, and canonical $\text{ρ}$ | <!--fig:ijs_check_mults-->21<!--/fig--> field multiplications: one for $\mathsf{ak}$, one for each input's path, and three for each of six points; and a range check of each input's $\text{ρ}$ | <!--fig:ijs_checks_digits-->1,955<!--/fig--> | the same |
+| **Total** | | <!--fig:ijs_level3_total_digits-->4,047,440<!--/fig--> | <!--fig:ijs_total_digits-->2,261,744<!--/fig--> |
 
 The two instances of $\mathsf{Commit^{ivk}}$ hash the same message, $\mathsf{ak}$ and $\mathsf{nk}$,
 and differ only in their randomness. So the second shares the first's Sinsemilla hash and costs its
 fixed-base multiplication alone. An input's two
-parts, <!--fig:ijs_level3_input_digits-->1,926,679<!--/fig--> digits together at the 170-bit floor
-and <!--fig:ijs_input_digits-->1,033,831<!--/fig--> at the 147-bit floor, are the recovery circuit's
+parts, <!--fig:ijs_level3_input_digits-->1,674,314<!--/fig--> digits together at the 170-bit floor
+and <!--fig:ijs_input_digits-->781,466<!--/fig--> at the 147-bit floor, are the recovery circuit's
 part for a note without the multiplication $[\alpha]\, \mathcal{G}$.
 
 The two outputs <!--guard:ironwood_joinsplit_outputs_small:8fcf90-->are under a third of the
@@ -266,7 +266,7 @@ its best configuration, at the 147-bit floor with BLAKE3 and with zero knowledge
 
 | Proof system | Circuit | Steps | Time | Proof |
 |---|---|---|---|---|
-| Kishu, in one proof | <!--fig:app_ironwood_joinsplit_kishu-->2.98 million<!--/fig--> digits | 1 | <!--fig:tx_ironwood_joinsplit_one_step_s-->0.380<!--/fig--> s | <!--fig:tx_ironwood_joinsplit_one_step_kb-->75 kbytes<!--/fig--> |
+| Kishu, in one proof | <!--fig:app_ironwood_joinsplit_kishu-->2.26 million<!--/fig--> digits | 1 | <!--fig:tx_ironwood_joinsplit_one_step_s-->0.324<!--/fig--> s | <!--fig:tx_ironwood_joinsplit_one_step_kb-->74 kbytes<!--/fig--> |
 | BitZ, in one proof | <!--fig:app_ironwood_joinsplit_bitz-->6.08 million<!--/fig--> bits | <!--fig:tx_ironwood_joinsplit_bitz_zk_steps-->1<!--/fig--> | <!--fig:tx_ironwood_joinsplit_bitz_zk_s-->0.0732<!--/fig--> s | <!--fig:tx_ironwood_joinsplit_bitz_zk_kb-->315 kbytes<!--/fig--> |
 | Flock with ARC | <!--fig:app_ironwood_joinsplit_flock-->957 million<!--/fig--> AND gates | <!--fig:tx_ironwood_joinsplit_flock_zk_steps-->229<!--/fig--> | <!--fig:tx_ironwood_joinsplit_flock_zk_s-->73.6<!--/fig--> s | <!--fig:tx_ironwood_joinsplit_flock_zk_kb-->378 kbytes<!--/fig--> |
 
@@ -278,9 +278,10 @@ probably optimistic. It rests on its proof of concept's measured commitment and 
 PIOP's share taken from its paper's table for another workload.
 [Hinoki](pareto-template.html#hinoki), an implementation of BitZ with BEEP for a circuit of this
 statement with a BLAKE3 tree of <!--fig:hinoki_tree_levels-->32<!--/fig--> levels,
-takes <!--fig:hinoki_prove_s-->0.594<!--/fig--> s on one thread of the same machine, without zero
-knowledge, <!--guard:bitz_probably_optimistic:44e949-->which is over five times the model's figure
-for BitZ.<!--/guard--> Its proof is <!--fig:hinoki_proof_kb-->75 kbytes<!--/fig-->. Most of the
+takes <!--fig:hinoki_hybrid_prove_s-->0.319<!--/fig--> s on one thread of the same machine, with
+an experimental masking for zero knowledge, <!--guard:bitz_probably_optimistic:380870-->which is
+over four times the model's figure for BitZ.<!--/guard--> Its proof
+is <!--fig:hinoki_hybrid_proof_kb-->69 kbytes<!--/fig-->. Most of the
 circuit is arithmetic on the Pallas curve, for Ironwood's keys and commitments, and a Boolean
 circuit pays for that arithmetic gate by gate. The 170-bit floor is a lattice floor: BitZ and Flock
 are hash-based and have no level that matches it.
@@ -292,23 +293,24 @@ the opening proof itself. Kishu so at each floor, with zero knowledge, on one co
 
 | Floor and hash | Step | Time | Proof |
 |---|---|---|---|
-| 170 bits, BLAKE2b-384 | <!--fig:tx_ironwood_joinsplit_level3_one_step_rank-->$1.5 \times 2^{22}$<!--/fig--> digits | <!--fig:tx_ironwood_joinsplit_level3_one_step_s-->0.495<!--/fig--> s | <!--fig:tx_ironwood_joinsplit_level3_one_step_kb-->88 kbytes<!--/fig--> |
-| 147 bits, BLAKE3 | <!--fig:tx_ironwood_joinsplit_one_step_rank-->$1.875 \times 2^{21}$<!--/fig--> digits | <!--fig:tx_ironwood_joinsplit_one_step_s-->0.380<!--/fig--> s | <!--fig:tx_ironwood_joinsplit_one_step_kb-->75 kbytes<!--/fig--> |
+| 170 bits, BLAKE2b-384 | <!--fig:tx_ironwood_joinsplit_level3_one_step_rank-->$2^{22}$<!--/fig--> digits | <!--fig:tx_ironwood_joinsplit_level3_one_step_s-->0.448<!--/fig--> s | <!--fig:tx_ironwood_joinsplit_level3_one_step_kb-->87 kbytes<!--/fig--> |
+| 147 bits, BLAKE3 | <!--fig:tx_ironwood_joinsplit_one_step_rank-->$1.125 \times 2^{21}$<!--/fig--> digits | <!--fig:tx_ironwood_joinsplit_one_step_s-->0.324<!--/fig--> s | <!--fig:tx_ironwood_joinsplit_one_step_kb-->74 kbytes<!--/fig--> |
 
 The proof's size is the frontier page's for that configuration. At the 170-bit floor the
-step <!--guard:ironwood_joinsplit_level3_dearer:3adc97-->takes <!--fig:tx_ironwood_joinsplit_level3_one_step_x-->1.3<!--/fig-->
+step <!--guard:ironwood_joinsplit_level3_dearer:3adc97-->takes <!--fig:tx_ironwood_joinsplit_level3_one_step_x-->1.4<!--/fig-->
 times as long as at the 147-bit floor, and its proof is larger.<!--/guard--> Of that time the
-opening proof is <!--fig:tx_ironwood_joinsplit_level3_one_step_opening_s-->0.301<!--/fig--> s at the
-170-bit floor and <!--fig:tx_ironwood_joinsplit_one_step_opening_s-->0.269<!--/fig--> s at the
+opening proof is <!--fig:tx_ironwood_joinsplit_level3_one_step_opening_s-->0.275<!--/fig--> s at the
+170-bit floor and <!--fig:tx_ironwood_joinsplit_one_step_opening_s-->0.234<!--/fig--> s at the
 147-bit floor. That is an extrapolation, by the committed digit, from one measurement of Akita's
 opening prover on a dense polynomial.
 
 With proof-carrying data, Kishu's best configuration at the 147-bit floor
-is <!--guard:ironwood_joinsplit_one_step:dea781--><!--fig:tx_ironwood_joinsplit_kishu_zk_steps-->2<!--/fig-->
-steps of <!--fig:tx_ironwood_joinsplit_kishu_zk_rank-->$1.375 \times 2^{21}$<!--/fig--> digits,
-which take <!--fig:tx_ironwood_joinsplit_kishu_zk_s-->0.352<!--/fig--> s up to the handoff. The one
-proof takes <!--fig:tx_ironwood_joinsplit_one_step_pct-->8<!--/fig-->% longer than
-that.<!--/guard--> The two are not the same work: the steps' time leaves the opening proof to an
+is <!--guard:ironwood_joinsplit_one_step:afc8de--><!--fig:tx_ironwood_joinsplit_kishu_zk_steps-->2<!--/fig-->
+steps of <!--fig:tx_ironwood_joinsplit_kishu_zk_rank-->$1.5 \times 2^{21}$<!--/fig--> digits,
+by <!--fig:ijs_kishu_pcd_route-->limbs<!--/fig-->, which
+take <!--fig:tx_ironwood_joinsplit_kishu_zk_s-->0.414<!--/fig--> s up to the handoff. The one proof
+takes <!--fig:tx_ironwood_joinsplit_one_step_less_pct-->22<!--/fig-->% less time than that, and it
+makes the opening proof as well.<!--/guard--> The steps' time leaves the opening proof to an
 aggregator.
 
 ## What is not settled

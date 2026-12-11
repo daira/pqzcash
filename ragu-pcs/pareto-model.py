@@ -57,8 +57,8 @@ class Family(enum.Enum):
     KISHU_FP64_CONVENTIONAL = "kishu_fp64_conventional"
     KISHU_FP64_POSEIDON = "kishu_fp64_poseidon"
     FLOCK_AKITA_Q128 = "flock_akita_q128"
-    PLONK_FRI_PASTA = "plonk_fri_pasta"
     HINOKI_PASTA = "hinoki_pasta"
+    TANUKI = "tanuki"
 
 
 class LatticeVariant(enum.Enum):
@@ -1344,8 +1344,8 @@ LABEL = {
     Family.KISHU_FP64_CONVENTIONAL: "Kishu over 𝔽<sub>2<sup>64</sup> − 59</sub>, conventional hashes (draft)",
     Family.KISHU_FP64_POSEIDON: "Kishu over 𝔽<sub>2<sup>64</sup> − 59</sub>, Poseidon hashes (draft)",
     Family.FLOCK_AKITA_Q128: "Flock-Akita experiment over 𝔽<sub>2</sub> (Akita commitments over 𝔽<sub>2<sup>128</sup> − 2<sup>32</sup> + 22537</sub>)",
-    Family.PLONK_FRI_PASTA: "PLONK with FRI over Pasta 𝔽<sub>q<sub>ℙ</sub></sub>, one proof (prototype)",
-    Family.HINOKI_PASTA: "Hinoki: BitZ with BEEP over Pasta 𝔽<sub>q<sub>ℙ</sub></sub> (prototype, no zero knowledge)",
+    Family.HINOKI_PASTA: "Hinoki: BitZ with BEEP over Pasta 𝔽<sub>q<sub>ℙ</sub></sub> (prototype; its zero knowledge is experimental)",
+    Family.TANUKI: "Tanuki: Kishu's arithmetization over Hinoki's commitment (estimated)",
 }
 
 # The page's fonts lack the double-struck letters, so a browser takes each from whichever
@@ -1647,9 +1647,8 @@ BLAKE2B_BITS_KISHU = blake2or3_bits(12, 64, 66, 68, BLAKE2_CHAIN_WORDS)
 BLAKE2B_384_BITS_KISHU = blake2or3_bits(12, 64, 66, 68, BLAKE2B_384_OUTPUT_WORDS)
 # Constraint counts for Kishu's PIOP, a sum-check over a constraint system on the committed
 # table (Zinc+'s UCS, R1CS or CCS alike), beside the digit counts, as (product terms, nonzeros
-# of small constants, nonzeros of field constants). A product term costs the prover the
-# measured rate of the Booleanity sum-check, which is a degree-2 relation per entry under eq
-# weights, and a linear-only constraint counts as one term; a nonzero of a linear form costs
+# of small constants, nonzeros of field constants). A product term costs the prover
+# CONSTRAINT_TERM_WORD_MULTS below, and a linear-only constraint counts as one term; a nonzero of a linear form costs
 # one multiplication of an extension element by the constant in the matrix-evaluation phase,
 # two word multiplications for a power of two or a small constant and four for a field
 # constant. Linear forms are over word entries: the table is laid out by bit position, so a
@@ -1661,7 +1660,84 @@ BLAKE2B_384_BITS_KISHU = blake2or3_bits(12, 64, 66, 68, BLAKE2B_384_OUTPUT_WORDS
 # an uncommitted XOR word; a 64-bit one two halves; a Sinsemilla chunk its committed subset
 # products and its two coordinates' constraints (SINSEMILLA_CHUNK_PIOP below); the reductions
 # and linking one term each.
-CONSTRAINT_TERM_WORD_MULTS = 437.7 / 2**27 * WORD_MULTS_PER_MS  # BOOL_CHECK's rate, asserted there
+# The prototype's later revision adds a prover that keeps Pallas for the gates and the lookups
+# and runs the bit sum-check over the 64-bit field, with fingerprints modulo primes that bind
+# its integer sums to the claim over Pallas. It is a hybrid of Hinoki and Tanuki, and the model
+# calls it Hinoki (the user). It is masked. Its two profiles have the binary relation's
+# witness in columns of its own, outside the arithmetic opening, or not. The same benchmark
+# still runs the prover of the record, and two of that prover's profiles were measured again
+# beside the hybrid's as controls (estimates/hinoki-hybrid.tsv, by scripts/hinoki-variants.sh
+# at the revisions below with the later patches).
+HINOKI_HYBRID_REVISIONS = dict(
+    orchard="1763f46a6e16d4bfb367b4719dad803cd8021c1a",
+    halo2="64b8146cc3903c2a02c4c4935a1aaa2a44750414",
+)
+with (HERE / "estimates" / "hinoki-hybrid.tsv").open() as f:
+    HINOKI_HYBRID_VARIANTS = {
+        row["variant"]: {
+            k: (v if k in ("variant", "ladder") else float(v) if v else None)
+            for k, v in row.items()
+        }
+        for row in csv.DictReader(f, delimiter="\t")
+    }
+HINOKI_HYBRID, HINOKI_HYBRID_JOINED = "hybrid", "hybrid-joined"
+# An implementation of something like Tanuki by Hinoki's author, on a branch of the prototype:
+# a prover of its own beside Hinoki's, which lowers the Halo 2 circuit of the IronwoodJoinSplit
+# to constraints over the 64-bit field, with the products over Pallas under one quotient checked
+# modulo three sampled primes. It is measured as Hinoki is (estimates/tanuki-experiment.tsv, by
+# scripts/hinoki-variants.sh at the revisions below with the patches for them), at four
+# variants beside the hybrid from the same build: the hashes kept in Hinoki's binary relation;
+# the hashes as words over the 64-bit field with each XOR committed; with the XORs inlined
+# into the word additions; and with the gates' advice substituted as well, up to degree five.
+TANUKI_EXPERIMENT_REVISIONS = dict(
+    orchard="54bd7750f73e7e41d54c2ebd8bc0cdd989a7bbbf",
+    halo2="a65706e9aab395c1280a9e9d993d703c2dea3e39",
+)
+with (HERE / "estimates" / "tanuki-experiment.tsv").open() as f:
+    TANUKI_EXPERIMENT = {
+        row["variant"]: {
+            k: (v if k in ("variant", "ladder") else float(v) if v else None)
+            for k, v in row.items()
+        }
+        for row in csv.DictReader(f, delimiter="\t")
+    }
+TANUKI_EXPERIMENT_VARIANTS = {
+    "tanuki-binary": "the experiment, the hashes kept in Hinoki's binary relation",
+    "tanuki-words": "the experiment, the hashes as words over the small field, each XOR committed",
+    "tanuki-inlined": "the same, with the XORs inlined into the word additions",
+    "tanuki-compact": "the same, with the gates' advice substituted, up to degree five",
+}
+TANUKI_EXPERIMENT_BEST = "tanuki-compact"
+# A product of the range check runs at the measured rate of the Booleanity sum-check, whose
+# first rounds Akita computes from small tables (BOOL_CHECK's rate, asserted there).
+RANGE_PRODUCT_WORD_MULTS = 437.7 / 2**27 * WORD_MULTS_PER_MS
+# A constraint's product term gathers committed bits from arbitrary places under weights that
+# are no equality polynomial, so it has no such tables. It is charged the measured rate of
+# the hybrid's bit sum-check, a weighted sum-check over the extension of the same field, for
+# each bit of its padded witness (the user). Two programs measure a sum-check with no such
+# structure near ten times that: Akita's range check at base 64 (AKITA_STAGE1_NS), and the
+# hash products of the Tanuki experiment (TANUKI_EXPERIMENT).
+SUMCHECK_BIT_NS = (
+    1e6
+    * HINOKI_HYBRID_VARIANTS[HINOKI_HYBRID]["bit_sumcheck_ms"]
+    * HINOKI_HYBRID_VARIANTS[HINOKI_HYBRID]["prove_ms"]
+    / HINOKI_HYBRID_VARIANTS[HINOKI_HYBRID]["traced_prove_ms"]
+    / HINOKI_HYBRID_VARIANTS[HINOKI_HYBRID]["padded_bits"]
+)
+CONSTRAINT_TERM_WORD_MULTS = SUMCHECK_BIT_NS / 1e6 * WORD_MULTS_PER_MS
+# Building the witness: turning the circuit's values into the committed bits or digits, and
+# packing them. Synthesis, which is running the circuit, is in no family's proving time. The
+# rate is the Tanuki experiment's measured stage for it, net of synthesis, for each bit of its
+# witness, where the hashes are words over the 64-bit field as Kishu's and Tanuki's are. Kishu
+# is charged it for each committed digit, and Tanuki for each bit.
+WITNESS_BIT_NS = (
+    1e6
+    * TANUKI_EXPERIMENT[TANUKI_EXPERIMENT_BEST]["witness_ms"]
+    * TANUKI_EXPERIMENT[TANUKI_EXPERIMENT_BEST]["prove_ms"]
+    / TANUKI_EXPERIMENT[TANUKI_EXPERIMENT_BEST]["traced_prove_ms"]
+    / TANUKI_EXPERIMENT[TANUKI_EXPERIMENT_BEST]["tanuki_active_bits"]
+)
+WITNESS_DIGIT_WORD_MULTS = WITNESS_BIT_NS / 1e6 * WORD_MULTS_PER_MS
 NONZERO_SMALL_WORD_MULTS = WORD_MULTS[LatticeVariant.PASTA_Q64]
 NONZERO_FIELD_WORD_MULTS = 2 * WORD_MULTS[LatticeVariant.PASTA_Q64]
 XOR_BIT_PIOP = (1, 4, 0)
@@ -1711,31 +1787,44 @@ def piop_terms(piop):
 
 def piop_word_mults(piop):
     """Word multiplications of the constraint PIOP and the range checks together; the range
-    checks' products run at the Booleanity sum-check's rate, as the constraint terms do."""
+    checks' products run at the Booleanity sum-check's rate, and the constraint terms at the
+    measured rate of a weighted sum-check."""
     terms, small, field, range_products, wide_terms, wide_nonzeros = (*piop, 0, 0, 0)[:PIOP_PARTS]
     return (
-        (terms + range_products + wide_terms) * CONSTRAINT_TERM_WORD_MULTS
+        (terms + wide_terms) * CONSTRAINT_TERM_WORD_MULTS
+        + range_products * RANGE_PRODUCT_WORD_MULTS
         + (small + wide_nonzeros) * NONZERO_SMALL_WORD_MULTS
         + field * NONZERO_FIELD_WORD_MULTS
     )
 
 
+def piop_verifier_word_mults(piop):
+    """Word multiplications of a verifier that evaluates the constraints at a point itself,
+    with no commitment to them: one pass over the coefficients, at the prover's cost for a
+    coefficient, and a field multiplication for each product term."""
+    terms, small, field, _, wide_terms, wide_nonzeros = (*piop, 0, 0, 0)[:PIOP_PARTS]
+    return (small + wide_nonzeros) * NONZERO_SMALL_WORD_MULTS + (
+        field + terms + wide_terms
+    ) * NONZERO_FIELD_WORD_MULTS
+
+
 def piop_range_word_mults(piop):
     """The range checks' share of piop_word_mults."""
-    return (piop[3] if len(piop) > 3 else 0) * CONSTRAINT_TERM_WORD_MULTS
+    return (piop[3] if len(piop) > 3 else 0) * RANGE_PRODUCT_WORD_MULTS
 
 
 # The rule of thumb for a circuit's cost (the page "What Kishu is made of"), in doodads. The
-# unit is a quarter of a committed bit's cost, a little under four word multiplications; the
-# guard `digit_cost_rule` holds each constant to the model's costs.
-DOODADS_PER_BIT = 3  # a bit's range check, one product
-DOODADS_PER_TRIBIT = 6  # a tribit's range check, the equivalent of 2.25 products
-DOODADS_PER_DIGIT = 1  # a digit's commitment
-DOODADS_PER_DIGIT_ZK = 1 / 2  # more for a digit with zero knowledge: the masked matrix's rate
-DOODADS_PER_MASK_DIGIT = 14  # the masking fold, a digit of the step's length
-DOODADS_PER_TERM = 4.5  # a product term of a constraint, with a few coefficients
-DOODADS_PER_WIDE_TERM = 2.5  # a product term alone, where coefficients are counted
-DOODADS_PER_NONZERO = 1 / 2  # a counted coefficient
+# unit is a thirteenth of a bit's whole cost, a little under two word multiplications; the
+# guard `digit_cost_rule` holds each constant to the model's costs. A digit's cost is all that
+# using it costs in a step: building it, committing it, and its range check.
+DOODADS_PER_BIT = 5  # a bit's range check, one product
+DOODADS_PER_TRIBIT = 11  # a tribit's range check, the equivalent of 2.25 products
+DOODADS_PER_DIGIT = 8  # a digit's commitment, about three, and building it, about five
+DOODADS_PER_DIGIT_ZK = 1  # more for a digit with zero knowledge: the masked matrix's rate
+DOODADS_PER_MASK_DIGIT = 30  # the masking fold, a digit of the step's length
+DOODADS_PER_TERM = 20  # a product term of a constraint, with a few coefficients
+DOODADS_PER_WIDE_TERM = 16  # a product term alone, where coefficients are counted
+DOODADS_PER_NONZERO = 1  # a counted coefficient
 # What a transaction pays once, by the rule: the opening that makes its proof succinct, and with
 # zero knowledge the mask and the opening of the masked accumulator. It follows the step's
 # length: without zero knowledge its rank alone, counted in doublings from ONCE_RULE_RANK, and
@@ -1743,23 +1832,23 @@ DOODADS_PER_NONZERO = 1 / 2  # a counted coefficient
 # use in the step that a merge with a fold takes in. The guard `once_rule` holds these to the
 # step table's costs.
 ONCE_RULE_RANK = 21
-DOODADS_ONCE = 100e6  # the opening at a step of 2^ONCE_RULE_RANK digits
-DOODADS_ONCE_DOUBLING = 36e6  # more for each doubling of the step
-DOODADS_ONCE_ZK = 170e6  # the mask and the opening at that step, less the digits' rate
-DOODADS_ONCE_ZK_DOUBLING = 19e6
-DOODADS_ONCE_ZK_DIGIT = 19  # a digit of the step's length: the mask, and the wider opening
-DOODADS_MERGE_FIRST = 8e6  # a merge of a first step, which has no fold
-DOODADS_MERGE = 20e6  # any other merge, before its digits in use
+DOODADS_ONCE = 200e6  # the opening at a step of 2^ONCE_RULE_RANK digits
+DOODADS_ONCE_DOUBLING = 72e6  # more for each doubling of the step
+DOODADS_ONCE_ZK = 340e6  # the mask and the opening at that step, less the digits' rate
+DOODADS_ONCE_ZK_DOUBLING = 38e6
+DOODADS_ONCE_ZK_DIGIT = 38  # a digit of the step's length: the mask, and the wider opening
+DOODADS_MERGE_FIRST = 26.5e6  # a merge of a first step, which has no fold
+DOODADS_MERGE = 55e6  # any other merge, before its digits in use
 
 
 def doodads(digits, piop, zk=False):
-    """A circuit's cost by the rule of thumb, to a whole doodad: one for each digit, three more
-    for a bit or six more for a tribit, a half more for each digit with zero knowledge, and 4.5
-    for each product term. The digits' tribits are read off the range check's products beyond
-    one a digit, which only tribits have. The 4.5 is a heuristic that allows a term a few
-    coefficients. Where a constraint's linear combinations are very large the count is precise
-    instead: 2.5 for each of its terms and a half for each of its nonzeros, a nonzero's two
-    word multiplications. With zero knowledge this is the circuit's cost in any step; the
+    """A circuit's cost by the rule of thumb, to a whole doodad: DOODADS_PER_DIGIT for each
+    digit, DOODADS_PER_BIT more for a bit or DOODADS_PER_TRIBIT more for a tribit, one more for
+    each digit with zero knowledge, and DOODADS_PER_TERM for each product term. The digits' tribits are read off the range check's
+    products beyond one a digit, which only tribits have. A term's figure is a heuristic that
+    allows it a few coefficients. Where a constraint's linear combinations are very large the
+    count is precise instead: DOODADS_PER_WIDE_TERM for each of its terms and one for each
+    of its nonzeros, a nonzero's two word multiplications. With zero knowledge this is the circuit's cost in any step; the
     transaction's mask is mask_doodads, once."""
     _, _, _, range_products, wide_terms, wide_nonzeros = (*piop, 0, 0, 0)[:PIOP_PARTS]
     tribits = range_products / (RANGE_PRODUCTS[3] - 1)
@@ -1980,27 +2069,125 @@ SINSEMILLA_COMMITTED_PRODUCTS = 2 * SINSEMILLA_HALF_MONOMIALS
 SINSEMILLA_CHUNK_DIGITS_KISHU, SINSEMILLA_CHUNK_PIOP = selection(SINSEMILLA_CHUNK_BITS)
 assert SINSEMILLA_CHUNK_DIGITS_KISHU == SINSEMILLA_COMMITTED_PRODUCTS + 2 * VALUE_DIGITS
 REDUCTIONS_PIOP = (4000, 12000, 0)
+
 # Two routes for Kishu's Pasta multiplication a b = k p + r over committed bits, since Akita's
 # claims are in one fixed field and the relation cannot be checked modulo it alone: the prover
-# could choose r. Limbs: the relation is checked coefficient by coefficient over 29-bit limbs,
-# which are linear in the bits and cost nothing to commit; each of the 17 coefficients is one
-# constraint of up to 9 product terms, bounded below q/2 so that it holds over the integers,
-# with a committed carry of about 34 bits; the result, the quotient and the carries are
-# committed. Fingerprint: as BitZ, the relation is one constraint in each of three PIOP
-# instances over random 52-bit primes, each of which a nonzero 510-bit integer satisfies with
-# probability about 2^-43; each instance's evaluation claim becomes about sqrt(2^(step rank)) integer
-# column sums by BitZ's tensor split, each exact as one claim in the 64-bit field, and the
-# sums are committed as digits of 61 bits, the route's cost per step.
+# could choose r.
+#
+# Limbs: the relation is checked coefficient by coefficient over 29-bit limbs, which are
+# linear in the bits and cost nothing to commit; each of the 17 coefficients is one constraint
+# of up to 9 product terms, bounded below q/2 so that it holds over the integers, with a
+# committed carry of about 34 bits; the result, the quotient and the carries are committed.
 MULT_LIMBS = 9  # 29-bit limbs of a 255-bit value
 assert SELECTION_LIMBS == MULT_LIMBS
 MULT_CARRY_BITS = 34
 MULT_COEFFICIENTS = 2 * MULT_LIMBS - 1
-FINGERPRINT_INSTANCES = 3
-FINGERPRINT_PRIME_BYTES = 8
-COLUMN_SUM_BITS = 61
+
+# Fingerprint: as BitZ, the relation is checked in each of FINGERPRINT_INSTANCES PIOP
+# instances, each over a random prime of FINGERPRINT_PRIME_BITS bits. Each instance's
+# evaluation claim becomes integer column sums by BitZ's tensor split, each exact as one claim
+# in the 64-bit field and committed as a word of COLUMN_SUM_BITS bits: the route's cost per
+# step. A sum has as many terms as keep it exact, so the sums are the step's length divided
+# by that many ({tanuki,kishu}_fingerprint_step_sums). On this route a step's multiplications
+# share ONE quotient. A multiplication commits its result alone. After the witness is
+# committed the verifier draws one challenge of TENSOR_WEIGHT_BITS bits for each bit of a
+# multiplication's index, and a multiplication's weight is the product of the challenges that
+# its index selects. The prover then commits the one integer K with
+# ∑_i ρ_i (a_i b_i - r_i) = K p, before the primes are drawn. A relation that does not hold
+# modulo p survives the weights with probability about 2^-128. The sum less K p, an integer
+# of about TENSOR_INTEGER_BITS bits, is then tested against the primes, which a nonzero one
+# passes with probability about 2^-125 (fingerprint_error_bits). The verifier derives no
+# weight for each multiplication.
+MULT_LIMBS = 9  # 29-bit limbs of a 255-bit value
+assert SELECTION_LIMBS == MULT_LIMBS
+MULT_CARRY_BITS = 34
+MULT_COEFFICIENTS = 2 * MULT_LIMBS - 1
+
+# Fingerprint: as BitZ, the relation is checked in each of three PIOP instances over random
+# primes of length FINGERPRINT_PRIME_BITS. Each instance's evaluation claim becomes
+# {tanuki,kishu}_fingerprint_step_sums(step_rank) (about sqrt(2^step_rank)) integer column
+# sums by BitZ's tensor split, each exact as one claim in the 64-bit field. The sums are
+# committed as digits of 64 bits, the route's cost per step. On this route a step's
+# multiplications share ONE quotient. A multiplication commits its result alone. After the
+# witness is committed the verifier draws one challenge of TENSOR_WEIGHT_BITS bits for each
+# bit of a multiplication's index, and a multiplication's weight is the product of the
+# challenges that its index selects. The prover then commits the one integer K with
+# ∑_i ρ_i (a_i b_i - r_i) = K p, before the primes are drawn. A relation that does not hold
+# modulo p survives the weights with probability at most 2^-125. The sum less K p, an
+# integer of about TENSOR_INTEGER_BITS bits, is then tested against FINGERPRINT_INSTANCES
+# random primes each of length FINGERPRINT_PRIME_BITS. The verifier derives no weight for
+# each multiplication.
+FINGERPRINT_INSTANCES = 4
+FINGERPRINT_TARGET_BITS = 128
+COLUMN_SUM_BITS = 64
+QUOTIENT_WEIGHT_BITS = 128
+
+# The widths behind the shared quotient's soundness sketch (the circuits page). A relation's
+# residual a b - r is below 2^RELATION_RESIDUAL_BITS in absolute value where its factors are
+# linear forms with small coefficients in values below p. The weighted sum of up to
+# 2^SHARED_QUOTIENT_LOG_RELATIONS of them, less K p, is the integer that the primes test.
+RELATION_RESIDUAL_BITS = 2 * BITS_PER_VALUE + 2
+SHARED_QUOTIENT_LOG_RELATIONS = 24
+FINGERPRINT_INTEGER_BITS = (
+    RELATION_RESIDUAL_BITS + QUOTIENT_WEIGHT_BITS + SHARED_QUOTIENT_LOG_RELATIONS + 1
+)
+# Weights that are a tensor of one challenge for each bit of a relation's index, each challenge
+# wide enough for the Schwartz-Zippel bound over that many variables.
+TENSOR_WEIGHT_BITS = QUOTIENT_WEIGHT_BITS + math.ceil(math.log2(SHARED_QUOTIENT_LOG_RELATIONS))
+TENSOR_INTEGER_BITS = (
+    RELATION_RESIDUAL_BITS + TENSOR_WEIGHT_BITS * SHARED_QUOTIENT_LOG_RELATIONS + 1
+)
+SHARED_QUOTIENT_BITS = TENSOR_INTEGER_BITS - (BITS_PER_VALUE - 1)
+
+
+def primes_log(prime_bits):
+    """The logarithm of the number of primes of exactly `prime_bits` bits, by x / (ln x - 1)."""
+    count = lambda bits: 2**bits / (bits * math.log(2) - 1)
+    return math.log2(count(prime_bits) - count(prime_bits - 1))
+
+
+def prime_factors_most(integer_bits, prime_bits):
+    """The most primes of exactly `prime_bits` bits that divide a nonzero integer below
+    2^integer_bits: each is at least 2^(prime_bits - 1)."""
+    return integer_bits // (prime_bits - 1)
+
+
+def primes_error_bits(integer_bits, prime_bits, instances):
+    """The bits of soundness of testing a nonzero integer below 2^integer_bits against
+    `instances` independent random primes of `prime_bits` bits."""
+    return instances * (
+        primes_log(prime_bits) - math.log2(prime_factors_most(integer_bits, prime_bits))
+    )
+
+
+# The primes are the shortest that test the identity to the target, since a shorter prime
+# leaves room for more terms in a column sum, and the column sums are the route's cost.
+FINGERPRINT_PRIME_BITS = min(
+    bits
+    for bits in range(32, COLUMN_SUM_BITS)
+    if primes_error_bits(TENSOR_INTEGER_BITS, bits, FINGERPRINT_INSTANCES)
+    >= FINGERPRINT_TARGET_BITS
+)
+FINGERPRINT_PRIME_BYTES = ceil_div(FINGERPRINT_PRIME_BITS, 8)  # a round's element
+
+
+def fingerprint_primes_log():
+    return primes_log(FINGERPRINT_PRIME_BITS)
+
+
+def fingerprint_factors(integer_bits):
+    return prime_factors_most(integer_bits, FINGERPRINT_PRIME_BITS)
+
+
+def fingerprint_error_bits(integer_bits, instances):
+    """The bits of soundness of testing a nonzero integer below 2^integer_bits against
+    `instances` of the route's primes."""
+    return primes_error_bits(integer_bits, FINGERPRINT_PRIME_BITS, instances)
+
+
 MULT_LIMBS_TERMS = MULT_LIMBS**2 + MULT_COEFFICIENTS  # the limb products and the carry relations
 MULT_LIMBS_DIGITS = 2 * VALUE_DIGITS + MULT_COEFFICIENTS * word_digits(MULT_CARRY_BITS)
-MULT_FINGERPRINT_DIGITS = 2 * VALUE_DIGITS  # the value and the quotient
+MULT_FINGERPRINT_DIGITS = VALUE_DIGITS  # the result; the quotient is the step's one
 # Digits, and constraint counts, per multiplication; the counts include the range checks'
 # products beyond one a digit on the result, the quotient and the carries.
 MULT_ROUTES = {
@@ -2015,8 +2202,9 @@ MULT_ROUTES = {
     KishuMulRoute.FINGERPRINT: (
         MULT_FINGERPRINT_DIGITS,
         piop_sum(
-            (1, (FINGERPRINT_INSTANCES, 4 * FINGERPRINT_INSTANCES, 0)),
-            (2, word_range_piop(BITS_PER_VALUE)),
+            # a term in each instance, its three values, and its weight
+            (1, (FINGERPRINT_INSTANCES, 3 * FINGERPRINT_INSTANCES, FINGERPRINT_INSTANCES)),
+            (1, word_range_piop(BITS_PER_VALUE)),
         ),
     ),
 }
@@ -2205,21 +2393,148 @@ def recovery_kishu_mults(route):
     return RECOVERY_MULTS - (estimate - windows) * INCOMPLETE_ADDITION_MULTS
 
 
-def fingerprint_step_sums(log_len):
-    """The fingerprint route's column sums for a step of 2^log_len digits, the whole step and
-    not one circuit of it: about the square root of the length for each instance."""
-    return FINGERPRINT_INSTANCES * math.ceil(2 ** (log_len / 2))
+# A column sum is exact as one claim in the 64-bit field if it cannot wrap around the modulus.
+# Each of its terms is a row's weight, which is below the prime, times a committed digit. Where
+# the digits are bits, as Tanuki's are, a sum of 2^COLUMN_TERMS_LOG_BITS terms is below the
+# modulus. Kishu's digits are signed and reach DIGIT_MAX in magnitude, so its sums have fewer
+# terms, 2^COLUMN_TERMS_LOG_KISHU, and stay below half the modulus in magnitude.
+FP64_MODULUS = 2**64 - 59
+COLUMN_TERMS_LOG_BITS = COLUMN_SUM_BITS - FINGERPRINT_PRIME_BITS
+COLUMN_TERMS_LOG_KISHU = (
+    COLUMN_TERMS_LOG_BITS - 1 - math.ceil(math.log2(DIGIT_MAX[LatticeVariant.KISHU]))
+)
+assert (2**FINGERPRINT_PRIME_BITS - 1) * 2**COLUMN_TERMS_LOG_BITS < FP64_MODULUS
+assert (
+    2
+    * (2**FINGERPRINT_PRIME_BITS - 1)
+    * 2**COLUMN_TERMS_LOG_KISHU
+    * DIGIT_MAX[LatticeVariant.KISHU]
+    < FP64_MODULUS
+)
 
 
-def fingerprint_step_digits(log_len):
-    return fingerprint_step_sums(log_len) * word_digits(COLUMN_SUM_BITS)
+# How many terms a sum has is a trade between the prover and the verifier. The prover commits
+# a sum for each column, so longer columns are fewer sums. The verifier computes a weight for
+# each row and evaluates the weights where the opening is checked, and it computes a weight for
+# each column and multiplies it into that column's sum: FINGERPRINT_ROW_MULTS multiplications
+# a row and FINGERPRINT_COLUMN_MULTS a column, for each instance. Those counts are from how
+# the claim has to be checked, not from an implementation.
+#   - Where a merge verifies the step, the multiplications are in its circuit, at the cost of
+#     a multiplication in the checking field's extension, which is what the model charges a
+#     round of an instance's sum-check. Each step takes the grid that costs it fewest digits.
+#     This assumes that the merge does the work itself. It is linear work, which an
+#     accumulation scheme might defer to the decider; whether it can is not worked out.
+#   - Where a proof is verified natively, the multiplications are a small part of the
+#     verifier's time at any length that keeps a sum exact (the guard
+#     `column_sum_verifier_share`), so the columns are as long as exactness allows.
+FINGERPRINT_ROW_MULTS = 2
+FINGERPRINT_COLUMN_MULTS = 2
 
 
-def fingerprint_step_range_mults(log_len):
+def fingerprint_sums_at(log_len, log_terms):
+    """The route's column sums for 2^log_len digits in columns of 2^log_terms terms, over its
+    instances."""
+    return FINGERPRINT_INSTANCES * math.ceil(2 ** (log_len - log_terms))
+
+
+def fingerprint_rows_at(log_terms):
+    """The row weights for columns of 2^log_terms terms, over the route's instances."""
+    return FINGERPRINT_INSTANCES * 2**log_terms
+
+
+def fingerprint_exact_terms_log(log_len, cap):
+    """The longest columns that keep a sum exact: 2^cap terms, or the whole length."""
+    return min(cap, math.floor(log_len))
+
+
+def fingerprint_sums(log_len, cap):
+    """The route's column sums for 2^log_len digits verified natively."""
+    return fingerprint_sums_at(log_len, fingerprint_exact_terms_log(log_len, cap))
+
+
+def fingerprint_row_weights(log_len, cap):
+    """The row weights that a native verifier computes for 2^log_len digits."""
+    return fingerprint_rows_at(fingerprint_exact_terms_log(log_len, cap))
+
+
+def tanuki_fingerprint_sums(log_len):
+    """The column sums on Tanuki's fingerprint route, for a witness of 2^log_len bits. Tanuki
+    is one proof, verified natively."""
+    return fingerprint_sums(log_len, COLUMN_TERMS_LOG_BITS)
+
+
+def kishu_fingerprint_proof_sums(log_len):
+    """The column sums on Kishu's fingerprint route for one proof with no proof-carrying data,
+    verified natively."""
+    return fingerprint_sums(log_len, COLUMN_TERMS_LOG_KISHU)
+
+
+def kishu_fingerprint_sums_digits(sums):
+    """The digits that the route commits beside the circuits: the column sums and the shared
+    quotient."""
+    return sums * word_digits(COLUMN_SUM_BITS) + word_digits(SHARED_QUOTIENT_BITS)
+
+
+def kishu_fingerprint_sums_range_mults(sums):
     """The column sums' range checks beyond one product a digit, in word multiplications."""
     return piop_word_mults(
-        (fingerprint_step_sums(log_len) * word_range_products(COLUMN_SUM_BITS), 0, 0)
+        (
+            sums * word_range_products(COLUMN_SUM_BITS) + word_range_products(SHARED_QUOTIENT_BITS),
+            0,
+            0,
+        )
     )
+
+
+def kishu_fingerprint_merge_mults(log_len, log_terms):
+    """The multiplications in a merge's circuit for the route's weights, for a step of
+    2^log_len digits in columns of 2^log_terms terms."""
+    return FINGERPRINT_ROW_MULTS * fingerprint_rows_at(
+        log_terms
+    ) + FINGERPRINT_COLUMN_MULTS * fingerprint_sums_at(log_len, log_terms)
+
+
+def kishu_fingerprint_shape_digits(log_len, log_terms, hp):
+    """The digits that a grid's shape sets for a step that a merge verifies: the column sums,
+    and the merge's multiplications for the weights."""
+    return kishu_fingerprint_sums_digits(
+        fingerprint_sums_at(log_len, log_terms)
+    ) + kishu_fingerprint_merge_mults(log_len, log_terms) * e_mult_digits(hp)
+
+
+@functools.lru_cache(maxsize=None)
+def kishu_fingerprint_step_terms_log(log_len, hp):
+    """The logarithm of a column's terms in the grid that costs a merged step fewest digits,
+    among those that keep a sum exact."""
+    return min(
+        range(fingerprint_exact_terms_log(log_len, COLUMN_TERMS_LOG_KISHU) + 1),
+        key=lambda log_terms: kishu_fingerprint_shape_digits(log_len, log_terms, hp),
+    )
+
+
+def kishu_fingerprint_step_sums(log_len, hp):
+    """The column sums on Kishu's fingerprint route for a step that a merge verifies."""
+    return fingerprint_sums_at(log_len, kishu_fingerprint_step_terms_log(log_len, hp))
+
+
+def kishu_fingerprint_step_digits(log_len, hp):
+    return kishu_fingerprint_sums_digits(kishu_fingerprint_step_sums(log_len, hp))
+
+
+def kishu_fingerprint_step_range_mults(log_len, hp):
+    return kishu_fingerprint_sums_range_mults(kishu_fingerprint_step_sums(log_len, hp))
+
+
+def kishu_fingerprint_step_merge_mults(log_len, hp):
+    return kishu_fingerprint_merge_mults(log_len, kishu_fingerprint_step_terms_log(log_len, hp))
+
+
+def kishu_fingerprint_proof_digits(log_len):
+    return kishu_fingerprint_sums_digits(kishu_fingerprint_proof_sums(log_len))
+
+
+def kishu_fingerprint_proof_range_mults(log_len):
+    return kishu_fingerprint_sums_range_mults(kishu_fingerprint_proof_sums(log_len))
 
 
 # The unit of an arithmetization's bits: committed bits for BitZ and Kishu, and otherwise
@@ -2355,7 +2670,8 @@ KISHU_CAP_DIGIT_WORD_MULTS = (
         digit_max=DIGIT_MAX[LatticeVariant.KISHU],
     )
     / DIGITS[LatticeVariant.PASTA_Q64]
-    + CONSTRAINT_TERM_WORD_MULTS
+    + RANGE_PRODUCT_WORD_MULTS
+    + WITNESS_DIGIT_WORD_MULTS
 )
 KISHU_COMPRESSION_WORD_MULTS = BLAKE3_BITS * KISHU_CAP_DIGIT_WORD_MULTS + piop_word_mults(
     BLAKE3_PIOP
@@ -2785,7 +3101,7 @@ MASK_ELEMENT_BASES = (8, 7, 5, 3)
 def element_digits(base):
     """Digits to a value of F_q in `base`: the least k with base^k values."""
     digits = 1
-    while base**digits < 2**FP64_BITS - 59:
+    while base**digits < FP64_MODULUS:
         digits += 1
     return digits
 
@@ -2800,7 +3116,7 @@ def element_square_counts(base):
     then those of an unsigned numeral."""
     if base in _ELEMENT_SQUARE_COUNTS:
         return _ELEMENT_SQUARE_COUNTS[base]
-    q = 2**FP64_BITS - 59
+    q = FP64_MODULUS
     k, half = element_digits(base), base // 2
     free = [{0: 1}]  # free[j]: counts over every numeral of j digits
     for _ in range(k):
@@ -2846,7 +3162,7 @@ def randomness_square_bound(base, elements, pad):
     key = (base, elements, pad)
     if key in _RANDOMNESS_SQUARE_BOUNDS:
         return _RANDOMNESS_SQUARE_BOUNDS[key]
-    q = 2**FP64_BITS - 59
+    q = FP64_MODULUS
     weights = [(x, c / q) for x, c in element_square_counts(base).items()]
 
     def log2_tail(bound):
@@ -3050,6 +3366,7 @@ assert kishu_cap_levels(HashPolicy.BLAKE3) == RECOVERY_CAP_LEVELS_KISHU
 # word, and the digits and constraints of absorbing transcript bytes. Here, before the
 # applications, since Zoodles prices its set openings with them.
 FP64_BITS = 64
+assert FP64_BITS >= COLUMN_SUM_BITS
 FP64_DIGITS = word_digits(FP64_BITS)  # an F_q value as digits: 21 tribits and a bit
 E_MULT_DIGITS = 2 * FP64_DIGITS  # a multiplication in E: its output, two F_q values, as digits
 STAGE_VALUE_COEFFICIENTS[LatticeVariant.KISHU] = (
@@ -4584,13 +4901,40 @@ APPLICATIONS = {  # the page's transaction applications, in each arithmetization
 # The work of Kishu's constraint PIOP per application, by multiplication route, which the
 # transaction measure adds to its configurations (DATA.piop); the other families' PIOPs are inside
 # their measured or modelled provers.
+class StatementWork(dict):
+    """A Kishu application's constraint work by arithmetization and policy, with the work of
+    a verifier that evaluates those constraints itself (`verifier`) in the same shape."""
+
+
 def by_statement(work):
     """A Kishu application's constraint work for each route and each policy that applications
     are costed under: `work(route, hp)` is its constraint counts."""
-    return {
-        a: {hp: round(piop_word_mults(work(kishu_route(a), hp))) for hp in STATEMENT_POLICIES}
+    table = StatementWork(
+        {
+            a: {hp: round(piop_word_mults(work(kishu_route(a), hp))) for hp in STATEMENT_POLICIES}
+            for a in KISHU_ARITHS
+        }
+    )
+    # The same counts in the forms that a design with no range check needs (Tanuki): the
+    # constraints' work less the range checks' products, and the tribits among the digits.
+    counts = {a: {hp: work(kishu_route(a), hp) for hp in STATEMENT_POLICIES} for a in KISHU_ARITHS}
+    table.constraints = {
+        a: {hp: piop_word_mults(c) - piop_range_word_mults(c) for hp, c in by.items()}
+        for a, by in counts.items()
+    }
+    table.tribits = {
+        a: {hp: (c[3] if len(c) > 3 else 0) / (RANGE_PRODUCTS[3] - 1) for hp, c in by.items()}
+        for a, by in counts.items()
+    }
+    # What a verifier of one proof adds to its decider for the application (VERIFIER_WORK).
+    table.verifier = {
+        a: {
+            hp: round(piop_verifier_word_mults(work(kishu_route(a), hp)))
+            for hp in STATEMENT_POLICIES
+        }
         for a in KISHU_ARITHS
     }
+    return table
 
 
 PIOP_WORK = {
@@ -6350,15 +6694,19 @@ BITZ_PIOP = dict(
     verify_ms=2.0,
     bytes=36000,
 )
-# Hinoki, measured: Tal Derei's BitZ with BEEP backend for Halo 2 (zcash/halo2#1021), on its
-# circuit of the IronwoodJoinSplit (zcash/orchard#605 at the revision below, which pins the halo2
-# one). The circuit has one signed net value, a BLAKE3 tree of 32 levels, and its BLAKE2b
-# computations in the backend's binary trace. The proof is not zero-knowledge. The times are of
+# Hinoki is Tal Derei's BitZ with BEEP backend for Halo 2 (zcash/halo2#1021), measured on its
+# circuit of the IronwoodJoinSplit (zcash/orchard#605). The circuit has one signed net value, a
+# BLAKE3 tree of 32 levels, and its BLAKE2b computations in the backend's binary relation.
+#
+# This record is of an EARLIER revision. It is kept for the analyses that were made there and at
+# the replayed revision and have not been made again: the replay's check of the rates and of the
+# verifier's rule, the opening's profiles, and the product trees by the grid's shape. Its proof
+# is not zero-knowledge, and its circuit adds by complete additions throughout. The times are of
 # 2026-12-07, on one thread of an Apple M4 Max on mains, by the revision's own benchmark
 # (benches/recovery.rs): ten proofs after a warm-up, in one process, with the field arithmetic
 # portable and in ARM64 assembly. The configuration is the portable build's medians. The
 # stages' times are one traced run's, for shares alone.
-HINOKI = dict(
+HINOKI_EARLIER = dict(
     orchard_revision="05a7fc3d2ba8375915528bc2ac4e4e13077c87e5",
     halo2_revision="63b32e688a2e77ef7b135a16ba9c9246d1764cef",
     prove_ms=(
@@ -6434,170 +6782,220 @@ HINOKI = dict(
         beep_grinding=11.1,  # of BEEP's time, its searches for the grinding nonces
     ),
 )
-HINOKI_PROVE_S = statistics.median(HINOKI["prove_ms"]) / 1000
-# The same benchmark with the witness grid's row count set, by its logarithm: ten measured
-# proofs on one thread for each (scripts/patches/orchard/0004-*, HINOKI_ROW_LOG). The
-# prototype's own shape is among them as a control. A shape is a configuration of the family
-# where the product of its proof's time and size is within HINOKI_SHAPE_THRESHOLD of the least.
-HINOKI_SHAPES = {
-    14: dict(
-        prove_ms=(
-            572.488,
-            577.032,
-            577.611,
-            579.335,
-            581.353,
-            587.411,
-            577.601,
-            575.458,
-            583.335,
-            584.802,
-        ),
-        verify_ms=(
-            119.703,
-            118.800,
-            121.759,
-            121.186,
-            120.619,
-            122.896,
-            121.443,
-            120.803,
-            121.691,
-            120.566,
-        ),
-        proof_bytes=95_832,
-    ),
-    15: dict(
-        prove_ms=(
-            594.032,
-            592.459,
-            592.687,
-            591.294,
-            587.755,
-            588.141,
-            594.152,
-            597.299,
-            592.207,
-            607.319,
-        ),
-        verify_ms=(
-            125.189,
-            125.443,
-            125.515,
-            122.038,
-            124.168,
-            124.142,
-            126.375,
-            125.434,
-            124.893,
-            127.513,
-        ),
-        proof_bytes=84_302,
-    ),
-    16: dict(
-        prove_ms=(
-            598.413,
-            587.927,
-            594.284,
-            599.818,
-            596.968,
-            603.670,
-            600.583,
-            604.793,
-            602.281,
-            601.402,
-        ),
-        verify_ms=(
-            126.296,
-            125.534,
-            125.625,
-            127.990,
-            126.790,
-            126.298,
-            125.358,
-            129.765,
-            125.581,
-            128.477,
-        ),
-        proof_bytes=78_210,
-    ),
-    17: dict(
-        prove_ms=(
-            586.719,
-            587.324,
-            588.370,
-            596.974,
-            594.192,
-            592.122,
-            596.669,
-            597.103,
-            603.845,
-            601.290,
-        ),
-        verify_ms=(
-            128.304,
-            128.280,
-            129.510,
-            131.496,
-            129.843,
-            132.336,
-            129.663,
-            131.942,
-            128.946,
-            131.726,
-        ),
-        proof_bytes=74_804,
-    ),
-    18: dict(
-        prove_ms=(
-            665.394,
-            668.804,
-            671.635,
-            672.022,
-            673.733,
-            668.372,
-            675.983,
-            676.147,
-            672.202,
-            673.586,
-        ),
-        verify_ms=(
-            149.587,
-            148.052,
-            150.201,
-            147.803,
-            145.643,
-            148.521,
-            146.870,
-            148.286,
-            145.142,
-            146.166,
-        ),
-        proof_bytes=74_372,
-    ),
-}
-HINOKI_SHAPE_THRESHOLD = 1.15
-HINOKI_SHAPE_MEDIANS = {
-    rows: dict(
-        prove_ms=statistics.median(r["prove_ms"]),
-        verify_ms=statistics.median(r["verify_ms"]),
-        proof_bytes=r["proof_bytes"],
+HINOKI_EARLIER_PROVE_S = statistics.median(HINOKI_EARLIER["prove_ms"]) / 1000
+# Hinoki, measured at the revision that the configurations are of: the same circuit, the
+# IronwoodJoinSplit of two inputs and two outputs, with incomplete additions in its scalar
+# multiplications, a smaller binary relation, additions of whole words checked by equations,
+# and experimental masking for zero knowledge. One thread of an Apple M4 Max on mains, ten proofs after a warm-up at each of
+# seven opening profiles (estimates/hinoki-variants.tsv, by scripts/hinoki-variants.sh). The
+# record is the profile with no masking at the benchmark's own rates; its stages are a traced
+# run's, the prover's and the verifier's. The benchmark does not print the binary relation's
+# gates, so they are taken as its bits.
+with (HERE / "estimates" / "hinoki-variants.tsv").open() as f:
+    HINOKI_VARIANTS = {
+        row["variant"]: {
+            k: (v if k in ("variant", "ladder") else float(v) if v else None)
+            for k, v in row.items()
+        }
+        for row in csv.DictReader(f, delimiter="\t")
+    }
+HINOKI_UNMASKED, HINOKI_MASKED = "plain", "masked-compact"
+# A profile's ladder says how much of the proof is masked. Two ladders mask all of it, and are
+# the zero-knowledge ones; the others mask one more layer each, for the cost of each layer.
+HINOKI_ZK_LADDERS = ("beep-mask-pallas:", "beep-mask-pallas-compact:")
+# The layers in the order that the ladders add them, by profile, from no masking to all of it.
+HINOKI_LAYERS = (
+    ("plain", "none"),
+    ("layer-opening", "the commitment and BEEP"),
+    ("layer-binary", "the binary relation's opening"),
+    ("layer-gkr", "the product trees' GKR, and the binary gates"),
+    ("layer-folds", "the integer folds"),
+    ("layer-pallas-bits", "the bit sum-check over Pallas"),
+    ("masked", "the gates and lookups over Pallas"),
+)
+
+
+def hinoki_masking_kind(variant):
+    """Whether a profile masks nothing, all of the proof, or a part of it."""
+    ladder = variant["ladder"]
+    if ladder.startswith("beep:"):
+        return "none"
+    return "zk" if ladder.startswith(HINOKI_ZK_LADDERS) else "partial"
+
+
+def hinoki_record_of(v):
+    """A table's row of a profile's measurements, in the form of the measured record."""
+    return dict(
+        # the medians of the profile's ten proofs, which the table has
+        prove_ms=(v["prove_ms"],),
+        verify_ms=(v["verify_ms"],),
+        synthesis_ms=(v["synthesis_ms"],),
+        proof_bytes=round(v["proof_bytes"]),
+        proof_bytes_range=(round(v["proof_bytes_min"]), round(v["proof_bytes_max"])),
+        # what the prover allocates beyond what the key holds, and the two together
+        prove_peak_bytes=round(v["prove_peak_bytes"]),
+        peak_bytes=round(v["prove_peak_bytes"] + v["held_bytes"]),
+        witness_bits=round(v["witness_bits"]),
+        padded_log=round(math.log2(v["padded_bits"])),
+        equations=round(v["equations"]),
+        products=round(v["products"]),
+        slots=round(v["slots"]),
+        rate_logs=tuple(int(x) for x in v["ladder"].rsplit(":", 1)[1].split("-")),
+        rows_log=round(v["rows_log"]),
+        fold_log=round(v["fold"]),
+        query_grinding_bits=round(v["grinding"]),
+        masked=hinoki_masking_kind(v) == "zk",
+        traced_prove_ms=v["traced_prove_ms"],
     )
-    for rows, r in HINOKI_SHAPES.items()
+
+
+def hinoki_variant_record(name):
+    """A profile's measurements at the revision of the record."""
+    return hinoki_record_of(HINOKI_VARIANTS[name])
+
+
+HINOKI = dict(
+    hinoki_variant_record(HINOKI_UNMASKED),
+    orchard_revision="c454be8da78acf3c785109d776648f5fc2b73ec7",
+    halo2_revision="65459b3133876273156cde2498b7fa0d6864b653",
+    tree_levels=32,
+    stage_ms=dict(
+        witness=HINOKI_VARIANTS[HINOKI_UNMASKED]["witness_ms"],
+        commitment=HINOKI_VARIANTS[HINOKI_UNMASKED]["commit_ms"],
+        products=HINOKI_VARIANTS[HINOKI_UNMASKED]["product_sumcheck_ms"],
+        lookups=HINOKI_VARIANTS[HINOKI_UNMASKED]["lookup_reduction_ms"],
+        bits=HINOKI_VARIANTS[HINOKI_UNMASKED]["bit_sumcheck_ms"],
+        binary=HINOKI_VARIANTS[HINOKI_UNMASKED]["binary_sumcheck_ms"],
+        product_trees=HINOKI_VARIANTS[HINOKI_UNMASKED]["opening_product_reduction_ms"],
+        rest=HINOKI_VARIANTS[HINOKI_UNMASKED]["opening_ms"]
+        - HINOKI_VARIANTS[HINOKI_UNMASKED]["opening_product_reduction_ms"]
+        - HINOKI_VARIANTS[HINOKI_UNMASKED]["opening_BEEP_opening_ms"],
+        beep=HINOKI_VARIANTS[HINOKI_UNMASKED]["opening_BEEP_opening_ms"],
+        beep_grinding=HINOKI_VARIANTS[HINOKI_UNMASKED]["opening_BEEP_grinding_ms"],
+    ),
+)
+HINOKI_PROVE_S = statistics.median(HINOKI["prove_ms"]) / 1000
+# The verifier's stages for the same circuit and profile, in milliseconds, timed inside the
+# verifier (scripts/patches/halo2/0004-*).
+HINOKI_VERIFY_STAGE_MS = dict(
+    batch=HINOKI_VARIANTS[HINOKI_UNMASKED]["verify_batch_ms"],
+    pallas=HINOKI_VARIANTS[HINOKI_UNMASKED]["verify_pallas_ms"],  # the checks over Pallas
+    bits=HINOKI_VARIANTS[HINOKI_UNMASKED]["verify_bits_ms"],
+    binary=HINOKI_VARIANTS[HINOKI_UNMASKED]["verify_binary_ms"],
+    opening_weights=HINOKI_VARIANTS[HINOKI_UNMASKED]["verify_opening_weights_ms"],
+    opening=HINOKI_VARIANTS[HINOKI_UNMASKED]["verify_opening_ms"],
+)
+# The earlier revision's, for the same circuit as it then was (scripts/patches/halo2/0003-*).
+HINOKI_EARLIER_VERIFY_STAGE_MS = dict(
+    batch=3.48,  # the transcript, and the weights that batch the equations
+    products=0.02,  # the products' sum-check, replayed
+    lookups=0.07,
+    project=11.79,  # the products' forms and the lookups, as claims on slots
+    bits=17.63,  # the bit sum-check, replayed, and the batched weights at its point
+    binary=74.91,  # the binary relation, its gates projected onto the witness
+    opening_weights=3.31,  # the rows' and columns' weights, and their digits
+    opening=18.28,  # the lift's GKR and BEEP
+)
+# The profiles that are configurations of the family. With masking and without, each profile
+# whose product of a proof's time and its size is within HINOKI_PROFILE_THRESHOLD of the least
+# of its kind is one, in the order of that product.
+HINOKI_PROFILE_THRESHOLD = 1.15
+
+
+def hinoki_profile_product(name):
+    """The product of a proof's time and its size at a profile of the measured circuit."""
+    v = HINOKI_VARIANTS[name]
+    return v["prove_ms"] * v["proof_bytes"]
+
+
+def hinoki_profiles(masked):
+    """The measured profiles with masking or without, least product first."""
+    kind = "zk" if masked else "none"
+    return sorted(
+        (n for n, v in HINOKI_VARIANTS.items() if hinoki_masking_kind(v) == kind),
+        key=hinoki_profile_product,
+    )
+
+
+HINOKI_HYBRID_PROFILES = {
+    HINOKI_HYBRID: "the binary witness in its own columns",
+    HINOKI_HYBRID_JOINED: "the binary witness in the arithmetic opening",
+}
+HINOKI_HYBRID_CONTROLS = (HINOKI_UNMASKED, HINOKI_MASKED)
+# The hybrid's arithmetic opening covers this many of the grid's columns where the binary
+# witness has its own, by the benchmark's own line for the measured circuit.
+HINOKI_HYBRID_ARITHMETIC_COLUMNS = 44
+assert set(HINOKI_HYBRID_VARIANTS) == set(HINOKI_HYBRID_PROFILES) | set(HINOKI_HYBRID_CONTROLS)
+
+
+def hinoki_hybrid_product(name):
+    v = HINOKI_HYBRID_VARIANTS[name]
+    return v["prove_ms"] * v["proof_bytes"]
+
+
+# The masked profiles that are configurations are those within the threshold of the least
+# product over both provers, and the unmasked ones those within it of the least unmasked.
+_least_masked = min(
+    [hinoki_hybrid_product(n) for n in HINOKI_HYBRID_PROFILES]
+    + [hinoki_profile_product(n) for n in hinoki_profiles(True)]
+)
+HINOKI_PLOTTED_PROFILES = {
+    False: [
+        n
+        for n in hinoki_profiles(False)
+        if hinoki_profile_product(n)
+        <= HINOKI_PROFILE_THRESHOLD * hinoki_profile_product(hinoki_profiles(False)[0])
+    ],
+    True: [
+        n
+        for n in hinoki_profiles(True)
+        if hinoki_profile_product(n) <= HINOKI_PROFILE_THRESHOLD * _least_masked
+    ],
+}
+HINOKI_PLOTTED_HYBRID = [
+    n
+    for n in sorted(HINOKI_HYBRID_PROFILES, key=hinoki_hybrid_product)
+    if hinoki_hybrid_product(n) <= HINOKI_PROFILE_THRESHOLD * _least_masked
+]
+# The hybrid's two profiles and the record's prover with no masking, each at four rates of the
+# first code, 1/16 to 1/128, with the rest of the profile as the benchmark's own
+# (estimates/hinoki-rates.tsv, by scripts/hinoki-variants.sh at the hybrid's revisions with
+# their patches). The prototype's policy takes no rate of the first code outside that range.
+# The hybrid with its own binary columns at the two rates above its own, 1/16 and 1/32, is a
+# configuration of the family as well where its product is within the threshold (the user).
+with (HERE / "estimates" / "hinoki-rates.tsv").open() as f:
+    HINOKI_RATE_VARIANTS = {
+        row["variant"]: {
+            k: (v if k in ("variant", "ladder") else float(v) if v else None)
+            for k, v in row.items()
+        }
+        for row in csv.DictReader(f, delimiter="\t")
+    }
+HINOKI_RATE_LOGS = (4, 5, 6, 7)
+HINOKI_RATE_PROVERS = {
+    HINOKI_HYBRID: "hybrid, the binary witness in its own columns",
+    HINOKI_HYBRID_JOINED: "hybrid, the binary witness in the arithmetic opening",
+    HINOKI_UNMASKED: "the record's prover, no masking",
 }
 
 
-def hinoki_shape_product(rows):
-    """The product of a proof's time and its size, at a shape of the IronwoodJoinSplit's grid."""
-    r = HINOKI_SHAPE_MEDIANS[rows]
-    return r["prove_ms"] * r["proof_bytes"]
+def hinoki_rate_variant(prover, rate_log):
+    """The sweep's row for a prover at a rate of the first code."""
+    own = rate_log == 6  # the benchmark's own profile
+    return HINOKI_RATE_VARIANTS[prover if own else f"{prover}-rate{2**rate_log}"]
 
 
-HINOKI_PLOTTED_SHAPES = [
-    rows
-    for rows in sorted(HINOKI_SHAPES)
-    if hinoki_shape_product(rows)
-    <= HINOKI_SHAPE_THRESHOLD * min(map(hinoki_shape_product, HINOKI_SHAPES))
+assert all(
+    hinoki_rate_variant(prover, log)["ladder"].endswith(f":{log}-8")
+    for prover in HINOKI_RATE_PROVERS
+    for log in HINOKI_RATE_LOGS
+)
+HINOKI_RATE_PROFILES = ("hybrid-rate16", "hybrid-rate32")
+HINOKI_PLOTTED_RATES = [
+    n
+    for n in HINOKI_RATE_PROFILES
+    if HINOKI_RATE_VARIANTS[n]["prove_ms"] * HINOKI_RATE_VARIANTS[n]["proof_bytes"]
+    <= HINOKI_PROFILE_THRESHOLD * _least_masked
 ]
 # The prototype's archived benchmark, replayed at the revision it names (scripts/hinoki-replay.sh):
 # its Action circuit, which has no binary relation, and an earlier recovery circuit, whose
@@ -6641,7 +7039,8 @@ with (HERE / "estimates" / "bitz-shapes.tsv").open() as f:
     }
 HINOKI_OPENING_DIGITS = 3  # of a row's weight over Pallas, in radix 2^86: a tree for each
 HINOKI_FOLD_BYTES = 16  # a column's integer sum for one digit, in the proof
-# The sweep's rows that differ from the measured circuit's profile in the first rate alone.
+# The replay's sweep, at the earlier revisions: its rows that differ from the earlier
+# record's profile in the first rate alone.
 HINOKI_PROFILE = dict(fold_arity_log=4, grinding_bits=16, rows_log=17)
 # What the prototype's two circuits compile to, by the Halo 2 region that each gate and lookup
 # row belongs to (estimates/hinoki-census.tsv, by scripts/hinoki-census.sh): the regions of a
@@ -6653,6 +7052,11 @@ with (HERE / "estimates" / "hinoki-census.tsv").open() as f:
         HINOKI_CENSUS.setdefault(_r["circuit"], {})[_r["region"]] = {
             k: int(_r[k] or 0) for k in ("regions", "bits", "products", "equations")
         }
+# The measured circuit's binary relation, by the census's parts of it.
+HINOKI["binary_bits"] = sum(
+    r["bits"] for k, r in HINOKI_CENSUS["joinsplit"].items() if k.startswith("binary relation: ")
+)
+HINOKI["binary_gates"] = HINOKI["binary_bits"]
 BLAKE2B_BLOCK_BYTES = 128
 HINOKI_RATE_ROWS = [
     r for r in HINOKI_PROFILE_ROWS if all(r[k] == v for k, v in HINOKI_PROFILE.items())
@@ -6732,8 +7136,12 @@ def hinoki_rates(record):
     )
 
 
-# The rates are the measured IronwoodJoinSplit's alone, at the model's revision.
+# The rates are the measured IronwoodJoinSplit's alone, at the model's revision. The benchmark
+# there does not print the binary relation's gates, so a gate is a bit of the relation, and the
+# two rates that follow the relation are both for a bit. The earlier record's rates are for the
+# replay's check alone.
 HINOKI_RATES = hinoki_rates(HINOKI)
+HINOKI_EARLIER_RATES = hinoki_rates(HINOKI_EARLIER)
 
 
 def hinoki_estimate_ms(witness_bits, products, binary_gates, binary_bits, codeword_log=None):
@@ -6754,28 +7162,16 @@ def hinoki_estimate_ms(witness_bits, products, binary_gates, binary_bits, codewo
 # ---- Hinoki on circuits that it has not been run on ---------------------------------------
 # A circuit is an inventory of gadgets, and the census gives what each gadget compiles to in
 # the prototype: witness bits outside the binary relation, products, and bits of the binary
-# relation. Two designs are priced. "built" is the prototype's own chip, which adds by complete
-# additions throughout, in fixed-base windows of four bits. "orchard" takes the Orchard
-# circuit's scalar multiplications, whose incomplete additions are sound here, as the Action
-# circuit compiles them, and Orchard's Sinsemilla with a check on each of a chunk's two
-# additions that its operands' x-coordinates differ; the checks are batched, a running
-# product taking HINOKI_EXCLUSION_BATCH differences a step, which is an estimate and not a
-# count. What the gadgets do not cover, range checks and reductions and the like, is taken
+# relation. A circuit with curve arithmetic is priced as the prototype builds the
+# IronwoodJoinSplit: fixed-base multiplications in windows of four bits with incomplete
+# additions but for the last, variable-base ones as Orchard's, and Sinsemilla with incomplete
+# additions. What the gadgets do not cover, range checks and reductions and the like, is taken
 # from the IronwoodJoinSplit for each note that a circuit handles.
 HINOKI_WINDOW_BITS = 4
-HINOKI_EXCLUSION_BATCH = 4
 HINOKI_DESIGNS = {
-    "built": "circuits as the prototype builds them",
-    "orchard": "the Orchard circuit's scalar multiplications, Sinsemilla excluding exceptions",
+    "built": "a circuit as the prototype builds them",
     "hashes": "a circuit of hashes in the binary relation",
 }
-# The Action circuit's Sinsemilla chunks: its tree's 32 levels of 52, two note commitments,
-# and the incoming viewing key's commitment.
-ACTION_SINSEMILLA_CHUNKS = (
-    (PATH_HASHES - 1) * ceil_div(10 + 2 * BITS_PER_VALUE, 10)
-    + 2 * IRONWOOD_OUTPUT_CHUNKS
-    + RECOVERY_KEY_CHUNKS
-)
 
 
 def hinoki_inventory(app):
@@ -6813,48 +7209,34 @@ def hinoki_inventory(app):
     )
 
 
-def hinoki_gadget_costs(design):
-    """What each gadget compiles to in the prototype, by the census: (witness bits outside
-    the binary relation, products, bits of the binary relation)."""
-    js, action = HINOKI_CENSUS["joinsplit"], HINOKI_CENSUS["action"]
+def hinoki_gadget_costs():
+    """What each gadget compiles to in the prototype, by the census of the IronwoodJoinSplit:
+    (witness bits outside the binary relation, products, bits of the binary relation)."""
+    js = HINOKI_CENSUS["joinsplit"]
 
-    def each(census, region):
-        r = census[region]
-        return r["bits"] / r["regions"], r["products"] / r["regions"]
+    def each(region, count=None):
+        r = js[region]
+        count = r["regions"] if count is None else count
+        return r["bits"] / count, r["products"] / count
 
     def plus(*terms):
         return tuple(sum(n * cost[i] for n, cost in terms) for i in (0, 1))
 
-    add = each(js, "complete point addition")
     windows = ceil_div(BITS_PER_VALUE, HINOKI_WINDOW_BITS)
+    chunks = js["Sinsemilla symbol"]["regions"]
     curve = dict(
-        fixed_base_full=plus((windows, each(js, "select fixed-base window")), (windows, add)),
-        variable_base=plus(
-            (2 * BITS_PER_VALUE, add),
-            (BITS_PER_VALUE, each(js, "witness point")),
-            (BITS_PER_VALUE, each(js, "bind selected point")),
+        # a window's selection each, and an addition between each two: the last is complete
+        fixed_base_full=plus(
+            (windows, each("select fixed-base window")),
+            (windows - 2, each("incomplete fixed-base addition")),
+            (1, each("complete point addition")),
         ),
-        sinsemilla_chunk=plus((2, add), (1, each(js, "Sinsemilla symbol"))),
+        variable_base=plus((1, each("variable-base scalar mul")), (1, each("overflow check"))),
+        # a hash's additions are one region, so they are shared over the circuit's chunks
+        sinsemilla_chunk=plus(
+            (1, each("Sinsemilla symbol")), (1, each("Sinsemilla additions", chunks))
+        ),
     )
-    if design == "orchard":
-        fixed = [
-            action[f"Full-width fixed-base mul ({part})"]
-            for part in ("incomplete addition", "last window, complete addition")
-        ]
-        hashed = action["hash_to_point"]
-        curve = dict(
-            fixed_base_full=tuple(
-                sum(part[k] for part in fixed) / fixed[0]["regions"] for k in ("bits", "products")
-            ),
-            variable_base=plus(
-                (1, each(action, "variable-base scalar mul")), (1, each(action, "overflow check"))
-            ),
-            sinsemilla_chunk=(
-                hashed["bits"] / ACTION_SINSEMILLA_CHUNKS
-                + 2 * BITS_PER_VALUE / HINOKI_EXCLUSION_BATCH,
-                hashed["products"] / ACTION_SINSEMILLA_CHUNKS + 2 / HINOKI_EXCLUSION_BATCH,
-            ),
-        )
     binary = {
         k.removeprefix("binary relation: "): v
         for k, v in js.items()
@@ -6866,7 +7248,7 @@ def hinoki_gadget_costs(design):
     cells = js["ZIP 2005 BLAKE2b"]["bits"] + js["ZIP 32 internal rivk"]["bits"]
     return {
         **{name: (*cost, 0) for name, cost in curve.items()},
-        "poseidon": (*each(js, "permute state"), 0),
+        "poseidon": (*each("permute state"), 0),
         "blake2b": (
             cells / blake2b_compressions,
             0,
@@ -6876,11 +7258,11 @@ def hinoki_gadget_costs(design):
     }
 
 
-def hinoki_counts(app, design, rest=None):
+def hinoki_counts(app, rest=None):
     """An application's witness bits outside the binary relation, products, and bits of the
     binary relation, by its inventory; `rest` is what each note adds beside its gadgets."""
     inventory, notes = hinoki_inventory(app)
-    costs = hinoki_gadget_costs(design)
+    costs = hinoki_gadget_costs()
     rest = HINOKI_REST if rest is None else rest
     return tuple(
         sum(n * costs[g][i] for g, n in inventory.items()) + (notes * rest[i] if i < 2 else 0)
@@ -6889,15 +7271,14 @@ def hinoki_counts(app, design, rest=None):
 
 
 # What the IronwoodJoinSplit has beside its gadgets, for each of its notes: the census's
-# totals less its inventory at the prototype's own design.
+# totals less its inventory.
 HINOKI_REST = tuple(
     (HINOKI_CENSUS["joinsplit"]["(total)"][k] - gadgets) / hinoki_inventory("ironwood_joinsplit")[1]
-    for k, gadgets in zip(
-        ("bits", "products"), hinoki_counts("ironwood_joinsplit", "built", rest=(0, 0))
-    )
+    for k, gadgets in zip(("bits", "products"), hinoki_counts("ironwood_joinsplit", rest=(0, 0)))
 )
 # A proof's growth with its witness's length at one profile, in bytes a doubling: the opening
-# and the arithmetic reduction of the replayed recovery circuit over the Action circuit's.
+# and the arithmetic reduction of the replayed recovery circuit over the Action circuit's, at
+# the replay's revision.
 HINOKI_DOUBLING_BYTES = statistics.mean(
     sum(
         next(
@@ -6910,40 +7291,38 @@ HINOKI_DOUBLING_BYTES = statistics.mean(
     )
     for e in sorted({r["first_rate_log"] for r in HINOKI_RATE_ROWS if r["circuit"] == "recovery"})
 )
-# The verifier's time does not move with the profile. It is taken to follow the products and
-# the binary relation's gates, by the two replayed circuits at the measured profile's rate,
-# of which the Action circuit has no binary relation: (ms a product, ms a gate).
-_action_row, _recovery_row = (
-    next(
-        r
-        for r in HINOKI_RATE_ROWS
-        if r["circuit"] == c and r["first_rate_log"] == HINOKI["rate_logs"][0]
+# A verifier's time on another circuit, from a measured circuit's stages: the opening's
+# verification as it is, since the grid's rows set it; the bit sum-check's replay by the
+# padded witness; the batching and the checks over Pallas by the products; and the binary
+# relation by its gates, which at the model's revision are its bits. The two replayed
+# circuits check the rule, with the earlier record's stages.
+HINOKI_VERIFY_PRODUCT_STAGES = ("batch", "products", "lookups", "project", "pallas")
+
+
+def hinoki_verify_ms(products, binary_gates, padded_log, stages=None, record=None):
+    stages = HINOKI_VERIFY_STAGE_MS if stages is None else stages
+    record = HINOKI if record is None else record
+    by_products = sum(ms for k, ms in stages.items() if k in HINOKI_VERIFY_PRODUCT_STAGES)
+    return (
+        stages["opening_weights"]
+        + stages["opening"]
+        + stages["bits"] * 2 ** (padded_log - record["padded_log"])
+        + by_products / record["products"] * products
+        + stages["binary"] / record["binary_gates"] * binary_gates
     )
-    for c in ("action", "recovery")
-)
-HINOKI_VERIFY_PRODUCT_MS = (
-    _action_row["verify_ms"] / HINOKI_REPLAY["circuits"]["action"]["products"]
-)
-HINOKI_VERIFY_GATE_MS = (
-    _recovery_row["verify_ms"]
-    - HINOKI_VERIFY_PRODUCT_MS * HINOKI_REPLAY["circuits"]["recovery"]["products"]
-) / HINOKI_REPLAY["circuits"]["recovery"]["binary_gates"]
-
-
-def hinoki_verify_ms(products, binary_gates):
-    return HINOKI_VERIFY_PRODUCT_MS * products + HINOKI_VERIFY_GATE_MS * binary_gates
 
 
 # A circuit of hashes alone is priced by the AND gates of its Boolean circuit, which the model
 # counts for every hash: the bits that the prototype's binary relation takes for each AND gate,
 # by the two hashes that it builds. Such a circuit is priced where its witness pads to a
-# length within HINOKI_PRICED_PADDED_LOGS; the measured lengths are 2^22 and 2^23, so the
-# others extrapolate the rates, and a circuit beyond the range has no estimate.
+# length within HINOKI_PRICED_PADDED_LOGS, which is from half the measured circuit's length to
+# four times it; the others extrapolate the rates, and a circuit beyond the range has no
+# estimate.
 HINOKI_AND_BITS = {
-    name: hinoki_gadget_costs("built")[name][2] / ands
+    name: hinoki_gadget_costs()[name][2] / ands
     for name, ands in (("blake3", BLAKE3_ANDS), ("blake2b", BLAKE2B_ANDS))
 }
-HINOKI_PRICED_PADDED_LOGS = range(21, 26)
+HINOKI_PRICED_PADDED_LOGS = range(21, 25)
 
 
 def hinoki_hash_applications():
@@ -6965,10 +7344,11 @@ def hinoki_application(app, design):
         bits, products = 0, 0
         binary_bits = ands * statistics.mean(HINOKI_AND_BITS.values())
     else:
-        bits, products, binary_bits = hinoki_counts(app, design)
+        assert design == "built", design
+        bits, products, binary_bits = hinoki_counts(app)
     witness = bits + binary_bits
     padded_log = math.ceil(math.log2(witness))
-    gates = binary_bits * HINOKI["binary_gates"] / HINOKI["binary_bits"]
+    gates = binary_bits  # a gate of the binary relation is a bit of it, at this revision
     traced = hinoki_estimate_ms(
         witness, products, gates, binary_bits, codeword_log=padded_log + HINOKI["rate_logs"][0]
     )
@@ -6980,18 +7360,17 @@ def hinoki_application(app, design):
         prove_ms=traced * HINOKI_PROVE_S * 1000 / HINOKI["traced_prove_ms"],
         proof_bytes=HINOKI["proof_bytes"]
         + (padded_log - HINOKI["padded_log"]) * HINOKI_DOUBLING_BYTES,
-        verify_ms=hinoki_verify_ms(products, gates),
+        verify_ms=hinoki_verify_ms(products, gates, padded_log),
     )
 
 
-# The estimates that the page shows. The IronwoodJoinSplit as the prototype builds it is the
-# measured configuration, so it has no estimated one: its estimate would be the measurement.
+# The estimates that the page shows. The IronwoodJoinSplit is the measured configuration, so
+# it has no estimated one: its estimate would be the measurement.
 HINOKI_ESTIMATED_APPS = ("ironwood_joinsplit", "recovery")
 HINOKI_ESTIMATES = {
-    (app, design): hinoki_application(app, design)
-    for design in ("built", "orchard")
+    (app, "built"): hinoki_application(app, "built")
     for app in HINOKI_ESTIMATED_APPS
-    if (app, design) != ("ironwood_joinsplit", "built")
+    if app != "ironwood_joinsplit"
 } | {
     (app, "hashes"): estimate
     for app in hinoki_hash_applications()
@@ -7011,6 +7390,194 @@ HINOKI_APP_TITLES = {
     "zoodles_merkle_leansphincs_blake3": "Zoodles with Merkle paths, by leanSPHINCS (BLAKE3)",
     "zoodles_merkle_leansphincs_blake2s": "Zoodles with Merkle paths, by leanSPHINCS (BLAKE2s)",
     "zoodles_merkle_leansphincs_keccak": "Zoodles with Merkle paths, by leanSPHINCS (SHA-3)",
+}
+
+
+# ---- Tanuki: Kishu's arithmetization over Hinoki's commitment --------------------------------
+# A design that has not been built. Its variables are slots, as Hinoki's are: intervals of a
+# committed string of bits, of whatever width a value needs, so no range check is proved and
+# nothing is cut into digits of a fixed size. Its constraints are of degree two over the 64-bit
+# field's quadratic extension, as Kishu's are, with a Pallas value entering by limbs or by its
+# residue (the fingerprint route). A slot of up to 63 bits is its integer exactly in that
+# field; a wider one is a residue. The commitment and the opening are Hinoki's, and the exponent
+# lift carries a claim over the extension, two coordinates of 64 bits, where Hinoki's carries a
+# Pallas element in three digits. Every part of its price is taken from somewhere else, which
+# is the reason that its configurations rank as estimated:
+#   - the product trees: the hybrid prover's measured trees, which are of two digits, for each
+#     column of the grid that the witness fills. They are measured masked;
+#   - the bit sum-check: the Booleanity draft's measured sum-check over the 64-bit field
+#     (CONSTRAINT_TERM_WORD_MULTS a bit), where Hinoki's is over Pallas;
+#   - the rest of the opening, BEEP, the commitment, and the grinding: Hinoki's measured rates;
+#   - the witness's bits: Kishu's digits for the circuit, read as bits. Kishu holds a value of
+#     k bits as floor(k / 3) tribits and a bit for each bit left over (word_digits), so its
+#     digits are k bits exactly, and the two designs count the same bits;
+#   - the constraints: Kishu's own count for the circuit, less its range checks' products. A
+#     slot is one variable where Kishu recomposes a value from its digits, so Tanuki's linear
+#     forms have fewer coefficients and this is an upper estimate.
+TANUKI_OPENING_DIGITS = 2
+# The applications priced: those that Hinoki's estimates cover, each from Kishu's counts for it.
+TANUKI_APPS = tuple(HINOKI_APP_TITLES)
+
+# The route that Tanuki's configurations take for a Pallas multiplication: the limb route nearly
+# doubles the bits, and every cost but the grinding follows the bits.
+TANUKI_ROUTE = KishuMulRoute.FINGERPRINT
+
+
+# Zero knowledge for Tanuki is Hinoki's compact masking, since the commitment and the opening
+# are Hinoki's. It is priced from Hinoki's measured circuit at one profile with the masking and
+# without: what the masking does to each part that the two profiles' traces both time. A
+# masked proof's sum-checks over Pallas, its binary sum-check, and its opening but for BEEP
+# are one traced stage, so they have one ratio (`rest`). Hinoki's masking is experimental and
+# probably not optimized (the user), so these are likely upper estimates.
+def hinoki_masking():
+    masked, plain = HINOKI_VARIANTS[HINOKI_MASKED], HINOKI_VARIANTS[HINOKI_UNMASKED]
+    beep = lambda v: v["opening_BEEP_opening_ms"] - v["opening_BEEP_grinding_ms"]
+    rest_plain = (
+        plain["product_sumcheck_ms"]
+        + plain["lookup_reduction_ms"]
+        + plain["binary_sumcheck_ms"]
+        + plain["opening_ms"]
+        - plain["opening_BEEP_opening_ms"]
+    )
+    return dict(
+        commitment=masked["commit_ms"] / plain["commit_ms"],
+        sumcheck=masked["bit_sumcheck_ms"] / plain["bit_sumcheck_ms"],
+        beep=beep(masked) / beep(plain),
+        rest=(masked["opening_ms"] - masked["opening_BEEP_opening_ms"]) / rest_plain,
+        grinding_ms=masked["opening_BEEP_grinding_ms"]
+        * masked["prove_ms"]
+        / masked["traced_prove_ms"],
+        proof_bytes=masked["proof_bytes"] - plain["proof_bytes"],
+        verify_ms=masked["verify_ms"] - plain["verify_ms"],
+    )
+
+
+HINOKI_MASKING = hinoki_masking()
+
+
+def tanuki_application(app, route, hp=HashPolicy.BLAKE3, zk=False):
+    """An estimate of Tanuki on an application, with its Pallas multiplications by `route`:
+    Kishu's counts, the bits that its slots take, and the time on one thread by part, in
+    milliseconds; with `zk`, under Hinoki's masking."""
+    arith = KISHU_ARITH[route]
+    digits = APPLICATIONS[app][arith][hp]
+    assert not isinstance(digits, list), app  # an application of one circuit
+    tribits = PIOP_WORK[app].tribits[arith][hp]
+    circuit_bits = digits + 2 * tribits
+    # A circuit with Pallas multiplications by the fingerprint route also commits the route's
+    # column sums for its witness, each a word, and the shared quotient.
+    route_bits = (
+        tanuki_fingerprint_sums(math.log2(circuit_bits)) * COLUMN_SUM_BITS + SHARED_QUOTIENT_BITS
+        if APPLICATION_MULTS[app] and route == KishuMulRoute.FINGERPRINT
+        else 0
+    )
+    bits = circuit_bits + route_bits
+    padded_log = math.ceil(math.log2(bits))
+    stages = HINOKI["stage_ms"]
+    untraced = HINOKI_PROVE_S * 1000 / HINOKI["traced_prove_ms"]
+    by_bit = lambda ms: untraced * ms * bits / HINOKI["witness_bits"]
+    hybrid = HINOKI_HYBRID_VARIANTS[HINOKI_HYBRID]
+    assert hybrid["rows_log"] == HINOKI["rows_log"]
+    columns_filled = math.ceil(bits / 2 ** HINOKI["rows_log"])
+    parts = dict(
+        witness=bits * WITNESS_BIT_NS / 1e6,
+        trees=hybrid["opening_product_reduction_ms"]
+        * hybrid["prove_ms"]
+        / hybrid["traced_prove_ms"]
+        * columns_filled
+        / HINOKI_HYBRID_ARITHMETIC_COLUMNS,
+        bit_sumcheck=2**padded_log * SUMCHECK_BIT_NS / 1e6,
+        opening=by_bit(stages["rest"] + stages["beep"] - stages["beep_grinding"]),
+        commitment=untraced
+        * HINOKI_RATES["codeword_ns"]
+        * 2 ** (padded_log + HINOKI["rate_logs"][0])
+        / 1e6,
+        grinding=untraced * HINOKI_RATES["profile_ms"],
+        constraints=PIOP_WORK[app].constraints[arith][hp] / WORD_MULTS_PER_MS,
+    )
+    masking = HINOKI_MASKING if zk else None
+    if zk:
+        parts = dict(
+            witness=parts["witness"],
+            trees=parts["trees"],  # measured masked already
+            # the sum-checks' rate is measured on a masked proof
+            bit_sumcheck=parts["bit_sumcheck"],
+            opening=by_bit(stages["rest"]) * masking["rest"]
+            + by_bit(stages["beep"] - stages["beep_grinding"]) * masking["beep"],
+            commitment=parts["commitment"] * masking["commitment"],
+            grinding=masking["grinding_ms"],
+            constraints=parts["constraints"],
+        )
+    columns = 2 ** (padded_log - HINOKI["rows_log"])
+    return dict(
+        digits=digits,
+        tribits=tribits,
+        route_bits=route_bits,
+        witness_bits=bits,
+        padded_log=padded_log,
+        parts=parts,
+        prove_ms=sum(parts.values()),
+        proof_bytes=HINOKI["proof_bytes"]
+        + (padded_log - HINOKI["padded_log"]) * HINOKI_DOUBLING_BYTES
+        - (HINOKI_OPENING_DIGITS - TANUKI_OPENING_DIGITS) * HINOKI_FOLD_BYTES * columns
+        + (masking["proof_bytes"] if zk else 0),
+    )
+
+
+def tanuki_verify_parts(app, route, hp=HashPolicy.BLAKE3):
+    """An estimate of Tanuki's verifier by part, in milliseconds. The opening is Hinoki's
+    measured stage for the IronwoodJoinSplit, the part that the lift's digits set taken at two
+    digits of three; it is not scaled with the witness, since the rows set it and Tanuki's
+    grid has Hinoki's rows. The constraints are one pass over Kishu's coefficients for the
+    circuit, at the prover's cost for a coefficient, and a field multiplication for each
+    product term: a verifier that evaluates the constraints at a point itself, as Hinoki's
+    does, with no commitment to them."""
+    stages = HINOKI_VERIFY_STAGE_MS
+    parts = dict(
+        opening=stages["opening_weights"]
+        + stages["opening"] * TANUKI_OPENING_DIGITS / HINOKI_OPENING_DIGITS,
+        constraints=PIOP_WORK[app].verifier[KISHU_ARITH[route]][hp] / WORD_MULTS_PER_MS,
+    )
+    if APPLICATION_MULTS[app] and route == KishuMulRoute.FINGERPRINT:
+        # the fingerprint route's row weights and its sums' combination, a multiplication
+        # modulo a prime each, taken as two word multiplications
+        log_len = math.log2(tanuki_application(app, route, hp)["witness_bits"])
+        parts["sums"] = (
+            2
+            * (
+                fingerprint_row_weights(log_len, COLUMN_TERMS_LOG_BITS)
+                + tanuki_fingerprint_sums(log_len)
+            )
+            / WORD_MULTS_PER_MS
+        )
+    return parts
+
+
+# An application with no Pallas multiplication is the same by either route, and has one entry.
+# As for Hinoki, a circuit is priced where its witness pads to a length within two doublings of
+# the measured circuits'.
+TANUKI_ESTIMATES = {
+    (app, route): estimate
+    for app in TANUKI_APPS
+    for route in MULT_ROUTES
+    if APPLICATION_MULTS[app] or route == TANUKI_ROUTE
+    for estimate in [
+        dict(tanuki_application(app, route), verify_parts=tanuki_verify_parts(app, route))
+    ]
+    if estimate["padded_log"] in HINOKI_PRICED_PADDED_LOGS
+}
+# The same with zero knowledge, by the route that the configurations take. The verifier has
+# what the masking adds to Hinoki's whole verification.
+TANUKI_ZK_ESTIMATES = {
+    app: dict(
+        tanuki_application(app, TANUKI_ROUTE, zk=True),
+        verify_parts=dict(
+            TANUKI_ESTIMATES[app, TANUKI_ROUTE]["verify_parts"],
+            masking=HINOKI_MASKING["verify_ms"],
+        ),
+    )
+    for app, route in TANUKI_ESTIMATES
+    if route == TANUKI_ROUTE
 }
 
 
@@ -7447,7 +8014,7 @@ BOOL_CHECK = {  # (word multiplications per bit, payload bytes, verifier ms, mer
     "projection": (113 / 2**27 * WORD_MULTS_PER_MS, 2592, 0.85, 0, 3_109_760),
     "sumcheck": (437.7 / 2**27 * WORD_MULTS_PER_MS, 1744, 0.023, 3000, 0),
 }
-assert abs(CONSTRAINT_TERM_WORD_MULTS - BOOL_CHECK["sumcheck"][0]) < 1e-9
+assert abs(RANGE_PRODUCT_WORD_MULTS - BOOL_CHECK["sumcheck"][0]) < 1e-9
 BIT_GATE_PIOP = (1, 3, 0)
 PIOP_ROUND_ELEMENTS = 4  # degree three with the eq weights
 PIOP_ROUND_MULTS = 4
@@ -7516,17 +8083,22 @@ def kishu_step_overhead_digits(log_len, hp):
     return absorb_digits(transcript, hp) + rounds * PIOP_ROUND_MULTS * e_mult_digits(hp)
 
 
-def fingerprint_step_extra_digits(log_len, hp):
+def kishu_fingerprint_step_extra_digits(log_len, hp):
     """The fingerprint route's digits on a step of 2^log_len digits that has multiplications:
-    the column sums of its three instances, and their transcripts absorbed and verified in
+    the column sums of its instances, the merge's multiplications for the grid's weights, and
+    the instances' transcripts absorbed and verified in
     the merge above. A step of hashes alone runs no instance and pays nothing, so the routes
     tie there."""
     rounds = piop_rounds(2**log_len)
     transcripts = FINGERPRINT_INSTANCES * rounds * PIOP_ROUND_ELEMENTS * FINGERPRINT_PRIME_BYTES
     return (
-        fingerprint_step_digits(log_len)
+        kishu_fingerprint_step_digits(log_len, hp)
         + absorb_digits(transcripts, hp)
-        + FINGERPRINT_INSTANCES * rounds * PIOP_ROUND_MULTS * e_mult_digits(hp)
+        + (
+            FINGERPRINT_INSTANCES * rounds * PIOP_ROUND_MULTS
+            + kishu_fingerprint_step_merge_mults(log_len, hp)
+        )
+        * e_mult_digits(hp)
     )
 
 
@@ -7610,8 +8182,11 @@ def kishu_costs(
     route,
     alpha=MASK_ALPHA,
     sample=MASK_SAMPLE_WORD_MULTS,
+    alone=False,
 ):
-    """A Kishu configuration's work, and the parts of its masking fold. The merge's commitments, its
+    """A Kishu configuration's work, and the parts of its masking fold. With `alone` the step
+    may be too short to hold a merge beside an application: such a configuration is for one
+    proof with no proof-carrying data, and its step has no room as a step with a merge. The merge's commitments, its
     own digits and the step's transcript digits, are the prover measure; with its constraint PIOP
     and the fold's sum-checks over the slot they are the accumulation prover. The application's
     digits are charged per digit (unit_cost), and the step's capacity for them is step_units,
@@ -7660,13 +8235,19 @@ def kishu_costs(
         )
         / DIGITS[LatticeVariant.PASTA_Q64]
     )
-    per_step_digit = per_digit + bool_per_bit
+    per_step_digit = per_digit + bool_per_bit + WITNESS_DIGIT_WORD_MULTS
     step_log = step_rank + math.log2(circuits)  # the whole step's length, for its own transcript
     overhead = kishu_step_overhead_digits(step_log, hp)
     capacity = math.floor(circuits * 2**step_rank - digits - overhead)
-    assert capacity > 0, (step_rank, circuits, digits, overhead)
+    assert capacity > 0 or alone, (step_rank, circuits, digits, overhead)
+    # A step with no room for an application beside its merge is a step of no chain: its room is
+    # None, and it serves one proof with no proof-carrying data alone.
+    chained = capacity > 0 and not alone
+    capacity = max(capacity, 0)
     route_extra = (
-        fingerprint_step_extra_digits(step_log, hp) if route == KishuMulRoute.FINGERPRINT else 0
+        kishu_fingerprint_step_extra_digits(step_log, hp)
+        if route == KishuMulRoute.FINGERPRINT
+        else 0
     )
     commitments = (digits + overhead) * per_step_digit
     attempts = mask_attempts(alpha, log_n) if zk else 0
@@ -7692,17 +8273,48 @@ def kishu_costs(
         accumulation_first=round((first_digits + overhead) * per_step_digit + first_piop),
         second_extra=math.floor(digits - first_digits),
         # A step with no merge in it, a leaf, has the merge's digits as room too.
-        leaf_units=math.floor(capacity + digits),
+        leaf_units=math.floor(capacity + digits) if chained else None,
         leaf_units_mults=(
-            math.floor(capacity + digits - route_extra) if capacity + digits > route_extra else None
+            math.floor(capacity + digits - route_extra)
+            if chained and capacity + digits > route_extra
+            else None
         ),
         step_prover=round(capacity * per_step_digit),
         unit_cost=per_step_digit,
         opening=opening_work(LatticeVariant.KISHU, accumulator, floor, zk, alpha),
-        step_units=capacity,
-        step_units_mults=math.floor(capacity - route_extra) if capacity > route_extra else None,
+        step_units=capacity if chained else None,
+        step_units_mults=(
+            math.floor(capacity - route_extra) if chained and capacity > route_extra else None
+        ),
         route_step=(
-            round(route_extra * per_step_digit + fingerprint_step_range_mults(step_log))
+            round(
+                route_extra * per_step_digit
+                + kishu_fingerprint_step_range_mults(step_log, hp)
+                + piop_word_mults(
+                    piop_sum((kishu_fingerprint_step_merge_mults(step_log, hp), e_mult_piop(hp)))
+                )
+            )
+            if route == KishuMulRoute.FINGERPRINT
+            else 0
+        ),
+        # A proof with no proof-carrying data has no merge above it, so its step holds no
+        # merge and neither its own transcript's digits nor the fingerprint route's, which
+        # are absorbed and verified in that merge. The whole step is the application's room,
+        # less the route's column sums where the application has multiplications.
+        nopcd_units=math.floor(circuits * 2**step_rank),
+        nopcd_units_mults=math.floor(
+            circuits * 2**step_rank
+            - (
+                kishu_fingerprint_proof_digits(step_log)
+                if route == KishuMulRoute.FINGERPRINT
+                else 0
+            )
+        ),
+        nopcd_route_step=(
+            round(
+                kishu_fingerprint_proof_digits(step_log) * per_step_digit
+                + kishu_fingerprint_proof_range_mults(step_log)
+            )
             if route == KishuMulRoute.FINGERPRINT
             else 0
         ),
@@ -7742,8 +8354,12 @@ for (check, (_, bool_bytes, bool_verify_ms, bool_mults, bool_bits)), hp in itert
                     )
                     - kishu_step_overhead_digits(step_rank, hp)
                 )
-                if not KISHU_APPLICATION_SHARE[0] <= room / length <= KISHU_APPLICATION_SHARE[1]:
+                if room / length > KISHU_APPLICATION_SHARE[1]:
                     continue  # the application's share of the step is outside the range
+                # A step that is nearly all merge, or shorter than a merge, is no step of a
+                # chain. It is still a proof's whole witness where there is no proof-carrying
+                # data, so the configuration exists for that alone (nopcd_only).
+                alone = room / length < KISHU_APPLICATION_SHARE[0]
                 atoms = akita_atoms(LatticeVariant.KISHU, K, circuits, zk)
                 # Kishu's claims are at the 64-bit profile in a small extension, as the Goldilocks
                 # variant's are, so its opening and decider follow that variant's plan and
@@ -7760,7 +8376,9 @@ for (check, (_, bool_bytes, bool_verify_ms, bool_mults, bool_bits)), hp in itert
                 )
                 accumulator = accumulator_coefficients(LatticeVariant.KISHU, step_rank, circuits)
                 for route in MULT_ROUTES:
-                    fields, _ = kishu_costs(K, circuits, step_rank, hp, check, floor, zk, route)
+                    fields, _ = kishu_costs(
+                        K, circuits, step_rank, hp, check, floor, zk, route, alone=alone
+                    )
                     points.append(
                         dict(
                             family=Family.KISHU_FP64_POSEIDON
@@ -7807,12 +8425,18 @@ for (check, (_, bool_bytes, bool_verify_ms, bool_mults, bool_bits)), hp in itert
                             )
                             + round(bool_verify_ms * WORD_MULTS_PER_MS),
                             folded=K,
-                            label=f"step of {step_label(length)} digits, {fields['gates'] / 1e6:.1f}M of them the merge, {K} groups, Booleanity by {check}, multiplication by {route.value}"
+                            label=(
+                                f"step of {step_label(length)} digits with no merge"
+                                if alone
+                                else f"step of {step_label(length)} digits, {fields['gates'] / 1e6:.1f}M of them the merge"
+                            )
+                            + f", {K} groups, Booleanity by {check}, multiplication by {route.value}"
                             + claim_field_label(LatticeVariant.KISHU, hp)
                             + HASH_LABEL[hp]
                             + (", ZK" if zk else "")
                             + floor_label(floor),
                             **fields,
+                            **({"nopcd_only": True, "frontier": False} if alone else {}),
                         )
                     )
 
@@ -7977,145 +8601,15 @@ points.append(
 )
 FIELD[Family.FLOCK_AKITA_Q128] = Arithmetization.BOOLEAN
 
-# ---- A PLONK-FRI prototype, measured --------------------------------------------------------
-# Tal Derei's prototype proves a Halo 2 circuit with PLONK over the Pallas base field and masked
-# FRI (zcash/halo2#1016, with the gadgets of zcash/halo2#1019): salted BLAKE3 Merkle trees, one a
-# round, 32-byte digests, eight-way folds, and the final polynomial in the clear. Its circuit for
-# the IronwoodJoinSplit is zcash/orchard#605. It is one proof with no accumulation, so it is not
-# a configuration of Ragu: it has a transaction's time for the applications that have a circuit,
-# and none of the measures of a merge.
-#
-# The circuit's counts are decoded from the description that the orchard revision pins
-# (scripts/plonk-fri-description.py). The FRI parameters are the pinned proof's
-# (src/circuit/recovery/proof.rs there), for a target of 128 bits. The prover's time and the
-# peak memory footprint are measured, 2026-12-07, on one thread of an Apple M4 Max on mains, by
-# the revision's own Criterion benchmark (benches/recovery.rs): ten proofs in one process. The
-# verifier's time is from an earlier revision, which the benchmark does not time, with
-# scripts/patches/orchard/0001-measure-join-split.patch. A proof's size varies, since the
-# Merkle siblings that it carries depend on where its queries land: the model takes the larger
-# of the two seen, the benchmark's own proof and the one that the revision pins. The circuit's tree is Poseidon, of 32 levels, which its author marks as a
-# placeholder, so the configuration is shown only where arithmetic hashes are allowed.
-PLONK_FRI = dict(
-    orchard_revision="e06b95ba2b8532860693c897fb14c69fce76bcea",
-    halo2_revision="9aa1123cafc7673cd4ef52a1bedf1db78c4f67e8",
-    row_log=16,
-    blowup_log=6,
-    queries=37,
-    grinding_bits=20,
-    folds=3,
-    degree_headroom=512,
-    degree=6,
-    fixed=51,
-    advice=64,
-    copy=70,
-    lookups=9,
-    gate_mults=335,
-    quotient_chunks=5,
-    advice_cells_queried=87,
-    prove_s=135.67,  # Criterion's estimate
-    prove_interval_s=(135.05, 136.25),  # and its interval
-    prove_samples=10,
-    verify_s=1.382,
-    verify_orchard_revision="39edbb0100f6aa0a3f32e78fba239e8aed20a1e0",
-    proof_bytes=256_847,  # the larger of the two proofs seen: the benchmark's own
-    pinned_proof_bytes=254_703,
-    peak_bytes=2_864_599_144,
-)
-PLONK_FRI_FOLD_LOG = 3  # an eight-way fold
-PLONK_FRI_ELEMENT = 32  # bytes of a field element, a digest, and a salt
 
-
-def plonk_fri_columns(c=PLONK_FRI):
-    """The committed columns of the prototype's three trees: the advice columns with a
-    multiplicity column a lookup; the copy products, as many columns to a product as the degree
-    less two, with a running sum a lookup; and the quotient's chunks with the folding mask."""
-    return (
-        c["advice"] + c["lookups"],
-        math.ceil(c["copy"] / (c["degree"] - 2)) + c["lookups"],
-        c["quotient_chunks"] + 1,
-    )
-
-
-def plonk_fri_estimate(c=PLONK_FRI):
-    """(FFT, hashing) word multiplications of the prototype's prover by this model's rates for
-    the hash-based families: half a field multiplication a point a level of each FFT, at the
-    Pasta variant's word multiplications a field multiplication, and BLAKE3 at its native
-    rate. The prover evaluates each committed column coset by coset, over cosets of the least
-    power of two that holds the degree bound, and hashes each row's values with its salt."""
-    width, trees = sum(plonk_fri_columns(c)), len(plonk_fri_columns(c))
-    domain = 2 ** (c["row_log"] + c["blowup_log"])
-    coset_log = math.ceil(math.log2(2 ** c["row_log"] + c["degree_headroom"]))
-    fft = width * 0.5 * domain * coset_log * HASH_VARIANTS[HashVariant.WHIR]["mult"]
-    row_bytes = PLONK_FRI_ELEMENT * (width + trees)  # the columns' values and a salt a tree
-    hashing = domain * (row_bytes / BLAKE3_BLOCK + trees) * BLAKE3_NATIVE
-    return fft, hashing
-
-
-def plonk_fri_proof_bytes(c=PLONK_FRI):
-    """The prototype's proof by its parts: the queried rows of the three trees with their salts
-    and Merkle siblings, the fold layers' values and siblings, the final polynomial, and the
-    claimed evaluations. The siblings are counted as a path a query below the level at which
-    the queries' paths have met."""
-    columns = plonk_fri_columns(c)
-    width, trees, q = sum(columns), len(columns), c["queries"]
-    domain_log = c["row_log"] + c["blowup_log"]
-    path = lambda log_leaves: q * (log_leaves - math.log2(q))
-    layers = [domain_log - PLONK_FRI_FOLD_LOG * (r + 1) for r in range(c["folds"])]
-    final = (2 ** c["row_log"] + c["degree_headroom"]) // 2 ** (PLONK_FRI_FOLD_LOG * c["folds"])
-    evaluations = c["advice_cells_queried"] + c["lookups"] + 2 * columns[1] + c["quotient_chunks"]
-    elements = (
-        q * (width + trees)
-        + trees * path(domain_log)
-        + sum(path(log_leaves) for log_leaves in layers)
-        + c["folds"] * q * (2**PLONK_FRI_FOLD_LOG - 1)
-        + final
-        + evaluations
-        + trees
-        + c["folds"]
-    )
-    return elements * PLONK_FRI_ELEMENT
-
-
-PLONK_FRI_PROVE_S = PLONK_FRI["prove_s"]
-points.append(
-    dict(
-        family=Family.PLONK_FRI_PASTA,
-        pq=True,
-        step_rank=None,
-        E=None,
-        binders=None,
-        floor=128,
-        hashes=HashPolicy.POSEIDON,
-        groups=None,
-        packing=None,
-        circuits=None,
-        change="design",
-        zk=None,
-        bytes=PLONK_FRI["proof_bytes"],
-        memory=0,
-        peak_memory=PLONK_FRI["peak_bytes"],
-        prover=round(PLONK_FRI_PROVE_S * 1000 * WORD_MULTS_PER_MS),
-        accumulation_prover=0,
-        step_prover=round(PLONK_FRI_PROVE_S * 1000 * WORD_MULTS_PER_MS),
-        fold=0,
-        accumulation=0,
-        gates=0,
-        verify=round(PLONK_FRI["verify_s"] * 1000 * WORD_MULTS_PER_MS),
-        folded=0,
-        frontier=False,  # it is in no frontier of the model's own, which are over a merge's measures
-        # A transaction's measured work by application: the page gives this configuration no
-        # transaction for any other, and none of a merge's measures.
-        measured={"ironwood_joinsplit": round(PLONK_FRI_PROVE_S * 1000 * WORD_MULTS_PER_MS)},
-        label=f"2^{PLONK_FRI['row_log']} rows, rate about 1/{2 ** PLONK_FRI['blowup_log']}, {PLONK_FRI['queries']} queries, {PLONK_FRI['grinding_bits']}-bit grinding, Poseidon tree, measured",
-    )
-)
-FIELD[Family.PLONK_FRI_PASTA] = Arithmetization.PASTA
-
-# Hinoki's measured configuration. Like the PLONK-FRI prototype it is one proof with no
-# accumulation. It is not zero-knowledge, so it is shown only where zero knowledge is not
-# required. Its opening is BEEP's, so it is ranked with the configurations derived from BEEP.
-points.append(
-    dict(
+# Hinoki's measured configurations, of the IronwoodJoinSplit: one for each plotted profile. Each
+# is one proof with no accumulation. A profile with masking is shown where zero knowledge is
+# required, and one without where it is not. The opening is BEEP's, so they are ranked with the
+# configurations derived from BEEP.
+def hinoki_point(r, prover):
+    work = round(r["prove_ms"][0] * WORD_MULTS_PER_MS)
+    verify = round(r["verify_ms"][0] * WORD_MULTS_PER_MS)
+    return dict(
         family=Family.HINOKI_PASTA,
         profile="beep",
         pq=True,
@@ -8127,46 +8621,56 @@ points.append(
         packing=None,
         circuits=None,
         change="design",
-        zk=False,
-        bytes=HINOKI["proof_bytes"],
+        zk=r["masked"],
+        bytes=r["proof_bytes"],
         memory=0,
-        peak_memory=HINOKI["peak_bytes"],
-        prover=round(HINOKI_PROVE_S * 1000 * WORD_MULTS_PER_MS),
+        peak_memory=r["peak_bytes"],
+        prover=work,
         accumulation_prover=0,
-        step_prover=round(HINOKI_PROVE_S * 1000 * WORD_MULTS_PER_MS),
+        step_prover=work,
         fold=0,
         accumulation=0,
         gates=0,
-        verify=round(statistics.median(HINOKI["verify_ms"]) * WORD_MULTS_PER_MS),
+        verify=verify,
         folded=0,
         frontier=False,  # it is in no frontier of the model's own, which are over a merge's measures
-        measured={"ironwood_joinsplit": round(HINOKI_PROVE_S * 1000 * WORD_MULTS_PER_MS)},
-        label=f"2^{HINOKI['padded_log']} witness bits in 2^{HINOKI['rows_log']} rows, rates 1/{2 ** HINOKI['rate_logs'][0]} and 1/{2 ** HINOKI['rate_logs'][1]}, {HINOKI['queries'][0]} and {HINOKI['queries'][1]} queries, {HINOKI['query_grinding_bits']}-bit grinding, BLAKE3 tree, measured, no zero knowledge",
+        measured={"ironwood_joinsplit": work},
+        # A one-proof configuration's verifier is of the circuit that it carries.
+        verify_by_app={"ironwood_joinsplit": verify},
+        label=f"2^{r['padded_log']} witness bits in 2^{r['rows_log']} rows, rates 1/{2 ** r['rate_logs'][0]} and 1/{2 ** r['rate_logs'][1]}, later folds by {2 ** r['fold_log']}, {r['query_grinding_bits']}-bit grinding, BLAKE3 tree, measured, "
+        + ("experimental masking for zero knowledge" if r["masked"] else "no zero knowledge")
+        + prover,
     )
-)
-# Hinoki's estimated configurations: one for each design and padded length, carrying the
-# applications whose witnesses pad to that length. Each has a transaction's time, a proof's
-# size, and a verifier's time, and no memory; it is plotted against those alone (`measures`).
-_hinoki_measured = points[-1]
-# The measured circuit at the other shapes of its grid that are near the knee.
-for _rows in HINOKI_PLOTTED_SHAPES:
-    if _rows != HINOKI["rows_log"]:
-        _r = HINOKI_SHAPE_MEDIANS[_rows]
-        _work = round(_r["prove_ms"] * WORD_MULTS_PER_MS)
-        points.append(
-            dict(
-                _hinoki_measured,
-                bytes=_r["proof_bytes"],
-                prover=_work,
-                step_prover=_work,
-                verify=round(_r["verify_ms"] * WORD_MULTS_PER_MS),
-                measured={"ironwood_joinsplit": _work},
-                label=_hinoki_measured["label"].replace(
-                    f"in 2^{HINOKI['rows_log']} rows", f"in 2^{_rows} rows"
-                ),
-            )
+
+
+for _name in HINOKI_PLOTTED_HYBRID:
+    points.append(
+        hinoki_point(
+            hinoki_record_of(HINOKI_HYBRID_VARIANTS[_name]),
+            f", bit sum-check over the 64-bit field, {HINOKI_HYBRID_PROFILES[_name]}",
         )
-        assert points[-1]["label"] != _hinoki_measured["label"]
+    )
+for _name in HINOKI_PLOTTED_RATES:
+    points.append(
+        hinoki_point(
+            hinoki_record_of(HINOKI_RATE_VARIANTS[_name]),
+            f", bit sum-check over the 64-bit field, {HINOKI_HYBRID_PROFILES[HINOKI_HYBRID]}",
+        )
+    )
+for _masked in (True, False):
+    for _name in HINOKI_PLOTTED_PROFILES[_masked]:
+        if _name != HINOKI_UNMASKED:
+            points.append(hinoki_point(hinoki_variant_record(_name), ""))
+# The record's own profile is last, and the estimated configurations are made from it. Each of
+# those is for a design and a padded length, carrying the applications whose witnesses pad to
+# that length. It has a transaction's time, a proof's size, and a verifier's time, and no
+# memory; it is plotted against those alone (`measures`).
+assert HINOKI_PLOTTED_PROFILES[False][0] == HINOKI_UNMASKED
+points.append(hinoki_point(hinoki_variant_record(HINOKI_UNMASKED), ""))
+_hinoki_measured = points[-1]
+assert len({p["label"] for p in points if p["family"] == Family.HINOKI_PASTA}) == sum(
+    map(len, HINOKI_PLOTTED_PROFILES.values())
+) + len(HINOKI_PLOTTED_HYBRID) + len(HINOKI_PLOTTED_RATES)
 for _design, _name in HINOKI_DESIGNS.items():
     _by_length = {}
     for (_app, _d), _e in HINOKI_ESTIMATES.items():
@@ -8182,12 +8686,54 @@ for _design, _name in HINOKI_DESIGNS.items():
                 step_prover=max(_work.values()),
                 verify=round(max(e["verify_ms"] for e in _apps.values()) * WORD_MULTS_PER_MS),
                 measured=_work,
+                verify_by_app={
+                    a: round(e["verify_ms"] * WORD_MULTS_PER_MS) for a, e in _apps.items()
+                },
                 measures=("transaction", "verify"),
                 estimated=_design,
                 label=f"2^{_padded_log} witness bits, {_name}, estimated from the measured circuit's rates, no zero knowledge",
             )
         )
 FIELD[Family.HINOKI_PASTA] = Arithmetization.PASTA
+# Tanuki's configurations, all estimated: one for each padded length of the witness, carrying
+# the applications whose witnesses pad to it. Each has a transaction's time and a proof's
+# size, and a verifier's time, and no memory; it is plotted against the transaction and the
+# verifier alone.
+for _zk in (False, True):
+    _tanuki_by_length = {}
+    for _app in TANUKI_ZK_ESTIMATES:
+        _e = TANUKI_ZK_ESTIMATES[_app] if _zk else TANUKI_ESTIMATES[_app, TANUKI_ROUTE]
+        _tanuki_by_length.setdefault(_e["padded_log"], {})[_app] = _e
+    for _padded_log, _apps in sorted(_tanuki_by_length.items()):
+        _work = {a: round(e["prove_ms"] * WORD_MULTS_PER_MS) for a, e in _apps.items()}
+        points.append(
+            dict(
+                _hinoki_measured,
+                family=Family.TANUKI,
+                zk=_zk,
+                bytes=round(max(e["proof_bytes"] for e in _apps.values())),
+                peak_memory=0,
+                prover=max(_work.values()),
+                step_prover=max(_work.values()),
+                verify=round(
+                    max(sum(e["verify_parts"].values()) for e in _apps.values()) * WORD_MULTS_PER_MS
+                ),
+                measured=_work,
+                verify_by_app={
+                    a: round(sum(e["verify_parts"].values()) * WORD_MULTS_PER_MS)
+                    for a, e in _apps.items()
+                },
+                measures=("transaction", "verify"),
+                estimated="tanuki",
+                label=f"2^{_padded_log} witness bits in 2^{HINOKI['rows_log']} rows, Pallas by fingerprint, estimated from Hinoki's measured rates and Kishu's counts, "
+                + (
+                    "zero knowledge by Hinoki's experimental masking"
+                    if _zk
+                    else "no zero knowledge"
+                ),
+            )
+        )
+FIELD[Family.TANUKI] = KISHU_ARITH[TANUKI_ROUTE]
 
 # Endoscaling capacity beyond the points to walk changes nothing; keep the smallest E of
 # each set of identical Pedersen-IPA results.
@@ -8250,8 +8796,8 @@ PASTA_ARITH = {
     Family.KISHU_FP64_CONVENTIONAL: PastaArithmetic.RELATION,
     Family.KISHU_FP64_POSEIDON: PastaArithmetic.RELATION,
     Family.FLOCK_AKITA_Q128: PastaArithmetic.BITS,
-    Family.PLONK_FRI_PASTA: PastaArithmetic.NATIVE,
     Family.HINOKI_PASTA: PastaArithmetic.NATIVE,
+    Family.TANUKI: PastaArithmetic.RELATION,
 }
 # BitZ checks its relations by fingerprint always; a Kishu configuration carries its own route.
 FIXED_MUL_ROUTE = {
@@ -8314,8 +8860,8 @@ TIME_BASIS_GROUPS = {
         ),
     ),
     "flock_akita": ("calibrated", (Family.FLOCK_AKITA_Q128,)),
-    "plonk_fri": ("measured", (Family.PLONK_FRI_PASTA,)),
     "hinoki": ("measured", (Family.HINOKI_PASTA,)),
+    "tanuki": ("modelled", (Family.TANUKI,)),
 }
 TIME_BASIS = {
     family: basis for basis, families in TIME_BASIS_GROUPS.values() for family in families
@@ -8348,6 +8894,8 @@ for p in points:
     p["arith"] = p.get("arith") or FIELD[p["family"]]
     if p.get("step_units") is not None:
         continue
+    if "nopcd_units" in p:
+        continue  # a Kishu step of no chain: its room as a step with a merge is None
     if p["step_rank"] is None:
         p["step_units"] = BOOL_STEP_BITS  # a Boolean step, in AND gates
     elif p["arith"] == Arithmetization.BITZ or p["arith"] in KISHU_ARITHS:
@@ -8674,10 +9222,15 @@ def app_sizings(p, app, policy):
     return [(APPLICATIONS[app][p["arith"]][hp], work)]
 
 
-def packing_of(p, app, units, count):
+def packing_of(p, app, units, count, nopcd=False):
     """(steps, packed steps) of a sizing's units on the configuration: the steps in all, and those
     of them that hold the application's units, the rest being steps of their own; None where the
     configuration's step has no room left for the application's units."""
+    if nopcd and "nopcd_units" in p:
+        # One proof with no merge above it: the whole step is the application's (nopcd_units).
+        room = p["nopcd_units_mults"] if APPLICATION_MULTS[app] else p["nopcd_units"]
+        total = sum(units) if isinstance(units, list) else units * count
+        return (1, 1) if total <= room else None
     cap = step_capacity(p, app)
     if cap is None:
         return None
@@ -8707,7 +9260,7 @@ def parts_of(p, app, units, piop, count, nopcd=False):
     A configuration that prices a step alone (nopcd_step, BitZ and the 𝔽₂ family) pays that,
     whose prover's time includes the opening, and its own masks. The other configurations have
     no proof of a step alone in this model and are priced as with proof-carrying data."""
-    packing = packing_of(p, app, units, count)
+    packing = packing_of(p, app, units, count, nopcd)
     if packing is None:
         return None
     steps, packed = packing
@@ -8747,7 +9300,11 @@ def parts_of(p, app, units, piop, count, nopcd=False):
     parts = dict(
         application=application,
         merges=merge,
-        route=(packed if app in WALLET_HANDOFF else steps) * p.get("route_step", 0)
+        route=(
+            p["nopcd_route_step"]
+            if nopcd and "nopcd_route_step" in p
+            else (packed if app in WALLET_HANDOFF else steps) * p.get("route_step", 0)
+        )
         if APPLICATION_MULTS[app]
         else 0,
         fold=p["nopcd_fold"] if alone else app_fold(p, app),
@@ -9175,35 +9732,43 @@ def define_figures():
     fig("mult_limbs_digits", fmt(MULT_ROUTES[KishuMulRoute.LIMBS][0]))
     fig("mult_limbs_terms", MULT_LIMBS_TERMS)
     fig("mult_fingerprint_digits", MULT_FINGERPRINT_DIGITS)
+    # The rows of the costs table of "Writing Kishu Circuits", in the page's order, by the
+    # name of each row's figures. The two recovery circuits' rows are in millions.
+    COSTS_TABLE = {
+        "fp64_mult": (
+            FP64_DIGITS,
+            piop_sum((1, (1, 0, 0)), (1, word_range_piop(FP64_BITS))),
+        ),
+        "add32": (33, (1, 0, 0)),
+        "add32_three": (34, (1, 0, 0)),
+        "xor32_uncommitted": (0, (32, 0, 0)),
+        "xor32_committed": (32, (32, 0, 0)),
+        "xor32_committed_chain": (32, piop_sum((32, XOR3_PIOP))),
+        "value": (VALUE_DIGITS, word_range_piop(BITS_PER_VALUE)),
+        "mult_fingerprint": MULT_ROUTES[KishuMulRoute.FINGERPRINT],
+        "mult_limbs": MULT_ROUTES[KishuMulRoute.LIMBS],
+        "sinsemilla_chunk": (SINSEMILLA_CHUNK_DIGITS_KISHU, SINSEMILLA_CHUNK_PIOP),
+        "poseidon_fp64": (FP64_POSEIDON_MULTS * FP64_DIGITS, POSEIDON_FP64_PIOP),
+        "blake3": (BLAKE3_BITS, BLAKE3_PIOP),
+        "blake2s": (BLAKE2S_BITS, BLAKE2S_PIOP),
+        "sha256": (SHA256_BITS, SHA256_PIOP),
+        "blake2b_384": (BLAKE2B_384_BITS_KISHU, BLAKE2B_384_PIOP),
+        "blake2b": (BLAKE2B_BITS_KISHU, BLAKE2B_PIOP),
+        "sha512": (SHA512_BITS_KISHU, SHA512_PIOP),
+        "keccak": (KECCAK_BITS, KECCAK_PIOP),
+        **{
+            f"app_recovery_kishu_{route.value}": (
+                APP["recovery"][KISHU_ARITH[route]][HashPolicy.BLAKE3],
+                recovery_piop(route),
+            )
+            for route in (KishuMulRoute.FINGERPRINT, KishuMulRoute.LIMBS)
+        },
+    }
+    costs_other = {f"app_recovery_kishu_{route.value}" for route in MULT_ROUTES}
     for zk, suffix in ((False, ""), (True, "_zk")):
-        fig(f"blake3_doodads{suffix}", fmt(doodads(BLAKE3_BITS, BLAKE3_PIOP, zk)))
-        fig(
-            f"fp64_mult_doodads{suffix}",
-            fmt(
-                doodads(FP64_DIGITS, piop_sum((1, (1, 0, 0)), (1, word_range_piop(FP64_BITS))), zk)
-            ),
-        )
-        for route, name in (
-            (KishuMulRoute.FINGERPRINT, "fingerprint"),
-            (KishuMulRoute.LIMBS, "limbs"),
-        ):
-            fig(f"mult_{name}_doodads{suffix}", fmt(doodads(*MULT_ROUTES[route], zk)))
         for name, digits, piop in (
             ("blake3_chained", BLAKE3_CHAINED_BITS, BLAKE3_CHAINED_PIOP),
-            ("blake2b", BLAKE2B_BITS_KISHU, BLAKE2B_PIOP),
-            ("blake2b_384", BLAKE2B_384_BITS_KISHU, BLAKE2B_384_PIOP),
-            ("blake2s", BLAKE2S_BITS, BLAKE2S_PIOP),
-            ("sha256", SHA256_BITS, SHA256_PIOP),
-            ("sha512", SHA512_BITS_KISHU, SHA512_PIOP),
-            ("keccak", KECCAK_BITS, KECCAK_PIOP),
-            ("poseidon_fp64", FP64_POSEIDON_MULTS * FP64_DIGITS, POSEIDON_FP64_PIOP),
-            ("sinsemilla_chunk", SINSEMILLA_CHUNK_DIGITS_KISHU, SINSEMILLA_CHUNK_PIOP),
-            ("value", VALUE_DIGITS, word_range_piop(BITS_PER_VALUE)),
-            ("xor32_committed", 32, (32, 0, 0)),
-            ("xor32_committed_chain", 32, piop_sum((32, XOR3_PIOP))),
-            ("xor32_uncommitted", 0, (32, 0, 0)),
-            ("add32", 33, (1, 0, 0)),
-            ("add32_three", 34, (1, 0, 0)),
+            *((name, *row) for name, row in COSTS_TABLE.items() if name not in costs_other),
         ):
             fig(f"{name}_doodads{suffix}", fmt(doodads(digits, piop, zk)))
         for a in KISHU_ARITHS:
@@ -9219,6 +9784,119 @@ def define_figures():
     fig("value_digits", VALUE_DIGITS)
     fig("mult_carry_digits", word_digits(MULT_CARRY_BITS))
     fig("column_sum_digits", word_digits(COLUMN_SUM_BITS))
+    fig("shared_quotient_bits", SHARED_QUOTIENT_BITS)
+    fig("relation_residual_bits", RELATION_RESIDUAL_BITS)
+    fig("shared_quotient_log_relations", tex_pow2(SHARED_QUOTIENT_LOG_RELATIONS))
+    fig("fingerprint_integer_bits", FINGERPRINT_INTEGER_BITS)
+    fig("fingerprint_prime_bits", FINGERPRINT_PRIME_BITS)
+    fig("fingerprint_prime_min", tex_pow2(FINGERPRINT_PRIME_BITS - 1))
+    fig("column_terms_kishu", tex_pow2(COLUMN_TERMS_LOG_KISHU))
+    fig("column_terms_bits", tex_pow2(COLUMN_TERMS_LOG_BITS))
+    kishu_sum_max = (
+        (2**FINGERPRINT_PRIME_BITS - 1)
+        * 2**COLUMN_TERMS_LOG_KISHU
+        * DIGIT_MAX[LatticeVariant.KISHU]
+    )
+    bits_sum_max = (2**FINGERPRINT_PRIME_BITS - 1) * 2**COLUMN_TERMS_LOG_BITS
+    guard(
+        "column_sum_exact",
+        "a column sum cannot wrap around the 64-bit field's modulus: a weight below the prime, times the most terms that a sum has, times the digit's greatest magnitude, is below half the modulus for Kishu's signed digits and below the modulus for digits that are bits; one more doubling of the terms would break each bound; and a sum's word is no wider than the field",
+        2 * kishu_sum_max < FP64_MODULUS <= 4 * kishu_sum_max
+        and bits_sum_max < FP64_MODULUS <= 2 * bits_sum_max
+        and COLUMN_SUM_BITS <= FP64_BITS,
+    )
+    shape_logs = range(18, 25)
+    step_shapes = {e: kishu_fingerprint_step_terms_log(e, HashPolicy.BLAKE3) for e in shape_logs}
+    fig("column_step_terms", tex_pow2(step_shapes[21]))
+    fig("column_step_sums", fmt(kishu_fingerprint_step_sums(21, HashPolicy.BLAKE3)))
+    fig("fingerprint_row_mults", FINGERPRINT_ROW_MULTS)
+    fig("fingerprint_column_mults", FINGERPRINT_COLUMN_MULTS)
+    fig(
+        "column_step_merge_digits",
+        fmt(
+            round(
+                kishu_fingerprint_step_merge_mults(21, HashPolicy.BLAKE3)
+                * e_mult_digits(HashPolicy.BLAKE3)
+            )
+        ),
+    )
+    fig("column_step_sums_digits", fmt(round(kishu_fingerprint_step_digits(21, HashPolicy.BLAKE3))))
+    guard(
+        "column_sum_terms",
+        "where a merge verifies a step of 2^18 to 2^24 digits, the grid that costs it fewest digits has columns of the square grid's length or twice it; for one proof a sum has as many terms as exactness allows, or the whole step if that is fewer",
+        all(step_shapes[e] - e // 2 in (0, 1) for e in shape_logs)
+        and any(step_shapes[e] > e // 2 for e in shape_logs)
+        and all(
+            kishu_fingerprint_proof_sums(e)
+            == FINGERPRINT_INSTANCES * 2 ** (e - min(e, COLUMN_TERMS_LOG_KISHU))
+            for e in range(16, 26)
+        ),
+    )
+    guard(
+        "column_merge_cost",
+        "for a step of 2^21 digits that a merge verifies, the merge's multiplications for the route's weights take more digits than the column sums do, by over three times",
+        kishu_fingerprint_step_merge_mults(21, HashPolicy.BLAKE3) * e_mult_digits(HashPolicy.BLAKE3)
+        > 3 * kishu_fingerprint_step_digits(21, HashPolicy.BLAKE3),
+    )
+    fig("fingerprint_factors", fingerprint_factors(FINGERPRINT_INTEGER_BITS))
+    fig("fingerprint_primes_log", sig(fingerprint_primes_log(), 3))
+    fig(
+        "fingerprint_error_bits",
+        sig(fingerprint_error_bits(FINGERPRINT_INTEGER_BITS, FINGERPRINT_INSTANCES), 4),
+    )
+    fig(
+        "fingerprint_error_bits_one",
+        sig(fingerprint_error_bits(FINGERPRINT_INTEGER_BITS, 1), 3),
+    )
+    fig(
+        "fingerprint_error_bits_own_quotients",
+        sig(fingerprint_error_bits(RELATION_RESIDUAL_BITS, FINGERPRINT_INSTANCES), 4),
+    )
+    fig("tensor_weight_bits", TENSOR_WEIGHT_BITS)
+    fig("tensor_integer_bits", fmt(TENSOR_INTEGER_BITS))
+    fig(
+        "tensor_error_bits",
+        sig(fingerprint_error_bits(TENSOR_INTEGER_BITS, FINGERPRINT_INSTANCES), 4),
+    )
+    fig(
+        "tensor_error_bits_fewer",
+        sig(fingerprint_error_bits(TENSOR_INTEGER_BITS, FINGERPRINT_INSTANCES - 1), 3),
+    )
+    fig(
+        "tensor_error_bits_shorter",
+        sig(
+            primes_error_bits(
+                TENSOR_INTEGER_BITS, FINGERPRINT_PRIME_BITS - 1, FINGERPRINT_INSTANCES
+            ),
+            4,
+        ),
+    )
+    fig("fingerprint_target_bits", FINGERPRINT_TARGET_BITS)
+    guard(
+        "shared_quotient_error",
+        "with a weight drawn for each relation, the route's primes test the shared quotient's identity to over 128 bits, and to between one and two bits fewer than they give a relation with its own quotient",
+        fingerprint_error_bits(FINGERPRINT_INTEGER_BITS, FINGERPRINT_INSTANCES) > 128
+        and 1
+        < fingerprint_error_bits(RELATION_RESIDUAL_BITS, FINGERPRINT_INSTANCES)
+        - fingerprint_error_bits(FINGERPRINT_INTEGER_BITS, FINGERPRINT_INSTANCES)
+        < 2,
+    )
+    guard(
+        "shared_quotient_tensor",
+        "with tensor weights, which the model prices, four primes of the route's length test the identity to the target of 128 bits; primes a bit shorter would not, and nor would three of this length",
+        FINGERPRINT_INSTANCES == 4
+        and fingerprint_error_bits(TENSOR_INTEGER_BITS, FINGERPRINT_INSTANCES)
+        >= FINGERPRINT_TARGET_BITS
+        == 128
+        and primes_error_bits(
+            TENSOR_INTEGER_BITS, FINGERPRINT_PRIME_BITS - 1, FINGERPRINT_INSTANCES
+        )
+        < FINGERPRINT_TARGET_BITS
+        and fingerprint_error_bits(TENSOR_INTEGER_BITS, FINGERPRINT_INSTANCES - 1)
+        < FINGERPRINT_TARGET_BITS
+        and SHARED_QUOTIENT_BITS == TENSOR_INTEGER_BITS - (BITS_PER_VALUE - 1),
+    )
+    fig("quotient_weight_bits", QUOTIENT_WEIGHT_BITS)
     fig("sinsemilla_chunk_digits", fmt(SINSEMILLA_CHUNK_DIGITS_KISHU))
     fig("sinsemilla_chunk_terms", fmt(SINSEMILLA_CHUNK_PIOP[0] + SINSEMILLA_CHUNK_PIOP[4]))
     fig("sinsemilla_limb_constraints", 2 * SELECTION_LIMBS)
@@ -9244,8 +9922,8 @@ def define_figures():
     fig("recovery_sinsemilla_table_zk_pct", sig(100 * recovery_table_shares[1], 2))
     guard(
         "sinsemilla_table_share_small",
-        "the Sinsemilla table's nonzeros over the recovery circuit's chunks are under a sixth of the circuit's doodads by the fingerprint route, with and without zero knowledge",
-        max(recovery_table_shares) < 1 / 6,
+        "the Sinsemilla table's nonzeros over the recovery circuit's chunks are under a fifth of the circuit's doodads by the fingerprint route, with and without zero knowledge",
+        max(recovery_table_shares) < 1 / 5,
     )
     for name in CURVE_OPERATIONS:
         for route in MULT_ROUTES:
@@ -9274,14 +9952,14 @@ def define_figures():
     )
     guard(
         "curve_operations_match_recovery",
-        "the recovery circuit's field multiplications fall with its fixed-base windows, fewest in the Boolean circuits, no more in BitZ than in Kishu by the limb route, more in Kishu by the fingerprint route, and most at the prime fields' windows of three bits; the recovery-circuit estimate's count, which had every addition complete, is within a twentieth of five fixed-base multiplications, a variable-base one, and 160 complete additions at the curve operations' counts with every addition complete",
+        "the recovery circuit's field multiplications fall with its fixed-base windows, fewest in the Boolean circuits, more in Kishu by the limb route, more in BitZ, more in Kishu by the fingerprint route, and most at the prime fields' windows of three bits; the recovery-circuit estimate's count, which had every addition complete, is within a twentieth of five fixed-base multiplications, a variable-base one, and 160 complete additions at the curve operations' counts with every addition complete",
         abs(estimate_curve_mults / RECOVERY_MULTS_COMPLETE - 1) < 0.05
         and RECOVERY_MULTS < RECOVERY_MULTS_COMPLETE
         and all(recovery_kishu_mults(route) < RECOVERY_MULTS for route in MULT_ROUTES)
         and all(and_logic_recovery_mults(field) < RECOVERY_MULTS for field in AND_LOGIC_ARITHS)
         and and_logic_recovery_mults(Arithmetization.BOOLEAN)
+        < recovery_kishu_mults(KishuMulRoute.LIMBS)
         < and_logic_recovery_mults(Arithmetization.BITZ)
-        <= recovery_kishu_mults(KishuMulRoute.LIMBS)
         < recovery_kishu_mults(KishuMulRoute.FINGERPRINT),
     )
     for route in MULT_ROUTES:
@@ -9304,28 +9982,7 @@ def define_figures():
     fig("max_window_bits", MAX_WINDOW_BITS)
     fig("recovery_estimate_windows", ceil_div(BITS_PER_VALUE, ESTIMATE_WINDOW_BITS))
     fig("estimate_window_bits", ESTIMATE_WINDOW_BITS)
-    # The costs table of "Writing Kishu Circuits", in its rows' order.
-    costs_table = (
-        (33, (1, 0, 0)),
-        (34, (1, 0, 0)),
-        (0, (32, 0, 0)),
-        (FP64_DIGITS, piop_sum((1, (1, 0, 0)), (1, word_range_piop(FP64_BITS)))),
-        (32, (32, 0, 0)),
-        (32, (64, 0, 0)),
-        (VALUE_DIGITS, word_range_piop(BITS_PER_VALUE)),
-        MULT_ROUTES[KishuMulRoute.FINGERPRINT],
-        MULT_ROUTES[KishuMulRoute.LIMBS],
-        (SINSEMILLA_CHUNK_DIGITS_KISHU, SINSEMILLA_CHUNK_PIOP),
-        (FP64_POSEIDON_MULTS * FP64_DIGITS, POSEIDON_FP64_PIOP),
-        (BLAKE3_BITS, BLAKE3_PIOP),
-        (BLAKE2S_BITS, BLAKE2S_PIOP),
-        (BLAKE2B_BITS_KISHU, BLAKE2B_PIOP),
-        (KECCAK_BITS, KECCAK_PIOP),
-        *(
-            (APP["recovery"][KISHU_ARITH[route]][HashPolicy.BLAKE3], recovery_piop(route))
-            for route in (KishuMulRoute.FINGERPRINT, KishuMulRoute.LIMBS)
-        ),
-    )
+    costs_table = tuple(COSTS_TABLE.values())
     guard(
         "costs_table_order",
         "the rows of the circuits page's costs table are in increasing order of doodads without zero knowledge",
@@ -9367,6 +10024,19 @@ def define_figures():
     )
     fig("blake2b_piop_terms", fmt(piop_terms(BLAKE2B_PIOP)))
     fig("constraint_term_mults", sig(CONSTRAINT_TERM_WORD_MULTS))
+    fig("constraint_term_ns", sig(SUMCHECK_BIT_NS, 2))
+    base64_ns = statistics.median(AKITA_STAGE1_NS[64])
+    fig("akita_range_base64_ns", sig(base64_ns, 3))
+    guard(
+        "constraint_term_over_range",
+        "a constraint's product term is charged between three and four times what a product of the range check is",
+        3 < CONSTRAINT_TERM_WORD_MULTS / RANGE_PRODUCT_WORD_MULTS < 4,
+    )
+    guard(
+        "range_base64_over_term",
+        "Akita's measured range check at base 64 costs a digit between eight and twelve times what a constraint's product term is charged",
+        8 < base64_ns / SUMCHECK_BIT_NS < 12,
+    )
     fig("nonzero_small_mults", NONZERO_SMALL_WORD_MULTS)
     fig("nonzero_field_mults", NONZERO_FIELD_WORD_MULTS)
     per_digit_default = (
@@ -9377,6 +10047,7 @@ def define_figures():
         )
         / DIGITS[LatticeVariant.PASTA_Q64]
         + BOOL_CHECK["sumcheck"][0]
+        + WITNESS_DIGIT_WORD_MULTS
     )
     blake3_64b = BLAKE3_BITS * per_digit_default + piop_word_mults(BLAKE3_PIOP)
     poseidon_64b = FP64_POSEIDON_MULTS * FP64_DIGITS * per_digit_default + piop_word_mults(
@@ -9387,8 +10058,8 @@ def define_figures():
     fig("hash_64b_within_pct", round(100 * abs(blake3_64b / poseidon_64b - 1)))
     guard(
         "hash_blake3_dearer_by_under_half",
-        "with commitments and constraints charged, BLAKE3 costs more than Poseidon over the 64-bit field per 64 bytes absorbed in Kishu's merge, and less than twice as much",
-        0 < blake3_64b / poseidon_64b - 1 < 1,
+        "with commitments and constraints charged, BLAKE3 costs between twice and two and a half times what Poseidon over the 64-bit field does per 64 bytes absorbed in Kishu's merge",
+        2 < blake3_64b / poseidon_64b < 2.5,
     )
     fig("blake3_piop_terms", fmt(piop_terms(BLAKE3_PIOP)))
     fig("blake3_piop_nonzeros", fmt(BLAKE3_PIOP[1] + BLAKE3_PIOP[5]))
@@ -9669,9 +10340,11 @@ def define_figures():
     # The leaf is committed under the masked matrix for the device's own vector.
     masked_digit = matrix_cost * WORD_MULTS[LatticeVariant.PASTA_Q64]
     # The Booleanity check is on the leaf's and the padding's bits; the mask elements' digits
-    # are under no range claim.
+    # are under no range claim. The leaf's digits are built from the circuit's values, as a
+    # step's are; the padding and the mask elements are sampled.
     device_online = (
         device_digits * masked_digit
+        + leaf * WITNESS_DIGIT_WORD_MULTS
         + (leaf + padding) * BOOL_CHECK["sumcheck"][0]
         + piop_word_mults(BLAKE3_PIOP)
         + device_digits
@@ -10209,7 +10882,12 @@ def define_figures():
     fig("tx_recovery_kishu_route", p["route"].value)
     fig("tx_recovery_kishu_s", secs(w))
     fig("tx_recovery_kishu_rank", tex_step(step_rank_text(p)))
-    fig("tx_recovery_kishu_steps", tx_steps(p, "recovery", HashPolicy.POSEIDON))
+    recovery_steps = tx_steps(p, "recovery", HashPolicy.POSEIDON)
+    fig("tx_recovery_kishu_steps", recovery_steps)
+    fig(
+        "tx_recovery_kishu_steps_text",
+        "a step" if recovery_steps == 1 else f"{recovery_steps} steps",
+    )
     p, w = best_for(Family.BITZ_ARC, "recovery")
     fig("tx_recovery_bitz_s", secs(w))
     fig("tx_recovery_bitz_rank", p["step_rank"])
@@ -10262,10 +10940,17 @@ def define_figures():
     # The fingerprint route's column sums for a step of that configuration's length, which the
     # circuits page quotes beside the curve operations; the configuration is the fingerprint
     # route's.
-    assert p["route"] == KishuMulRoute.FINGERPRINT
+    fp, _ = kishu_best("recovery", zk=True, route=KishuMulRoute.FINGERPRINT)
+    fig("fingerprint_step_recovery_rank", tex_step(step_rank_text(fp)))
     recovery_sums = (
-        fingerprint_step_digits(p["step_rank"]),
-        (0, 0, 0, fingerprint_step_sums(p["step_rank"]) * word_range_products(COLUMN_SUM_BITS)),
+        kishu_fingerprint_step_digits(fp["step_rank"], HashPolicy.BLAKE3),
+        (
+            0,
+            0,
+            0,
+            kishu_fingerprint_step_sums(fp["step_rank"], HashPolicy.BLAKE3)
+            * word_range_products(COLUMN_SUM_BITS),
+        ),
     )
     fig("fingerprint_step_recovery_digits", fmt(round(recovery_sums[0])))
     fig("fingerprint_step_recovery_doodads", fmt(doodads(*recovery_sums)))
@@ -10384,22 +11069,26 @@ def define_figures():
         all(0.4 < r < 0.6 for r in of_count),
     )
     # The rule of thumb for a circuit's writer (the page "What Kishu is made of"), in doodads,
-    # a unit of a quarter of a committed bit's cost: the constants at DOODADS_PER_BIT. A
-    # digit's cost here is its commitment and its range check; with zero knowledge its
-    # commitment is under the masked matrix. The mask is apart: the recovery configuration's fold
+    # a unit of a thirteenth of a bit's whole cost: the constants at DOODADS_PER_BIT. A
+    # digit's cost here is building it, its commitment, and its range check; with zero
+    # knowledge its commitment is under the masked matrix. The mask is apart: the recovery configuration's fold
     # over its step's digits, which a transaction pays once. A hash's cost is its bits' and its
     # constraints', nonzeros included. The guard holds the rule to within a twentieth of the
     # model's costs: for each width of digit, with and without zero knowledge; for the mask;
     # for a term and a nonzero where they are counted; and for a BLAKE3 compression and a
     # Keccak permutation, whose constraints differ in shape.
     bit_doodads = DOODADS_PER_BIT + DOODADS_PER_DIGIT
-    rule_unit = (digit_mults + RANGE_PRODUCTS[1] * CONSTRAINT_TERM_WORD_MULTS) / bit_doodads
+    rule_unit = (
+        WITNESS_DIGIT_WORD_MULTS + digit_mults + RANGE_PRODUCTS[1] * RANGE_PRODUCT_WORD_MULTS
+    ) / bit_doodads
     mask_per_digit = p["fold"] / 2 ** p["step_rank"]
 
     def digit_cost(bits, masked):
         """The model's cost of a digit in doodads; `masked` is under the masked matrix."""
         commit = digit_mults_masked if masked else digit_mults
-        return (commit + RANGE_PRODUCTS[bits] * CONSTRAINT_TERM_WORD_MULTS) / rule_unit
+        return (
+            WITNESS_DIGIT_WORD_MULTS + commit + RANGE_PRODUCTS[bits] * RANGE_PRODUCT_WORD_MULTS
+        ) / rule_unit
 
     def bit_circuit_fit(bits, piop):
         """The model's cost of a circuit of bits over the rule's, without zero knowledge."""
@@ -10458,7 +11147,7 @@ def define_figures():
         if plain_q is None and zk_q is None:
             continue
         merge_rates |= {q["sumcheck_rate"] for q in (plain_q, zk_q) if q is not None}
-        route_digits = fingerprint_step_extra_digits(math.log2(length), HashPolicy.BLAKE3)
+        route_digits = kishu_fingerprint_step_extra_digits(math.log2(length), HashPolicy.BLAKE3)
         step_rows.append(
             "<tr>"
             + f'<td style="text-align: center">{tex_step(step_label(length))}</td>'
@@ -10529,9 +11218,9 @@ def define_figures():
     fig("merge_rule_doodads", rule_millions(DOODADS_MERGE))
     guard(
         "once_rule",
-        "by the rule of thumb a transaction pays once, without zero knowledge, an amount at a step of 2^21 digits and more for each doubling of the step, and with zero knowledge a rate for each digit of the step's length, 14 doodads of it the mask, with an amount at 2^21 digits and more for each doubling; a merge of a first step and any other merge before its digits in use are an amount each; against the step table the rule is within an eighth at every step length without zero knowledge and for every merge, and within 3% with zero knowledge",
+        "by the rule of thumb a transaction pays once, without zero knowledge, an amount at a step of 2^21 digits and more for each doubling of the step, and with zero knowledge a rate for each digit of the step's length, 30 doodads of it the mask, with an amount at 2^21 digits and more for each doubling; a merge of a first step and any other merge before its digits in use are an amount each; against the step table the rule is within an eighth at every step length without zero knowledge and for every merge, and within 3% with zero knowledge",
         ONCE_RULE_RANK == 21
-        and DOODADS_PER_MASK_DIGIT == 14
+        and DOODADS_PER_MASK_DIGIT == 30
         and all(abs(fit - 1) < 1 / 8 for fit in once_fits[False] + merge_fits)
         and all(abs(fit - 1) < 0.03 for fit in once_fits[True])
         and len(once_fits[False]) >= 10
@@ -10590,9 +11279,9 @@ def define_figures():
     sumcheck_same = step_configuration(round(2 ** projection_q["step_rank"]), False)
     projection_bit = projection_q["unit_cost"] / rule_unit
     projection_tribit = (
-        projection_bit + (RANGE_PRODUCTS[3] - 1) * CONSTRAINT_TERM_WORD_MULTS / rule_unit
+        projection_bit + (RANGE_PRODUCTS[3] - 1) * RANGE_PRODUCT_WORD_MULTS / rule_unit
     )
-    tribit_more = (RANGE_PRODUCTS[3] - 1) * CONSTRAINT_TERM_WORD_MULTS
+    tribit_more = (RANGE_PRODUCTS[3] - 1) * RANGE_PRODUCT_WORD_MULTS
     fig("projection_bit_mults", sig(projection_q["unit_cost"], 2))
     fig("projection_tribit_mults", sig(projection_q["unit_cost"] + tribit_more, 2))
     fig("sumcheck_bit_mults", sig(sumcheck_same["unit_cost"], 2))
@@ -10664,14 +11353,16 @@ def define_figures():
     for count, (over, digits) in projection_sizes.items():
         fig(f"projection_recovery{count}_digits", millions(digits, 2))
         fig(f"projection_recovery{count}_pct", sig(100 * abs(over - 1), 2))
+        fig(f"projection_recovery{count}_way", "dearer" if over > 1 else "cheaper")
     guard(
         "projection_break_even",
-        "the Booleanity projection's merge costs more than the sum-check form's by an amount that varies by under a twentieth over the step lengths that have both forms, and a digit costs less by it; without zero knowledge, each form at its best with proof-carrying data allowed, a recovery transaction of two inputs is dearer by the projection, one of eight inputs is cheaper, and one of 32 inputs is over a twentieth cheaper",
-        len(both_lengths) >= 5
+        "the Booleanity projection's merge costs more than the sum-check form's by an amount that varies by under a twentieth over the step lengths that have both forms, and a digit costs less by it; without zero knowledge, each form at its best with proof-carrying data allowed, the projection's cost over the sum-check form's falls from a recovery transaction of two inputs to one of eight to one of 32, and the last is over a twentieth cheaper by it",
+        len(both_lengths) >= 4
         and max(merge_more) < 1.05 * min(merge_more)
         and max(first_more) < 1.05 * min(first_more)
         and projection_saving > 0
-        and projection_sizes[2][0] > 1 > projection_sizes[8][0] > projection_sizes[32][0]
+        and projection_sizes[2][0] > projection_sizes[8][0] > projection_sizes[32][0]
+        and projection_sizes[2][0] > 1
         and projection_sizes[32][0] < 0.95,
     )
     # Why digits are three bits wide (the page "What Kishu is made of"): what a bit of a value
@@ -10682,9 +11373,12 @@ def define_figures():
     # pays the recovery configuration's share of the masking fold, which is per digit; a wider digit
     # would also widen the mask, which is left out, in the wider digit's favour. A bit pays
     # no range check beyond its bit image.
-    term_ns = CONSTRAINT_TERM_WORD_MULTS / WORD_MULTS_PER_MS * 1e6
+    term_ns = RANGE_PRODUCT_WORD_MULTS / WORD_MULTS_PER_MS * 1e6
     ns_of = lambda mults: mults / WORD_MULTS_PER_MS * 1e6
-    plain_ns, masked_ns = ns_of(digit_mults), ns_of(digit_mults_masked + mask_per_digit)
+    plain_ns, masked_ns = (
+        ns_of(WITNESS_DIGIT_WORD_MULTS + digit_mults),
+        ns_of(WITNESS_DIGIT_WORD_MULTS + digit_mults_masked + mask_per_digit),
+    )
 
     def per_bit_ns(base, masked):
         """A value bit's cost in a digit of `base`, at each measured table size."""
@@ -10731,14 +11425,20 @@ def define_figures():
     )
     guard(
         "narrow_bases_least_per_bit",
-        "without zero knowledge a value bit costs least in a digit of base 4 and next least in one of base 8, at every measured table size, and both cost less than a bit or a digit of base 16 to 64",
+        "without zero knowledge a value bit costs less in a digit of base 4 or of base 8 than in a bit or a digit of base 16 to 64, at every measured table size",
         all(
             per_bit_ns(n, False)[i] < per_bit_ns(b, False)[i]
             for n in (4, 8)
             for b in (2, 16, 32, 64)
             for i in sizes
-        )
-        and all(per_bit_ns(4, False)[i] < per_bit_ns(8, False)[i] for i in sizes),
+        ),
+    )
+    guard(
+        "base4_cheaper_at_smallest_only",
+        "without zero knowledge a value bit costs less in a digit of base 4 than in one of base 8 at the smallest measured table alone, and with zero knowledge at none",
+        [per_bit_ns(4, False)[i] < per_bit_ns(8, False)[i] for i in sizes]
+        == [True] + [False] * (len(sizes) - 1)
+        and not any(per_bit_ns(4, True)[i] < per_bit_ns(8, True)[i] for i in sizes),
     )
     for bits, name in ((1, "bit"), (3, "tribit")):
         fig(f"{name}_doodads", f"{digit_rule(bits, False):g}")
@@ -10769,29 +11469,34 @@ def define_figures():
     fig("selection_doodads_per_point", sig(2 * SELECTION_LIMBS * DOODADS_PER_NONZERO, 2))
     guard(
         "digit_cost_rule",
-        "a doodad is a little under four word multiplications; a bit costs four doodads and a tribit seven, one of them for the digit's commitment, with half a doodad more for a digit with zero knowledge; the mask costs 14 doodads for each digit of the step's length; a product term costs 4.5, or 2.5 and a half for each coefficient where they are counted; each digit's cost, the mask's, a counted term's and coefficient's, a BLAKE3 compression's, and a Keccak permutation's are within a twentieth of the rule",
+        "a doodad is a little under two word multiplications; a bit costs 13 doodads and a tribit 19, all in, about three of them to commit the digit and about five to build it, with one more for a digit with zero knowledge; the mask costs 30 doodads for each digit of the step's length; a product term costs 20, or 16 and one for each coefficient where they are counted; each digit's cost, the mask's, a counted term's and coefficient's, a BLAKE3 compression's, and a Keccak permutation's are within a twentieth of the rule",
         all(
             within(digit_cost(bits, masked), digit_rule(bits, masked))
             for bits in (1, 3)
             for masked in (False, True)
         )
         and within(mask_per_digit / rule_unit, DOODADS_PER_MASK_DIGIT)
+        and within(digit_mults / rule_unit, 3)
+        and within(WITNESS_DIGIT_WORD_MULTS / rule_unit, 5)
         and within(CONSTRAINT_TERM_WORD_MULTS / rule_unit, DOODADS_PER_WIDE_TERM)
         and within(NONZERO_SMALL_WORD_MULTS / rule_unit, DOODADS_PER_NONZERO)
         and within(bit_circuit_fit(BLAKE3_BITS, BLAKE3_PIOP), 1)
         and within(bit_circuit_fit(KECCAK_BITS, KECCAK_PIOP), 1)
-        and 3.5 < rule_unit < 4,
+        and 1.8 < rule_unit < 2,
     )
     guard(
         "kishu_step_room",
-        "Kishu's step lengths are eight to each doubling, and every Kishu configuration leaves the application at least a sixteenth of its step",
+        "Kishu's step lengths are eight to each doubling, and every Kishu configuration for a chain of steps leaves the application at least a sixteenth of its step; a shorter step is a configuration for one proof with no proof-carrying data alone, and has no room as a step of a chain",
         KISHU_STEP_MULTIPLES == tuple(1 + k / 8 for k in range(8))
         and KISHU_APPLICATION_SHARE[0] == 1 / 16
         and all(
-            configuration["step_units"] >= 2 ** configuration["step_rank"] / 16
+            configuration["step_units"] is None
+            if configuration.get("nopcd_only")
+            else configuration["step_units"] >= 2 ** configuration["step_rank"] / 16
             for configuration in points
             if configuration["family"] in KISHU
-        ),
+        )
+        and any(p.get("nopcd_only") for p in points if p["family"] in KISHU),
     )
     # The windows that a Kishu configuration chooses with its step length (app_sizings), against
     # every configuration taking the circuit's own least-cost windows: which applications' best
@@ -10861,12 +11566,12 @@ def define_figures():
         fig(f"window_choice_{name}_rank", tex_step(step_rank_text(configuration)))
     guard(
         "window_choice_gains",
-        "a Kishu configuration's choice of windows with its step length never costs more than the circuit's own least-cost windows; the best configurations of some applications take wider windows with zero knowledge, gaining under a twentieth, and without it the gain is under a tenth; the single recovery transaction keeps the circuit's own windows either way",
+        "a Kishu configuration's choice of windows with its step length never costs more than the circuit's own least-cost windows; the best configurations of some applications take wider windows with zero knowledge, gaining under a twentieth, and without it the gain is under a tenth; with zero knowledge the single recovery transaction keeps the circuit's own windows",
         all(gain >= 0 for gain in gains[True] + gains[False])
         and 0 < max(gains[True]) < 0.05
         and max(gains[False]) < 0.1
         and any(index > 0 for (_, _, zk), (_, index, _) in choices.items() if zk)
-        and all(choices[("recovery", 1, zk)][1] == 0 for zk in (True, False)),
+        and choices[("recovery", 1, True)][1] == 0,
     )
     # The static cap of the recovery circuit's Merkle path, as Kishu's configurations take it: what
     # it saves at the recovery transaction's own masked rate, against a path hashed all the way.
@@ -10880,7 +11585,7 @@ def define_figures():
         )
         / DIGITS[LatticeVariant.PASTA_Q64]
     )
-    cap_digit = masked_digit + CONSTRAINT_TERM_WORD_MULTS
+    cap_digit = masked_digit + RANGE_PRODUCT_WORD_MULTS + WITNESS_DIGIT_WORD_MULTS
     cap_compression = BLAKE3_BITS * cap_digit + piop_word_mults(BLAKE3_PIOP)
     cap_net = {
         k: k * cap_compression - kishu_cap_work(k, cap_digit)
@@ -10907,7 +11612,7 @@ def define_figures():
         "recovery_cap_levels_pasta_blake3",
         recovery_cap_levels(Arithmetization.PASTA, HashPolicy.BLAKE3),
     )
-    fig("recovery_cap_limb_margin", 59)  # 2^64 - q for q = 2^64 - 59
+    fig("recovery_cap_limb_margin", 2**FP64_BITS - FP64_MODULUS)
     guard(
         "recovery_cap_saves",
         "the cap depth that Kishu's configurations take saves within 1% of the most that any depth saves at the recovery transaction's own rates, and its selection costs less than the compressions it replaces",
@@ -10925,10 +11630,10 @@ def define_figures():
     )
     guard(
         "kishu_recovery_same_steps",
-        "Kishu's best configuration for the recovery circuit has the same step length and the same number of steps with zero knowledge and without, and both use the sum-check",
-        p["step_rank"] == plain["step_rank"]
-        and plain_steps == zk_steps
-        and plain["check"] == p["check"] == "sumcheck",
+        "Kishu's best configuration for the recovery circuit uses the sum-check with zero knowledge and without; with zero knowledge it takes two steps, each shorter than the one step that it takes without",
+        plain["check"] == p["check"] == "sumcheck"
+        and (plain_steps, zk_steps) == (1, 2)
+        and p["step_rank"] < plain["step_rank"],
     )
     fig("mask_alpha", MASK_ALPHA)
     fig("hls18_sample_ns_min", sig(HLS18_CYCLES_PER_SAMPLE[0] / HLS18_GHZ))
@@ -11023,9 +11728,7 @@ def define_figures():
     # with no proof-carrying data, which pays no merge and makes the opening proof itself.
     js = "ironwood_joinsplit"
     js_p, js_w = kishu_best(js, zk=True)
-    js_route = kishu_route(js_p["arith"])
-    fig("app_ironwood_joinsplit_kishu", millions(APP[js][js_p["arith"]][HashPolicy.BLAKE3], 3))
-    fig("ironwood_output_digits", fmt(round(ironwood_output_part(js_route)[0])))
+    fig("ijs_kishu_pcd_route", kishu_route(js_p["arith"]).value)
     fig("tx_ironwood_joinsplit_kishu_zk_s", secs(js_w))
     fig("tx_ironwood_joinsplit_kishu_zk_rank", tex_step(step_rank_text(js_p)))
     fig("tx_ironwood_joinsplit_kishu_zk_steps", tx_steps(js_p, js, HashPolicy.BLAKE3))
@@ -11039,10 +11742,15 @@ def define_figures():
         key=lambda p: tx_work(p, js, HashPolicy.BLAKE3, 1, True),
     )
     one_w = tx_work(one_p, js, HashPolicy.BLAKE3, 1, True)
+    # The page counts the circuit's digits as its one proof has them.
+    js_route = kishu_route(one_p["arith"])
+    fig("ijs_kishu_route", js_route.value)
+    fig("app_ironwood_joinsplit_kishu", millions(APP[js][one_p["arith"]][HashPolicy.BLAKE3], 3))
+    fig("ironwood_output_digits", fmt(round(ironwood_output_part(js_route)[0])))
     fig("tx_ironwood_joinsplit_one_step_s", secs(one_w))
     fig("tx_ironwood_joinsplit_one_step_rank", tex_step(step_rank_text(one_p)))
     fig("tx_ironwood_joinsplit_one_step_kb", kb(one_p["bytes"]))
-    fig("tx_ironwood_joinsplit_one_step_pct", round(100 * (one_w / js_w - 1)))
+    fig("tx_ironwood_joinsplit_one_step_less_pct", sig(100 * (1 - one_w / js_w), 2))
     fig(
         "tx_ironwood_joinsplit_one_step_opening_s",
         secs(tx_parts(one_p, js, HashPolicy.BLAKE3, 1, True)["opening"]),
@@ -11124,55 +11832,6 @@ def define_figures():
         all(max(v) < 1.05 * min(v) for v in fills.values() if len(v) > 1)
         and sum(len(v) > 1 for v in fills.values()) >= 10,
     )
-    # The PLONK-FRI prototype: its measurements, and an estimate by this model's rates.
-    pf = PLONK_FRI
-    pf_columns = plonk_fri_columns()
-    pf_fft, pf_hash = plonk_fri_estimate()
-    pf_est_s = (pf_fft + pf_hash) / RATE_PER_S
-    fig("plonk_fri_orchard_rev", pf["orchard_revision"][:7])
-    fig("plonk_fri_rows", f"$2^{{{pf['row_log']}}}$")
-    fig("plonk_fri_advice", pf["advice"])
-    fig("plonk_fri_lookups", pf["lookups"])
-    fig("plonk_fri_copy", pf["copy"])
-    fig("plonk_fri_degree", pf["degree"])
-    fig("plonk_fri_columns", sum(pf_columns))
-    fig("plonk_fri_queries", pf["queries"])
-    fig("plonk_fri_grinding_bits", pf["grinding_bits"])
-    fig("plonk_fri_folds", pf["folds"])
-    fig("plonk_fri_prove_s", sig(PLONK_FRI_PROVE_S, 4))
-    fig("plonk_fri_prove_lo_s", sig(pf["prove_interval_s"][0], 4))
-    fig("plonk_fri_prove_hi_s", sig(pf["prove_interval_s"][1], 4))
-    fig("plonk_fri_prove_samples", pf["prove_samples"])
-    fig("plonk_fri_verify_rev", pf["verify_orchard_revision"][:7])
-    fig("plonk_fri_pinned_proof_kb", kb(pf["pinned_proof_bytes"]))
-    assert pf["proof_bytes"] >= pf["pinned_proof_bytes"]
-    fig("plonk_fri_verify_s", sig(pf["verify_s"], 3))
-    fig("plonk_fri_proof_kb", kb(pf["proof_bytes"]))
-    fig("plonk_fri_peak_mb", fmt(round(pf["peak_bytes"] / 1e6)))
-    fig("plonk_fri_est_fft_s", sig(pf_fft / RATE_PER_S))
-    fig("plonk_fri_est_hash_s", sig(pf_hash / RATE_PER_S))
-    fig("plonk_fri_est_s", sig(pf_est_s))
-    fig("plonk_fri_measured_over_est", sig(PLONK_FRI_PROVE_S / pf_est_s))
-    fig("plonk_fri_est_proof_kb", kb(plonk_fri_proof_bytes()))
-    fig(
-        "plonk_fri_est_proof_over_pct",
-        sig(100 * (plonk_fri_proof_bytes() / pf["proof_bytes"] - 1)),
-    )
-    guard(
-        "plonk_fri_estimate_low",
-        "the model's rates put the PLONK-FRI prototype's prover at under its measured time and over a third of it",
-        pf_est_s < PLONK_FRI_PROVE_S < 3 * pf_est_s,
-    )
-    guard(
-        "plonk_fri_proof_estimate",
-        "the PLONK-FRI prototype's proof by its parts is within 5% of the pinned proof's size",
-        abs(plonk_fri_proof_bytes() / pf["proof_bytes"] - 1) < 0.05,
-    )
-    guard(
-        "plonk_fri_slower_than_kishu",
-        "the PLONK-FRI prototype's measured time for the IronwoodJoinSplit on one thread is over a hundred times Kishu's modelled time in one step at the 147-bit floor",
-        PLONK_FRI_PROVE_S * RATE_PER_S > 100 * one_w,
-    )
     # A Bonsai verifier alone, as specified and in its variants, in one step at each floor.
     bonsai_w = {}
     for app in BONSAI_VARIANTS:
@@ -11221,225 +11880,631 @@ def define_figures():
     fig("tx_recovery_flock_zk_s", secs(best_for(Family.FLOCK_ARC, "recovery", zk=True)[1]))
     bitz_js, flock_js = others["bitz"][js], others["flock"][js]
     # Hinoki's measurements, and this model's BitZ beside them.
-    hk = HINOKI
-    hk_stages = sum(hk["stage_ms"].values())
-    fig("hinoki_orchard_rev", hk["orchard_revision"][:7])
-    fig("hinoki_prove_s", sig(HINOKI_PROVE_S, 3))
-    fig("hinoki_prove_asm_s", sig(statistics.median(hk["prove_asm_ms"]) / 1000, 3))
-    fig(
-        "hinoki_prove_spread_pct",
-        sig(100 * (max(hk["prove_ms"]) / min(hk["prove_ms"]) - 1), 2),
+    hk, hvar = HINOKI, HINOKI_VARIANTS
+    hk_masked = hinoki_variant_record(HINOKI_MASKED)
+    hy, hy_joined = (
+        hinoki_record_of(HINOKI_HYBRID_VARIANTS[n]) for n in (HINOKI_HYBRID, HINOKI_HYBRID_JOINED)
     )
-    fig("hinoki_verify_ms", sig(statistics.median(hk["verify_ms"]), 3))
+    hyv = HINOKI_HYBRID_VARIANTS
+    hk_verify = statistics.median(hk["verify_ms"])
+    hk_traced = hk["traced_prove_ms"]
+    fig("hinoki_orchard_rev", hk["orchard_revision"][:7])
+    fig("hinoki_halo2_rev", hk["halo2_revision"][:7])
+    fig("hinoki_prove_s", sig(HINOKI_PROVE_S, 3))
+    fig("hinoki_verify_ms", sig(hk_verify, 3))
     fig("hinoki_synthesis_ms", sig(statistics.median(hk["synthesis_ms"]), 3))
     fig("hinoki_proof_kb", kb(hk["proof_bytes"]))
-    fig("hinoki_peak_mb", fmt(round(hk["peak_bytes"] / 1e6)))
+    fig("hinoki_prove_peak_mb", fmt(round(hk["prove_peak_bytes"] / 1e6)))
+    fig("hinoki_held_mb", fmt(round((hk["peak_bytes"] - hk["prove_peak_bytes"]) / 1e6)))
     fig("hinoki_witness_bits_m", millions(hk["witness_bits"], 3))
+    fig("hinoki_padded_bits", tex_pow2(hk["padded_log"]))
     fig("hinoki_binary_bits_m", millions(hk["binary_bits"], 3))
     fig("hinoki_equations", fmt(hk["equations"]))
     fig("hinoki_products", fmt(hk["products"]))
     fig("hinoki_tree_levels", hk["tree_levels"])
     fig("hinoki_rate_first", f"1/{2 ** hk['rate_logs'][0]}")
     fig("hinoki_rate_second", f"1/{2 ** hk['rate_logs'][1]}")
-    fig("hinoki_queries_first", hk["queries"][0])
-    fig("hinoki_queries_second", hk["queries"][1])
+    fig("hinoki_rows", tex_pow2(hk["rows_log"]))
     fig("hinoki_query_grinding_bits", hk["query_grinding_bits"])
-    fig("hinoki_product_trees_pct", round(100 * hk["stage_ms"]["product_trees"] / hk_stages))
+    fig("hinoki_masked_prove_s", sig(hk_masked["prove_ms"][0] / 1000, 3))
+    fig("hinoki_masked_verify_ms", sig(hk_masked["verify_ms"][0], 3))
+    fig("hinoki_masked_proof_kb", kb(hk_masked["proof_bytes"]))
+    fig("hinoki_masked_prove_peak_mb", fmt(round(hk_masked["prove_peak_bytes"] / 1e6)))
+    masking_time = hk_masked["prove_ms"][0] / hk["prove_ms"][0] - 1
+    masking_bytes = hk_masked["proof_bytes"] - hk["proof_bytes"]
+    fig("hinoki_masking_time_pct", sig(100 * masking_time, 2))
+    fig("hinoki_masking_bytes", fmt(int(round(masking_bytes, -2))))
+    fig("hinoki_product_trees_pct", round(100 * hk["stage_ms"]["product_trees"] / hk_traced))
     fig(
         "hinoki_sumchecks_pct",
-        round(100 * (hk["stage_ms"]["products"] + hk["stage_ms"]["bits"]) / hk_stages),
+        round(100 * (hk["stage_ms"]["products"] + hk["stage_ms"]["bits"]) / hk_traced),
     )
-    fig("hinoki_binary_pct", round(100 * hk["stage_ms"]["binary"] / hk_stages))
-    fig("hinoki_commitment_pct", round(100 * hk["stage_ms"]["commitment"] / hk_stages))
-    fig("hinoki_over_bitz_x", sig(HINOKI_PROVE_S * RATE_PER_S / bitz_js[1], 2))
-    fig("hinoki_over_plonk_fri_x", round(PLONK_FRI_PROVE_S / HINOKI_PROVE_S))
+    fig("hinoki_binary_pct", round(100 * hk["stage_ms"]["binary"] / hk_traced))
+    fig("hinoki_commitment_pct", round(100 * hk["stage_ms"]["commitment"] / hk_traced))
+    fig("hinoki_witness_stage_pct", round(100 * hk["stage_ms"]["witness"] / hk_traced))
+    fig("hinoki_over_bitz_x", sig(hy["prove_ms"][0] / 1000 * RATE_PER_S / bitz_js[1], 2))
     guard(
         "bitz_probably_optimistic",
-        "Hinoki's measured time for the IronwoodJoinSplit, without zero knowledge, is over five times this model's time for BitZ in one proof with it",
-        HINOKI_PROVE_S * RATE_PER_S > 5 * bitz_js[1],
+        "Hinoki's measured time for the IronwoodJoinSplit with its experimental masking is over four times this model's time for BitZ in one proof with zero knowledge",
+        hy["prove_ms"][0] / 1000 * RATE_PER_S > 4 * bitz_js[1],
+    )
+    # The hybrid prover at the later revision.
+    fig("hinoki_hybrid_orchard_rev", HINOKI_HYBRID_REVISIONS["orchard"][:7])
+    fig("hinoki_plotted_hybrid", len(HINOKI_PLOTTED_HYBRID))
+    fig("hinoki_plotted_rates", len(HINOKI_PLOTTED_RATES))
+    fig("hinoki_hybrid_halo2_rev", HINOKI_HYBRID_REVISIONS["halo2"][:7])
+    fig("hinoki_hybrid_prove_s", sig(hy["prove_ms"][0] / 1000, 3))
+    fig("hinoki_hybrid_proof_kb", kb(hy["proof_bytes"]))
+    fig("hinoki_hybrid_verify_ms", sig(hy["verify_ms"][0], 3))
+    fig("hinoki_hybrid_prove_peak_mb", fmt(round(hy["prove_peak_bytes"] / 1e6)))
+    fig("hinoki_hybrid_joined_ms", round(hy_joined["prove_ms"][0]))
+    fig("hinoki_hybrid_separate_ms", round(hy_joined["prove_ms"][0] - hy["prove_ms"][0]))
+    fig("hinoki_hybrid_less_pct", round(100 * (1 - hy["prove_ms"][0] / hk_masked["prove_ms"][0])))
+    hybrid_row = hyv[HINOKI_HYBRID]
+    hybrid_trees = hybrid_row["opening_product_reduction_ms"]
+    hybrid_beep = hybrid_row["opening_BEEP_opening_ms"]
+    hybrid_small = hybrid_row["opening_integer_folds_ms"] + hybrid_row["opening_fingerprints_ms"]
+    fig("hinoki_hybrid_commit_ms", sig(hybrid_row["commit_ms"], 3))
+    fig("hinoki_hybrid_pallas_ms", sig(hybrid_row["Pallas_reductions_ms"], 3))
+    fig("hinoki_hybrid_bits_ms", sig(hybrid_row["bit_sumcheck_ms"], 3))
+    fig("hinoki_hybrid_opening_ms", round(hybrid_row["opening_ms"]))
+    fig("hinoki_hybrid_trees_ms", sig(hybrid_trees, 3))
+    fig("hinoki_hybrid_beep_ms", sig(hybrid_beep, 3))
+    fig("hinoki_hybrid_fingerprints_ms", sig(hybrid_row["opening_fingerprints_ms"], 2))
+    hybrid_binary = hybrid_row["opening_binary_claim_ms"]
+    fig("hinoki_hybrid_binary_ms", sig(hybrid_binary, 3))
+    fig("hinoki_hybrid_ring_switch_ms", sig(hybrid_row["opening_ring_switch_ms"], 3))
+    fig(
+        "hinoki_hybrid_binary_pct",
+        round(100 * hybrid_binary / hybrid_row["traced_prove_ms"]),
+    )
+    guard(
+        "hinoki_hybrid_binary",
+        "the binary relation's claim is the largest part of the hybrid's opening, over the product trees and BEEP, and is between a sixth and a quarter of its traced proof; the opening's timed parts sum to it within a twentieth",
+        hybrid_binary > max(hybrid_trees, hybrid_beep)
+        and 1 / 6 < hybrid_binary / hybrid_row["traced_prove_ms"] < 1 / 4
+        and abs(
+            (
+                hybrid_binary
+                + hybrid_row["opening_ring_switch_ms"]
+                + hybrid_trees
+                + hybrid_beep
+                + hybrid_small
+            )
+            / hybrid_row["opening_ms"]
+            - 1
+        )
+        < 0.05,
+    )
+    hybrid_rows = []
+    for name, what in (
+        (HINOKI_HYBRID, "hybrid, " + HINOKI_HYBRID_PROFILES[HINOKI_HYBRID]),
+        (HINOKI_HYBRID_JOINED, "hybrid, " + HINOKI_HYBRID_PROFILES[HINOKI_HYBRID_JOINED]),
+        (HINOKI_MASKED, "the record's prover, compact masking (control)"),
+        (HINOKI_UNMASKED, "the record's prover, no masking (control)"),
+    ):
+        v = hyv[name]
+        cells = [
+            f"{round(v['prove_ms'])} ms",
+            f"{round(v['verify_ms'])} ms",
+            f"{sig(v['proof_bytes'] / 1000, 3)} kbytes",
+            f"{round(v['prove_peak_bytes'] / 1e6)} Mbytes",
+        ]
+        hybrid_rows.append(
+            f"<tr><td>{what}</td>"
+            + "".join(f'<td style="text-align: right">{c}</td>' for c in cells)
+            + "</tr>"
+        )
+    fig("hinoki_hybrid_rows", "\n" + "\n".join(hybrid_rows))
+    guard(
+        "hinoki_hybrid_controls",
+        "the record's prover, measured again at the later revision at two profiles, gives its proof's time within a fiftieth of the record's table and its unmasked proof's size exactly",
+        all(
+            abs(hyv[n]["prove_ms"] / hvar[n]["prove_ms"] - 1) < 0.02 for n in HINOKI_HYBRID_CONTROLS
+        )
+        and hyv[HINOKI_UNMASKED]["proof_bytes"] == hvar[HINOKI_UNMASKED]["proof_bytes"],
+    )
+    guard(
+        "hinoki_hybrid_faster",
+        "the hybrid with the binary witness in its own columns proves in less time than the record's prover does with compact masking, by over a tenth, and in less than it does with no masking; its proof is smaller than the masked one",
+        hy["prove_ms"][0] < 0.9 * hyv[HINOKI_MASKED]["prove_ms"]
+        and hy["prove_ms"][0] < hyv[HINOKI_UNMASKED]["prove_ms"]
+        and hy["proof_bytes"] < hyv[HINOKI_MASKED]["proof_bytes"],
+    )
+    guard(
+        "hinoki_hybrid_separate",
+        "keeping the binary witness in columns of its own saves the hybrid between a twentieth and a tenth of its proof's time",
+        0.05 < 1 - hy["prove_ms"][0] / hy_joined["prove_ms"][0] < 0.1,
+    )
+    guard(
+        "hinoki_hybrid_plotted",
+        "the hybrid's two profiles are masked configurations of the family; no masked profile of the record's prover is within the threshold of the hybrid's product of time and size",
+        HINOKI_PLOTTED_HYBRID == [HINOKI_HYBRID, HINOKI_HYBRID_JOINED]
+        and HINOKI_PLOTTED_PROFILES[True] == [],
+    )
+    guard(
+        "hinoki_rates_plotted",
+        "the hybrid at first rates 1/16 and 1/32 has a product of time and size within the threshold of the least, and the family's measured masked configurations are those two and the hybrid's two profiles",
+        HINOKI_PLOTTED_RATES == list(HINOKI_RATE_PROFILES)
+        and sum(
+            p["family"] == Family.HINOKI_PASTA and "estimated" not in p and p["zk"] for p in points
+        )
+        == len(HINOKI_PLOTTED_HYBRID) + len(HINOKI_PLOTTED_RATES),
+    )
+    # The sweep of the first code's rate.
+    rate_of = hinoki_rate_variant
+    right = lambda c: f'<td style="text-align: right">{c}</td>'
+    fig(
+        "hinoki_rates_rows",
+        "\n"
+        + "\n".join(
+            f"<tr><td>{what}</td>"
+            + right(f"1/{2**log}")
+            + right(f"{round(v['prove_ms'])} ms")
+            + right(f"{round(v['verify_ms'])} ms")
+            + right(f"{sig(v['proof_bytes'] / 1000, 3)} kbytes")
+            + right(f"{round(v['commit_ms'])} ms")
+            + right(f"{round(v['opening_BEEP_grinding_ms'])} ms")
+            + "</tr>"
+            for prover, what in HINOKI_RATE_PROVERS.items()
+            for log in HINOKI_RATE_LOGS
+            for v in [rate_of(prover, log)]
+        ),
+    )
+    hybrid_rates = [rate_of(HINOKI_HYBRID, log) for log in HINOKI_RATE_LOGS]
+    fig("hinoki_rates_first", f"1/{2 ** HINOKI_RATE_LOGS[0]}")
+    fig("hinoki_rates_last", f"1/{2 ** HINOKI_RATE_LOGS[-1]}")
+    fig("hinoki_rates_prove_first_ms", round(hybrid_rates[0]["prove_ms"]))
+    fig("hinoki_rates_prove_last_ms", round(hybrid_rates[-1]["prove_ms"]))
+    fig("hinoki_rates_commit_first_ms", round(hybrid_rates[0]["commit_ms"]))
+    fig("hinoki_rates_commit_last_ms", round(hybrid_rates[-1]["commit_ms"]))
+    hybrid_rest = [v["prove_ms"] - v["commit_ms"] for v in hybrid_rates]
+    fig("hinoki_rates_rest_min_ms", round(min(hybrid_rest)))
+    fig("hinoki_rates_rest_max_ms", round(max(hybrid_rest)))
+    fig("hinoki_rates_kb_first", f"{sig(hybrid_rates[0]['proof_bytes'] / 1000, 3)} kbytes")
+    fig("hinoki_rates_kb_last", f"{sig(hybrid_rates[-1]['proof_bytes'] / 1000, 3)} kbytes")
+    fig(
+        "hinoki_rates_size_pct",
+        round(100 * (hybrid_rates[0]["proof_bytes"] / hybrid_rates[-1]["proof_bytes"] - 1)),
+    )
+    guard(
+        "hinoki_rates_commitment",
+        "the hybrid's commitment takes between one and a half times and a little over twice as long at each halving of the first code's rate",
+        all(
+            1.5 < b["commit_ms"] / a["commit_ms"] < 2.1
+            for a, b in zip(hybrid_rates, hybrid_rates[1:])
+        ),
+    )
+    guard(
+        "hinoki_rates_rest",
+        "the hybrid's proof less its commitment takes the same time within a fifteenth at every measured rate of the first code",
+        max(hybrid_rest) < (1 + 1 / 15) * min(hybrid_rest),
+    )
+    guard(
+        "hinoki_rates_size",
+        "the hybrid's proof at the highest measured rate of the first code is between a tenth and a fifth larger than at the lowest",
+        1.1 < hybrid_rates[0]["proof_bytes"] / hybrid_rates[-1]["proof_bytes"] < 1.2,
+    )
+    guard(
+        "hinoki_rates_control",
+        "the hybrid at its own rate, measured again in the sweep, proves in a time within a twentieth of its own table's",
+        abs(rate_of(HINOKI_HYBRID, 6)["prove_ms"] / hy["prove_ms"][0] - 1) < 0.05,
+    )
+    plain_rates = [rate_of(HINOKI_UNMASKED, log) for log in HINOKI_RATE_LOGS]
+    plain_grinding = sorted(v["opening_BEEP_grinding_ms"] for v in plain_rates)
+    guard(
+        "hinoki_rates_grinding",
+        "the record's prover with no masking does not take more time at each lower rate; its grinding is under 20 ms at two of the four rates and over 40 ms at the other two",
+        [v["prove_ms"] for v in plain_rates] != sorted(v["prove_ms"] for v in plain_rates)
+        and plain_grinding[1] < 20
+        and plain_grinding[2] > 40,
+    )
+    # The profiles, and which of them are configurations.
+    masking_of = lambda v: (
+        "none"
+        if hinoki_masking_kind(v) == "none"
+        else "compact"
+        if "compact" in v["ladder"]
+        else "full"
+    )
+    right = lambda c: f'<td style="text-align: right">{c}</td>'
+    profile_rows = []
+    for masked in (False, True):
+        names = hinoki_profiles(masked)
+        for name in names:
+            v, least = hvar[name], hinoki_profile_product(names[0])
+            rates = [2 ** int(x) for x in v["ladder"].rsplit(":", 1)[1].split("-")]
+            cells = [
+                f"1/{rates[0]}, 1/{rates[1]}",
+                f"by {2 ** round(v['fold'])}",
+                f"{round(v['grinding'])} bits",
+                tex_pow2(round(v["rows_log"])),
+                f"{round(v['prove_ms'])} ms",
+                f"{round(v['verify_ms'])} ms",
+                f"{sig(v['proof_bytes'] / 1000, 3)} kbytes",
+                f"{round(v['prove_peak_bytes'] / 1e6)} Mbytes",
+                "least"
+                if name == names[0]
+                else f"+{sig(100 * (hinoki_profile_product(name) / least - 1), 2)}%",
+                "yes" if name in HINOKI_PLOTTED_PROFILES[masked] else "no",
+            ]
+            profile_rows.append(
+                f"<tr><td>{masking_of(v)}</td>" + "".join(map(right, cells)) + "</tr>"
+            )
+    fig("hinoki_profile_rows", "\n" + "\n".join(profile_rows))
+    fig("hinoki_profile_threshold_pct", round(100 * (HINOKI_PROFILE_THRESHOLD - 1)))
+    fig("hinoki_profiles", sum(hinoki_masking_kind(v) != "partial" for v in hvar.values()))
+    # The masking by layer.
+    layer_ms = [hvar[name]["prove_ms"] for name, _ in HINOKI_LAYERS]
+    layer_added = {
+        name: after - before
+        for (name, _), before, after in zip(HINOKI_LAYERS[1:], layer_ms, layer_ms[1:])
+    }
+    layers_total = layer_ms[-1] - layer_ms[0]
+    layers_pallas = layer_added["layer-pallas-bits"] + layer_added["masked"]
+    layer_rows = []
+    for (name, what), ms in zip(HINOKI_LAYERS, layer_ms):
+        v = hvar[name]
+        cells = [
+            f"{round(ms)} ms",
+            f"{layer_added[name]:+.0f} ms" if name in layer_added else "",
+            f"{sig(v['proof_bytes'] / 1000, 3)} kbytes",
+            f"{round(v['verify_ms'])} ms",
+            f"{round(v['prove_peak_bytes'] / 1e6)} Mbytes",
+        ]
+        layer_rows.append(f"<tr><td>{what}</td>" + "".join(map(right, cells)) + "</tr>")
+    fig("hinoki_layer_rows", "\n" + "\n".join(layer_rows))
+    fig("hinoki_layers", len(HINOKI_LAYERS) - 1)
+    fig("hinoki_layers_total_ms", round(layers_total))
+    fig("hinoki_layer_opening_ms", round(layer_added["layer-opening"]))
+    fig("hinoki_layer_opening_pct", round(100 * layer_added["layer-opening"] / layers_total))
+    fig("hinoki_layers_pallas_ms", sig(layers_pallas, 2))
+    fig("hinoki_layers_pallas_pct", round(100 * layers_pallas / layers_total))
+    compact_added = hk_masked["prove_ms"][0] - hk["prove_ms"][0]
+    fig("hinoki_compact_added_ms", round(compact_added))
+    guard(
+        "hinoki_layers",
+        "the profiles that mask one more layer each run from the unmasked profile to the fully masked one at the same rates, folds, grinding, and rows, and only the last masks everything",
+        all(
+            hvar[name][k] == hvar[HINOKI_UNMASKED][k]
+            for name, _ in HINOKI_LAYERS
+            for k in ("fold", "grinding", "rows_log")
+        )
+        and all(
+            hvar[name]["ladder"].rsplit(":", 1)[1]
+            == hvar[HINOKI_UNMASKED]["ladder"].rsplit(":", 1)[1]
+            for name, _ in HINOKI_LAYERS
+        )
+        and [hinoki_masking_kind(hvar[name]) for name, _ in HINOKI_LAYERS]
+        == ["none"] + ["partial"] * (len(HINOKI_LAYERS) - 2) + ["zk"],
+    )
+    guard(
+        "hinoki_layers_opening",
+        "masking the commitment and BEEP is over three quarters of what full masking adds to a proof's time, and the two layers over Pallas together are under a tenth",
+        layer_added["layer-opening"] > 0.75 * layers_total
+        and 0 < layers_pallas < 0.1 * layers_total,
+    )
+    guard(
+        "hinoki_layers_compact",
+        "compact masking adds under two fifths of what full masking adds to a proof's time",
+        compact_added < 0.4 * layers_total,
+    )
+    fig("hinoki_plotted_masked", len(HINOKI_PLOTTED_PROFILES[True]))
+    fig("hinoki_plotted_unmasked", len(HINOKI_PLOTTED_PROFILES[False]))
+    same_profile = lambda a, b: (
+        all(hvar[a][k] == hvar[b][k] for k in ("fold", "grinding", "rows_log"))
+        and (hvar[a]["ladder"].rsplit(":", 1)[1] == hvar[b]["ladder"].rsplit(":", 1)[1])
+    )
+    guard(
+        "hinoki_profiles_plotted",
+        "with no masking, both measured profiles are within the threshold of the least product of time and size, and each is a configuration of the Hinoki family, shown where zero knowledge is not required",
+        HINOKI_PLOTTED_PROFILES[False] == hinoki_profiles(False)
+        and len(HINOKI_PLOTTED_PROFILES[False]) == 2
+        and sum(
+            p["family"] == Family.HINOKI_PASTA and "estimated" not in p and not p["zk"]
+            for p in points
+        )
+        == 2,
+    )
+    guard(
+        "hinoki_masking_cost",
+        "at the same rates, folds, grinding, and rows, a proof with compact masking takes between 8% and 11% longer than one with none and is between 5 and 6 kbytes larger, and its verifier takes under a tenth longer",
+        same_profile(HINOKI_MASKED, HINOKI_UNMASKED)
+        and masking_of(hvar[HINOKI_MASKED]) == "compact"
+        and 0.08 < masking_time < 0.11
+        and 5000 < masking_bytes < 6000
+        and hk_masked["verify_ms"][0] < 1.1 * hk_verify,
+    )
+    full = hvar["masked"]
+    fig("hinoki_masked_full_ms", round(full["prove_ms"]))
+    fig("hinoki_masked_full_kb", sig(full["proof_bytes"] / 1000, 3))
+    guard(
+        "hinoki_masking_full",
+        "at the same profile a proof with full masking takes over a seventh longer than one with compact masking, and is larger",
+        same_profile("masked", HINOKI_MASKED)
+        and masking_of(full) == "full"
+        and full["prove_ms"] > 8 / 7 * hk_masked["prove_ms"][0]
+        and full["proof_bytes"] > hk_masked["proof_bytes"],
+    )
+    guard(
+        "hinoki_masking_peak",
+        "the prover's peak of allocated bytes is lower in every masked profile than in either unmasked one",
+        max(hvar[n]["prove_peak_bytes"] for n in hinoki_profiles(True))
+        < min(hvar[n]["prove_peak_bytes"] for n in hinoki_profiles(False)),
+    )
+    by_rows = {
+        round(v["rows_log"]): v
+        for v in map(hvar.get, hinoki_profiles(True))
+        if all(v[k] == hvar[HINOKI_MASKED][k] for k in ("ladder", "fold", "grinding"))
+    }
+    own_rows = hk_masked["rows_log"]
+    fig("hinoki_rows_wide", tex_pow2(own_rows - 1))
+    fig("hinoki_rows_tall", tex_pow2(own_rows + 1))
+    fig(
+        "hinoki_rows_wide_bytes_pct",
+        round(100 * (by_rows[own_rows - 1]["proof_bytes"] / by_rows[own_rows]["proof_bytes"] - 1)),
+    )
+    fig(
+        "hinoki_rows_tall_time_pct",
+        round(100 * (by_rows[own_rows + 1]["prove_ms"] / by_rows[own_rows]["prove_ms"] - 1)),
+    )
+    guard(
+        "hinoki_profile_rows",
+        "with compact masking at the benchmark's rates, three shapes of the grid are measured, and the product of a proof's time and its size is least at the benchmark's own rows; half the rows give a proof over a quarter larger, and twice the rows one that takes over a twelfth longer",
+        sorted(by_rows) == [own_rows - 1, own_rows, own_rows + 1]
+        and min(by_rows, key=lambda e: by_rows[e]["prove_ms"] * by_rows[e]["proof_bytes"])
+        == own_rows
+        and by_rows[own_rows - 1]["proof_bytes"] > 1.25 * by_rows[own_rows]["proof_bytes"]
+        and by_rows[own_rows + 1]["prove_ms"] > 13 / 12 * by_rows[own_rows]["prove_ms"],
+    )
+    guard(
+        "hinoki_stages",
+        "in Hinoki's traced proof with no masking the product trees of the opening are the largest stage, at over a quarter, and the commitment is under a tenth",
+        hk["stage_ms"]["product_trees"] == max(hk["stage_ms"].values())
+        and hk["stage_ms"]["product_trees"] > hk_traced / 4
+        and hk["stage_ms"]["commitment"] < hk_traced / 10,
     )
     # What the circuits are made of, by the census.
     census, action_census = HINOKI_CENSUS["joinsplit"], HINOKI_CENSUS["action"]
-    total, additions = census["(total)"], census["complete point addition"]
+    total = census["(total)"]
+    binary_parts = {
+        k.removeprefix("binary relation: "): v
+        for k, v in census.items()
+        if k.startswith("binary relation: ")
+    }
+    kinds = {
+        "sinsemilla": ("Sinsemilla additions", "Sinsemilla symbol"),
+        "fixed": ("select fixed-base window", "incomplete fixed-base addition"),
+        "variable": ("variable-base scalar mul", "overflow check"),
+    }
+    kind_share = {
+        name: {k: sum(census[r][k] for r in regions) / total[k] for k in ("bits", "products")}
+        for name, regions in kinds.items()
+    }
     fig("hinoki_census_bits_m", millions(total["bits"], 3))
-    fig("hinoki_census_additions", fmt(additions["regions"]))
-    fig("hinoki_census_additions_bits_pct", round(100 * additions["bits"] / total["bits"]))
-    fig(
-        "hinoki_census_additions_products_pct",
-        round(100 * additions["products"] / total["products"]),
-    )
-    fig("hinoki_census_addition_bits", fmt(round(additions["bits"] / additions["regions"])))
-    fig("hinoki_census_addition_products", round(additions["products"] / additions["regions"]))
+    for name, shares in kind_share.items():
+        fig(f"hinoki_census_{name}_bits_pct", round(100 * shares["bits"]))
+        fig(f"hinoki_census_{name}_products_pct", round(100 * shares["products"]))
     fig("hinoki_census_windows", fmt(census["select fixed-base window"]["regions"]))
-    variable = action_census["variable-base scalar mul"]
-    fixed = [
-        action_census[f"Full-width fixed-base mul ({part})"]
-        for part in ("incomplete addition", "last window, complete addition")
-    ]
-    fig("hinoki_census_variable_bits", fmt(variable["bits"]))
-    fig("hinoki_census_variable_products", fmt(variable["products"]))
-    fig(
-        "hinoki_census_fixed_bits",
-        fmt(int(round(sum(part["bits"] for part in fixed) / fixed[0]["regions"], -2))),
-    )
-    fig(
-        "hinoki_census_fixed_products",
-        fmt(int(round(sum(part["products"] for part in fixed) / fixed[0]["regions"], -1))),
-    )
-    action_additions = action_census["complete point addition"]
+    fig("hinoki_census_incomplete", fmt(census["incomplete fixed-base addition"]["regions"]))
+    fig("hinoki_census_complete", fmt(census["complete point addition"]["regions"]))
+    gadget = hinoki_gadget_costs()
+    fig("hinoki_gadget_fixed_bits", fmt(int(round(gadget["fixed_base_full"][0], -2))))
+    fig("hinoki_gadget_fixed_products", fmt(int(round(gadget["fixed_base_full"][1], -1))))
+    fig("hinoki_gadget_variable_bits", fmt(int(round(gadget["variable_base"][0], -2))))
+    fig("hinoki_gadget_variable_products", fmt(int(round(gadget["variable_base"][1], -1))))
+    fig("hinoki_gadget_chunk_bits", fmt(int(round(gadget["sinsemilla_chunk"][0], -1))))
+    fig("hinoki_gadget_chunk_products", round(gadget["sinsemilla_chunk"][1]))
+    fig("hinoki_gadget_poseidon_bits", fmt(int(round(gadget["poseidon"][0], -2))))
+    fig("hinoki_gadget_poseidon_products", fmt(round(gadget["poseidon"][1])))
     guard(
-        "hinoki_census",
-        "the census of the IronwoodJoinSplit's regions sums to the measured relation's witness bits outside the binary relation, its products, and its equations, and the Action circuit's to the replayed relation's; complete point additions are over three quarters of the IronwoodJoinSplit's witness bits outside the binary relation and over two thirds of its products; a complete addition has the same bits and products within a tenth in the two circuits; the Action circuit has one variable-base multiplication and five full-width fixed-base ones",
-        total["bits"] == hk["witness_bits"] - hk["binary_bits"]
-        and total["products"] == hk["products"]
+        "hinoki_census_sums",
+        "the census of the IronwoodJoinSplit's regions sums to the measured relation's products and its equations, and with the binary relation's parts to its witness bits",
+        total["products"] == hk["products"]
         and total["equations"] == hk["equations"]
-        and action_census["(total)"]["bits"] == HINOKI_REPLAY["circuits"]["action"]["witness_bits"]
-        and action_census["(total)"]["products"] == HINOKI_REPLAY["circuits"]["action"]["products"]
-        and additions["bits"] > 0.75 * total["bits"]
-        and additions["products"] > 2 / 3 * total["products"]
-        and all(
-            abs(
-                (action_additions[k] / action_additions["regions"])
-                / (additions[k] / additions["regions"])
-                - 1
+        and total["bits"] + sum(v["bits"] for v in binary_parts.values()) == hk["witness_bits"]
+        and sum(v["bits"] for v in binary_parts.values()) == hk["binary_bits"],
+    )
+    guard(
+        "hinoki_census_action",
+        "the census of the Action circuit sums to the replayed relation's witness bits and its products",
+        action_census["(total)"]["bits"] == HINOKI_REPLAY["circuits"]["action"]["witness_bits"]
+        and action_census["(total)"]["products"] == HINOKI_REPLAY["circuits"]["action"]["products"],
+    )
+    guard(
+        "hinoki_census_kinds",
+        "Sinsemilla is the largest kind of gadget in the IronwoodJoinSplit's witness bits outside the binary relation, at over a third; with the fixed-base and the variable-base multiplications it is over four fifths; and the fixed-base multiplications have the most products, at over two fifths",
+        kind_share["sinsemilla"]["bits"] == max(s["bits"] for s in kind_share.values())
+        and kind_share["sinsemilla"]["bits"] > 1 / 3
+        and sum(s["bits"] for s in kind_share.values()) > 0.8
+        and kind_share["fixed"]["products"] == max(s["products"] for s in kind_share.values())
+        and kind_share["fixed"]["products"] > 0.4,
+    )
+    # The binary relation by part: its bits, inputs and gates together.
+    (path_part,) = [v for k, v in binary_parts.items() if k.startswith("BLAKE3 path")]
+    blake2b_parts = {
+        int(k.split()[2]): v for k, v in binary_parts.items() if k.startswith("BLAKE2b of")
+    }
+    blake2b_compressions = sum(
+        v["regions"] * ceil_div(n, BLAKE2B_BLOCK_BYTES) for n, v in blake2b_parts.items()
+    )
+    blake2b_bits = sum(v["bits"] for v in blake2b_parts.values())
+    blake2b_each = [
+        v["bits"] / v["regions"] / ceil_div(n, BLAKE2B_BLOCK_BYTES)
+        for n, v in blake2b_parts.items()
+    ]
+    path_compressions = hk["tree_levels"] + 1
+    fig("hinoki_binary_path_bits", fmt(path_part["bits"] // path_part["regions"]))
+    fig(
+        "hinoki_binary_blake3_bits",
+        fmt(int(round(path_part["bits"] / path_part["regions"] / path_compressions, -2))),
+    )
+    fig("hinoki_binary_blake2b_compressions", blake2b_compressions)
+    fig("hinoki_binary_blake2b_bits", fmt(int(round(blake2b_bits / blake2b_compressions, -2))))
+    fig("hinoki_binary_blake2b_bits_min", fmt(int(round(min(blake2b_each), -2))))
+    fig("hinoki_binary_blake2b_bits_max", fmt(int(round(max(blake2b_each), -2))))
+    guard(
+        "hinoki_binary_census",
+        "the IronwoodJoinSplit's binary relation is two paths of the leaf and 32 levels and its BLAKE2b calls; the calls have 16 compressions, which is the model's count for the circuit's keys, two inputs, and two outputs; a compression's bits vary with the call's length by under a fifth",
+        path_part["regions"] == 2
+        and hk["tree_levels"] == 32
+        and len(binary_parts) == 1 + len(blake2b_parts)
+        and blake2b_compressions == 16
+        and blake2b_compressions == hinoki_inventory("ironwood_joinsplit")[0]["blake2b"]
+        and max(blake2b_each) < 1.2 * min(blake2b_each),
+    )
+    # The rates.
+    hr = HINOKI_RATES
+    fig("hinoki_rate_bit_ns", sig(hr["bit_ns"], 2))
+    fig("hinoki_rate_product_us", sig(hr["product_ns"] / 1000, 2))
+    fig("hinoki_rate_codeword_ns", sig(hr["codeword_ns"], 2))
+    fig("hinoki_rate_profile_ms", sig(hr["profile_ms"], 2))
+    fig("hinoki_rate_binary_gate_ns", sig(hr["binary_gate_ns"], 2))
+    fig("hinoki_rate_binary_bit_ns", sig(hr["binary_bit_ns"], 2))
+    fig("hinoki_trace_overhead_pct", sig(100 * abs(hk_traced / 1000 / HINOKI_PROVE_S - 1), 2))
+    fig("hinoki_fill_pct", round(100 * hk["witness_bits"] / 2 ** hk["padded_log"]))
+    # The rates return the measured circuit's own time: a check of the code, not of the rates.
+    assert abs(sum(hinoki_parts(hk).values()) - hk_traced) < 0.05
+    assert (
+        abs(
+            hinoki_estimate_ms(
+                hk["witness_bits"], hk["products"], hk["binary_gates"], hk["binary_bits"]
             )
-            < 0.1
-            for k in ("bits", "products")
+            - hk_traced
         )
-        and variable["regions"] == 1
-        and all(part["regions"] == 5 for part in fixed),
+        < 0.05
+    )
+    guard(
+        "hinoki_trace_overhead",
+        "the traced proofs' median is within a hundredth of the untraced proofs'",
+        abs(hk_traced / 1000 / HINOKI_PROVE_S - 1) < 0.01,
     )
     # The estimates for other circuits, and the checks of the inventory behind them.
     js_inventory, js_notes = hinoki_inventory("ironwood_joinsplit")
-    js_built = hinoki_counts("ironwood_joinsplit", "built", rest=(0, 0))
+    js_built = hinoki_counts("ironwood_joinsplit", rest=(0, 0))
+    design_names = {"built": "as built", "hashes": "hashes alone"}
     estimate_rows = []
     estimated_apps = list(dict.fromkeys(app for app, _ in HINOKI_ESTIMATES))
     assert set(estimated_apps) <= set(HINOKI_APP_TITLES), set(estimated_apps) - set(
         HINOKI_APP_TITLES
     )
-    for app in sorted(estimated_apps, key=list(HINOKI_APP_TITLES).index):
+    table_apps = sorted({"ironwood_joinsplit", *estimated_apps}, key=list(HINOKI_APP_TITLES).index)
+    for app in table_apps:
         title = HINOKI_APP_TITLES[app]
         for design in HINOKI_DESIGNS:
-            if (app, design) not in HINOKI_ESTIMATES and (app, design) != (
-                "ironwood_joinsplit",
-                "built",
-            ):
-                continue
             if (app, design) == ("ironwood_joinsplit", "built"):
                 cells = (
                     "as built, measured",
                     millions(hk["witness_bits"], 3),
                     fmt(hk["products"]),
-                    f"{sig(HINOKI_PROVE_S, 3)}\u00a0s",
+                    f"{sig(HINOKI_PROVE_S, 3)} s",
                     kb(hk["proof_bytes"]),
-                    f"{round(statistics.median(hk['verify_ms']))}\u00a0ms",
+                    f"{round(hk_verify)} ms",
                 )
-            else:
+            elif (app, design) in HINOKI_ESTIMATES:
                 e = HINOKI_ESTIMATES[app, design]
                 cells = (
-                    {"built": "as built", "orchard": "Orchard's gadgets", "hashes": "hashes alone"}[
-                        design
-                    ],
+                    design_names[design],
                     millions(e["witness_bits"], 3),
                     fmt(int(round(e["products"], -2))),
-                    f"{sig(e['prove_ms'] / 1000, 3)}\u00a0s",
+                    f"{sig(e['prove_ms'] / 1000, 3)} s",
                     kb(e["proof_bytes"]),
-                    f"{round(e['verify_ms'])}\u00a0ms",
+                    f"{round(e['verify_ms'])} ms",
                 )
+            else:
+                continue
             estimate_rows.append(
                 f"<tr><td>{title}</td><td>{cells[0]}</td>"
-                + "".join(f'<td style="text-align: right">{c}</td>' for c in cells[1:])
+                + "".join(map(right, cells[1:]))
                 + "</tr>"
             )
     fig("hinoki_estimate_rows", "\n" + "\n".join(estimate_rows))
     # Each estimate's time by what it follows, in milliseconds, untraced.
-    untraced = HINOKI_PROVE_S * 1000 / hk["traced_prove_ms"]
+    untraced = HINOKI_PROVE_S * 1000 / hk_traced
     part_names = ("bits", "products", "binary", "packing", "codeword", "profile")
 
     def estimate_parts(e):
         record = dict(
             witness_bits=e["witness_bits"],
             products=e["products"],
-            binary_gates=e["binary_bits"] * hk["binary_gates"] / hk["binary_bits"],
+            binary_gates=e["binary_bits"],
             binary_bits=e["binary_bits"],
             padded_log=e["padded_log"] + hk["rate_logs"][0],
             rate_logs=(0,),
         )
         return hinoki_parts(record, HINOKI_RATES)
 
-    part_rows, hash_bit_shares = [], []
-    for app in sorted(estimated_apps, key=list(HINOKI_APP_TITLES).index):
+    part_rows, hash_parts = [], []
+    for app in table_apps:
         for design in HINOKI_DESIGNS:
             if (app, design) == ("ironwood_joinsplit", "built"):
                 parts, name = hinoki_parts(hk), "as built, measured"
             elif (app, design) in HINOKI_ESTIMATES:
                 parts = estimate_parts(HINOKI_ESTIMATES[app, design])
-                name = {
-                    "built": "as built",
-                    "orchard": "Orchard's gadgets",
-                    "hashes": "hashes alone",
-                }[design]
+                name = design_names[design]
             else:
                 continue
             if design == "hashes":
-                hash_bit_shares.append(parts["bits"] / sum(parts.values()))
-            cells = [round(parts[k] * untraced) for k in part_names]
+                hash_parts.append(parts)
+            cells = [f"{fmt(round(parts[k] * untraced))} ms" for k in part_names]
+            cells.append(f"{fmt(round(sum(parts.values()) * untraced))} ms")
             part_rows.append(
                 f"<tr><td>{HINOKI_APP_TITLES[app]}</td><td>{name}</td>"
-                + "".join(f'<td style="text-align: right">{fmt(c)}\u00a0ms</td>' for c in cells)
-                + f'<td style="text-align: right">{fmt(round(sum(parts.values()) * untraced))}\u00a0ms</td></tr>'
+                + "".join(map(right, cells))
+                + "</tr>"
             )
     fig("hinoki_parts_rows", "\n" + "\n".join(part_rows))
+    hash_bit_shares = [parts["bits"] / sum(parts.values()) for parts in hash_parts]
     fig("hinoki_hash_bits_share_pct", round(100 * statistics.mean(hash_bit_shares)))
     guard(
         "hinoki_hash_rows_pallas_side",
-        "in every estimate of a circuit of hashes alone, the work that follows the witness's bits, which is the Pallas side's and the opening's, is between a third and two fifths of the proof's time, and the binary sum-check is the largest part",
-        all(1 / 3 < share < 2 / 5 for share in hash_bit_shares)
-        and all(
-            max(parts, key=parts.get) == "binary"
-            for (_, design), e in HINOKI_ESTIMATES.items()
-            if design == "hashes"
-            for parts in [estimate_parts(e)]
-        ),
-    )
-    js_orchard = HINOKI_ESTIMATES["ironwood_joinsplit", "orchard"]
-    fig(
-        "hinoki_orchard_joinsplit_less_pct",
-        round(100 * (1 - js_orchard["prove_ms"] / 1000 / HINOKI_PROVE_S)),
+        "in every estimate of a circuit of hashes alone, the work that follows the witness's bits, which is the Pallas side's and the opening's, is between three tenths and two fifths of the proof's time, and is the largest part",
+        all(0.3 < share < 0.4 for share in hash_bit_shares)
+        and all(max(parts, key=parts.get) == "bits" for parts in hash_parts),
     )
     fig("hinoki_inventory_bits_pct", round(100 * js_built[0] / total["bits"]))
     fig("hinoki_inventory_products_pct", round(100 * js_built[1] / total["products"]))
     fig("hinoki_rest_bits", fmt(int(round(HINOKI_REST[0], -3))))
     fig("hinoki_rest_products", fmt(int(round(HINOKI_REST[1], -1))))
+    windows = ceil_div(BITS_PER_VALUE, HINOKI_WINDOW_BITS)
     guard(
         "hinoki_inventory",
-        "the model's inventory of the IronwoodJoinSplit agrees with the census of the prototype's circuit: its fixed-base multiplications by the windows' selections, at four bits a window; its variable-base multiplications by the selected points, one a bit; its Sinsemilla chunks by the symbols; its Poseidon permutations; its BLAKE2b compressions; and its paths' levels; the gadgets at the census's unit costs are over nineteen twentieths of its witness bits outside the binary relation and of its products, and all of its binary relation's bits",
-        census["select fixed-base window"]["regions"]
-        == js_inventory["fixed_base_full"] * ceil_div(BITS_PER_VALUE, HINOKI_WINDOW_BITS)
-        and census["bind selected point"]["regions"]
-        == js_inventory["variable_base"] * BITS_PER_VALUE
+        "the model's inventory of the IronwoodJoinSplit agrees with the census of the prototype's circuit: its fixed-base multiplications by the windows' selections, at four bits a window, and by the incomplete additions, two fewer than the windows; its variable-base multiplications; its Sinsemilla chunks by the symbols; its Poseidon permutations; its BLAKE2b compressions; and its paths' levels",
+        census["select fixed-base window"]["regions"] == js_inventory["fixed_base_full"] * windows
+        and census["incomplete fixed-base addition"]["regions"]
+        == js_inventory["fixed_base_full"] * (windows - 2)
+        and census["variable-base scalar mul"]["regions"] == js_inventory["variable_base"]
         and census["Sinsemilla symbol"]["regions"] == js_inventory["sinsemilla_chunk"]
         and census["permute state"]["regions"] == js_inventory["poseidon"]
-        and js_inventory["blake3"] == 2 * (hk["tree_levels"] + 1)
-        and 0.95 < js_built[0] / total["bits"] < 1
-        and 0.95 < js_built[1] / total["products"] < 1
+        and js_inventory["blake2b"] == blake2b_compressions
+        and js_inventory["blake3"] == 2 * (hk["tree_levels"] + 1),
+    )
+    guard(
+        "hinoki_inventory_share",
+        "the IronwoodJoinSplit's gadgets at the census's unit costs are over seven eighths of its witness bits outside the binary relation and of its products, and all of its binary relation's bits",
+        7 / 8 < js_built[0] / total["bits"] < 1
+        and 7 / 8 < js_built[1] / total["products"] < 1
         and round(js_built[2]) == hk["binary_bits"],
     )
-    verify_by_circuit = {
-        c: [
-            r["verify_ms"]
-            for r in HINOKI_PROFILE_ROWS
-            if r["circuit"] == c and r["rows_log"] == HINOKI_PROFILE["rows_log"]
-        ]
-        for c in HINOKI_REPLAY["circuits"]
-    }
-    hk_verify = statistics.median(hk["verify_ms"])
-    hk_verify_est = hinoki_verify_ms(hk["products"], hk["binary_gates"])
-    fig("hinoki_verify_action_ms", sig(statistics.median(verify_by_circuit["action"]), 2))
-    fig("hinoki_verify_recovery_ms", round(statistics.median(verify_by_circuit["recovery"])))
-    fig("hinoki_verify_product_us", sig(1000 * HINOKI_VERIFY_PRODUCT_MS, 2))
-    fig("hinoki_verify_gate_ns", sig(1e6 * HINOKI_VERIFY_GATE_MS, 2))
-    fig("hinoki_verify_off_pct", round(100 * (1 - hk_verify_est / hk_verify)))
+    recovery_estimate = HINOKI_ESTIMATES["recovery", "built"]
+    fig("hinoki_recovery_estimate_ms", round(recovery_estimate["prove_ms"]))
+    guard(
+        "hinoki_estimate_recovery",
+        "the estimated witness of a recovery transaction of one input pads to half the measured circuit's length, and its estimated proof takes under half the measured circuit's time",
+        recovery_estimate["padded_log"] == hk["padded_log"] - 1
+        and recovery_estimate["prove_ms"] < 500 * HINOKI_PROVE_S,
+    )
+    vstages = HINOKI_VERIFY_STAGE_MS
+    fig(
+        "hinoki_verify_product_us",
+        sig(
+            1000
+            * sum(ms for k, ms in vstages.items() if k in HINOKI_VERIFY_PRODUCT_STAGES)
+            / hk["products"],
+            2,
+        ),
+    )
+    fig("hinoki_verify_gate_ns", sig(1e6 * vstages["binary"] / hk["binary_gates"], 2))
     fig("hinoki_and_bits_blake3", sig(HINOKI_AND_BITS["blake3"], 3))
     fig("hinoki_and_bits_blake2b", sig(HINOKI_AND_BITS["blake2b"], 3))
     fig("hinoki_priced_log_min", tex_pow2(min(HINOKI_PRICED_PADDED_LOGS)))
@@ -11449,76 +12514,72 @@ def define_figures():
         len(hinoki_hash_applications()) - sum(design == "hashes" for _, design in HINOKI_ESTIMATES),
     )
     guard(
-        "hinoki_estimates",
-        "the verifier's time of each replayed circuit varies by under a twentieth over the sweep's profiles of the measured shape; the rates taken from the two at the measured profile's rate give the measured IronwoodJoinSplit's verifier low, by under a fifth; with the Orchard circuit's gadgets the IronwoodJoinSplit's estimated proof takes between a fifth and a third less time than the measured one and has under two thirds of its witness bits; every estimated witness of the two circuits with curve arithmetic pads to the measured circuit's length or half of it; the prototype's binary relation takes the same bits for each AND gate of BLAKE3's Boolean circuit and of BLAKE2b's within a twentieth; a Bonsai verifier and a leanSPHINCS verifier with BLAKE3 are priced, at padded lengths within the range that is",
-        all(max(v) < 1.05 * min(v) for v in verify_by_circuit.values())
-        and 0 < 1 - hk_verify_est / hk_verify < 0.2
-        and 1 / 5 < 1 - js_orchard["prove_ms"] / 1000 / HINOKI_PROVE_S < 1 / 3
-        and js_orchard["witness_bits"] < 2 / 3 * hk["witness_bits"]
-        and all(
-            e["padded_log"] in (hk["padded_log"], hk["padded_log"] - 1)
-            for (_, design), e in HINOKI_ESTIMATES.items()
-            if design != "hashes"
-        )
-        and max(HINOKI_AND_BITS.values()) < 1.05 * min(HINOKI_AND_BITS.values())
-        and all((app, "hashes") in HINOKI_ESTIMATES for app in ("bonsai", "leansphincs_blake3"))
+        "hinoki_and_bits",
+        "the prototype's binary relation takes between 0.9 and 1.15 bits for each AND gate of the model's Boolean circuit, more for BLAKE3 than for BLAKE2b",
+        all(0.9 < x < 1.15 for x in HINOKI_AND_BITS.values())
+        and HINOKI_AND_BITS["blake3"] > HINOKI_AND_BITS["blake2b"],
+    )
+    guard(
+        "hinoki_hash_priced",
+        "a Bonsai verifier and a leanSPHINCS verifier with BLAKE3 are priced; every priced circuit of hashes alone pads to a length from half the measured circuit's to four times it",
+        all((app, "hashes") in HINOKI_ESTIMATES for app in ("bonsai", "leansphincs_blake3"))
         and all(
             e["padded_log"] in HINOKI_PRICED_PADDED_LOGS
             for (_, design), e in HINOKI_ESTIMATES.items()
             if design == "hashes"
-        ),
-    )
-    # The binary relation by part: its bits, inputs and gates together.
-    binary_parts = {
-        k.removeprefix("binary relation: "): v
-        for k, v in census.items()
-        if k.startswith("binary relation: ")
-    }
-    (path_part,) = [v for k, v in binary_parts.items() if k.startswith("BLAKE3 path")]
-    blake2b_parts = {
-        int(k.split()[2]): v for k, v in binary_parts.items() if k.startswith("BLAKE2b of")
-    }
-    blake2b_compressions = sum(
-        v["regions"] * ceil_div(n, BLAKE2B_BLOCK_BYTES) for n, v in blake2b_parts.items()
-    )
-    blake2b_bits = sum(v["bits"] for v in blake2b_parts.values())
-    path_compressions = hk["tree_levels"] + 1
-    fig("hinoki_binary_path_bits", fmt(path_part["bits"] // path_part["regions"]))
-    fig(
-        "hinoki_binary_blake3_bits",
-        fmt(int(round(path_part["bits"] / path_part["regions"] / path_compressions, -2))),
-    )
-    fig("hinoki_binary_blake2b_compressions", blake2b_compressions)
-    fig("hinoki_binary_blake2b_bits", fmt(int(round(blake2b_bits / blake2b_compressions, -2))))
-    guard(
-        "hinoki_binary_census",
-        "the parts of the IronwoodJoinSplit's binary relation, two paths of the leaf and 32 levels and its BLAKE2b calls, sum to the relation's bits; the calls have 16 compressions, which is the model's count for the circuit's keys, two inputs, and two outputs; a compression's bits are the same within a hundredth across the calls' lengths",
-        sum(v["bits"] for v in binary_parts.values()) == hk["binary_bits"]
-        and path_part["regions"] == 2
-        and hk["tree_levels"] == 32
-        and blake2b_compressions == 16
-        and max(
-            v["bits"] / v["regions"] / ceil_div(n, BLAKE2B_BLOCK_BYTES)
-            for n, v in blake2b_parts.items()
         )
-        < 1.01
-        * min(
-            v["bits"] / v["regions"] / ceil_div(n, BLAKE2B_BLOCK_BYTES)
-            for n, v in blake2b_parts.items()
-        ),
+        and list(HINOKI_PRICED_PADDED_LOGS)
+        == list(range(hk["padded_log"] - 1, hk["padded_log"] + 3)),
     )
-    # The rates, and the replay's check of them.
-    hr, replay = HINOKI_RATES, HINOKI_REPLAY["circuits"]
-    fig("hinoki_rate_bit_ns", sig(hr["bit_ns"], 2))
-    fig("hinoki_rate_product_us", sig(hr["product_ns"] / 1000, 2))
-    fig("hinoki_rate_codeword_ns", sig(hr["codeword_ns"], 2))
-    fig("hinoki_rate_profile_ms", sig(hr["profile_ms"], 2))
-    fig("hinoki_rate_binary_gate_ns", sig(hr["binary_gate_ns"], 2))
-    fig("hinoki_rate_binary_bit_ns", sig(hr["binary_bit_ns"], 2))
-    fig(
-        "hinoki_trace_overhead_pct",
-        sig(100 * (hk["traced_prove_ms"] / 1000 / HINOKI_PROVE_S - 1), 2),
+    # ---- At earlier revisions: the replay's checks, the opening's profiles, and the grid's shape.
+    he, her, replay = HINOKI_EARLIER, HINOKI_EARLIER_RATES, HINOKI_REPLAY["circuits"]
+    fig("hinoki_earlier_orchard_rev", he["orchard_revision"][:7])
+    fig("hinoki_earlier_halo2_rev", he["halo2_revision"][:7])
+    fig("hinoki_earlier_prove_s", sig(HINOKI_EARLIER_PROVE_S, 3))
+    fig("hinoki_earlier_verify_ms", sig(statistics.median(he["verify_ms"]), 3))
+    fig("hinoki_earlier_proof_kb", kb(he["proof_bytes"]))
+    fig("hinoki_earlier_witness_bits_m", millions(he["witness_bits"], 3))
+    fig("hinoki_earlier_products", fmt(he["products"]))
+    fig("hinoki_earlier_less_time_pct", round(100 * (1 - HINOKI_PROVE_S / HINOKI_EARLIER_PROVE_S)))
+    guard(
+        "hinoki_earlier_slower",
+        "at the earlier revision the IronwoodJoinSplit's witness had over twice the bits and its relation over twice the products, and its proof, with no masking, took over one and a half times as long",
+        he["witness_bits"] > 2 * hk["witness_bits"]
+        and he["products"] > 2 * hk["products"]
+        and HINOKI_EARLIER_PROVE_S > 1.5 * HINOKI_PROVE_S,
     )
+    verify_by_circuit = {
+        c: [
+            r["verify_ms"]
+            for r in HINOKI_PROFILE_ROWS
+            if r["circuit"] == c and r["rows_log"] == HINOKI_PROFILE["rows_log"]
+        ]
+        for c in replay
+    }
+    verify_off = {
+        c: hinoki_verify_ms(
+            r["products"],
+            r["binary_gates"],
+            r["padded_log"],
+            stages=HINOKI_EARLIER_VERIFY_STAGE_MS,
+            record=he,
+        )
+        / statistics.median(verify_by_circuit[c])
+        - 1
+        for c, r in replay.items()
+    }
+    fig("hinoki_verify_action_ms", sig(statistics.median(verify_by_circuit["action"]), 2))
+    fig("hinoki_verify_recovery_ms", round(statistics.median(verify_by_circuit["recovery"])))
+    fig("hinoki_verify_action_off_pct", round(100 * verify_off["action"]))
+    fig("hinoki_verify_recovery_off_pct", round(100 * verify_off["recovery"]))
+    guard(
+        "hinoki_verify_rule",
+        "the verifier's time of each replayed circuit varies by under a twentieth over the sweep's profiles of the measured shape; and the rule taken from the earlier revision's stages gives each replayed circuit's verifier high, by under a fifth",
+        all(max(v) < 1.05 * min(v) for v in verify_by_circuit.values())
+        and all(0 < off < 0.2 for off in verify_off.values()),
+    )
+    fig("hinoki_earlier_rate_binary_gate_ns", sig(her["binary_gate_ns"], 2))
+    # The replay's check of the earlier revision's rates.
     fig("hinoki_replay_orchard_rev", HINOKI_REPLAY["orchard_revision"][:7])
     fig("hinoki_replay_halo2_rev", HINOKI_REPLAY["halo2_revision"][:7])
     fig("hinoki_replay_action_bits_m", millions(replay["action"]["witness_bits"], 3))
@@ -11536,7 +12597,7 @@ def define_figures():
 
     def sweep_off(row):
         record = hinoki_row_record(row)
-        return sum(hinoki_parts(record, hr).values()) / row["prove_ms"] - 1
+        return sum(hinoki_parts(record, her).values()) / row["prove_ms"] - 1
 
     # The rows at first rates of 1/16 to 1/64 check the rates; at 1/128 the grinding has grown.
     checked = [r for r in HINOKI_RATE_ROWS if r["first_rate_log"] <= 6]
@@ -11546,33 +12607,30 @@ def define_figures():
     fig("hinoki_sweep_off_pct_max", sig(100 * max(abs(x) for x in offs), 2))
     low_rate = sweep_row("action", 7)
     fig("hinoki_sweep_low_rate_off_pct", sig(100 * abs(sweep_off(low_rate)), 2))
-    recovery_row = sweep_row("recovery", hk["rate_logs"][0])
-    binary_est = hr["binary_gate_ns"] * replay["recovery"]["binary_gates"] / 1e6
+    recovery_row = sweep_row("recovery", he["rate_logs"][0])
+    binary_est = her["binary_gate_ns"] * replay["recovery"]["binary_gates"] / 1e6
     binary_measured = recovery_row["binary_sumcheck_ms"]
     fig("hinoki_replay_binary_over_pct", round(100 * (binary_est / binary_measured - 1)))
     fig(
         "hinoki_replay_binary_gate_ns",
         sig(binary_measured / replay["recovery"]["binary_gates"] * 1e6, 2),
     )
-    fills = [c["witness_bits"] / 2 ** c["padded_log"] for c in (hk, *replay.values())]
+    fills = [c["witness_bits"] / 2 ** c["padded_log"] for c in (he, *replay.values())]
     fig("hinoki_fill_pct_min", round(100 * min(fills)))
     fig("hinoki_fill_pct_max", round(100 * max(fills)))
     guard(
         "hinoki_rates_hold",
-        "Hinoki's rates, which are its measured IronwoodJoinSplit's alone, give the traced proofs of the replayed Action circuit and earlier recovery circuit, at the measured profile and at first rates of 1/16 to 1/64, to within 5% each, and each low; they overestimate the earlier recovery circuit's binary sum-check by between a tenth and three tenths; the Action circuit has no binary relation and about half the witness bits; the rates return the measured circuit's own time",
+        "the earlier revision's rates, which are its measured IronwoodJoinSplit's alone, give the traced proofs of the replayed Action circuit and earlier recovery circuit, at that revision's profile and at first rates of 1/16 to 1/64, to within 5% each, and each low; the Action circuit has no binary relation and about half the witness bits",
         len(checked) == 6
         and all(-0.05 < x < 0 for x in offs)
-        and 0.1 < binary_est / binary_measured - 1 < 0.3
         and replay["action"]["binary_gates"] == 0
-        and 0.45 < replay["action"]["witness_bits"] / hk["witness_bits"] < 0.55
-        and abs(sum(hinoki_parts(hk).values()) - hk["traced_prove_ms"]) < 0.05
-        and abs(
-            hinoki_estimate_ms(
-                hk["witness_bits"], hk["products"], hk["binary_gates"], hk["binary_bits"]
-            )
-            - hk["traced_prove_ms"]
-        )
-        < 0.05,
+        and 0.45 < replay["action"]["witness_bits"] / he["witness_bits"] < 0.55
+        and abs(sum(hinoki_parts(he).values()) - he["traced_prove_ms"]) < 0.05,
+    )
+    guard(
+        "hinoki_rates_binary",
+        "the earlier revision's rates overestimate the earlier recovery circuit's binary sum-check by between a tenth and three tenths",
+        0.1 < binary_est / binary_measured - 1 < 0.3,
     )
     # What follows the codeword and what the witness, by the sweep.
     commit_ns = [
@@ -11613,8 +12671,8 @@ def define_figures():
     )
     guard(
         "hinoki_profile_sweep",
-        "over the sweep of Hinoki's profiles the commitment's time for each bit of the codeword is within a tenth of the measured circuit's; BEEP's time less its grinding, for each witness bit, varies by under a fifth, and for one circuit by under a seventh across the rates; the grinding grows as the first rate falls, over the Action circuit's rows; and 16 bits of query grinding at a first rate of 1/32 cost under 2% of the Action circuit's proof and save over 4 kbytes",
-        all(abs(x / hr["codeword_ns"] - 1) < 0.1 for x in commit_ns)
+        "over the replay's sweep of profiles the commitment's time for each bit of the codeword is within a tenth of the earlier revision's measured circuit's; BEEP's time less its grinding, for each witness bit, varies by under a fifth, and for one circuit by under a seventh across the rates; the grinding grows as the first rate falls, over the Action circuit's rows; and 16 bits of query grinding at a first rate of 1/32 cost under 2% of the Action circuit's proof and save over 4 kbytes",
+        all(abs(x / her["codeword_ns"] - 1) < 0.1 for x in commit_ns)
         and max(beep_work_ns) < 1.2 * min(beep_work_ns)
         and all(
             max(v) < 8 / 7 * min(v)
@@ -11644,10 +12702,10 @@ def define_figures():
     products_of = [r["prove_ms"] * r["proof_bytes"] for r in recovery_rates]
     guard(
         "hinoki_rate_knee",
-        "for the earlier recovery circuit, among first rates of 1/16, 1/32, and 1/64 the product of a traced proof's time and its size is least at 1/32, which is the measured circuit's first rate; a lower rate gives a smaller proof and a longer time",
+        "for the earlier recovery circuit, among first rates of 1/16, 1/32, and 1/64 the product of a traced proof's time and its size is least at 1/32, which was the measured circuit's first rate at the earlier revision; a lower rate gives a smaller proof and a longer time",
         [round(r["first_rate_log"]) for r in recovery_rates] == [4, 5, 6]
         and products_of[1] == min(products_of)
-        and hk["rate_logs"][0] == 5
+        and he["rate_logs"][0] == 5
         and [r["prove_ms"] for r in recovery_rates] == sorted(r["prove_ms"] for r in recovery_rates)
         and [r["proof_bytes"] for r in recovery_rates]
         == sorted((r["proof_bytes"] for r in recovery_rates), reverse=True),
@@ -11672,22 +12730,20 @@ def define_figures():
         )
         and replay["recovery"]["padded_log"] == replay["action"]["padded_log"] + 1,
     )
-    # The grid's shape: the product trees in Hinoki and in the BitZ proof of concept, and the
-    # shapes of the measured circuit that are plotted.
+    # The grid's shape: the product trees in Hinoki, by the replay, and in the BitZ proof of
+    # concept.
     shapes = {
         round(r["rows_log"]): r
         for r in HINOKI_PROFILE_ROWS
         if r["circuit"] == "recovery"
         and all(r[k] == v for k, v in dict(HINOKI_PROFILE, rows_log=r["rows_log"]).items())
-        and r["first_rate_log"] == hk["rate_logs"][0]
+        and r["first_rate_log"] == he["rate_logs"][0]
     }
-    own, wide = hk["rows_log"], min(BITZ_SHAPE_ROWS)
+    own, wide = he["rows_log"], min(BITZ_SHAPE_ROWS)
     flat = 15  # the earlier recovery circuit's time is level in any shape of up to these rows
     padded = replay["recovery"]["padded_log"]
     trees = {e: shapes[e]["product_reduction_ms"] for e in shapes}
     poc = {e: BITZ_SHAPE_ROWS[e]["prove_gp_ms"] for e in BITZ_SHAPE_ROWS}
-    js_shapes = HINOKI_SHAPE_MEDIANS
-    js_least = min(map(hinoki_shape_product, js_shapes))
     recovery_product = {e: r["prove_ms"] * r["proof_bytes"] for e, r in shapes.items()}
     fig("hinoki_shape_bits", tex_pow2(padded))
     fig("hinoki_shape_own_rows", tex_pow2(own))
@@ -11706,49 +12762,15 @@ def define_figures():
     fig(
         "hinoki_shape_knee_recovery_rows", tex_pow2(min(recovery_product, key=recovery_product.get))
     )
-    fig("hinoki_shape_threshold_pct", round(100 * (HINOKI_SHAPE_THRESHOLD - 1)))
-    fig("hinoki_shape_plotted_min_rows", tex_pow2(min(HINOKI_PLOTTED_SHAPES)))
-    fig("hinoki_shape_plotted_max_rows", tex_pow2(max(HINOKI_PLOTTED_SHAPES)))
-    fig("hinoki_shape_plotted", len(HINOKI_PLOTTED_SHAPES))
-    level = [e for e in js_shapes if e <= own]
-    fig("hinoki_shape_js_level_min_rows", tex_pow2(min(level)))
-    fig(
-        "hinoki_shape_js_spread_pct",
-        sig(
-            100
-            * (
-                max(js_shapes[e]["prove_ms"] for e in level)
-                / min(js_shapes[e]["prove_ms"] for e in level)
-                - 1
-            ),
-            2,
-        ),
-    )
-    fig("hinoki_shape_js_tall_rows", tex_pow2(own + 1))
-    fig(
-        "hinoki_shape_js_tall_pct",
-        round(100 * (js_shapes[own + 1]["prove_ms"] / js_shapes[own]["prove_ms"] - 1)),
-    )
-    right = lambda c: f'<td style="text-align: right">{c}</td>'
     ms, kbs = lambda x: f"{round(x)} ms", lambda x: f"{sig(x / 1000, 3)} kbytes"
     shape_rows = []
-    for e in sorted(set(shapes) | set(js_shapes) | set(poc)):
-        r, j = shapes.get(e), js_shapes.get(e)
+    for e in sorted(set(shapes) | set(poc)):
+        r = shapes.get(e)
         cells = [
             ms(r["prove_ms"]) if r else "",
+            ms(r["product_reduction_ms"]) if r else "",
             kbs(r["proof_bytes"]) if r else "",
-            ms(j["prove_ms"]) if j else "",
-            ms(j["verify_ms"]) if j else "",
-            kbs(j["proof_bytes"]) if j else "",
-            (
-                "least"
-                if hinoki_shape_product(e) == js_least
-                else f"+{sig(100 * (hinoki_shape_product(e) / js_least - 1), 2)}%"
-            )
-            if j
-            else "",
-            "yes" if e in HINOKI_PLOTTED_SHAPES else ("no" if j else ""),
-            f"{sig(poc[e], 3)} ms" if e in poc else "",
+            f"{sig(poc[e], 3)} ms" if e in poc else "",
         ]
         shape_rows.append(f"<tr><td>{tex_pow2(e)}</td>" + "".join(map(right, cells)) + "</tr>")
     fig("hinoki_shape_table_rows", "\n" + "\n".join(shape_rows))
@@ -11777,7 +12799,7 @@ def define_figures():
     )
     guard(
         "hinoki_shape_bytes",
-        "both circuits' proofs grow with each halving of the rows; the earlier recovery circuit's arithmetic reduction grows by over nine tenths of the bytes of the further columns' sums for the three digits, at each halving from 2^17 rows down",
+        "the earlier recovery circuit's proof grows with each halving of the rows; its arithmetic reduction grows by over nine tenths of the bytes of the further columns' sums for the three digits, at each halving from 2^17 rows down",
         all(
             0.9
             < (shapes[e - 1]["reduction_bytes"] - shapes[e]["reduction_bytes"])
@@ -11786,11 +12808,8 @@ def define_figures():
             for e in shapes
             if e - 1 in shapes and e <= own
         )
-        and all(
-            [t[e]["proof_bytes"] for e in sorted(t)]
-            == sorted((r["proof_bytes"] for r in t.values()), reverse=True)
-            for t in (shapes, js_shapes)
-        ),
+        and [shapes[e]["proof_bytes"] for e in sorted(shapes)]
+        == sorted((r["proof_bytes"] for r in shapes.values()), reverse=True),
     )
     guard(
         "hinoki_shape_knee_recovery",
@@ -11803,34 +12822,549 @@ def define_figures():
             if e not in (16, 17)
         ),
     )
-    guard(
-        "hinoki_shape_plotted",
-        "the IronwoodJoinSplit's second run at the prototype's own shape gives the measured proof's size and its time within a hundredth; its proof takes the same time within a twentieth in every measured shape of up to the prototype's rows and over a tenth longer at twice the rows; the product of its time and size is least at the prototype's own shape; and the shapes within the threshold of the least are four consecutive ones, each a configuration of the Hinoki family",
-        js_shapes[own]["proof_bytes"] == hk["proof_bytes"]
-        and abs(js_shapes[own]["prove_ms"] / (1000 * HINOKI_PROVE_S) - 1) < 0.01
-        and max(js_shapes[e]["prove_ms"] for e in level)
-        < 1.05 * min(js_shapes[e]["prove_ms"] for e in level)
-        and js_shapes[own + 1]["prove_ms"] > 1.1 * js_shapes[own]["prove_ms"]
-        and hinoki_shape_product(own) == js_least
-        and HINOKI_PLOTTED_SHAPES == list(range(own - 2, own + 2))
-        and sum(
-            p["family"] == Family.HINOKI_PASTA and "estimated" not in p and "in 2^" in p["label"]
-            for p in points
+    # Tanuki's estimates.
+    tanuki_js = TANUKI_ESTIMATES["ironwood_joinsplit", TANUKI_ROUTE]
+    tanuki_limbs = TANUKI_ESTIMATES["ironwood_joinsplit", KishuMulRoute.LIMBS]
+    tanuki_names = {KishuMulRoute.FINGERPRINT: "fingerprint", KishuMulRoute.LIMBS: "limbs"}
+    tanuki_cell = lambda c: f'<td style="text-align: right">{c}</td>'
+    tanuki_rows = []
+    for (app, route), e in TANUKI_ESTIMATES.items():
+        cells = [
+            millions(e["witness_bits"], 3),
+            *(
+                f"{round(e['parts'][k])} ms"
+                for k in (
+                    "witness",
+                    "trees",
+                    "bit_sumcheck",
+                    "opening",
+                    "commitment",
+                    "grinding",
+                    "constraints",
+                )
+            ),
+            f"{round(e['prove_ms'])} ms",
+            kb(e["proof_bytes"]),
+        ]
+        tanuki_rows.append(
+            f"<tr><td>{HINOKI_APP_TITLES[app]}</td><td>{tanuki_names[route] if APPLICATION_MULTS[app] else 'none in it'}</td>"
+            + "".join(map(tanuki_cell, cells))
+            + "</tr>"
         )
-        == len(HINOKI_PLOTTED_SHAPES),
+    fig("tanuki_rows", "\n" + "\n".join(tanuki_rows))
+    fig("tanuki_digits", TANUKI_OPENING_DIGITS)
+    fig("tanuki_bit_sumcheck_ns", sig(SUMCHECK_BIT_NS, 2))
+    fig("tanuki_limbs_bits_x", sig(tanuki_limbs["witness_bits"] / tanuki_js["witness_bits"], 2))
+    tanuki_parts = tanuki_js["parts"]
+    fig("tanuki_trees_pct", round(100 * tanuki_parts["trees"] / tanuki_js["prove_ms"]))
+    fig("tanuki_witness_ns", sig(WITNESS_BIT_NS, 2))
+    fig("tanuki_witness_ms", round(tanuki_parts["witness"]))
+    fig("kishu_witness_digit_mults", sig(WITNESS_DIGIT_WORD_MULTS, 2))
+    tanuki_sumchecks = tanuki_parts["bit_sumcheck"] + tanuki_parts["constraints"]
+    fig("tanuki_sumchecks_pct", round(100 * tanuki_sumchecks / tanuki_js["prove_ms"]))
+    guard(
+        "tanuki_sumchecks",
+        "the bit sum-check and the constraints together are between a quarter and a third of Tanuki's estimate of the IronwoodJoinSplit",
+        1 / 4 < tanuki_sumchecks / tanuki_js["prove_ms"] < 1 / 3,
+    )
+    fig("tanuki_ijs_ms", round(tanuki_js["prove_ms"]))
+    fig("tanuki_constraints_ms", round(tanuki_parts["constraints"]))
+    fig("tanuki_ijs_kb", kb(tanuki_js["proof_bytes"]))
+    tanuki_kishu = lambda app: (
+        min(
+            tx_work(p, app, "blake3", 1, True)
+            for p in points
+            if p["family"] == Family.KISHU_FP64_CONVENTIONAL
+            and not p.get("zk")
+            and p.get("floor") == DEFAULT_FLOOR
+        )
+        / WORD_MULTS_PER_MS
+    )
+    tanuki_kishu_ms, tanuki_kishu_recovery_ms = map(
+        tanuki_kishu, ("ironwood_joinsplit", "recovery")
+    )
+    tanuki_recovery = TANUKI_ESTIMATES["recovery", TANUKI_ROUTE]
+    fig("tanuki_kishu_ijs_ms", round(tanuki_kishu_ms))
+    fig("tanuki_kishu_recovery_ms", round(tanuki_kishu_recovery_ms))
+    fig("tanuki_recovery_ms", round(tanuki_recovery["prove_ms"]))
+    fig("tanuki_over_kishu_pct", round(100 * (tanuki_js["prove_ms"] / tanuki_kishu_ms - 1)))
+    fig("tanuki_route_bits", fmt(int(round(tanuki_js["route_bits"], -2))))
+    fig(
+        "tanuki_route_bits_pct",
+        round(100 * tanuki_js["route_bits"] / tanuki_js["witness_bits"]),
+    )
+    # Tanuki with zero knowledge.
+    tanuki_zk = TANUKI_ZK_ESTIMATES["ironwood_joinsplit"]
+    tanuki_zk_recovery = TANUKI_ZK_ESTIMATES["recovery"]
+    fig("tanuki_zk_ijs_ms", round(tanuki_zk["prove_ms"]))
+    fig("tanuki_zk_ijs_kb", kb(tanuki_zk["proof_bytes"]))
+    fig("tanuki_zk_ijs_verify_ms", round(sum(tanuki_zk["verify_parts"].values())))
+    fig("tanuki_zk_recovery_ms", round(tanuki_zk_recovery["prove_ms"]))
+    fig("tanuki_zk_over_pct", round(100 * (tanuki_zk["prove_ms"] / tanuki_js["prove_ms"] - 1)))
+    # The Tanuki experiment, measured.
+    tx = TANUKI_EXPERIMENT
+    tx_best, tx_binary, tx_hybrid = (
+        tx[TANUKI_EXPERIMENT_BEST],
+        tx["tanuki-binary"],
+        tx[HINOKI_HYBRID],
+    )
+    for key, value in TANUKI_EXPERIMENT_REVISIONS.items():
+        fig(f"tanuki_experiment_{key}_rev", value[:7])
+    right = lambda c: f'<td style="text-align: right">{c}</td>'
+    fig(
+        "tanuki_experiment_rows",
+        "\n"
+        + "\n".join(
+            f"<tr><td>{what}</td>"
+            + right(f"{round(tx[name]['prove_ms'])} ms")
+            + right(f"{round(tx[name]['verify_ms'])} ms")
+            + right(f"{sig(tx[name]['proof_bytes'] / 1000, 3)} kbytes")
+            + right(f"{round(tx[name]['prove_peak_bytes'] / 1e6)} Mbytes")
+            + "</tr>"
+            for name, what in (
+                (HINOKI_HYBRID, "Hinoki's hybrid, from the same build"),
+                *TANUKI_EXPERIMENT_VARIANTS.items(),
+            )
+        ),
     )
     guard(
-        "hinoki_stages",
-        "in Hinoki's traced proof the product trees of the opening are the largest stage, at over a quarter, and the commitment is under a tenth",
-        hk["stage_ms"]["product_trees"] == max(hk["stage_ms"].values())
-        and hk["stage_ms"]["product_trees"] > hk_stages / 4
-        and hk["stage_ms"]["commitment"] < hk_stages / 10,
+        "tanuki_experiment_control",
+        "the hybrid, measured again in the experiment's build, proves in a time within a hundredth of its own table's",
+        abs(tx_hybrid["prove_ms"] / hy["prove_ms"][0] - 1) < 0.01,
+    )
+    fig(
+        "tanuki_experiment_best_over_pct",
+        round(100 * (tx_best["prove_ms"] / tx_hybrid["prove_ms"] - 1)),
+    )
+    fig(
+        "tanuki_experiment_binary_over_pct",
+        round(100 * (tx_binary["prove_ms"] / tx_hybrid["prove_ms"] - 1)),
     )
     guard(
-        "hinoki_against_prototypes",
-        "Hinoki's measured proof of the IronwoodJoinSplit takes under a hundredth of the PLONK-FRI prototype's time and is under a third of its size",
-        HINOKI_PROVE_S < PLONK_FRI_PROVE_S / 100
-        and hk["proof_bytes"] < PLONK_FRI["proof_bytes"] / 3,
+        "tanuki_experiment_slower",
+        "every variant of the experiment takes longer to prove than the hybrid from the same build",
+        all(tx[name]["prove_ms"] > tx_hybrid["prove_ms"] for name in TANUKI_EXPERIMENT_VARIANTS),
+    )
+    guard(
+        "tanuki_experiment_binary_fastest",
+        "the experiment's fastest variant is the one that keeps the hashes in Hinoki's binary relation",
+        min(TANUKI_EXPERIMENT_VARIANTS, key=lambda name: tx[name]["prove_ms"]) == "tanuki-binary",
+    )
+    guard(
+        "tanuki_experiment_best",
+        "of the experiment's three variants with the hashes in the small field, the one with the gates' advice substituted proves in the least time",
+        min(
+            (name for name in TANUKI_EXPERIMENT_VARIANTS if name != "tanuki-binary"),
+            key=lambda name: tx[name]["prove_ms"],
+        )
+        == TANUKI_EXPERIMENT_BEST,
+    )
+    # By stage, from the traced proofs, beside the estimate with Hinoki's masking.
+    tanuki_zk_parts = tanuki_zk["parts"]
+    estimate_opening = sum(tanuki_zk_parts[k] for k in ("trees", "opening", "grinding"))
+    stage_rows = (
+        (
+            "Building the witness",
+            *(v["witness_ms"] for v in (tx_hybrid, tx_binary, tx_best)),
+            tanuki_zk_parts["witness"],
+        ),
+        (
+            "The commitment",
+            *(v["commit_ms"] for v in (tx_hybrid, tx_binary, tx_best)),
+            tanuki_zk_parts["commitment"],
+        ),
+        (
+            "The reductions over Pallas, or the constraints",
+            tx_hybrid["Pallas_reductions_ms"],
+            tx_binary["constraints_ms"],
+            tx_best["constraints_ms"],
+            tanuki_zk_parts["constraints"],
+        ),
+        (
+            "The bit sum-check",
+            *(v["bit_sumcheck_ms"] for v in (tx_hybrid, tx_binary, tx_best)),
+            tanuki_zk_parts["bit_sumcheck"],
+        ),
+        (
+            "The opening",
+            *(v["opening_ms"] for v in (tx_hybrid, tx_binary, tx_best)),
+            estimate_opening,
+        ),
+    )
+    ms_cell = lambda x: right("not charged" if x is None else f"{round(x)} ms")
+    fig(
+        "tanuki_experiment_stage_rows",
+        "\n"
+        + "\n".join(
+            f"<tr><td>{name}</td>" + "".join(map(ms_cell, cells)) + "</tr>"
+            for name, *cells in stage_rows
+        )
+        + "\n<tr><td>A proof</td>"
+        + "".join(
+            ms_cell(x)
+            for x in (
+                *(v["traced_prove_ms"] for v in (tx_hybrid, tx_binary, tx_best)),
+                tanuki_zk["prove_ms"],
+            )
+        )
+        + "</tr>",
+    )
+    guard(
+        "tanuki_experiment_stages_sum",
+        "the stages of the experiment's best variant sum to its traced proof within a hundredth",
+        abs(sum(row[3] for row in stage_rows) / tx_best["traced_prove_ms"] - 1) < 0.01,
+    )
+    guard(
+        "tanuki_experiment_opening_side",
+        "the commitment and the opening of the experiment's best variant are each within a tenth of the estimate's with Hinoki's masking",
+        abs(tx_best["commit_ms"] / tanuki_zk_parts["commitment"] - 1) < 0.1
+        and abs(tx_best["opening_ms"] / estimate_opening - 1) < 0.1,
+    )
+    guard(
+        "tanuki_experiment_opening_faster",
+        "the opening of the experiment's best variant takes under four fifths of the hybrid's",
+        tx_best["opening_ms"] < 0.8 * tx_hybrid["opening_ms"],
+    )
+    fig("tanuki_experiment_bits_ms", round(tx_best["bit_sumcheck_ms"]))
+    fig("tanuki_experiment_bits_binary_ms", round(tx_binary["bit_sumcheck_ms"]))
+    guard(
+        "tanuki_experiment_bits",
+        "the experiment's bit sum-check takes over three times as long where the hashes are words over the small field as where they are kept in the binary relation",
+        tx_best["bit_sumcheck_ms"] > 3 * tx_binary["bit_sumcheck_ms"],
+    )
+    fig("tanuki_experiment_constraints_ms", round(tx_best["constraints_ms"]))
+    fig("tanuki_experiment_native_ms", round(tx_best["constraints_native_ms"]))
+    fig("tanuki_experiment_native_products", fmt(round(tx_best["tanuki_native_products"])))
+    experiment_product_ns = (
+        1e6 * tx_best["constraints_native_ms"] / tx_best["tanuki_native_products"]
+    )
+    fig("tanuki_experiment_product_ns", sig(experiment_product_ns, 3))
+    fig("tanuki_experiment_quotient_ms", round(tx_best["constraints_integer_quotient_ms"]))
+    fig("tanuki_experiment_projections_ms", round(tx_best["constraints_projections_ms"]))
+    fig("tanuki_experiment_quotient_bits", fmt(round(tx_best["tanuki_quotient_bits"])))
+    guard(
+        "tanuki_experiment_native",
+        "the hashes' products are over two thirds of the constraints' stage of the experiment's best variant",
+        tx_best["constraints_native_ms"] > 2 / 3 * tx_best["constraints_ms"],
+    )
+    experiment_sumchecks = tx_best["bit_sumcheck_ms"] + tx_best["constraints_ms"]
+    estimate_sumchecks = tanuki_zk_parts["bit_sumcheck"] + tanuki_zk_parts["constraints"]
+    fig("tanuki_experiment_sumchecks_ms", round(experiment_sumchecks))
+    fig("tanuki_estimate_sumchecks_ms", round(estimate_sumchecks))
+    guard(
+        "tanuki_experiment_sumchecks",
+        "the two sum-checks of the experiment's best variant together take between four and six times what the estimate charges for its own",
+        4 < experiment_sumchecks / estimate_sumchecks < 6,
+    )
+    guard(
+        "experiment_product_over_term",
+        "a product of two hash bits in the Tanuki experiment is measured at between eight and fourteen times what a constraint's product term is charged",
+        8 < experiment_product_ns / SUMCHECK_BIT_NS < 14,
+    )
+    guard(
+        "tanuki_zk_pallas_layers",
+        "the two layers of Hinoki's masking over Pallas add under a tenth of what its full masking adds",
+        0
+        < HINOKI_VARIANTS["masked"]["prove_ms"] - HINOKI_VARIANTS["layer-folds"]["prove_ms"]
+        < (HINOKI_VARIANTS["masked"]["prove_ms"] - HINOKI_VARIANTS["plain"]["prove_ms"]) / 10,
+    )
+    fig("hinoki_masking_commitment_pct", round(100 * (HINOKI_MASKING["commitment"] - 1)))
+    fig("hinoki_masking_sumcheck_pct", round(100 * (HINOKI_MASKING["sumcheck"] - 1)))
+    fig("hinoki_masking_beep_pct", round(100 * (HINOKI_MASKING["beep"] - 1)))
+    fig("hinoki_masking_rest_pct", sig(100 * abs(HINOKI_MASKING["rest"] - 1), 2))
+    tanuki_zk_kishu = lambda app: (
+        min(
+            tx_work(p, app, "blake3", 1, True)
+            for p in points
+            if p["family"] == Family.KISHU_FP64_CONVENTIONAL
+            and p.get("zk")
+            and p.get("floor") == DEFAULT_FLOOR
+        )
+        / WORD_MULTS_PER_MS
+    )
+    tanuki_zk_kishu_ms = tanuki_zk_kishu("ironwood_joinsplit")
+    fig("tanuki_zk_kishu_ijs_ms", round(tanuki_zk_kishu_ms))
+    fig("tanuki_zk_hinoki_ms", round(hy["prove_ms"][0]))
+    guard(
+        "tanuki_zk_masking",
+        "by Hinoki's two profiles, masking adds over a quarter to the commitment, between a tenth and a quarter to the bit sum-check, and over a half to BEEP's work less its grinding, and changes the rest of a proof by under a twentieth",
+        HINOKI_MASKING["commitment"] > 1.25
+        and 1.1 < HINOKI_MASKING["sumcheck"] < 1.25
+        and HINOKI_MASKING["beep"] > 1.5
+        and abs(HINOKI_MASKING["rest"] - 1) < 0.05,
+    )
+    guard(
+        "tanuki_zk",
+        "with Hinoki's masking Tanuki's estimated proof of the IronwoodJoinSplit takes between a twentieth and a tenth longer than with none",
+        1.05 < tanuki_zk["prove_ms"] / tanuki_js["prove_ms"] < 1.1,
+    )
+    guard(
+        "tanuki_zk_against_hinoki",
+        "with Hinoki's masking Tanuki's estimated proof of the IronwoodJoinSplit takes between seven tenths and four fifths of the measured proof of Hinoki's hybrid",
+        0.7 < tanuki_zk["prove_ms"] / hy["prove_ms"][0] < 0.8,
+    )
+    guard(
+        "tanuki_zk_against_kishu",
+        "with Hinoki's masking Tanuki's estimated proof of the IronwoodJoinSplit takes between seven tenths and four fifths of the model's one proof by Kishu with zero knowledge at the default floor",
+        0.7 < tanuki_zk["prove_ms"] / tanuki_zk_kishu_ms < 0.8,
+    )
+    guard(
+        "tanuki_zk_points",
+        "Tanuki has a configuration with zero knowledge for each without, carrying the same applications",
+        sorted(
+            tuple(sorted(p["measured"])) for p in points if p["family"] == Family.TANUKI and p["zk"]
+        )
+        == sorted(
+            tuple(sorted(p["measured"]))
+            for p in points
+            if p["family"] == Family.TANUKI and not p["zk"]
+        ),
+    )
+    # The verifier's share for the column sums of one proof.
+    tanuki_sums_ms = tanuki_js["verify_parts"]["sums"]
+    kishu_sums_ms = (
+        2
+        * (fingerprint_row_weights(22, COLUMN_TERMS_LOG_KISHU) + kishu_fingerprint_proof_sums(22))
+        / WORD_MULTS_PER_MS
+    )
+    fig("tanuki_verify_sums_ms", sig(tanuki_sums_ms, 2))
+    fig("kishu_verify_sums_ms", sig(kishu_sums_ms, 2))
+    guard(
+        "column_sum_verifier_share",
+        "for one proof of the IronwoodJoinSplit the verifier's work on the fingerprint route's sums is under a tenth of Tanuki's estimated verifier, and for Kishu at a step of 2^22 digits it is under a quarter of a millisecond",
+        tanuki_sums_ms < sum(tanuki_js["verify_parts"].values()) / 10 and kishu_sums_ms < 0.25,
+    )
+    # The verifier: Hinoki's stages, and Tanuki's estimate from them.
+    vtotal = sum(vstages.values())
+    fig("hinoki_verify_stages_ms", sig(vtotal, 3))
+    fig("hinoki_verify_binary_ms", sig(vstages["binary"], 3))
+    fig("hinoki_verify_binary_pct", round(100 * vstages["binary"] / vtotal))
+    fig("hinoki_verify_binary_gate_ns", round(1e6 * vstages["binary"] / hk["binary_gates"]))
+    fig("hinoki_verify_opening_ms", sig(vstages["opening"] + vstages["opening_weights"], 3))
+    fig("hinoki_verify_bits_ms", sig(vstages["bits"], 3))
+    fig("hinoki_verify_products_ms", sig(vstages["pallas"] + vstages["batch"], 3))
+    fig(
+        "hinoki_verify_fixed_ms",
+        round(vstages["opening"] + vstages["opening_weights"] + vstages["bits"]),
+    )
+    guard(
+        "hinoki_verify_stages",
+        "the stages of Hinoki's verifier sum to the benchmark's own median for decoding and verifying within a fiftieth; the binary relation is over half of it; and the opening with the bit sum-check, which follow neither the products nor the gates, are over a quarter",
+        abs(vtotal / hk_verify - 1) < 0.02
+        and vstages["binary"] > vtotal / 2
+        and vstages["opening"] + vstages["opening_weights"] + vstages["bits"] > vtotal / 4,
+    )
+    tanuki_v = tanuki_js["verify_parts"]
+    tanuki_v_ms = sum(tanuki_v.values())
+    fig("tanuki_verify_ms", round(tanuki_v_ms))
+    fig("tanuki_verify_opening_ms", sig(tanuki_v["opening"], 3))
+    fig("tanuki_verify_constraints_ms", sig(tanuki_v["constraints"], 2))
+    fig(
+        "tanuki_verify_recovery_ms",
+        round(sum(TANUKI_ESTIMATES["recovery", TANUKI_ROUTE]["verify_parts"].values())),
+    )
+    guard(
+        "tanuki_verify",
+        "Tanuki's estimated verifier for the IronwoodJoinSplit takes under a third of Hinoki's measured one, and the evaluation of the constraints is over half of it",
+        tanuki_v_ms < hk_verify / 3 and tanuki_v["constraints"] > tanuki_v_ms / 2,
+    )
+    guard(
+        "decider_one_proof",
+        "every one-proof configuration of Hinoki and Tanuki has a decider for each circuit that it carries; and what a Kishu decider adds for the IronwoodJoinSplit by the fingerprint route with no proof-carrying data is the constraints' part of Tanuki's verifier",
+        all(
+            set(p["verify_by_app"]) == set(p["measured"])
+            for p in points
+            if p["family"] in (Family.HINOKI_PASTA, Family.TANUKI)
+        )
+        and abs(
+            PIOP_WORK["ironwood_joinsplit"].verifier[KISHU_ARITH[TANUKI_ROUTE]][HashPolicy.BLAKE3]
+            / WORD_MULTS_PER_MS
+            - tanuki_v["constraints"]
+        )
+        < 0.01,
+    )
+    tanuki_hash = {
+        app: (
+            TANUKI_ESTIMATES[app, TANUKI_ROUTE]["prove_ms"],
+            HINOKI_ESTIMATES[app, "hashes"]["prove_ms"],
+        )
+        for app, design in HINOKI_ESTIMATES
+        if design == "hashes" and (app, TANUKI_ROUTE) in TANUKI_ESTIMATES
+    }
+    fig("tanuki_bonsai_ms", round(tanuki_hash["bonsai"][0]))
+    fig("tanuki_leansphincs_blake3_ms", round(tanuki_hash["leansphincs_blake3"][0]))
+    fig("tanuki_hinoki_bonsai_s", sig(tanuki_hash["bonsai"][1] / 1000, 3))
+    fig("tanuki_hinoki_leansphincs_blake3_s", sig(tanuki_hash["leansphincs_blake3"][1] / 1000, 3))
+    fig("tanuki_hash_apps", len(tanuki_hash))
+    tanuki_hash_ratios = [t / h for t, h in tanuki_hash.values()]
+    fig("tanuki_hash_min_pct", round(100 * min(tanuki_hash_ratios)))
+    fig("tanuki_hash_max_pct", round(100 * max(tanuki_hash_ratios)))
+    guard(
+        "tanuki_hash_apps",
+        "for every application of hashes alone that both price, a Bonsai verifier and a leanSPHINCS verifier with BLAKE3 among them, Tanuki's estimated proof takes under two thirds of Hinoki's estimated one",
+        max(tanuki_hash_ratios) < 2 / 3
+        and all(app in tanuki_hash for app in ("bonsai", "leansphincs_blake3")),
+    )
+    sha3_apps = [app for app, design in HINOKI_ESTIMATES if design == "hashes" and "keccak" in app]
+    sha3_bits = {
+        app: (
+            tanuki_application(app, TANUKI_ROUTE)["witness_bits"],
+            HINOKI_ESTIMATES[app, "hashes"]["witness_bits"],
+        )
+        for app in sha3_apps
+    }
+    fig(
+        "tanuki_sha3_bits_x",
+        sig(statistics.mean(t / h for t, h in sha3_bits.values()), 2),
+    )
+    guard(
+        "tanuki_hash_sha3",
+        "the applications hashed with SHA-3 that Hinoki prices have no estimate for Tanuki: its witness for each is over twice Hinoki's and pads beyond the priced lengths",
+        bool(sha3_apps)
+        and all((app, TANUKI_ROUTE) not in TANUKI_ESTIMATES for app in sha3_apps)
+        and all(t > 2 * h for t, h in sha3_bits.values()),
+    )
+    # Tanuki against the measured Hinoki proof of the IronwoodJoinSplit, part by part.
+    hk_untraced = HINOKI_PROVE_S * 1000 / hk["traced_prove_ms"]
+    hst = {k: v * hk_untraced for k, v in hk["stage_ms"].items()}
+    hk_by_part = hinoki_parts(hk)
+    # The rows are against the hybrid, which is masked, so Tanuki's side is its estimate with
+    # Hinoki's masking. The hybrid's stages are its traced proofs', scaled to its untraced one.
+    hy_row = HINOKI_HYBRID_VARIANTS[HINOKI_HYBRID]
+    hy_untraced = hy_row["prove_ms"] / hy_row["traced_prove_ms"]
+    hy_binary = hy_row["opening_binary_claim_ms"] + hy_row["opening_ring_switch_ms"]
+    tz = tanuki_zk["parts"]
+    against = [
+        (name, h * hy_untraced, tanuki)
+        for name, h, tanuki in (
+            ("Building the witness", hy_row["witness_ms"], tz["witness"]),
+            ("The commitment", hy_row["commit_ms"], tz["commitment"]),
+            (
+                "The reductions over Pallas, or the constraints",
+                hy_row["Pallas_reductions_ms"],
+                tz["constraints"],
+            ),
+            ("The bit sum-check", hy_row["bit_sumcheck_ms"], tz["bit_sumcheck"]),
+            ("The product trees", hy_row["opening_product_reduction_ms"], tz["trees"]),
+            ("The binary relation's claim, and the ring switch", hy_binary, 0),
+            (
+                "The rest of the opening, with its grinding",
+                hy_row["opening_ms"] - hy_row["opening_product_reduction_ms"] - hy_binary,
+                tz["opening"] + tz["grinding"],
+            ),
+        )
+    ]
+    (
+        against_witness,
+        against_commitment,
+        against_constraints,
+        against_bits,
+        against_trees,
+        against_binary,
+        against_rest,
+    ) = (name for name, _, _ in against)
+    against_cell = lambda x: f'<td style="text-align: right">{round(x)} ms</td>'
+    fig(
+        "tanuki_against_hinoki_rows",
+        "\n"
+        + "\n".join(
+            f"<tr><td>{name}</td>{against_cell(h)}{against_cell(t)}{against_cell(h - t)}</tr>"
+            for name, h, t in against
+        )
+        + "\n<tr><td>A proof</td>"
+        + against_cell(sum(h for _, h, _ in against))
+        + against_cell(sum(t for _, _, t in against))
+        + against_cell(sum(h - t for _, h, t in against))
+        + "</tr>",
+    )
+    lift_bits_share = hk["binary_bits"] / hk["witness_bits"]
+    lift_min = lift_bits_share * hst["product_trees"]
+    lift_max = lift_bits_share * hk_by_part["bits"] * hk_untraced
+    tanuki_saving = hy["prove_ms"][0] - tanuki_zk["prove_ms"]
+    savings = {name: h - t for name, h, t in against}
+    by_saving = sorted(savings, key=savings.get, reverse=True)
+    fig("hinoki_binary_lift_min_ms", round(lift_min))
+    fig("hinoki_binary_lift_max_ms", round(lift_max))
+    hybrid_separate_ms = (
+        HINOKI_HYBRID_VARIANTS[HINOKI_HYBRID_JOINED]["prove_ms"]
+        - HINOKI_HYBRID_VARIANTS[HINOKI_HYBRID]["prove_ms"]
+    )
+    fig("tanuki_saving_ms", round(tanuki_saving))
+    fig("tanuki_saving_pct", round(100 * tanuki_saving / hy["prove_ms"][0]))
+    fig("tanuki_bits_over_hinoki_x", sig(tanuki_js["witness_bits"] / hy_row["witness_bits"], 2))
+    guard(
+        "tanuki_against_hinoki_sums",
+        "part by part, Tanuki's estimate with Hinoki's masking and the hybrid's measured proof of the IronwoodJoinSplit each sum to the whole within a hundredth",
+        abs(sum(h for _, h, _ in against) / hy["prove_ms"][0] - 1) < 0.01
+        and abs(sum(t for _, _, t in against) / tanuki_zk["prove_ms"] - 1) < 0.01,
+    )
+    guard(
+        "tanuki_against_hinoki",
+        "having no binary relation to open is the largest of Tanuki's savings against the hybrid's measured proof of the IronwoodJoinSplit",
+        by_saving[0] == against_binary,
+    )
+    guard(
+        "tanuki_against_hinoki_witness",
+        "against the hybrid's measured proof of the IronwoodJoinSplit, building the witness is the second largest of Tanuki's savings",
+        by_saving[1] == against_witness,
+    )
+    guard(
+        "tanuki_against_hinoki_bits",
+        "Tanuki's bit sum-check for the IronwoodJoinSplit is estimated within a twentieth of the hybrid's measured one",
+        abs(savings[against_bits]) < dict((n, h) for n, h, _ in against)[against_bits] / 20,
+    )
+    guard(
+        "tanuki_against_hinoki_trees",
+        "Tanuki's product trees for the IronwoodJoinSplit are estimated to take longer than the hybrid's measured ones, by between a quarter and a half",
+        1.25 < tz["trees"] / dict((n, h) for n, h, _ in against)[against_trees] < 1.5,
+    )
+    guard(
+        "tanuki_against_hinoki_constraints",
+        "Tanuki's constraints are estimated to take longer than the hybrid's reductions over Pallas are measured to, for the IronwoodJoinSplit",
+        savings[against_constraints] < 0,
+    )
+    guard(
+        "tanuki_more_bits",
+        "Tanuki's witness for the IronwoodJoinSplit has more bits than the hybrid's, by under a tenth, and pads to the same length",
+        1 < tanuki_js["witness_bits"] / hy_row["witness_bits"] < 1.1
+        and 2 ** tanuki_js["padded_log"] == hy_row["padded_bits"],
+    )
+    guard(
+        "tanuki_binary_lift",
+        "what the hybrid measures for keeping the binary relation's bits out of the lift is between nine tenths of the least that the earlier prover's stages predicted and the most",
+        0.9 * lift_min < hybrid_separate_ms < lift_max,
+    )
+    guard(
+        "tanuki_route",
+        "for the IronwoodJoinSplit the limb route takes over one and a half times the witness bits of the fingerprint route, and its estimated proof takes longer in every part but the grinding; Tanuki's configurations take the fingerprint route",
+        tanuki_limbs["witness_bits"] > 1.5 * tanuki_js["witness_bits"]
+        and all(tanuki_limbs["parts"][k] > tanuki_parts[k] for k in tanuki_parts if k != "grinding")
+        and TANUKI_ROUTE == KishuMulRoute.FINGERPRINT,
+    )
+    guard(
+        "tanuki_parts",
+        "in Tanuki's estimate of the IronwoodJoinSplit by the fingerprint route the product trees are the largest part, at between three tenths and two fifths",
+        tanuki_parts["trees"] == max(tanuki_parts.values())
+        and 0.3 < tanuki_parts["trees"] / tanuki_js["prove_ms"] < 0.4,
+    )
+    fig(
+        "tanuki_under_hinoki_pct",
+        round(100 * (1 - tanuki_js["prove_ms"] / (1000 * HINOKI_PROVE_S))),
+    )
+    guard(
+        "tanuki_against_others",
+        "Tanuki's estimated proof of the IronwoodJoinSplit takes between three fifths and seven tenths of Hinoki's measured time with no masking",
+        0.6 < tanuki_js["prove_ms"] / (1000 * HINOKI_PROVE_S) < 0.7,
+    )
+    guard(
+        "tanuki_against_kishu",
+        "Tanuki's estimated proof of the IronwoodJoinSplit takes longer than the model's one proof by Kishu with conventional hashes, no zero knowledge, and no proof-carrying data at the default floor, by between a quarter and two fifths",
+        1.25 < tanuki_js["prove_ms"] / tanuki_kishu_ms < 1.4,
+    )
+    guard(
+        "tanuki_against_kishu_recovery",
+        "Tanuki's estimated proof of a recovery transaction of one input takes less time than the model's one proof by Kishu with conventional hashes, no zero knowledge, and no proof-carrying data at the default floor",
+        tanuki_recovery["prove_ms"] < tanuki_kishu_recovery_ms,
     )
     guard(
         "ironwood_joinsplit_families",
@@ -11909,7 +13443,7 @@ def define_figures():
     js_outputs = IRONWOOD_JOINSPLIT_OUTPUTS * ironwood_output_part(js_route)[0]
     fig(
         "ironwood_joinsplit_outputs_pct",
-        round(100 * js_outputs / APP[js][js_p["arith"]][HashPolicy.BLAKE3]),
+        round(100 * js_outputs / APP[js][one_p["arith"]][HashPolicy.BLAKE3]),
     )
     fig(
         "app_ironwood_joinsplit_level3_kishu",
@@ -11918,15 +13452,18 @@ def define_figures():
     guard(
         "ironwood_joinsplit_outputs_small",
         "in Kishu the IronwoodJoinSplit's two outputs are under a third of its digits",
-        js_outputs < APP[js][js_p["arith"]][HashPolicy.BLAKE3] / 3,
+        js_outputs < APP[js][one_p["arith"]][HashPolicy.BLAKE3] / 3,
     )
     guard(
         "ironwood_joinsplit_one_step",
-        "at the 147-bit floor, with proof-carrying data Kishu's best configuration for the IronwoodJoinSplit takes two steps, and one proof with no proof-carrying data, which makes the opening proof too, takes longer than those steps",
-        js_w < one_w and tx_steps(js_p, js, HashPolicy.BLAKE3) == 2,
+        "at the 147-bit floor, with proof-carrying data Kishu's best configuration for the IronwoodJoinSplit takes two steps, by the limb route, and one proof with no proof-carrying data, which is by the fingerprint route and makes the opening proof too, takes less time than those steps, by between a fifth and a quarter",
+        0.75 * js_w < one_w < 0.8 * js_w
+        and tx_steps(js_p, js, HashPolicy.BLAKE3) == 2
+        and kishu_route(js_p["arith"]) == KishuMulRoute.LIMBS
+        and js_route == KishuMulRoute.FINGERPRINT,
     )
     # The IronwoodJoinSplit by part, in Kishu's digits by its best configuration's route.
-    js_a = js_p["arith"]
+    js_a = one_p["arith"]
     assert one170_p["arith"] == js_a
     js_fixed = sinsemilla_commit_units(js_a, 0)
     js_keys = recovery_key_part(js_route)[0] - recovery_qk_units(js_a)
@@ -13843,7 +15380,7 @@ def define_figures():
     fig("kishu21_poseidon_prover", sci(k_p["prover"]))
     sum_bytes, sum_mults, sum_bits = (BOOL_CHECK["sumcheck"][i] for i in (1, 3, 4))
     for f in KISHU:
-        least = min(p["step_rank"] for p in points if p["family"] == f)
+        least = min(p["step_rank"] for p in points if p["family"] == f and not p.get("nopcd_only"))
         fig(f"{f.value}_min_step", tex_step(step_label(round(2**least))))
     fig("pasta_q64_17_blake3_prover", sci(q_b["prover"]))
     fig("kishu_vs_pasta_q64_blake3_prover", sig(q_b["prover"] / k_b["prover"]))
@@ -14380,6 +15917,7 @@ PROSE_FILES = (
     "kishu-circuits.md",
     "hinoki-arithmetization.md",
     "hinoki-measurements.md",
+    "tanuki.md",
     "hardware-wallets.md",
     "zoodles.md",
     "zoodles-epoch-set.md",
@@ -14521,6 +16059,16 @@ data = dict(
             for a, by_policy in by_arith.items()
         }
         for app, by_arith in PIOP_WORK.items()
+    },
+    # What the decider of one proof with no proof-carrying data adds for the application,
+    # for a configuration whose decider is otherwise the check of a commitment's opening.
+    verify_piop={
+        app: {
+            a.value: {hp.value: work for hp, work in by_policy.items()}
+            for a, by_policy in by_arith.verifier.items()
+        }
+        for app, by_arith in PIOP_WORK.items()
+        if isinstance(by_arith, StatementWork)
     },
     alternatives={
         app: {
@@ -14697,6 +16245,7 @@ def write_book_files(page, data_json):
         "kishu-circuits": ("kishu-circuits.md", "kishu/circuits.html"),
         "hinoki-arithmetization": ("hinoki-arithmetization.md", "hinoki/arithmetization.html"),
         "hinoki-measurements": ("hinoki-measurements.md", "hinoki/measurements.html"),
+        "tanuki": ("tanuki.md", "tanuki.html"),
         "hardware-wallets": (
             "hardware-wallets.md",
             "../zoodles/spend-authorization/hardware-wallets.html",
