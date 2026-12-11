@@ -9106,3 +9106,42 @@ two sentences on it come out when the specification is corrected.
 **Open, beyond the pages' own lists**: a rho at or above the field's modulus is not a canonical
 encoding, and the IronwoodJoinSplit types an input's rho as a field element, so a later spend of a
 recovered note needs that statement changed or another one.
+
+## 2026-12-11, afternoon: the shielded protocol's overview and the commitment trees' rehashing
+
+Branch `recovery-statements`, draft zcash/pqzcash#55, pushed up to the statements' first commit.
+
+**The user's edits**, reviewed and built here: the interim protocol's and the shielded protocol's
+overview pages, which name the statements SproutToIronwood, SaplingToIronwood, OrchardToIronwood,
+and IronwoodJoinSplit, and say that the Ironwood pool is retained and why; and a new page,
+"Commitment tree rehashing", in the book under the shielded protocol.
+
+**Rehashing** (the user agreed): for Sapling, Orchard, and Ironwood it is needed for soundness,
+since a Pedersen hash and Sinsemilla are not collision-resistant against a
+discrete-logarithm-breaking adversary. For Sprout it is an optimization.
+
+**The tree hash is not yet chosen** (the user). Its output length is a parameter,
+$\ell^{\mathsf{pool}}_{\mathsf{MerkleRehash}}$. If BLAKE3 is chosen, the page gives how: keyed, with
+a 32-byte key of a prefix, the pool's name, the layer, and the position, so that every hash in
+every tree has a key of its own. A leaf's layer is a tag, and a leaf's input is each statement's.
+
+**The leaves**: Sprout's holds the note commitment alone, with no ciphertext (the user). Sapling's,
+and Orchard's with the ciphertext, hold the commitment, the ephemeral key, the ciphertext's first
+52 bytes, and a digest of its other bytes by a hash that is not yet chosen. Orchard's by the
+derivations alone holds the commitment.
+
+**Review findings left open**, for the user to rule on:
+
+- The IronwoodJoinSplit's page and the model take BLAKE2b-384 for the tree at the 170-bit floor;
+  the tree page's BLAKE3 form has no counterpart for it.
+- The shielded page says that inputs share spend authority; the Sprout statement has a spending
+  key for each input.
+- The pool names in the tree hash's key have no entry for Ironwood, whose tree is rehashed too.
+- The pages are titled "Recovery from ..." where the overview says "...ToIronwood".
+- Three terms for one event: "closed to note creation", "the Sapling pool commitment freeze", and
+  "the freeze".
+- The overview links ZIP 273, which the local copy of the ZIPs does not have.
+- The Sapling and Orchard statements' digest of the ciphertext's other bytes has no definition.
+
+**Next** (the user): the recovery circuits for Orchard, Sapling, and Sprout, as records of
+operations in the model.
