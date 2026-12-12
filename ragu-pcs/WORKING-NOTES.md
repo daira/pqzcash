@@ -9145,3 +9145,39 @@ derivations alone holds the commitment.
 
 **Next** (the user): the recovery circuits for Orchard, Sapling, and Sprout, as records of
 operations in the model.
+
+## 2026-12-11, evening: the statements' names, the leaves, and the tree hash's two forms
+
+Branch `recovery-statements`, draft zcash/pqzcash#55, pushed; its description is up to date with
+the pages.
+
+**Two terms, consistently** (the user): "the ⟨pool⟩ToIronwood statement" for the three statements,
+in titles, text, and the book's contents; and "closed to note creation" for a pool that takes no
+more notes, in place of "the freeze" and "frozen". "ZIP 2005's Recovery Statement" is that ZIP's own
+name and stays. The Zoodles section's page on recovery from Ironwood still says "frozen", of a
+different event, and was left.
+
+**The tree hash** (the user) is expected to be BLAKE3 or BLAKE2b-384. Each hash is addressed by its
+pool, layer, and position: in BLAKE3's key, or in BLAKE2b's 16-byte personalization. Depths are
+assumed to be at most 32, so a position takes 32 bits and a layer one byte. The pool names include
+Ironwood. $\textsf{LEAF\_TAG}$ is $\mathtt{0xFF}$.
+
+**A leaf** is a byte sequence chosen by each statement, zero-padded to the hash's output length if
+shorter. Sprout's, and Orchard's by the derivations alone, is the note commitment itself. A leaf
+that holds a ciphertext is compressed with the leaf tag.
+
+**The plaintext's fields** (the user) are auxiliary inputs in the Sapling and Orchard statements,
+and the decrypted bytes are checked to equal their encoding. Orchard's lead byte is the constant.
+
+**Sprout** (the user) was closed to note creation at NU7, by ZIP 2003, which disallowed version 4
+transactions. Sprout transfers can only be in version 4 transactions, so the ZIP also ended the
+spending of Sprout notes by JoinSplits (the user confirmed). The Sprout page no longer lists either
+as unsettled.
+
+**Of the review's findings above**, these are closed: BLAKE2b-384's counterpart on the tree page,
+the pool name for Ironwood, the pages' titles, and the terms for the closing. Still open: shared
+spend authority against Sprout's key for each input; the digest of a ciphertext's
+other bytes; and the two forms' different spellings of the ZIP prefix.
+
+**Next** (the user): the recovery circuits for Orchard, Sapling, and Sprout, as records of
+operations in the model.
