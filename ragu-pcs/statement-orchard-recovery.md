@@ -18,9 +18,12 @@ settled](#what-is-not-settled) lists the points that are open.
 ## The statement, by the derivations alone
 
 The notation, the types, and the inputs are the IronwoodJoinSplit's, and so are its conditions for
-the keys, for each output, and for balance. The outputs are Ironwood notes. The rehashed tree is the
-Orchard pool's, [rehashed once](commitment-tree-hash.md) after the pool has been *closed to note
-creation*.
+the keys, for each output, and for balance, with one change. The outputs are Ironwood notes, and an
+output's $\text{ρ}$ is made from the input's nullifier by a [hash to the twist of
+Pallas](output-rho.md),
+$\text{ρ}^{\mathsf{new}}_j = \mathsf{HashToTwist}_x(\texttt{“Orchard”}, \mathsf{nf}^{\mathsf{old}}_j)$.
+The rehashed tree is the Orchard pool's, [rehashed once](commitment-tree-hash.md) after the pool has
+been *closed to note creation*.
 
 For each input $i \in \{1, 2\}$, the conditions are the IronwoodJoinSplit's with the commitment's
 randomness derived as Orchard derives it:
@@ -103,9 +106,12 @@ the memo are not checked.
 
 Decryption fixes $\mathsf{rseed}$ and $\mathsf{v}$, but for a fixed $\mathsf{ivk}$ a free
 $\mathsf{g_d}$ still changes the commitment's opening without changing $\mathsf{rcm}$. So
-$\mathsf{g_d}$ has to be pinned. There are two ways, and both are to be costed.
+$\mathsf{g_d}$ has to be pinned. With it pinned, a note is a function of $\mathsf{ivk}$, the
+ciphertext, and $\text{ρ}$, so each query to the hash that gives $\mathsf{rcm}$ has one opening to
+try. With it free, an opening is a claw between that hash and Sinsemilla's part of the commitment,
+and the argument would need an assumption about the second.
 
-**By the diversifier.** The plaintext's diversifier gives the base:
+**By the diversifier**, which is the way taken. The plaintext's diversifier gives the base:
 
 $$
 \mathsf{g_d}^{\mathsf{old}}_i = \mathsf{DiversifyHash^{Orchard}}(\mathsf{d}_i)
@@ -115,10 +121,11 @@ $\mathsf{DiversifyHash^{Orchard}}$ is a hash to the Pallas curve. In a circuit i
 compressions for the hash to the field, two reductions, two simplified SWU maps to iso-Pallas, the
 isogeny, and an addition. It needs of iso-Pallas only its equation's constants and the isogeny's
 coefficients, if each mapped point is taken through the isogeny and the two are added on Pallas.
-It is a new gadget.
+It is a new gadget, and the [hash to the twist](output-rho.md) uses the same map and isogeny.
 
-**By the ephemeral key.** A note under ZIP 212 has an ephemeral secret that is derived from its
-$\mathsf{rseed}$, and the ephemeral key is that secret times the diversified base:
+**By the ephemeral key**, which is the alternative. A note under ZIP 212 has an ephemeral secret
+that is derived from its $\mathsf{rseed}$, and the ephemeral key is that secret times the
+diversified base:
 
 $$
 \begin{array}{l}
@@ -128,7 +135,8 @@ $$
 \end{array}
 $$
 
-That is a variable-base multiplication and a BLAKE2b compression, and no new gadget. Computing the
+That is a variable-base multiplication and a BLAKE2b compression, and it pins the base as well,
+as a function of $\text{ρ}$. Computing the
 shared secret as $[\mathsf{esk}]\, \mathsf{pk_d}$ without this check does not work: the shared
 secret becomes free.
 
@@ -137,8 +145,8 @@ secret becomes free.
 - **Whether Orchard takes the ciphertext check.** The working position leans to it, unless an
   argument like the IronwoodJoinSplit's can be made for the derivations alone without a further
   heuristic.
-- **Which way the diversified base is pinned**, if it does. The comparison is to include which
-  gives the simpler argument.
+- **An output's $\text{ρ}$.** The [hash to the twist](output-rho.md) has its own list of what is
+  not settled.
 - **The shape.** Two notes in and two Ironwood notes out is the IronwoodJoinSplit's shape, taken
   here so that the statements can be compared. It has not been decided for recovery.
 - **The key binding.** Orchard's $\mathsf{Commit^{ivk}}$ is not binding against a

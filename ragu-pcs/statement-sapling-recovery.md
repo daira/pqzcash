@@ -131,10 +131,10 @@ $$
 $$
 
 For each output $j \in \{1, 2\}$: the conditions of the IronwoodJoinSplit for an output, with its
-$\text{ρ}$ made from the input's nullifier by truncating it to 252 bits and adding an offset:
+$\text{ρ}$ made from the input's nullifier by a [hash to the twist of Pallas](output-rho.md):
 
 $$
-\text{ρ}^{\mathsf{new}}_j = \big(\mathsf{LEOS2IP}_{256}(\mathsf{nf}^{\mathsf{old}}_j) \bmod 2^{252}\big) + 5 \cdot 2^{252}
+\text{ρ}^{\mathsf{new}}_j = \mathsf{HashToTwist}_x(\texttt{“Sapling”}, \mathsf{nf}^{\mathsf{old}}_j)
 $$
 
 For balance, over the integers:
@@ -174,19 +174,8 @@ auxiliary input on it.
 
 - **The shape.** Two notes in and two Ironwood notes out is the IronwoodJoinSplit's shape, taken
   here so that the statements can be compared. It has not been decided for recovery.
-- **An output's $\text{ρ}$.** The IronwoodJoinSplit takes an output's $\text{ρ}$ to be an input's
-  nullifier, which is an element of Pallas's base field. A Sapling nullifier is an output of
-  BLAKE2s-256, so it is an arbitrary string of 256 bits, and the statement truncates it. Collision
-  resistance of a truncated hash is not implied by collision resistance of the whole hash, so that
-  needs an assumption on truncated BLAKE2s. The protocol specification already makes one for
-  $\mathsf{CRH^{ivk}}$, at 251 bits, and collision resistance at 251 bits implies it at any longer
-  truncation that keeps those bits, as the 252 bits here do. The offsets give each pool's values a
-  range of their own in the encoding of a field element. Ironwood's nullifiers are the field's
-  elements, below $q_{\mathbb{P}} < 5 \cdot 2^{252}$. Sapling's are from $5 \cdot 2^{252}$ up to
-  $6 \cdot 2^{252}$, and Sprout's from $6 \cdot 2^{252}$ up to
-  $2^{255} = 2^{\ell^{\mathsf{Orchard}}_{\mathsf{base}}}$. Such a $\text{ρ}$ is not the canonical
-  encoding of a field element, which the IronwoodJoinSplit requires of an input's $\text{ρ}$, so
-  what a later spend of a recovered note needs is to be worked out.
+- **An output's $\text{ρ}$.** The [hash to the twist](output-rho.md) has its own list of what is
+  not settled.
 - **Which lead bytes are accepted where.** Canopy's activation is a position in the tree, so the
   lead byte that is allowed could follow the leaf's position, or both could be allowed anywhere.
 - **Notes at internal addresses**, which need one more ZIP 32 step of the kind.

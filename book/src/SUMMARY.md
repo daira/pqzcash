@@ -30,6 +30,8 @@
     - [The OrchardToIronwood Statement](interim-pq-protocol/shielded/orchard-recovery.md) <!-- todo -->
     - [The SaplingToIronwood Statement](interim-pq-protocol/shielded/sapling-recovery.md) <!-- todo -->
     - [The SproutToIronwood Statement](interim-pq-protocol/shielded/sprout-recovery.md) <!-- todo -->
+    - [ρ for Outputs of the ToIronwood Statements](interim-pq-protocol/shielded/output-rho.md) <!-- todo -->
+    - [Security Argument for the ToIronwood Statements](interim-pq-protocol/shielded/toironwood-security.md) <!-- todo -->
 - [Zoodles](zoodles.md) <!-- todo -->
   - [What Zoodles Hashes](zoodles/messages.md) <!-- todo -->
   - [The Epoch's Tachygram Set](zoodles/epoch-set.md) <!-- todo -->
