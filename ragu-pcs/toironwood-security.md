@@ -51,6 +51,11 @@ ZIP 2005 argues for its Recovery Statement, which the
   two distinct note tuples give independent, uniform scalars, and they collide with probability
   $2 / r_{\mathbb{P}}$. See the
   [Spendability theorem](https://zips.z.cash/zip-2005#thm-spendability-collide).
+- **The quantum setting.** Both reductions inspect the adversary's classical output, without
+  rewinding it or reprogramming an oracle, so they lift to the quantum random-oracle model. A
+  collision bound of $q^2 / N$ becomes $O(q^3 / N)$ in the worst case.
+  $\mathsf{Extract}_{\mathbb{P}}$ does not interfere, since it sends exactly two points to each
+  x-coordinate. See the [lift](https://zips.z.cash/zip-2005#qromliftofthesecurityarguments).
 
 That theorem is for notes whose spend enforces the derivations of $\mathsf{rcm}$ and $\text{ψ}$
 from $\mathsf{rseed}$. The Action circuit does not enforce them. Two of the points below come from
@@ -126,10 +131,10 @@ $\text{ρ}$.
 | two by ToIronwood statements | a collision in the [hash to the twist](output-rho.md), whose input has the pool; within a pool, one nullifier set |
 | one in the Ironwood pool, one by a ToIronwood statement | a Pallas x-coordinate against one of its twist's |
 
-The last row needs no assumption, and it is the row that matters. A note in the Ironwood pool
-with an Orchard note's contents has that note's nullifier, and the Ironwood Action circuit accepts
-it. If OrchardToIronwood took $\text{ρ}$ to be the nullifier, the two spends would give one
-$\text{ρ}$. The [page on ρ](output-rho.md#why-the-nullifier-itself-will-not-do) gives the steps.
+The last row needs no assumption. A note in the Ironwood pool with an Orchard note's contents has
+that note's nullifier, and the Ironwood Action circuit accepts it. If OrchardToIronwood took
+$\text{ρ}$ to be the nullifier, the two spends would give one $\text{ρ}$. The
+[page on ρ](output-rho.md#why-the-nullifier-itself-will-not-do) gives the steps.
 
 ## Roadblocks
 
@@ -148,7 +153,11 @@ same pool.
 ## What is not argued
 
 - **A proof.** Each step above is to be written as a reduction with a bound, in the form of ZIP
-  2005's theorems, and lifted to a quantum adversary as ZIP 2005 lifts its own.
+  2005's theorems, and lifted to a quantum adversary as ZIP 2005
+  [lifts its own](https://zips.z.cash/zip-2005#qromliftofthesecurityarguments).
+- **The lift for the hash to the twist.** ZIP 2005's lift uses that $\mathsf{Extract}_{\mathbb{P}}$
+  is exactly two-to-one. The map after the hash to the field is not uniform: up to 24 values give
+  one $\text{ρ}$, and some give fewer. So the lift is to be redone for it, not taken over.
 - **Nullifiers that Action circuits revealed.** They were made with $\mathsf{rcm}$ and $\text{ψ}$
   free, while discrete logarithms were hard. A later spend that hits one of them is to be bounded
   by a term in their number.
