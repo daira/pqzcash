@@ -9181,3 +9181,44 @@ other bytes; and the two forms' different spellings of the ZIP prefix.
 
 **Next** (the user): the recovery circuits for Orchard, Sapling, and Sprout, as records of
 operations in the model.
+
+## 2026-12-12: an output's ρ by a hash to the twist, and the argument's sketch
+
+Branch `recovery-statements`, draft zcash/pqzcash#55, pushed; its description is up to date, merged
+into the user's own edits of it.
+
+**The attack that set this off** needs no discrete logarithm. The Ironwood Action circuit does not
+enforce the derivations of $\mathsf{rcm}$ and $\text{ψ}$, so it accepts a note with an Orchard
+note's contents, which has that note's nullifier. One spent by an Action and the other by
+OrchardToIronwood would give two valid outputs with one $\text{ρ}$ if $\text{ρ}$ were the nullifier.
+Between the IronwoodJoinSplit and OrchardToIronwood there is no such case, since the two derive
+$\mathsf{rcm}$ with different first bytes (the user's reason for leaving the lead byte out of
+ZIP 2005's hash).
+
+**The decision** (the user): an output's $\text{ρ}$ in the three ToIronwood statements is
+$\mathsf{HashToTwist}_x(\mathsf{pool^{old}}, \mathsf{nf}^{\mathsf{old}})$: a hash to the field, the
+simplified SWU map's other candidate on iso-Pallas, and the isogeny's x-coordinate. It is never a
+Pallas x-coordinate, so never an Ironwood nullifier, with no assumption. It is an encoding in RFC
+9380's terms, at most 24 values of the field element give one $\text{ρ}$, and it avoids its
+exceptional cases by a constant as $\mathsf{DiversifyHash^{Orchard}}$ avoids the identity (the
+user). The truncations and offsets are gone. The new page has the alternatives and why each lost:
+ranges (the pools' nullifiers do not fit the field), a map from the curve to its twist (the curve
+has more points, and no rational map exists), an offset or a negation (a new assumption), a hash to
+the field (reduces to a discrete logarithm), and a beacon (depends on when the Action circuit
+stops).
+
+**The diversified base** in OrchardToIronwood is pinned by $\mathsf{DiversifyHash}$ (the user),
+which shares the map and the isogeny with the hash to the twist. Pinned, a note is a function of the
+key, the ciphertext, and $\text{ρ}$; free, an opening is a claw that needs an assumption about
+Sinsemilla.
+
+**A second new page** sketches the security argument, recapping ZIP 2005. Its Sapling and Sprout
+parts were not discussed with the user and are the thinnest. The user's terms: a note is
+*Orchard-valid* or *Ironwood-valid* if it passes § 4.20.2's checks; Faerie Gold needs two valid
+notes, and a roadblock is between a valid note and the adversary's note in the same pool.
+
+**Open**: the hash to the field and the constant; whether OrchardToIronwood's form by the
+derivations alone is dropped; a proof; the term for nullifiers that Action circuits revealed.
+
+**Next** (the user): the recovery circuits for Orchard, Sapling, and Sprout, as records of
+operations in the model. The gadgets now include the simplified SWU map with its isogeny.
