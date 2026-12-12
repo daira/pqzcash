@@ -124,6 +124,12 @@ the same nullifier.
 - **The same with a beacon** in the hash's input, the hash of the last block before activation.
   It needs only the hash, but it holds only if no Ironwood Action is accepted once the beacon is
   known, and it puts a value from the chain in the statement.
+- **The random-oracle encoding** to the twist, in place of the encoding. Its x-coordinate is exactly
+  two-to-one, as $\mathsf{Extract}_{\mathbb{P}}$ is, so ZIP 2005's lift to the quantum setting could
+  be taken over. But that would treat the whole construction as a random oracle against a quantum
+  adversary, and we know of no result that it is one. It also needs a second map, y-coordinates, and
+  an addition on the twist. The encoding's lift is for a relation in which each value has at most 24
+  partners.
 
 The hash to the twist rests on less than each of these, for the cost of the simplified SWU map's
 candidates and the isogeny's x-coordinate.
