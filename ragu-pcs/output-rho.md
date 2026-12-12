@@ -77,8 +77,11 @@ field, so the constant does not help to find a collision.
   every input passes through $\mathsf{H^{twist}}$.
 - **A field element.** $\text{ρ}$ is a canonical element of $\mathbb{F}_{q_{\mathbb{P}}}$, as the
   IronwoodJoinSplit requires of an input's $\text{ρ}$ when the note is spent later.
-- **No truncation.** So no assumption is made on a truncation of $\mathsf{SHA256Compress}$ or of
-  BLAKE2s.
+- **The whole nullifier.** A Sapling or Sprout nullifier is 256 bits, which is more than a field
+  element holds. The hash takes all of it, so two different nullifiers are two different inputs.
+  Cutting a nullifier down to fit a field element would instead need BLAKE2s, or
+  $\mathsf{SHA256Compress}$, to stay collision-resistant when its output is truncated, which would
+  be a further assumption.
 
 ## Why the nullifier itself will not do
 
