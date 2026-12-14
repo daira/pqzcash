@@ -9325,3 +9325,48 @@ abscissa off the curve, which has to allow for the kernel's abscissa.
 
 **Open**: the three facts about constants, as proofs; the Sprout tree's depth; the items of the
 entry above.
+
+## 2026-12-14: the proofs' branch, and the first theorem's state
+
+zcash/pqzcash#55 is merged. Its description and title were brought up to date after the merge.
+
+**Branches.** `formal-verification` (zcash/pqzcash#58, open) is the placeholder section rebased
+onto the main that has #55, and `toironwood-proofs` starts from it; the proofs for this repository
+go on `toironwood-proofs`. A branch is brought up to date by rebasing, not by merging (the user).
+
+**The security page** names three properties (Balance, spend authority, Spendability), and says
+that none is defined rigorously, that Spendability is argued against Faerie Gold and roadblocks
+alone, and that spend authority does not follow from the other two as argued. It lists what more
+is needed.
+
+**The first theorem, in CompElliptic**, on a branch `sswu-twist` from its main, in a worktree.
+Nothing there is committed. Three files are changed and all check with no errors:
+
+- `Hashing/SimplifiedSWU.lean`: `SSWUParams.otherX`, the abscissa of the candidate that the mapping
+  does not take, in the specification's steps with the choice the other way; and
+  `not_onCurve_otherX`: outside `ta = 0`, on a curve with no point of ordinate 0, no point of the
+  curve has that abscissa. The statement is in terms of `OnCurve` (the user), which is the form
+  that the disjointness of ρ values needs: a nullifier is the abscissa of a point on the curve.
+- `Hashing/BranchCovers.lean`, which already had the two candidates `x1` and `x2` and their relation
+  `g_x2_eq`: a lemma `split_true_iff`, factored out of the existing `map_x`, for what the mapping's
+  square-root split tests; `otherX_eq`, that for `u ≠ 0` the other candidate is `x2` where
+  `g (x1)` is a square and `x1` otherwise; and `not_onCurve_otherX_of_ne_zero`, the theorem under
+  the file's own hypotheses, `-1` a square and `u ≠ 0`.
+
+That `-1` is a square and `Z` is not gives `ta ≠ 0` for `u ≠ 0` in general, which is the library's
+existing `ta_ne_zero_of_u_ne_zero`. So the page's fact that 13 is a nonsquare needs no separate
+proof: it follows from `-13` a nonsquare and `-1` a square, both of which the library has for
+Pallas.
+
+**Before committing there**: a full build; `#print axioms` on the new theorems, which must show
+the three standard axioms alone (it did for the first, before its restatement); and entries in
+`TrustBoundary.lean`'s census, `assert_axioms` for the theorems and `assert_computable` for
+`otherX`. A hypothesis is named for what it says, `hno_y_zero` and not for what it is equivalent
+to (the user).
+
+**Next**: the 3-isogeny's identity for an abscissa off the curve, in `Isogenies/ThreeIsogeny.lean`,
+as "a point of the codomain over the image abscissa gives a point of the domain over the
+abscissa", away from the kernel's abscissa. Then the Pallas instance: the kernel's abscissa is not
+reached and the image is never 0, the two facts about constants that are still only checked
+numerically. Then, here, `HashToTwist` as the ρ page defines it, and that its result is the
+abscissa of no Pallas point.
