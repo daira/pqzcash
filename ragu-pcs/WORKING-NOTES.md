@@ -9356,3 +9356,46 @@ abscissa", away from the kernel's abscissa. Then the Pallas instance: the kernel
 reached and the image is never 0, the two facts about constants that are still only checked
 numerically. Then, here, `HashToTwist` as the ρ page defines it, and that its result is the
 abscissa of no Pallas point.
+
+## 2026-12-14, later: claim 1 proved in CompElliptic for u ≠ 0, and what the map reaches
+
+**In CompElliptic**, daira/CompElliptic#42 (a draft) now has, on top of the first theorem:
+
+- `ThreeIsogeny.key_identity_abscissa`, `mapX`, `onCurve_of_onCurve_mapX`, and `not_onCurve_mapX`:
+  away from the kernel's x-coordinate, and on a codomain with no point of y-coordinate 0, the
+  isogeny's x-map sends an x-coordinate that no point of the domain has to one that no point of the
+  codomain has.
+- `otherX_ne_of_not_isSquare`: neither branch of the simplified SWU map reaches an `x` at which
+  `(B + A·x)·(A·x - 3·B)` is a nonsquare. Each of `x₁ = x` and `x₂ = x` is a quadratic in
+  `t = Z·u²`, one with the other's coefficients reversed, since the second branch is the first
+  composed with `t ↦ 1/t`. So that product is the discriminant of both.
+- `ThreeIsogeny.xnum_ne_zero_of_resolvent_noncube`: the x-map's cubic numerator, in the variable
+  `3·x - 2·x₀`, is a depressed cubic, so the library's existing Cardano certificate
+  (`Fields.cubic_no_root_of_resolvent_noncube`) shows that it has no root.
+- For Pallas: `otherX_ne_x₀` (the discriminant at `x₀` is 2993325, a nonsquare),
+  `iso_xnum_ne_zero` (the certificate's two constants, with the Sage script that computes them in a
+  comment), `not_onCurve_mapX_otherX`, and `mapX_otherX_ne_zero`.
+
+So the two facts about Pallas's constants that the ρ page has as numerical checks are proved, and
+so is its main claim for `u ≠ 0`: the result is the x-coordinate of no Pallas point, and is not 0.
+The ρ page still says "not yet proved"; change that when the pull request merges. Three of the
+Pallas theorems carry the census's mark for a compiled check, because their statements name the
+map's parameters, which include the field's root of unity. There is no Vesta counterpart, and none
+is wanted (the user).
+
+**What the map reaches** is on the ρ page, with a script that the book's build runs
+(`scripts/hash-to-twist-coverage.py`). The other candidate reaches about 3/8 of the x-coordinates
+of iso-Pallas's twist. The isogeny is three-to-one on the twists, because its kernel is rational
+there, so its image has index 3. With N x-coordinates in N/3 fibres, the values reached are between
+N/8 and N/3, and about 129/512 of N if the x-coordinates are reached independently, which the count
+on small curves confirms. Two random inputs collide with probability about 10/q, so a collision is
+about 2^125.3 work. The user judged that enough: Sapling's hash for the incoming viewing key has a
+251-bit output. A third value from the hash to choose a coset of the image was considered and not
+taken: it would add about 0.8 bits, and a circuit would have to pin the sign of a square root.
+
+**Left for claim 1**: in this repository, `HashToTwist` as the page defines it, with the hash to the
+field and the constant at `u = 0`, and the statement that its result is the x-coordinate of no
+Pallas point and is not 0. That needs a dependency on CompElliptic at a revision with the theorems
+above. The three constants cannot be evaluated until the ZIP's number fixes the domain separator,
+so what the statement needs of them is a hypothesis for now. Open: whether the composition of the
+other candidate with the isogeny's x-map is named in CompElliptic or here.
