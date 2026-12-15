@@ -7,6 +7,7 @@ Authors: Daira-Emma Hopwood
 module
 
 public import Mathlib.Algebra.BigOperators.Group.List.Basic
+public import Mathlib.Algebra.BigOperators.Group.Multiset.Basic
 import Mathlib.Tactic.Linarith
 
 /-!
@@ -49,6 +50,12 @@ little left. Otherwise it does so only if enough of the pool's other notes are s
 So the clause for each pool is the one that such a spend can violate, though not necessarily
 when it is made.
 
+A stronger condition would exclude such a spend when it is made: that a pool's spends are
+among the notes created in it earlier, with multiplicity. It is the condition under
+[Non-negativity](#non-negativity), and it implies the clause. It is not proved here. The
+arguments for each statement have to establish it, and balance integrity needs conservation
+as well.
+
 ## Statements, proof systems, and windows
 
 Each part of a transaction is an instance of a `Statement`. A statement here is a statement
@@ -67,10 +74,13 @@ statements whose proof systems it breaks are turned off.
 
 ## What is here
 
-The definitions, and the part of the property that is bookkeeping: if every transaction
+The definitions, and the two deterministic halves of the property. If every transaction
 conserves value, then the balances sum to the issuance after every prefix
-(`sum_balances_eq_issuance`). Non-negativity of each shielded pool is the part that
-security arguments are for, and it is not here.
+(`sum_balances_eq_issuance`). And if a pool's spends are covered by the notes created in it
+earlier, then its balance is non-negative (`shieldedBalance_nonneg`).
+`balanceIntegrityAt_succ` puts them together. That each statement conserves value, and that
+its spends are covered or compute a break, are what the security arguments have to show,
+and they are not here.
 -/
 
 @[expose] public section
@@ -147,58 +157,91 @@ def Statement.outputPool : Statement → ShieldedPool
   | .orchardToIronwood => .ironwood
 
 /-- One part of a transaction, annotated: the statement of which it is an accepted
-instance, and the total value of the notes that it spends and creates, as the witness that
-annotates it has them. The pools are the statement's. -/
-structure Part where
-  statement : Statement
-  spent : ℕ
-  created : ℕ
+instance, the notes that it spends and the notes that it creates, as the witness that
+annotates it has them, and the nullifiers that it reveals, which are public. The notes
+spent are in the statement's input pool and the notes created in its output pool.
 
-/-- The net value that a part adds to a shielded pool, in annotated values. -/
-def Part.shieldedDelta (part : Part) (p : ShieldedPool) : ℤ :=
-  (if part.statement.outputPool = p then (part.created : ℤ) else 0)
-    - (if part.statement.inputPool = p then (part.spent : ℤ) else 0)
+This is the view of an instance and its witness that balance consumes. A statement's
+instance and witness have more in them, and what it means for the witness to satisfy the
+statement is specified with each statement. -/
+structure Part (N NF : Type) where
+  statement : Statement
+  spends : List N
+  nullifiers : List NF
+  outputs : List N
 
 /-- A transaction: its parts, and the net value that it adds to the transparent pool, which
 is declared. Issuance is not in it. -/
-structure Tx where
-  parts : List Part
+structure Tx (N NF : Type) where
+  parts : List (Part N NF)
   transparentDelta : ℤ
 
 /-- A ledger: a list of transactions. -/
-abbrev Ledger := List Tx
+abbrev Ledger (N NF : Type) := List (Tx N NF)
+
+variable {N NF : Type}
+
+/-- The notes that a transaction spends from a pool. -/
+def Tx.spentNotes (tx : Tx N NF) (p : ShieldedPool) : List N :=
+  tx.parts.flatMap fun part => if part.statement.inputPool = p then part.spends else []
+
+/-- The nullifiers that a transaction reveals for a pool. -/
+def Tx.nullifiers (tx : Tx N NF) (p : ShieldedPool) : List NF :=
+  tx.parts.flatMap fun part => if part.statement.inputPool = p then part.nullifiers else []
+
+/-- The notes that a transaction creates in a pool. -/
+def Tx.createdNotes (tx : Tx N NF) (p : ShieldedPool) : List N :=
+  tx.parts.flatMap fun part => if part.statement.outputPool = p then part.outputs else []
+
+/-- The notes that a ledger spends from a pool, in order. -/
+def spentNotes (ledger : Ledger N NF) (p : ShieldedPool) : List N :=
+  ledger.flatMap fun tx => tx.spentNotes p
+
+/-- The nullifiers that a ledger reveals for a pool, in order: the pool's nullifier set. -/
+def nullifiers (ledger : Ledger N NF) (p : ShieldedPool) : List NF :=
+  ledger.flatMap fun tx => tx.nullifiers p
+
+/-- The notes that a ledger creates in a pool, in order. -/
+def createdNotes (ledger : Ledger N NF) (p : ShieldedPool) : List N :=
+  ledger.flatMap fun tx => tx.createdNotes p
+
+section Value
+
+variable (value : N → ℕ)
 
 /-- The net value that a transaction adds to a shielded pool, in annotated values. -/
-def Tx.shieldedDelta (tx : Tx) (p : ShieldedPool) : ℤ :=
-  (tx.parts.map fun part => part.shieldedDelta p).sum
+def Tx.shieldedDelta (tx : Tx N NF) (p : ShieldedPool) : ℤ :=
+  (((tx.createdNotes p).map value).sum : ℤ) - ((tx.spentNotes p).map value).sum
 
 /-- A transaction conserves value: what it adds to the shielded pools and to the
 transparent pool sums to zero. -/
-def Tx.Conserves (tx : Tx) : Prop :=
-  (ShieldedPool.all.map tx.shieldedDelta).sum + tx.transparentDelta = 0
+def Tx.Conserves (tx : Tx N NF) : Prop :=
+  (ShieldedPool.all.map (tx.shieldedDelta value)).sum + tx.transparentDelta = 0
 
 /-- The annotated balance of a shielded pool after the first `i` transactions. -/
-def shieldedBalance (ledger : Ledger) (p : ShieldedPool) (i : ℕ) : ℤ :=
-  ((ledger.take i).zipIdx.map fun q => q.1.shieldedDelta p).sum
+def shieldedBalance (ledger : Ledger N NF) (p : ShieldedPool) (i : ℕ) : ℤ :=
+  ((ledger.take i).map fun tx => tx.shieldedDelta value p).sum
 
 /-- The balance of the transparent pool after the first `i` transactions: the issuance
 minted so far, plus what the transactions added. -/
-def transparentBalance (issuance : ℕ → ℕ) (ledger : Ledger) (i : ℕ) : ℤ :=
+def transparentBalance (issuance : ℕ → ℕ) (ledger : Ledger N NF) (i : ℕ) : ℤ :=
   ((ledger.take i).zipIdx.map fun q => (issuance q.2 : ℤ) + q.1.transparentDelta).sum
 
 /-- The issuance minted by the first `i` transactions. -/
-def issuanceTotal (issuance : ℕ → ℕ) (ledger : Ledger) (i : ℕ) : ℤ :=
+def issuanceTotal (issuance : ℕ → ℕ) (ledger : Ledger N NF) (i : ℕ) : ℤ :=
   ((ledger.take i).zipIdx.map fun q => (issuance q.2 : ℤ)).sum
 
 /-- **Multi-pool balance integrity** after the first `i` transactions. -/
-structure BalanceIntegrityAt (issuance : ℕ → ℕ) (ledger : Ledger) (i : ℕ) : Prop where
+structure BalanceIntegrityAt (issuance : ℕ → ℕ) (ledger : Ledger N NF) (i : ℕ) : Prop where
   /-- Each shielded pool's annotated balance is non-negative. -/
-  shielded_nonneg : ∀ p : ShieldedPool, 0 ≤ shieldedBalance ledger p i
+  shielded_nonneg : ∀ p : ShieldedPool, 0 ≤ shieldedBalance value ledger p i
   /-- The transparent pool's balance is non-negative. -/
   transparent_nonneg : 0 ≤ transparentBalance issuance ledger i
   /-- The balances sum to the issuance so far. -/
-  sum_eq : (ShieldedPool.all.map fun p => shieldedBalance ledger p i).sum
+  sum_eq : (ShieldedPool.all.map fun p => shieldedBalance value ledger p i).sum
     + transparentBalance issuance ledger i = issuanceTotal issuance ledger i
+
+end Value
 
 /-- The positions between which a statement is accepted: from `on`, and before `off` if it
 is turned off. -/
@@ -214,32 +257,120 @@ abbrev Windows := Statement → Window
 
 /-- The consensus rule for the positions: each part of the transaction at position `i` is
 an instance of a statement whose window holds `i`. -/
-def WindowsRespected (windows : Windows) (ledger : Ledger) : Prop :=
+def WindowsRespected (windows : Windows) (ledger : Ledger N NF) : Prop :=
   ∀ q ∈ ledger.zipIdx, ∀ part ∈ q.1.parts, (windows part.statement).Holds q.2
 
-/-- The sum clause for any list of transactions with their positions, each of which
+/-! ## The sum clause -/
+
+/-- The sum clause for a list of transactions at positions from `k`, each of which
 conserves value. -/
-theorem sum_deltas_eq_issuance (issuance : ℕ → ℕ) :
-    ∀ L : List (Tx × ℕ), (∀ q ∈ L, q.1.Conserves) →
-      (ShieldedPool.all.map fun p => (L.map fun q => q.1.shieldedDelta p).sum).sum
-        + (L.map fun q => (issuance q.2 : ℤ) + q.1.transparentDelta).sum
-      = (L.map fun q => (issuance q.2 : ℤ)).sum
-  | [], _ => by simp [ShieldedPool.all]
-  | q :: L, h => by
-      have ih := sum_deltas_eq_issuance issuance L fun q' hq' => h q' (List.mem_cons_of_mem _ hq')
-      have hq := h q List.mem_cons_self
+theorem sum_deltas_eq_issuance (value : N → ℕ) (issuance : ℕ → ℕ) :
+    ∀ (L : List (Tx N NF)) (k : ℕ), (∀ tx ∈ L, tx.Conserves value) →
+      (ShieldedPool.all.map fun p => (L.map fun tx => tx.shieldedDelta value p).sum).sum
+        + ((L.zipIdx k).map fun q => (issuance q.2 : ℤ) + q.1.transparentDelta).sum
+      = ((L.zipIdx k).map fun q => (issuance q.2 : ℤ)).sum
+  | [], _, _ => by simp [ShieldedPool.all]
+  | tx :: L, k, h => by
+      have ih := sum_deltas_eq_issuance value issuance L (k + 1)
+        fun tx' htx' => h tx' (List.mem_cons_of_mem _ htx')
+      have htx := h tx List.mem_cons_self
       simp only [Tx.Conserves, ShieldedPool.all, List.map_cons, List.map_nil, List.sum_cons,
-        List.sum_nil] at hq ih ⊢
+        List.sum_nil, List.zipIdx_cons] at htx ih ⊢
       linarith
 
 /-- **The balances sum to the issuance.** If every transaction conserves value, then after
 every prefix the shielded pools' annotated balances and the transparent pool's balance sum
 to the issuance so far. -/
-theorem sum_balances_eq_issuance (issuance : ℕ → ℕ) {ledger : Ledger}
-    (h : ∀ tx ∈ ledger, tx.Conserves) (i : ℕ) :
-    (ShieldedPool.all.map fun p => shieldedBalance ledger p i).sum
+theorem sum_balances_eq_issuance (value : N → ℕ) (issuance : ℕ → ℕ) {ledger : Ledger N NF}
+    (h : ∀ tx ∈ ledger, tx.Conserves value) (i : ℕ) :
+    (ShieldedPool.all.map fun p => shieldedBalance value ledger p i).sum
       + transparentBalance issuance ledger i = issuanceTotal issuance ledger i :=
-  sum_deltas_eq_issuance issuance _ fun q hq =>
-    h q.1 (List.mem_of_mem_take (List.fst_mem_of_mem_zipIdx hq))
+  sum_deltas_eq_issuance value issuance (ledger.take i) 0 fun tx htx =>
+    h tx (List.mem_of_mem_take htx)
+
+/-! ## Non-negativity
+
+A pool's balance is non-negative when its spends are *covered*: the notes that the first
+`i + 1` transactions spend from the pool, leaving out those of value zero, are among the
+notes that the first `i` transactions created in it, counted with multiplicity. This is the
+Ironwood formalization's Balance-subset conclusion, for each pool. A note of value zero
+is left out because a statement need not tie it to the pool's tree. Multiplicity is counted
+so that a double spend is not covered.
+
+Covering is where the security arguments are. For each statement, a spend that is not
+covered has to compute a break, and of what kind depends on the statement's proof system
+and on when it was accepted. Those reductions are not here: this is the conclusion that
+they serve. -/
+
+/-- A balance, in terms of the notes created and spent. -/
+theorem shieldedBalance_eq (value : N → ℕ) (ledger : Ledger N NF) (p : ShieldedPool) (i : ℕ) :
+    shieldedBalance value ledger p i
+      = (((createdNotes (ledger.take i) p).map value).sum : ℤ)
+        - ((spentNotes (ledger.take i) p).map value).sum := by
+  simp only [shieldedBalance]
+  induction ledger.take i with
+  | nil => simp [createdNotes, spentNotes]
+  | cons tx L ih =>
+      simp only [createdNotes, spentNotes, List.flatMap_cons, List.map_append, List.sum_append,
+        List.map_cons, List.sum_cons, Tx.shieldedDelta] at ih ⊢
+      push_cast
+      linarith
+
+/-- Notes of value zero add nothing to a total. -/
+theorem sum_filter_value_ne_zero (value : N → ℕ) (l : List N) :
+    ((l.filter fun n => value n ≠ 0).map value).sum = (l.map value).sum := by
+  induction l with
+  | nil => rfl
+  | cons n l ih =>
+      by_cases h : value n = 0
+      · simpa [h] using ih
+      · simpa [h] using ih
+
+/-- A multiset that is contained in another, with multiplicity, has no greater a total. -/
+theorem sum_map_le_of_le (value : N → ℕ) {l₁ l₂ : List N}
+    (h : (↑l₁ : Multiset N) ≤ ↑l₂) : (l₁.map value).sum ≤ (l₂.map value).sum := by
+  obtain ⟨u, hu⟩ := Multiset.le_iff_exists_add.mp h
+  have hsum := congrArg (fun s : Multiset N => (s.map value).sum) hu
+  simp only [Multiset.map_coe, Multiset.sum_coe, Multiset.map_add, Multiset.sum_add] at hsum
+  omega
+
+/-- The notes created by a prefix are among those created by a longer one. -/
+theorem sum_createdNotes_mono (value : N → ℕ) (ledger : Ledger N NF) (p : ShieldedPool)
+    (i : ℕ) : ((createdNotes (ledger.take i) p).map value).sum
+      ≤ ((createdNotes (ledger.take (i + 1)) p).map value).sum := by
+  rw [List.take_add, show createdNotes (ledger.take i ++ (ledger.drop i).take 1) p
+      = createdNotes (ledger.take i) p ++ createdNotes ((ledger.drop i).take 1) p by
+    simp [createdNotes], List.map_append, List.sum_append]
+  omega
+
+/-- **Each pool's balance is non-negative**, when its spends are covered: the notes of
+nonzero value that the first `i + 1` transactions spend from the pool are among the notes
+that the first `i` transactions created in it, with multiplicity. -/
+theorem shieldedBalance_nonneg (value : N → ℕ) (ledger : Ledger N NF) {p : ShieldedPool}
+    (i : ℕ)
+    (hsub : (↑((spentNotes (ledger.take (i + 1)) p).filter fun n => value n ≠ 0) : Multiset N)
+      ≤ ↑(createdNotes (ledger.take i) p)) :
+    0 ≤ shieldedBalance value ledger p (i + 1) := by
+  have h₁ := sum_map_le_of_le value hsub
+  rw [sum_filter_value_ne_zero] at h₁
+  have h₂ := sum_createdNotes_mono value ledger p i
+  rw [shieldedBalance_eq]
+  have h : (((spentNotes (ledger.take (i + 1)) p).map value).sum : ℤ)
+      ≤ ((createdNotes (ledger.take (i + 1)) p).map value).sum := by
+    exact_mod_cast le_trans h₁ h₂
+  linarith
+
+/-- **Multi-pool balance integrity from its two halves**: after the first `i + 1`
+transactions it holds when every transaction conserves value, every pool's spends are
+covered, and consensus keeps the transparent balance non-negative. -/
+theorem balanceIntegrityAt_succ (value : N → ℕ) (issuance : ℕ → ℕ) {ledger : Ledger N NF}
+    (hcons : ∀ tx ∈ ledger, tx.Conserves value) (i : ℕ)
+    (hsub : ∀ p : ShieldedPool,
+      (↑((spentNotes (ledger.take (i + 1)) p).filter fun n => value n ≠ 0) : Multiset N)
+        ≤ ↑(createdNotes (ledger.take i) p))
+    (htrans : 0 ≤ transparentBalance issuance ledger (i + 1)) :
+    BalanceIntegrityAt value issuance ledger (i + 1) :=
+  ⟨fun p => shieldedBalance_nonneg value ledger i (hsub p), htrans,
+    sum_balances_eq_issuance value issuance hcons (i + 1)⟩
 
 end PQZcash.MultiPool
