@@ -8,6 +8,7 @@ public import PQZcash.Hinoki.Transcript
 public import PQZcash.Meta.AxiomCheck
 public import PQZcash.Polynomial.SchwartzZippel
 public import PQZcash.ToIronwood.HashToTwist
+public import PQZcash.Ledger.Balance
 public import PQZcash.ToIronwood.RhoUniqueness
 -- The module that owns the one `native_decide` certificate named below: `+native` checks where
 -- its auxiliary axiom was emitted, which needs that module's private declaration ranges.
@@ -155,3 +156,9 @@ assert_axioms PQZcash.ToIronwood.rho_nodup +native(
   CompElliptic.Fields.Pasta.pallasBase)
 assert_axioms PQZcash.ToIronwood.HashToTwistCollision.classify +native(
   CompElliptic.Fields.Pasta.pallasBase)
+
+/-! ## Multi-pool balance integrity (`Ledger/Balance.lean`) -/
+
+assert_computable PQZcash.MultiPool.shieldedBalance
+assert_computable PQZcash.MultiPool.transparentBalance
+assert_axioms PQZcash.MultiPool.sum_balances_eq_issuance
