@@ -60,14 +60,13 @@ as well.
 
 Each part of a transaction is an instance of a `Statement`. A statement here is a statement
 as deployed: it has one proof system, at most one pool that it spends notes from, at most
-one that it creates notes in, and a `Window`, the positions of the ledger from which it is
-accepted and, if applicable, from which it is turned off. `WindowsRespected` is the
-consensus rule that each part is an instance of a statement whose window holds the
-transaction's position. Every statement has a position at which it is turned on, as in
-Zcash's history. A position is an index into the ledger's transactions. Consensus turns
-statements on and off at block heights, and the difference is glossed over for now.
+one that it creates notes in, and a `Window`, the block heights from which it is accepted
+and, if applicable, from which it is turned off. Every statement has a height at which it is
+turned on, as in Zcash's history. A transaction has the height of its block, and heights do
+not decrease along the ledger (`HeightsMonotone`). `WindowsRespected` is the consensus rule
+that each part is an instance of a statement whose window holds its transaction's height.
 
-The positions matter to the arguments and not to this definition. What an extractor's
+The windows matter to the arguments and not to this definition. What an extractor's
 annotation certifies depends on the proof system, as does the adversary against which it
 certifies it. A discrete-logarithm-breaking adversary is assumed to exist only after the
 statements whose proof systems it breaks are turned off.
@@ -177,9 +176,10 @@ structure Part (N NF : Type) where
   nullifiers : List NF
   outputs : List N
 
-/-- A transaction: its parts, and the net value that it adds to the transparent pool, which
-is declared. Issuance is not in it. -/
+/-- A transaction: the height of the block that holds it, its parts, and the net value that
+it adds to the transparent pool, which is declared. Issuance is not in it. -/
 structure Tx (N NF : Type) where
+  height : ℕ
   parts : List (Part N NF)
   transparentDelta : ℤ
 
@@ -250,22 +250,27 @@ structure BalanceIntegrityAt (issuance : ℕ → ℕ) (ledger : Ledger N NF) (i 
 
 end Value
 
-/-- The positions between which a statement is accepted: from `on`, and before `off` if it
-is turned off. -/
+/-- The block heights between which a statement is accepted: from `on`, and before `off` if
+it is turned off. -/
 structure Window where
   on : ℕ
   off : Option ℕ
 
-/-- Whether a window holds a position. -/
-def Window.Holds (w : Window) (i : ℕ) : Prop := w.on ≤ i ∧ ∀ k, w.off = some k → i < k
+/-- Whether a window holds a block height. -/
+def Window.Holds (w : Window) (h : ℕ) : Prop := w.on ≤ h ∧ ∀ k, w.off = some k → h < k
 
 /-- The window of each statement. -/
 abbrev Windows := Statement → Window
 
-/-- The consensus rule for the positions: each part of the transaction at position `i` is
-an instance of a statement whose window holds `i`. -/
+/-- The consensus rule that block heights do not decrease along the ledger. Several
+transactions may share a height. -/
+def HeightsMonotone (ledger : Ledger N NF) : Prop :=
+  (ledger.map fun tx => tx.height).Pairwise (· ≤ ·)
+
+/-- The consensus rule for the windows: each part of a transaction is an instance of a
+statement whose window holds the transaction's height. -/
 def WindowsRespected (windows : Windows) (ledger : Ledger N NF) : Prop :=
-  ∀ q ∈ ledger.zipIdx, ∀ part ∈ q.1.parts, (windows part.statement).Holds q.2
+  ∀ tx ∈ ledger, ∀ part ∈ tx.parts, (windows part.statement).Holds tx.height
 
 /-! ## The sum clause -/
 
