@@ -9399,3 +9399,40 @@ Pallas point and is not 0. That needs a dependency on CompElliptic at a revision
 above. The three constants cannot be evaluated until the ZIP's number fixes the domain separator,
 so what the statement needs of them is a hypothesis for now. Open: whether the composition of the
 other candidate with the isogeny's x-map is named in CompElliptic or here.
+
+## 2026-12-15: claim 1 proved in this repository, on Lean v4.35.0
+
+**The first claim is proved here.** `PQZcash/ToIronwood/HashToTwist.lean` defines
+`HashToTwist_x` as the ρ page does, with the hash to the field as a parameter, and proves
+`extractP_ne_hashToTwistX`: the result is not `Extract_P` of any element of Pallas's group. Its one
+hypothesis is that the hash of each pool's identifier alone is not 0. `message_injective` says that
+the hashed message determines the pool and the nullifier. Byte strings are `List UInt8`, as in
+Ironwood. `PQZcash/TrustBoundary.lean` is a census with CompElliptic's commands; the theorem
+carries one compiled check, through the definition of the simplified SWU map's parameters. The book
+has a chapter for it, kept to what is not obvious (the user), and the ρ page no longer says that
+the facts about Pallas's constants are unproved.
+
+**The map** is `Pallas.mapToTwistX` in CompElliptic (the user: the composition belongs there), with
+`x_ne_mapToTwistX` for every element of the group, the identity included. This repository pins the
+branch of daira/CompElliptic#42, a draft, so the pin moves when that branch is rewritten and again
+when it merges.
+
+**Toolchain.** CompElliptic's main moved to Lean v4.35.0 and the module system, and this package
+moved with it. A file in module form opens with `module`, imports publicly what its statements and
+exposed bodies name, and imports privately what only its proofs use: tactics, and modules of lemmas
+cited inside proofs. A proof nested in an exposed definition's body is private scope, which was
+tested before relying on it. Crossing from v4.30.0 to v4.35.0, Mathlib's clone under a package
+directory refuses to check out once on a case-insensitive file system, because Mathlib renamed
+`MathlibTest/instances` to `Instances`; removing the one file that the error names clears it.
+
+**The verification plan** (zcash/pqzcash#61, merged) lists, among its foundations, the toolchain
+pin and the census, which this branch has, and dependencies on Clean and on Ironwood's package.
+Ironwood pins CompElliptic at a v4.30.0 revision, so this package cannot depend on Ironwood's until
+Ironwood is ported; the plan's alternative is a copy of the specifications. The plan's ledger track
+is claim 5 here, and claims 1 to 4 are its "supporting lemmas".
+
+**Next**: claim 4, that no map from Pallas's x-coordinates to its twist's is injective. Then the
+Edwards addition's six products, the room on the limb route, and the security arguments. For claim
+1 what remains is the page's second claim, that two outputs with one ρ give a collision in the
+hash, of which `message_injective` is a step, and the three constants once the ZIP's number is
+fixed.
