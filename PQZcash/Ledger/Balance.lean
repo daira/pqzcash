@@ -59,13 +59,13 @@ as well.
 ## Statements, proof systems, and windows
 
 Each part of a transaction is an instance of a `Statement`. A statement here is a statement
-as deployed: it has one proof system, an input pool, an output pool, and a `Window`, the
-positions of the ledger from which it is accepted and, if applicable, from which it is
-turned off. `WindowsRespected` is the consensus rule that each part is an instance of a
-statement whose window holds the transaction's position. Every statement has a position at
-which it is turned on, as in Zcash's history. A position is an index into the ledger's
-transactions. Consensus turns statements on and off at block heights, and the difference is
-glossed over for now.
+as deployed: it has one proof system, at most one pool that it spends notes from, at most
+one that it creates notes in, and a `Window`, the positions of the ledger from which it is
+accepted and, if applicable, from which it is turned off. `WindowsRespected` is the
+consensus rule that each part is an instance of a statement whose window holds the
+transaction's position. Every statement has a position at which it is turned on, as in
+Zcash's history. A position is an index into the ledger's transactions. Consensus turns
+statements on and off at block heights, and the difference is glossed over for now.
 
 The positions matter to the arguments and not to this definition. What an extractor's
 annotation certifies depends on the proof system, as does the adversary against which it
@@ -112,17 +112,19 @@ inductive ProofSystem where
   | interim
 deriving DecidableEq, Repr
 
-/-- A statement as deployed: each has one proof system, an input pool, an output pool, and
-a window. A statement that was deployed under two proof systems, or for two pools, is two
-entries: the Sprout JoinSplit under BCTV14 and under Groth16, and the Action statement in
-the Orchard pool and in the Ironwood pool. -/
+/-- A statement as deployed: each has one proof system and a window, and at most one pool
+that it spends notes from and one that it creates notes in. A statement that was deployed
+under two proof systems, or for two pools, is two entries: the Sprout JoinSplit under BCTV14
+and under Groth16, and the Action statement in the Orchard pool and in the Ironwood pool. -/
 inductive Statement where
   /-- The Sprout JoinSplit statement, proved with BCTV14. -/
   | sproutJoinSplitBCTV14
   /-- The Sprout JoinSplit statement, proved with Groth16. -/
   | sproutJoinSplitGroth16
-  /-- Sapling's Spend and Output statements, taken together. -/
-  | saplingSpendOutput
+  /-- Sapling's Spend statement, which spends one note and creates none. -/
+  | saplingSpend
+  /-- Sapling's Output statement, which creates one note and spends none. -/
+  | saplingOutput
   /-- The Action statement in the Orchard pool. -/
   | orchardAction
   /-- The Action statement in the Ironwood pool. -/
@@ -136,30 +138,35 @@ deriving DecidableEq, Repr
 /-- A statement's proof system. -/
 def Statement.proofSystem : Statement → ProofSystem
   | .sproutJoinSplitBCTV14 => .bctv14
-  | .sproutJoinSplitGroth16 | .saplingSpendOutput => .groth16
+  | .sproutJoinSplitGroth16 | .saplingSpend | .saplingOutput => .groth16
   | .orchardAction | .ironwoodAction => .halo2
   | .ironwoodJoinSplit | .sproutToIronwood | .saplingToIronwood | .orchardToIronwood => .interim
 
-/-- A statement's input pool: the pool that it spends notes from. -/
-def Statement.inputPool : Statement → ShieldedPool
-  | .sproutJoinSplitBCTV14 | .sproutJoinSplitGroth16 | .sproutToIronwood => .sprout
-  | .saplingSpendOutput | .saplingToIronwood => .sapling
-  | .orchardAction | .orchardToIronwood => .orchard
-  | .ironwoodAction | .ironwoodJoinSplit => .ironwood
+/-- A statement's input pool: the pool that it spends notes from, if it spends any. Sapling's
+Output statement spends none. -/
+def Statement.inputPool : Statement → Option ShieldedPool
+  | .sproutJoinSplitBCTV14 | .sproutJoinSplitGroth16 | .sproutToIronwood => some .sprout
+  | .saplingSpend | .saplingToIronwood => some .sapling
+  | .saplingOutput => none
+  | .orchardAction | .orchardToIronwood => some .orchard
+  | .ironwoodAction | .ironwoodJoinSplit => some .ironwood
 
-/-- A statement's output pool: the pool that it creates notes in. It is the input pool,
-except for a ToIronwood statement, whose output pool is the Ironwood pool. -/
-def Statement.outputPool : Statement → ShieldedPool
-  | .sproutJoinSplitBCTV14 | .sproutJoinSplitGroth16 => .sprout
-  | .saplingSpendOutput => .sapling
-  | .orchardAction => .orchard
+/-- A statement's output pool: the pool that it creates notes in, if it creates any. It is
+the input pool, except that Sapling's Spend statement creates none, and that a ToIronwood
+statement's output pool is the Ironwood pool. -/
+def Statement.outputPool : Statement → Option ShieldedPool
+  | .sproutJoinSplitBCTV14 | .sproutJoinSplitGroth16 => some .sprout
+  | .saplingOutput => some .sapling
+  | .saplingSpend => none
+  | .orchardAction => some .orchard
   | .ironwoodAction | .ironwoodJoinSplit | .sproutToIronwood | .saplingToIronwood
-  | .orchardToIronwood => .ironwood
+  | .orchardToIronwood => some .ironwood
 
 /-- One part of a transaction, annotated: the statement of which it is an accepted
 instance, the notes that it spends and the notes that it creates, as the witness that
 annotates it has them, and the nullifiers that it reveals, which are public. The notes
-spent are in the statement's input pool and the notes created in its output pool.
+spent are in the statement's input pool and the notes created in its output pool. A
+statement with no input pool spends none, and one with no output pool creates none.
 
 This is the view of an instance and its witness that balance consumes. A statement's
 instance and witness have more in them, and what it means for the witness to satisfy the
@@ -183,15 +190,15 @@ variable {N NF : Type}
 
 /-- The notes that a transaction spends from a pool. -/
 def Tx.spentNotes (tx : Tx N NF) (p : ShieldedPool) : List N :=
-  tx.parts.flatMap fun part => if part.statement.inputPool = p then part.spends else []
+  tx.parts.flatMap fun part => if part.statement.inputPool = some p then part.spends else []
 
 /-- The nullifiers that a transaction reveals for a pool. -/
 def Tx.nullifiers (tx : Tx N NF) (p : ShieldedPool) : List NF :=
-  tx.parts.flatMap fun part => if part.statement.inputPool = p then part.nullifiers else []
+  tx.parts.flatMap fun part => if part.statement.inputPool = some p then part.nullifiers else []
 
 /-- The notes that a transaction creates in a pool. -/
 def Tx.createdNotes (tx : Tx N NF) (p : ShieldedPool) : List N :=
-  tx.parts.flatMap fun part => if part.statement.outputPool = p then part.outputs else []
+  tx.parts.flatMap fun part => if part.statement.outputPool = some p then part.outputs else []
 
 /-- The notes that a ledger spends from a pool, in order. -/
 def spentNotes (ledger : Ledger N NF) (p : ShieldedPool) : List N :=
