@@ -9477,16 +9477,15 @@ with them. Probabilities are taken once, at the end, and are not the point.
   pool. `balanceIntegrityAt_succ` joins them. That each statement conserves value, and that its
   spends are covered or compute a break, are the arguments still to be made.
 
-**Next in that module, decided and not yet written** (the user):
+**Heights and issuance** (the user), in that module:
 
-1. The rule on heights becomes: from one position to the next the height stays the same or goes up
-   by one. Prove that this implies `HeightsMonotone`. The library's `List.IsChain` with
-   `IsChain.imp` and `IsChain.pairwise` should give it, stated on the list of heights.
-2. Issuance becomes a function from block height to the value issued in that block, and is
-   credited at the positions where the height goes up. The first position counts as one. The
-   intended form is a list of amounts beside the ledger, built by a recursion that carries the
-   previous height, with the transparent balance and the issuance total as sums of its prefixes.
-   The sum clause then reduces to every transaction's changes summing to zero, with no index.
+1. `HeightsStep`: from one transaction to the next the height stays the same or goes up by one.
+   `heightsMonotone_of_heightsStep` proves that heights then do not decrease.
+2. Issuance is a function from block height to the value issued in that block. It is credited at
+   the transactions where the height goes up, and the ledger's first transaction counts as one
+   (`credit`, `creditsFrom`). `sum_creditsFrom_none` says that each block's issuance is credited
+   once: under `HeightsStep` the credits sum to the issuance of the blocks from the first height
+   to the last. The sum clause is now that every transaction's changes sum to zero.
 
 **Open, for the arguments:** what a ToIronwood statement reveals about the value that leaves the
 old pool, which its page lists as unsettled. With Sapling's two statements separate, conservation
