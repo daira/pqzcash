@@ -26,9 +26,10 @@ cd "$(dirname "$0")/.."
 # quoting rule). `PQZcash/Meta/Tests/` is excluded, as in
 # `scripts/check_endpoint_census.sh`: it holds forged adversarial declarations that
 # exercise the rejection paths of the census macros themselves, and its own csimp
-# lemma is pinned beside it.
-matches=$(find PQZcash -name '*.lean' -not -path 'PQZcash/Meta/Tests/*' -print0 \
-  | xargs -0 grep -n "csimp" /dev/null || true)
+# lemma is pinned beside it. The root module `PQZcash.lean` is not under `PQZcash/` but is
+# scanned like any other.
+matches=$({ find PQZcash -name '*.lean' -not -path 'PQZcash/Meta/Tests/*' -print0; \
+    printf 'PQZcash.lean\0'; } | xargs -0 grep -n "csimp" /dev/null || true)
 
 # Census entries that actually run, by final name component. Any census file counts, not just
 # PQZcash/TrustBoundary.lean: a lemma is pinned wherever its entry sits; requiring the main file

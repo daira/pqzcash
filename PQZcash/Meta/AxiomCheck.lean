@@ -309,8 +309,10 @@ walk collapses back to following the term the axiom states.
 Plain `opaque` is deliberately not reported. Its compiled body *is* its declared body, so it cannot
 make a certificate disagree with the source; and the sealed-subtype idiom
 (`opaque h : {x // x = source} := ⟨source, rfl⟩`, whose acceptance
-`PQZcash.Meta.Tests.NativeSurface` pins) keeps the value kernel-recoverable through the type. An
-`opaque` that *is* body-substituted carries `@[implemented_by]` and is caught by the sweep above. -/
+`PQZcash.Meta.Tests.NativeSurface` pins) keeps the value kernel-recoverable through the type. That
+this check leaves a plain `opaque` alone is not a licence to use one: whether it belongs in the
+library is a review question. An `opaque` that *is* body-substituted carries `@[implemented_by]`
+and is caught by the sweep above. -/
 
 /-- Whether `decl` is the `opaque` constant a `partial def` leaves behind, recognised by the
 `_unsafe_rec` implementation the compiler substitutes for it (`Lean.Compiler.mkUnsafeRecName`). -/
@@ -370,12 +372,21 @@ def checkNativeEvaluatedSurface (n : Ident) (axs : Array Name) : CommandElabM Un
       whose kernel constant has no body at all. Nothing relates what ran to what the certificate \
       says. Give the evaluated data an ordinary `def`."
 
-/-- The `+native(A, B)` flag: the parenthesized, comma-separated owner list is required. -/
-syntax nativeFlag := "+native" "(" ident,+ ")"
+/-- The `+native(A, B)` flag: the parenthesized, comma-separated owner list is required.
 
-/-- Extract the identifiers from an optional `+native(A, B)` flag. -/
+The flag is a `+` immediately followed by a keyword, not the single atom `"+native"`. A single
+atom would be a reserved token in every file that imports these commands, and `decide +native`
+would no longer parse there. `PQZcash.Meta.Tests.AxiomCheck.FlagTokens` pins that it does. -/
+syntax nativeFlag := "+" noWs &"native" "(" ident,+ ")"
+
+/-- The `+choice` flag of `assert_computable`, spelled as `nativeFlag` is and for the same
+reason. -/
+syntax choiceFlag := "+" noWs &"choice"
+
+/-- Extract the identifiers from an optional `+native(A, B)` flag. The children of the flag's
+syntax node are `+`, `native`, `(`, the owner list, and `)`. -/
 def nativeAnnotation (native : Option (TSyntax ``nativeFlag)) : Option (Array Ident) :=
-  native.map fun stx => stx.raw[2].getSepArgs.map fun arg => ⟨arg⟩
+  native.map fun stx => stx.raw[3].getSepArgs.map fun arg => ⟨arg⟩
 
 /-- Resolve and fully qualify every owner named by `+native`. Besides preventing namespace
 capture, resolution rejects an annotation that names a nonexistent owner whose text happens
@@ -449,7 +460,7 @@ so the assertion additionally rejects a definition whose compiled body is substi
 censused-scope declaration that substitutes one (`checkNoCompiledBodyOverride`,
 `checkCompiledBodyDisclosure`); `PQZcash.Meta.Tests.CompiledOverride` pins both rejections.
 -/
-elab "assert_computable " n:ident choice:("+choice")? native:(nativeFlag)? : command => do
+elab "assert_computable " n:ident choice:(choiceFlag)? native:(nativeFlag)? : command => do
   let name ← liftCoreM <| realizeGlobalConstNoOverloadWithInfo n
   checkFullyQualified n name
   let env ← getEnv

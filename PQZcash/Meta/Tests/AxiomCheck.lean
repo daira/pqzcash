@@ -229,4 +229,14 @@ assert_computable PQZcash.Meta.Tests.AxiomCheck.UnneededChoice.choiceUsingReduct
 
 end UnneededChoice
 
+namespace FlagTokens
+
+/-! The flags are a `+` followed by a keyword, so importing the census commands reserves neither
+`+native` nor `+choice` as a token. Were either a single atom, the tactic configuration below
+would stop parsing in every file that imports the commands — this one included. -/
+
+theorem configStillParses : (678901 : Nat) < 678902 := by decide +native
+
+end FlagTokens
+
 end PQZcash.Meta.Tests.AxiomCheck

@@ -61,7 +61,10 @@ ENDPOINT_RE='(_(error_bound|finite_security|measure_le|probability_bound|prob_le
 # Sources scanned for endpoint declarations. `PQZcash/Meta/Tests/` is excluded: it holds forged
 # adversarial declarations that exercise the rejection paths of the census macros themselves.
 # `find` rather than `git ls-files`, so a new endpoint in a not-yet-staged file is still checked.
-sources=$(find PQZcash -name '*.lean' -not -path 'PQZcash/Meta/Tests/*' | sort)
+# The root module `PQZcash.lean` is not under `PQZcash/` but is scanned like any other. No census
+# file can import it, so `CensusCheck` cannot see a declaration there and an endpoint there cannot
+# be pinned: this scan reports it, and the fix is to move it into a module under `PQZcash/`.
+sources=$({ find PQZcash -name '*.lean' -not -path 'PQZcash/Meta/Tests/*'; echo PQZcash.lean; } | sort)
 census=$(find PQZcash -name 'TrustBoundary.lean' | sort)
 
 if [[ -z "$census" ]]; then
@@ -101,7 +104,7 @@ pins=$(echo "$census" | xargs awk '
 # `pipefail` the SIGPIPE it sends a still-writing `echo` would turn a MATCH into a
 # failed pipeline, silently skipping this guard.
 if grep -q '^PARSE_ERROR$' <<< "$pins"; then
-  echo "VIOLATION: unparseable assert_axioms/assert_computable entry layout in census files" >&2
+  echo "VIOLATION: unparsable assert_axioms/assert_computable entry layout in census files" >&2
   exit 1
 fi
 
