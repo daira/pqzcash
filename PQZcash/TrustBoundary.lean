@@ -161,6 +161,9 @@ assert_axioms PQZcash.ToIronwood.HashToTwistCollision.classify +native(
 
 assert_computable PQZcash.MultiPool.shieldedBalance
 assert_computable PQZcash.MultiPool.transparentBalance
+assert_computable PQZcash.MultiPool.issuanceTotal
+assert_axioms PQZcash.MultiPool.heightsMonotone_of_heightsStep
+assert_axioms PQZcash.MultiPool.sum_creditsFrom_none
 assert_axioms PQZcash.MultiPool.sum_balances_eq_issuance
 assert_axioms PQZcash.MultiPool.shieldedBalance_nonneg
 assert_axioms PQZcash.MultiPool.balanceIntegrityAt_succ
