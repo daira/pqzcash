@@ -83,11 +83,17 @@ for step 5. The other four hold for every $u$, by facts about Pallas's field and
   x-coordinate, so $\text{ρ}$ must not be $0$ either. $X(x)$ is a cubic over a square, and for
   Pallas's constants the cubic has no root in the field.
 
-The second and the fourth follow from the curves' orders. The other three are facts about
-particular constants: that $13$ is a nonsquare, that no $u$ gives $x_0$, and that the cubic has no
-root. A script checks them numerically
-([`scripts/hash-to-twist-check.py`](scripts/hash-to-twist-check.py)), with controls
-that its two searches find what is known to be there. They are not yet proved.
+Every one of these is proved in Lean, for every $u$ other than $0$. The theorem is in
+[`PQZcash/ToIronwood/HashToTwist.lean`](https://github.com/zcash/pqzcash/blob/main/PQZcash/ToIronwood/HashToTwist.lean),
+and the book's chapter [The Hash to the Twist](../book/src/formal-verification/hash-to-twist.md)
+says what it rests on. The second and the fourth are that neither curve has a point with
+y-coordinate $0$. The other three are facts about particular constants: that $13$ is a nonsquare,
+that no $u$ gives $x_0$, and that the cubic has no root.
+
+A script also checks the three numerically
+([`scripts/hash-to-twist-check.py`](scripts/hash-to-twist-check.py)), with controls that its two
+searches find what is known to be there. It is a second implementation's agreement with the
+proofs, and the book's build runs it.
 
 ### The constant
 
@@ -238,8 +244,8 @@ candidates and the isogeny's x-coordinate.
 
 ## What is not settled
 
-- **The facts about Pallas's constants** that exclude three of the cases above, which are
-  checked numerically and not proved.
+- **The three constants**, which are fixed only when the ZIP's number is. The proof takes as a
+  hypothesis that the hash to the field of each pool's identifier is not $0$.
 - **The proportions of the twist that the map reaches**, and the collision bound that follows
   from them, which are heuristic and counted on small curves only.
 - **The gadget.** The simplified SWU map's candidates and the isogeny are also what
