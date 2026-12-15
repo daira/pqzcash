@@ -8,6 +8,7 @@ module
 
 public import Mathlib.Algebra.BigOperators.Group.List.Basic
 public import Mathlib.Algebra.BigOperators.Group.Multiset.Basic
+public import Mathlib.Algebra.BigOperators.Intervals
 import Mathlib.Tactic.Linarith
 
 /-!
@@ -62,14 +63,25 @@ Each part of a transaction is an instance of a `Statement`. A statement here is 
 as deployed: it has one proof system, at most one pool that it spends notes from, at most
 one that it creates notes in, and a `Window`, the block heights from which it is accepted
 and, if applicable, from which it is turned off. Every statement has a height at which it is
-turned on, as in Zcash's history. A transaction has the height of its block, and heights do
-not decrease along the ledger (`HeightsMonotone`). `WindowsRespected` is the consensus rule
-that each part is an instance of a statement whose window holds its transaction's height.
+turned on, as in Zcash's history. `WindowsRespected` is the consensus rule that each part is
+an instance of a statement whose window holds its transaction's height.
 
 The windows matter to the arguments and not to this definition. What an extractor's
 annotation certifies depends on the proof system, as does the adversary against which it
 certifies it. A discrete-logarithm-breaking adversary is assumed to exist only after the
 statements whose proof systems it breaks are turned off.
+
+## Block heights and issuance
+
+A transaction has the height of its block. From one transaction to the next the height
+stays the same or goes up by one (`HeightsStep`), so heights do not decrease
+(`heightsMonotone_of_heightsStep`). Every block has a transaction, its coinbase, so no
+height is skipped.
+
+Issuance is a function from a block height to the value issued in that block. It is
+credited to the transparent pool at the transactions where the height goes up, and the
+first transaction of the ledger counts as one. So each block's issuance is credited once,
+and the issuance so far is that of the blocks so far (`sum_creditsFrom_none`).
 
 ## What is here
 
@@ -212,6 +224,76 @@ def nullifiers (ledger : Ledger N NF) (p : ShieldedPool) : List NF :=
 def createdNotes (ledger : Ledger N NF) (p : ShieldedPool) : List N :=
   ledger.flatMap fun tx => tx.createdNotes p
 
+/-! ## Block heights and issuance -/
+
+/-- The block heights of a ledger's transactions, in order. -/
+def heights (ledger : Ledger N NF) : List ℕ := ledger.map fun tx => tx.height
+
+/-- The consensus rule on block heights: from one transaction to the next, the height stays
+the same or goes up by one. -/
+def HeightsStep (ledger : Ledger N NF) : Prop :=
+  (heights ledger).IsChain fun a b => b = a ∨ b = a + 1
+
+/-- Block heights do not decrease along the ledger. -/
+def HeightsMonotone (ledger : Ledger N NF) : Prop :=
+  (heights ledger).Pairwise (· ≤ ·)
+
+/-- Heights that step by zero or one do not decrease. -/
+theorem heightsMonotone_of_heightsStep {ledger : Ledger N NF} (h : HeightsStep ledger) :
+    HeightsMonotone ledger :=
+  List.IsChain.pairwise (h.imp fun a b hab => by omega)
+
+/-- The issuance credited at a transaction of height `h`, given the height of the transaction
+before it, if there is one. It is the issuance of block `h` if `h` is the first height or is
+above the previous one, and zero otherwise. -/
+def credit (issuance : ℕ → ℕ) (prev : Option ℕ) (h : ℕ) : ℕ :=
+  match prev with
+  | none => issuance h
+  | some k => if k < h then issuance h else 0
+
+/-- The issuance credited at each transaction, from the list of heights and the height
+before the first of them, if there is one. -/
+def creditsFrom (issuance : ℕ → ℕ) : Option ℕ → List ℕ → List ℕ
+  | _, [] => []
+  | prev, h :: hs => credit issuance prev h :: creditsFrom issuance (some h) hs
+
+/-- In a list of heights that step by zero or one, the last is at least the first. -/
+theorem le_getLast_of_isChain : ∀ (k : ℕ) (hs : List ℕ),
+    (k :: hs).IsChain (fun a b => b = a ∨ b = a + 1) → k ≤ (k :: hs).getLast (by simp)
+  | _, [], _ => by simp
+  | k, h :: hs, hc => by
+      have ih := le_getLast_of_isChain h hs (List.IsChain.of_cons hc)
+      have hstep := List.IsChain.rel hc
+      rw [List.getLast_cons_cons]
+      omega
+
+/-- After a transaction of height `k`, the credits for heights that step by zero or one sum
+to the issuance of the blocks above `k`, up to the last height. -/
+theorem sum_creditsFrom_some (issuance : ℕ → ℕ) : ∀ (k : ℕ) (hs : List ℕ),
+    (k :: hs).IsChain (fun a b => b = a ∨ b = a + 1) →
+      (creditsFrom issuance (some k) hs).sum
+        = ∑ h ∈ Finset.Ioc k ((k :: hs).getLast (by simp)), issuance h
+  | _, [], _ => by simp [creditsFrom]
+  | k, h :: hs, hc => by
+      have hc' := List.IsChain.of_cons hc
+      have ih := sum_creditsFrom_some issuance h hs hc'
+      have hle := le_getLast_of_isChain h hs hc'
+      rw [List.getLast_cons_cons, creditsFrom, List.sum_cons, ih]
+      rcases List.IsChain.rel hc with rfl | rfl
+      · simp [credit]
+      · rw [← Finset.sum_Ioc_consecutive issuance (Nat.le_succ k) hle]
+        simp [credit]
+
+/-- **Each block's issuance is credited once.** For heights that step by zero or one, the
+credits sum to the issuance of the blocks from the first height to the last. -/
+theorem sum_creditsFrom_none (issuance : ℕ → ℕ) (h : ℕ) (hs : List ℕ)
+    (hc : (h :: hs).IsChain fun a b => b = a ∨ b = a + 1) :
+    (creditsFrom issuance none (h :: hs)).sum
+      = ∑ x ∈ Finset.Icc h ((h :: hs).getLast (by simp)), issuance x := by
+  rw [creditsFrom, List.sum_cons, sum_creditsFrom_some issuance h hs hc,
+    ← Finset.sum_Ioc_add_eq_sum_Icc (le_getLast_of_isChain h hs hc)]
+  simp [credit, add_comm]
+
 section Value
 
 variable (value : N → ℕ)
@@ -229,14 +311,15 @@ def Tx.Conserves (tx : Tx N NF) : Prop :=
 def shieldedBalance (ledger : Ledger N NF) (p : ShieldedPool) (i : ℕ) : ℤ :=
   ((ledger.take i).map fun tx => tx.shieldedDelta value p).sum
 
-/-- The balance of the transparent pool after the first `i` transactions: the issuance
-minted so far, plus what the transactions added. -/
-def transparentBalance (issuance : ℕ → ℕ) (ledger : Ledger N NF) (i : ℕ) : ℤ :=
-  ((ledger.take i).zipIdx.map fun q => (issuance q.2 : ℤ) + q.1.transparentDelta).sum
-
-/-- The issuance minted by the first `i` transactions. -/
+/-- The issuance credited at the first `i` transactions, where `issuance` gives the value
+issued in each block. -/
 def issuanceTotal (issuance : ℕ → ℕ) (ledger : Ledger N NF) (i : ℕ) : ℤ :=
-  ((ledger.take i).zipIdx.map fun q => (issuance q.2 : ℤ)).sum
+  ((creditsFrom issuance none (heights (ledger.take i))).sum : ℕ)
+
+/-- The balance of the transparent pool after the first `i` transactions: the issuance
+credited so far, plus what the transactions added. -/
+def transparentBalance (issuance : ℕ → ℕ) (ledger : Ledger N NF) (i : ℕ) : ℤ :=
+  issuanceTotal issuance ledger i + ((ledger.take i).map fun tx => tx.transparentDelta).sum
 
 /-- **Multi-pool balance integrity** after the first `i` transactions. -/
 structure BalanceIntegrityAt (issuance : ℕ → ℕ) (ledger : Ledger N NF) (i : ℕ) : Prop where
@@ -262,11 +345,6 @@ def Window.Holds (w : Window) (h : ℕ) : Prop := w.on ≤ h ∧ ∀ k, w.off = 
 /-- The window of each statement. -/
 abbrev Windows := Statement → Window
 
-/-- The consensus rule that block heights do not decrease along the ledger. Several
-transactions may share a height. -/
-def HeightsMonotone (ledger : Ledger N NF) : Prop :=
-  (ledger.map fun tx => tx.height).Pairwise (· ≤ ·)
-
 /-- The consensus rule for the windows: each part of a transaction is an instance of a
 statement whose window holds the transaction's height. -/
 def WindowsRespected (windows : Windows) (ledger : Ledger N NF) : Prop :=
@@ -274,20 +352,18 @@ def WindowsRespected (windows : Windows) (ledger : Ledger N NF) : Prop :=
 
 /-! ## The sum clause -/
 
-/-- The sum clause for a list of transactions at positions from `k`, each of which
-conserves value. -/
-theorem sum_deltas_eq_issuance (value : N → ℕ) (issuance : ℕ → ℕ) :
-    ∀ (L : List (Tx N NF)) (k : ℕ), (∀ tx ∈ L, tx.Conserves value) →
+/-- What a list of transactions adds to the pools sums to zero, when each of them conserves
+value. -/
+theorem sum_deltas_eq_zero (value : N → ℕ) :
+    ∀ (L : List (Tx N NF)), (∀ tx ∈ L, tx.Conserves value) →
       (ShieldedPool.all.map fun p => (L.map fun tx => tx.shieldedDelta value p).sum).sum
-        + ((L.zipIdx k).map fun q => (issuance q.2 : ℤ) + q.1.transparentDelta).sum
-      = ((L.zipIdx k).map fun q => (issuance q.2 : ℤ)).sum
-  | [], _, _ => by simp [ShieldedPool.all]
-  | tx :: L, k, h => by
-      have ih := sum_deltas_eq_issuance value issuance L (k + 1)
-        fun tx' htx' => h tx' (List.mem_cons_of_mem _ htx')
+        + (L.map fun tx => tx.transparentDelta).sum = 0
+  | [], _ => by simp [ShieldedPool.all]
+  | tx :: L, h => by
+      have ih := sum_deltas_eq_zero value L fun tx' htx' => h tx' (List.mem_cons_of_mem _ htx')
       have htx := h tx List.mem_cons_self
       simp only [Tx.Conserves, ShieldedPool.all, List.map_cons, List.map_nil, List.sum_cons,
-        List.sum_nil, List.zipIdx_cons] at htx ih ⊢
+        List.sum_nil] at htx ih ⊢
       linarith
 
 /-- **The balances sum to the issuance.** If every transaction conserves value, then after
@@ -296,9 +372,11 @@ to the issuance so far. -/
 theorem sum_balances_eq_issuance (value : N → ℕ) (issuance : ℕ → ℕ) {ledger : Ledger N NF}
     (h : ∀ tx ∈ ledger, tx.Conserves value) (i : ℕ) :
     (ShieldedPool.all.map fun p => shieldedBalance value ledger p i).sum
-      + transparentBalance issuance ledger i = issuanceTotal issuance ledger i :=
-  sum_deltas_eq_issuance value issuance (ledger.take i) 0 fun tx htx =>
+      + transparentBalance issuance ledger i = issuanceTotal issuance ledger i := by
+  have h₀ := sum_deltas_eq_zero value (ledger.take i) fun tx htx =>
     h tx (List.mem_of_mem_take htx)
+  simp only [shieldedBalance, transparentBalance] at h₀ ⊢
+  linarith
 
 /-! ## Non-negativity
 
