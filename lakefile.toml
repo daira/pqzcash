@@ -7,6 +7,19 @@ defaultTargets = ["PQZcash"]
 pp.unicode.fun = true # pretty-prints `fun a ↦ b`
 autoImplicit = false
 
+[[require]]
+name = "CompElliptic"
+git = "https://github.com/daira/CompElliptic"
+# The branch of daira/CompElliptic#42, which has the map to the x-coordinates of Pallas's twist.
+rev = "fc1b29a036da2c09142ba67f97d1c70cf4ca91cc"
+
+# mathlib last, so that its pinned versions of the common transitive dependencies
+# (batteries, aesop, Qq, proofwidgets, ...) take precedence over CompPoly's.
+[[require]]
+name = "mathlib"
+scope = "leanprover-community"
+rev = "56a005855ea17e0b0958f73ec801ae140b0a1679"
+
 # `PQZcash.lean` is this library's only import root, so the root glob alone builds exactly its
 # transitive closure.
 [[lean_lib]]

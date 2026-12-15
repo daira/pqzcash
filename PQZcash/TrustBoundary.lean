@@ -1,0 +1,38 @@
+/-
+Copyright (c) 2026 Post-Quantum Zcash Contributors.
+Released under the Apache License, Version 2.0, or the MIT license, at your option,
+as described in the files LICENSE-APACHE and LICENSE-MIT.
+Authors: Daira-Emma Hopwood
+-/
+module
+
+public import PQZcash.ToIronwood.HashToTwist
+public import CompElliptic.Meta.AxiomCheck
+-- The module that owns the one `native_decide` certificate named below: `+native` checks where
+-- its auxiliary axiom was emitted, which needs that module's private declaration ranges.
+import all CompElliptic.Fields.Pasta
+
+/-!
+# Trust boundary, build-checked
+
+Each `assert_axioms` below pins an upper bound on what a theorem rests on, and each
+`assert_computable` checks that a definition is compiled code. A change that widens a bound
+—a `sorry`, a new axiom, or a compiled check entering a proof— fails this file. The
+commands are CompElliptic's, and its `TrustBoundary.lean` explains the tiers.
+
+Entries with no flag rest on Lean's three standard axioms alone. An entry with
+`+native(pallasBase)` also trusts one compiled check, about the order of the root of unity
+that the Pallas base field's square roots use. It enters through the definition of the
+simplified SWU map's parameters, not through any proof step in this repository.
+-/
+
+/-! ## The hash to the twist (`ToIronwood/HashToTwist.lean`) -/
+
+assert_computable PQZcash.ToIronwood.OldPool.poolid
+assert_axioms PQZcash.ToIronwood.OldPool.poolid_length
+assert_axioms PQZcash.ToIronwood.OldPool.poolid_injective
+assert_axioms PQZcash.ToIronwood.message_injective
+assert_computable PQZcash.ToIronwood.hashToTwistX +choice +native(
+  CompElliptic.Fields.Pasta.pallasBase)
+assert_axioms PQZcash.ToIronwood.extractP_ne_hashToTwistX +native(
+  CompElliptic.Fields.Pasta.pallasBase)
