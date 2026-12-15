@@ -1,7 +1,11 @@
 name = "PQZcash"
 version = "0.1.0"
 keywords = ["cryptography", "math", "protocols"]
-defaultTargets = ["PQZcash"]
+defaultTargets = ["PQZcash", "MetaCheck", "CensusCheck"]
+# Mathlib and Clean declare that they require the Lean module system, so Lake warns when a file
+# without a `module` header imports one of their modules. The files here are ported from Ironwood,
+# which does not use the module system, so the mixture is deliberate.
+allowNonModules = true
 
 [leanOptions]
 pp.unicode.fun = true # pretty-prints `fun a ↦ b`
@@ -31,3 +35,21 @@ rev = "v4.35.0"
 # transitive closure.
 [[lean_lib]]
 name = "PQZcash"
+
+# Test-only adversarial declarations for `PQZcash.Meta.AxiomCheck`. This is a separate library so
+# forged axioms used to exercise the rejection paths never enter the production `PQZcash` import
+# graph, while the default build still runs the regression checks in CI.
+[[lean_lib]]
+name = "MetaCheck"
+globs = ["PQZcash.Meta.Tests.+"]
+
+# `PQZcash/CensusCheck.lean` — the endpoint census enforced a second time, from the elaborated
+# environment: it imports every census (TrustBoundary) file and asserts that each endpoint-named
+# declaration in that closure carries a direct pin recorded by an elaborated
+# `assert_axioms`/`assert_computable` entry (`PQZcash.Meta.EndpointCensus`). This closes the
+# surface-syntax evasions `scripts/check_endpoint_census.sh`'s line parser cannot see — custom
+# declaration commands, unrecognized modifiers, multiline syntax, declaration-emitting
+# metaprogramming — while the script keeps the wider file-tree scope.
+[[lean_lib]]
+name = "CensusCheck"
+globs = ["PQZcash.CensusCheck"]
