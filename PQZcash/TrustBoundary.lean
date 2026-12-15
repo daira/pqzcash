@@ -7,6 +7,10 @@ public import PQZcash.Hinoki.Merkle
 public import PQZcash.Hinoki.Transcript
 public import PQZcash.Meta.AxiomCheck
 public import PQZcash.Polynomial.SchwartzZippel
+public import PQZcash.ToIronwood.HashToTwist
+-- The module that owns the one `native_decide` certificate named below: `+native` checks where
+-- its auxiliary axiom was emitted, which needs that module's private declaration ranges.
+import all CompElliptic.Fields.Pasta
 
 /-!
 # Trust boundary, build-checked
@@ -55,6 +59,11 @@ markers `_error_bound`, `_finite_security`, `_prob_le` (or its other spellings `
 `_prob_le_of_<premise>`, `_prob_le_at_<instance>`, `_measure_le_for` — never retires its pin.
 
 Entries are grouped under a heading for the layer they belong to as that layer lands.
+
+Entries with no flag rest on Lean's three standard axioms alone. An entry with
+`+native(pallasBase)` also trusts one compiled check, about the order of the root of unity
+that the Pallas base field's square roots use. It enters through the definition of the
+simplified SWU map's parameters, not through any proof step in this repository.
 -/
 
 /-! ## Fields (`PQZcash/Fields/`) -/
@@ -124,3 +133,14 @@ assert_axioms PQZcash.Hinoki.Transcript.chain_prob_le
 assert_computable PQZcash.Hinoki.Merkle.collisionOfClimbs +choice
 assert_computable PQZcash.Hinoki.Merkle.collisionOfOpenings +choice
 assert_axioms PQZcash.Hinoki.Merkle.binding_prob_le
+
+/-! ## The hash to the twist (`ToIronwood/HashToTwist.lean`) -/
+
+assert_computable PQZcash.ToIronwood.OldPool.poolid
+assert_axioms PQZcash.ToIronwood.OldPool.poolid_length
+assert_axioms PQZcash.ToIronwood.OldPool.poolid_injective
+assert_axioms PQZcash.ToIronwood.message_injective
+assert_computable PQZcash.ToIronwood.hashToTwistX +choice +native(
+  CompElliptic.Fields.Pasta.pallasBase)
+assert_axioms PQZcash.ToIronwood.extractP_ne_hashToTwistX +native(
+  CompElliptic.Fields.Pasta.pallasBase)

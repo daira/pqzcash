@@ -10,8 +10,8 @@ autoImplicit = false
 [[require]]
 name = "CompElliptic"
 git = "https://github.com/daira/CompElliptic"
-# CompElliptic main, at the merge of the module-system port (PR #41).
-rev = "0e4ea9b77811f0e1996a8105ec021a37ad275b26"
+# The branch of daira/CompElliptic#42, which has the map to the x-coordinates of Pallas's twist.
+rev = "fc1b29a036da2c09142ba67f97d1c70cf4ca91cc"
 
 [[require]]
 name = "CompPoly"
