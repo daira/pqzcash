@@ -127,10 +127,16 @@ jobs:
       # visible diff in this workflow. `scripts/check_build_coverage.sh` asserts that this
       # list and `lakefile.toml`'s `defaultTargets` are equal as sets, so neither spelling
       # can drift alone.
+      #
+      # `--no-cache` stops Lake from trying to download a prebuilt archive of a dependency.
+      # Clean sets `preferReleaseBuild` and is pinned to a revision that has no release, so
+      # the attempt would fail and log a warning, which `--wfail` turns into a build failure
+      # the first time a Clean module is built on a cold cache. The Mathlib oleans do not
+      # come by that route: lean-action fetches them with `lake exe cache get`.
       - uses: leanprover/lean-action@38fbc41a8c28c4cbaec22d7f7de508ec2e7c0dd9 # v1.5.0
         id: lake
         with:
-          build-args: "--wfail PQZcash"
+          build-args: "--wfail --no-cache PQZcash"
           # Caching is handled by the explicit layered restore/save steps
           # around this action; see the caching comment above.
           use-github-cache: "false"
