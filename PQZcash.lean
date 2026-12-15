@@ -1,6 +1,7 @@
 module
 
 public import PQZcash.ToIronwood.HashToTwist
+public import PQZcash.ToIronwood.RhoUniqueness
 public import PQZcash.TrustBoundary
 
 -- This module is the root of the `PQZcash` library: its sole import root, so `lake build PQZcash`

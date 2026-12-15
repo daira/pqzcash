@@ -8,6 +8,7 @@ public import PQZcash.Hinoki.Transcript
 public import PQZcash.Meta.AxiomCheck
 public import PQZcash.Polynomial.SchwartzZippel
 public import PQZcash.ToIronwood.HashToTwist
+public import PQZcash.ToIronwood.RhoUniqueness
 -- The module that owns the one `native_decide` certificate named below: `+native` checks where
 -- its auxiliary axiom was emitted, which needs that module's private declaration ranges.
 import all CompElliptic.Fields.Pasta
@@ -143,4 +144,14 @@ assert_axioms PQZcash.ToIronwood.message_injective
 assert_computable PQZcash.ToIronwood.hashToTwistX +choice +native(
   CompElliptic.Fields.Pasta.pallasBase)
 assert_axioms PQZcash.ToIronwood.extractP_ne_hashToTwistX +native(
+  CompElliptic.Fields.Pasta.pallasBase)
+
+/-! ## ρ-uniqueness across the statements (`ToIronwood/RhoUniqueness.lean`) -/
+
+assert_computable PQZcash.ToIronwood.RhoSource.key +choice
+assert_axioms PQZcash.ToIronwood.collisionOfRhoEq +native(
+  CompElliptic.Fields.Pasta.pallasBase)
+assert_axioms PQZcash.ToIronwood.rho_nodup +native(
+  CompElliptic.Fields.Pasta.pallasBase)
+assert_axioms PQZcash.ToIronwood.HashToTwistCollision.classify +native(
   CompElliptic.Fields.Pasta.pallasBase)
