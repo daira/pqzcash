@@ -9450,3 +9450,65 @@ Edwards addition's six products, the room on the limb route, and the security ar
 1 what remains is the page's second claim, that two outputs with one ρ give a collision in the
 hash, of which `message_injective` is a step, and the three constants once the ZIP's number is
 fixed.
+
+## 2026-12-15, later: claim 5 begun, and the plan for issuance by block height
+
+**What is proved only where an argument cites it** (the user). Of the five claims listed for
+proof, the three that explain a choice are dropped: that no map from Pallas's x-coordinates to its
+twist's is injective, the Edwards addition's six products, and the room on the limb route. Claim 1
+is done. Claim 5, the security arguments, is the work.
+
+**The form of the arguments** (the user) is the Ironwood formalization's: a violation computes a
+break as data, by a computable reduction. The reductions are the composable layer and the
+substance. An extractor is a function from a prover's run to a witness or a failure, and composes
+with them. Probabilities are taken once, at the end, and are not the point.
+
+**In Lean, on `toironwood-proofs`:**
+
+- `PQZcash/ToIronwood/RhoUniqueness.lean`. `collisionOfRhoEq`: two spends with different
+  nullifier-set keys and one ρ compute a collision in the hash to the twist. `rho_nodup` is the
+  list form. `HashToTwistCollision.classify`: such a collision is a message that hashes to 0, two
+  messages with one hash to the field, or two nonzero field elements with one image under the map.
+- `PQZcash/Ledger/Balance.lean`, namespace `PQZcash.MultiPool`. Multi-pool balance integrity, as
+  the user defined it: after a prefix of the ledger, each shielded pool's balance is non-negative,
+  the transparent balance is non-negative (consensus), and all of them sum to the issuance so far.
+  The ledger is witness-annotated: a pool's balance is computed from the notes in the witnesses
+  that the knowledge-soundness extractors of the proof systems actually used return. Say
+  "knowledge soundness", and "an instance of a statement", never "a proof of a statement".
+- A `Statement` there is a statement as deployed, with one proof system, a window, and at most one
+  pool that it spends from and one that it creates notes in. Ten entries: the Sprout JoinSplit
+  under BCTV14 and under Groth16, Sapling's Spend and Output (two statements, at the user's
+  review: a Spend creates no note and an Output spends none, which is why the pools are optional),
+  the Action in the Orchard pool and in the Ironwood pool, the IronwoodJoinSplit, and the three
+  ToIronwood statements.
+- A transaction has the height of its block, and a window is a range of block heights (the user:
+  modelling heights is easier than having a reader wonder whether glossing over them matters).
+  `HeightsMonotone` says heights do not decrease, and `WindowsRespected` that each part is an
+  instance of a statement whose window holds its transaction's height.
+- The two deterministic halves: `sum_balances_eq_issuance`, from every transaction conserving
+  value, and `shieldedBalance_nonneg`, from a pool's spends of nonzero value being among the notes
+  created in it earlier, with multiplicity, which is Ironwood's Balance-subset conclusion for each
+  pool. `balanceIntegrityAt_succ` joins them. That each statement conserves value, and that its
+  spends are covered or compute a break, are the arguments still to be made.
+
+**Next in that module, decided and not yet written** (the user):
+
+1. The rule on heights becomes: from one position to the next the height stays the same or goes up
+   by one. Prove that this implies `HeightsMonotone`. The library's `List.IsChain` with
+   `IsChain.imp` and `IsChain.pairwise` should give it, stated on the list of heights.
+2. Issuance becomes a function from block height to the value issued in that block, and is
+   credited at the positions where the height goes up. The first position counts as one. The
+   intended form is a list of amounts beside the ledger, built by a recursion that carries the
+   previous height, with the transparent balance and the issuance total as sums of its prefixes.
+   The sum clause then reduces to every transaction's changes summing to zero, with no index.
+
+**Open, for the arguments:** what a ToIronwood statement reveals about the value that leaves the
+old pool, which its page lists as unsettled. With Sapling's two statements separate, conservation
+for Sapling is a property of a transaction's Spends and Outputs together, through the value
+commitments and the binding signature.
+
+**Importing Ironwood.** The user's decision is that this package will import Ironwood's, which
+needs Ironwood on Lean v4.35.0. That port is under way in its own repository, and until it lands
+the model here mirrors Ironwood's definitions without importing them. Mathlib is replacing its
+`PMF` by measures, which Ironwood's probability layer is built on, so the port defines the uniform
+distributions it needs.
