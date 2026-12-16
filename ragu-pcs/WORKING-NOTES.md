@@ -9524,3 +9524,96 @@ To do (the user): update the performance model's selection from a table.
 - The same revision has no lookup argument: commit `ef10e505` removed LogUp, and the writeup
   says the split Sinsemilla lookup is lowered to factored Pallas equations. Check what the
   pages and the model still say about LogUp when the selection is updated.
+
+## 2026-12-16: how the circuit proofs will be done
+
+**Decision** (the user). The circuit proofs for this protocol take the approach of
+zcash/halo2#1036. The circuit is written with Halo 2's API. A transcriber renders what it
+constrains as Lean, and the proofs are written against that rendering. What is useful in the
+Ironwood formalization is ported across. We do not try to make this work with Clean.
+
+**What the approach is.**
+
+- A transcription states the circuit without placement, as a set of propositions over the
+  cells of each region. A gate is a set of equations, with its simple selectors stripped. A
+  lookup is membership in a table whose contents are included. A copy constraint is a named
+  equality. There is no verifying key, and no floor planner is run.
+- The same pull request has a Lean library of gadget contracts, on Mathlib alone. Each
+  instruction of the ECC, Sinsemilla, Merkle, Poseidon, and utility gadgets has a `Contract`, a
+  `Constraints` predicate in the shape of its gates, and theorems `sound` and `complete`.
+- zcash/orchard#614 uses it to prove soundness and completeness of all three versions of the
+  Action circuit against the Action statement.
+
+**Why not Clean.**
+
+- These circuits are not proved with Halo 2's proof system. They are compiled into Hinoki or a
+  similar system, which has no regions. So the transcription leaves placement out because it
+  would be superfluous, not as a gap.
+- What Clean has that the transcriber lacks is a verified model of Halo 2's key generation: the
+  floor planner, selector compression, and permutation assembly. That models machinery the
+  target proof system does not have.
+- Clean's other part is a language for writing circuits in Lean. The transcriber replaces it,
+  and generates the Lean statement from the Rust, where Clean's route writes it by hand and ties
+  it to the Rust by comparing a dump.
+- A variant of the transcriber emits the same circuit written to Clean's interfaces: a
+  synthesis program and an explicit constraint system. It is not needed for the same reason.
+
+**What to port from Ironwood, and what not.**
+
+- To port:
+    - the arguments above the circuit, from a statement to ledger data or a break, and the
+      security games;
+    - the knowledge-soundness contract, as an interface;
+    - the general machinery for random oracles, Fiat–Shamir, Schwartz–Zippel bad sets, and
+      costed oracles;
+    - the form of the arguments, in which a violation computes a break as data.
+- To port where a gadget is not in the pull request's library: the mathematics of the gate,
+  from Ironwood's theorem files, which are stated over plain field values.
+- Not to port:
+    - Ironwood's circuit layer, which is written against Clean;
+    - its key-generation pipeline;
+    - its verifier soundness, which is for the inner-product argument over Vesta.
+- One bridge is needed once: the pull request's library uses Mathlib's Weierstrass curve, and
+  this repository and CompElliptic use CompElliptic's points.
+- The library takes window tables, the Sinsemilla generator table, and the group order as
+  hypotheses. CompElliptic pins the orders, and the tables can be checked by evaluation.
+
+**The bridge to the proof system.** It runs from "the compiled relation is satisfied" to "the
+transcription's root proposition holds". That is the correctness of the compiler from a Halo 2
+circuit to the proof system's relation. For Hinoki at zcash/halo2#1021's head `15752abd`:
+
+- a gate is specialized at each row where it is active, and a copy cycle becomes one variable,
+  both of which correspond directly to the transcription;
+- a range gate compiles to a cell's width, which needs a lemma for each pattern the compiler
+  recognizes;
+- there is no lookup argument (see the entry above).
+
+The compiler's output can be validated for each circuit, by a checker in Lean, in place of
+verifying the compiler.
+
+**The table selection belongs to the gadget** (the user). Prove the selection from a ten-bit
+table at the gadget layer, for that specific table, rather than as a property of the compiler.
+Today the split into three groups is done by Hinoki's compiler, and the Sinsemilla chip does an
+ordinary lookup. So this needs a gadget that states the selection as equations itself. Then the
+transcription shows gates, the contract is of the same kind as every other gadget's, and the
+compiler has no lookup case for these circuits. The compiler may still recognize those gates in
+order to batch them; that changes how the prover evaluates equations, not which equations are
+in the relation.
+
+**Two corrections made on the way.**
+
+- Ironwood's circuit fixtures are reproducible from public sources. The dump tooling is
+  published in zcash/halo2#934 (merged) and zcash/orchard#547 (open), and all ten fixtures
+  regenerate byte for byte from them. Ironwood's provenance file for those fixtures still says
+  otherwise (zcash/ironwood#207).
+- Hinoki had a LogUp argument for the generator table. It was removed on 2026-12-14.
+
+**Next.**
+
+- Try the approach on a new gadget. The hash to the twist is the candidate: its mathematics is
+  already in Lean, in CompElliptic and in this repository, so the trial measures the circuit
+  side.
+- Read zcash/orchard#614 properly, in particular how its Action statement compares with
+  Ironwood's.
+- Confirm in Hinoki's compiler that the subset monomials of a selection are constrained to be
+  products of the index's bits.
