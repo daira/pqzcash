@@ -9497,3 +9497,15 @@ needs Ironwood on Lean v4.35.0. That port is under way in its own repository, an
 the model here mirrors Ironwood's definitions without importing them. Mathlib is replacing its
 `PMF` by measures, which Ironwood's probability layer is built on, so the port defines the uniform
 distributions it needs.
+
+## 2026-12-16: the OrchardToIronwood page is less detailed than the SaplingToIronwood one
+
+To do (the user): bring the OrchardToIronwood statement's page up to the detail of the
+SaplingToIronwood statement's page.
+
+- It omits the declarations of the primary input and of the auxiliary input. The Sprout and
+  Sapling pages both open the statement with "given a primary input ... the prover knows an
+  auxiliary input ...", each followed by the list of what it holds. The Orchard page goes
+  straight to conditions, and mentions auxiliary inputs only in passing.
+- It has no counterpart of the Sapling page's sections "Why each condition is there" and "Notes
+  that a receiver would reject".
