@@ -19,8 +19,10 @@ The pool's tree is [rehashed once](commitment-tree-hash.md), after the Sapling p
 to note creation*. A leaf of the rehashed tree holds a note commitment with its ciphertext:
 
 $$
-\mathsf{MerkleLeafHash^{Sapling}}(\mathsf{pos}, \mathsf{cm}, \mathsf{ephemeralKey}, \mathsf{C}, \mathsf{rest}) =
-    \mathsf{MerkleRehash^{Sapling}}(\textsf{LEAF\_TAG}, \mathsf{pos},\; \mathsf{cm} \;||\; \mathsf{ephemeralKey} \;||\; \mathsf{C} \;||\; \mathsf{rest})
+\begin{array}{l}
+\mathsf{MerkleLeafHash^{Sapling}}(\mathsf{pos}, \mathsf{cm}, \mathsf{ephemeralKey}, \mathsf{C}, \mathsf{rest}) = \\
+\qquad \mathsf{MerkleRehash^{Sapling}}(\textsf{LEAF\_TAG}, \mathsf{pos},\; \mathsf{cm} \;||\; \mathsf{ephemeralKey} \;||\; \mathsf{C} \;||\; \mathsf{rest})
+\end{array}
 $$
 
 Here $\mathsf{C}$ is the first 52 bytes of the note's ciphertext, and $\mathsf{rest}$ is a

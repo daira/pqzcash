@@ -22,8 +22,10 @@ to note creation*. A leaf of the rehashed tree holds a note commitment with its 
 Sapling:
 
 $$
-\mathsf{MerkleLeafHash^{Orchard}}(\mathsf{pos}, \mathsf{cm}, \mathsf{ephemeralKey}, \mathsf{C}, \mathsf{rest}) =
-    \mathsf{MerkleRehash^{Orchard}}(\textsf{LEAF\_TAG}, \mathsf{pos},\; \mathsf{cm} \;||\; \mathsf{ephemeralKey} \;||\; \mathsf{C} \;||\; \mathsf{rest})
+\begin{array}{l}
+\mathsf{MerkleLeafHash^{Orchard}}(\mathsf{pos}, \mathsf{cm}, \mathsf{ephemeralKey}, \mathsf{C}, \mathsf{rest}) = \\
+\qquad \mathsf{MerkleRehash^{Orchard}}(\textsf{LEAF\_TAG}, \mathsf{pos},\; \mathsf{cm} \;||\; \mathsf{ephemeralKey} \;||\; \mathsf{C} \;||\; \mathsf{rest})
+\end{array}
 $$
 
 Here $\mathsf{C}$ is the first 52 bytes of the note's ciphertext, and $\mathsf{rest}$ is a
@@ -218,13 +220,11 @@ and so has a derived $\mathsf{esk}$. The
 such choice: a Sapling note from before Canopy has no derived $\mathsf{esk}$, so that
 statement pins the base by the diversifier.
 
-With the base pinned by the diversifier, this equation binds nothing more: the
-ephemeral key is in the leaf, and the diversifier gives the base. So the statement does not check
-it, though a recipient's wallet does. A note that fails it alone is accepted, as the
-SaplingToIronwood statement's page discusses for [notes that a receiver would
-reject](statement-sapling-recovery.md#notes-that-a-receiver-would-reject). Computing the shared
-secret as $[\mathsf{esk}]\, \mathsf{pk_d}$ without this check does not work: the shared secret
-becomes free.
+With the base pinned by the diversifier, this equation binds nothing more: the ephemeral key is in
+the leaf, and the diversifier gives the base. So the statement does not check it, though a
+recipient's wallet does. A note that fails it alone is accepted, as discussed in [the next
+section](#notes-that-a-receiver-would-reject). Computing the shared secret as
+$[\mathsf{esk}]\, \mathsf{pk_d}$ without this check does not work: the shared secret becomes free.
 
 ## Notes that a receiver would reject
 
