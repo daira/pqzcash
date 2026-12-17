@@ -20,6 +20,23 @@ git = "https://github.com/Verified-zkEVM/CompPoly.git"
 # because `PQZcash/Fields/` builds directly on its definitions, so a bump should show in this file.
 rev = "06686e4c70939af82203af21516f8ab8a21a8051"
 
+# The halo2 Lean library, for the Pallas curve and the specifications of Sinsemilla and
+# Poseidon that the Orchard package's statements are written over. It is the revision that
+# the Orchard package below requires, on the branch of zcash/halo2#1036.
+[[require]]
+name = "Halo2"
+git = "https://github.com/zcash/halo2"
+rev = "245cc27e12126d077eafb0dd886a03cd5d030450"
+subDir = "lean"
+
+# The Orchard Lean package, for the Action statement's definitions (`Orchard.Spec`), which
+# the IronwoodJoinSplit statement shares. It is the head of zcash/orchard#614.
+[[require]]
+name = "Orchard"
+git = "https://github.com/zcash/orchard"
+rev = "de06ea5195e11cd13ce873f5c6adce7835b4b041"
+subDir = "lean"
+
 # mathlib last, so that its pinned versions of the common transitive dependencies
 # (batteries, aesop, Qq, proofwidgets, ...) take precedence over CompPoly's.
 [[require]]
