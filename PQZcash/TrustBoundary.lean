@@ -193,3 +193,6 @@ assert_axioms PQZcash.RehashedTree.leafOrCollision
 assert_computable PQZcash.IronwoodJoinSplit.pinOrBreak +choice
 assert_axioms PQZcash.IronwoodJoinSplit.spentNote_cmx
 assert_axioms PQZcash.IronwoodJoinSplit.pinOrBreak
+assert_computable PQZcash.IronwoodJoinSplit.nullifierEqOrBreak +choice
+assert_axioms PQZcash.IronwoodJoinSplit.commitIvk_rivk
+assert_axioms PQZcash.IronwoodJoinSplit.nullifierEqOrBreak
