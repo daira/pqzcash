@@ -81,7 +81,7 @@ $$
 \wedge\; \text{let } \mathsf{pk_d}^{\mathsf{old}}_i = [\mathsf{ivk}_i]\, \mathsf{g_d}^{\mathsf{old}}_i \\
 \wedge\; \text{let } \text{ψ}^{\mathsf{old}}_i = \mathsf{H^{\text{ψ},Orchard}_{rseed^{old}_\mathit{i}}}(\underline{\text{ρ}}^{\mathsf{old}}_i) \\
 \wedge\; \text{let } \mathsf{noterepr}^{\mathsf{old}}_i = \big(\mathsf{repr}_{\mathbb{P}}(\mathsf{g_d}^{\mathsf{old}}_i), \mathsf{repr}_{\mathbb{P}}(\mathsf{pk_d}^{\mathsf{old}}_i), \mathsf{v}^{\mathsf{old}}_i, \underline{\text{ρ}}^{\mathsf{old}}_i, \text{ψ}^{\mathsf{old}}_i\big) \\
-\wedge\; \text{let } \mathsf{rcm}^{\mathsf{old}}_i = \mathsf{H^{rcm,Orchard}_{rseed^{old}_\mathit{i}}}(\mathtt{0x03}, \mathsf{noterepr}^{\mathsf{old}}_i) \\
+\wedge\; \text{let } \mathsf{rcm}^{\mathsf{old}}_i = \mathsf{H^{rcm,Orchard}_{rseed^{old}_\mathit{i}}}(\mathsf{noterepr}^{\mathsf{old}}_i) \\
 \wedge\; \text{let } \mathsf{cm}^{\mathsf{old}}_i = \mathsf{NoteCommit^{Orchard}_{rcm^{old}_\mathit{i}}}(\mathsf{noterepr}^{\mathsf{old}}_i) \\
 \wedge\; \big(\, \mathsf{v}^{\mathsf{old}}_i = 0 \;\vee\; \mathsf{path}_i \textsf{ is a path from the leaf of } (\mathsf{Extract}_{\mathbb{P}}(\mathsf{cm}^{\mathsf{old}}_i), \text{ρ}^{\mathsf{old}}_i) \textsf{ at position } \mathsf{pos}_i \textsf{ to } \mathsf{rt^{rehashed}} \,\big) \\
 \wedge\; \mathsf{nf}^{\mathsf{old}}_i = \mathsf{DeriveNullifier_{nk}}(\text{ρ}^{\mathsf{old}}_i, \text{ψ}^{\mathsf{old}}_i, \mathsf{cm}^{\mathsf{old}}_i)
@@ -97,7 +97,7 @@ $$
 \wedge\; \text{let } \underline{\text{ρ}}^{\mathsf{new}}_j = \mathsf{I2LEOSP}_{256}(\text{ρ}^{\mathsf{new}}_j) \\
 \wedge\; \text{let } \text{ψ}^{\mathsf{new}}_j = \mathsf{H^{\text{ψ},Orchard}_{rseed^{new}_\mathit{j}}}(\underline{\text{ρ}}^{\mathsf{new}}_j) \\
 \wedge\; \text{let } \mathsf{noterepr}^{\mathsf{new}}_j = \big(\mathsf{repr}_{\mathbb{P}}(\mathsf{g_d}^{\mathsf{new}}_j), \mathsf{repr}_{\mathbb{P}}(\mathsf{pk_d}^{\mathsf{new}}_j), \mathsf{v}^{\mathsf{new}}_j, \underline{\text{ρ}}^{\mathsf{new}}_j, \text{ψ}^{\mathsf{new}}_j\big) \\
-\wedge\; \text{let } \mathsf{rcm}^{\mathsf{new}}_j = \mathsf{H^{rcm,Orchard}_{rseed^{new}_\mathit{j}}}(\mathtt{0x03}, \mathsf{noterepr}^{\mathsf{new}}_j) \\
+\wedge\; \text{let } \mathsf{rcm}^{\mathsf{new}}_j = \mathsf{H^{rcm,Orchard}_{rseed^{new}_\mathit{j}}}(\mathsf{noterepr}^{\mathsf{new}}_j) \\
 \wedge\; \mathsf{cm}^{\mathsf{new}}_{x,j} = \mathsf{Extract}_{\mathbb{P}}\big(\mathsf{NoteCommit^{Orchard}_{rcm^{new}_\mathit{j}}}(\mathsf{noterepr}^{\mathsf{new}}_j)\big)
 \;\}
 \end{array}
