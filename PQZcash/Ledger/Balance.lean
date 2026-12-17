@@ -21,9 +21,10 @@ shielded pool.
 
 ## A witness-annotated ledger
 
-The model is the one that the Ironwood formalization uses for its ledger games. A part of
-a transaction is an instance of a statement that a verifier accepted, annotated with a
-witness that satisfies the statement at that instance. The annotations are not part of the
+The model is the one that the Ironwood formalization uses for its ledger games. A
+transaction has bundles, and a bundle is a list of descriptions. A description is an instance
+of a statement that a verifier accepted, annotated with a witness that satisfies the
+statement at that instance. The annotations are not part of the
 public ledger, and they are not a function of it: a commitment hides its opening. They are
 what the knowledge-soundness extractor of the statement's proof system returns from the
 prover's run. So the property here is stated for ledgers that already carry their
@@ -58,18 +59,31 @@ as well.
 
 ## Statements, proof systems, and lifetimes
 
-Each part of a transaction is an instance of a `Statement`. A statement here is a statement
+Each description is an instance of a `Statement`. A statement here is a statement
 as deployed: it has one proof system, at most one pool that it spends notes from, at most
 one that it creates notes in, and a `Lifetime`, the block heights from which it is accepted
 and, if applicable, from which it is turned off. Every statement has a height at which it is
-turned on, as in Zcash's history. `LifetimesRespected` is the consensus rule that each part is
-an instance of a statement, and the transaction's height occurs within that statement's
+turned on, as in Zcash's history. `LifetimesRespected` is the consensus rule that each description
+is an instance of a statement, and the transaction's height occurs within that statement's
 lifetime.
 
 The lifetimes matter to the arguments and not to this definition. What an extractor's
 annotation certifies depends on the proof system, as does the adversary against which it
 certifies it. A discrete-logarithm-breaking adversary is assumed to exist only after the
 statements whose proof systems it breaks are turned off.
+
+## Bundles and value balances
+
+The structure is that of the extensible transaction format of ZIP 248. A bundle declares a
+balance value for each shielded pool that it involves: the net value that leaves that pool.
+A Sapling, Orchard, or Ironwood bundle involves one pool. A bundle of a ToIronwood statement
+involves two, the pool that it spends from and the Ironwood pool. A bundle's value pool
+delta is the sum of its balance values, and a transaction balances when the net value that
+it adds to the transparent pool is the sum of its bundles' deltas (`Tx.Balances`).
+
+How a ToIronwood bundle's two balance values are encoded in that format is not settled. The
+transparent, coinbase, and fee bundles of the format are not modelled as bundles here: the
+transparent pool's change is one declared value for the transaction.
 
 ## Block heights and issuance
 
@@ -87,7 +101,8 @@ and the issuance so far is that of the blocks so far (`sum_creditsFrom_none`).
 
 The definitions, and the two deterministic halves of the property. If every transaction
 conserves value, then the balances sum to the issuance after every prefix
-(`sum_balances_eq_issuance`). And if a pool's spends are covered by the notes created in it
+(`sum_balances_eq_issuance`). A transaction conserves value when each of its bundles does and
+it balances (`Tx.conserves_of_bundles`). And if a pool's spends are covered by the notes created in it
 earlier, then its balance is non-negative (`shieldedBalance_nonneg`).
 `balanceIntegrityAt_succ` puts them together. That each statement conserves value, and that
 its spends are covered or compute a break, are what the security arguments have to show,
@@ -114,7 +129,7 @@ theorem ShieldedPool.mem_all (p : ShieldedPool) : p ∈ ShieldedPool.all := by
   cases p <;> simp [ShieldedPool.all]
 
 /-- A proof system, in the ordinary sense. It says which knowledge-soundness extractor
-returns a part's annotation, and for which adversaries. -/
+returns a description's annotation, and for which adversaries. -/
 inductive ProofSystem where
   | bctv14
   | groth16
@@ -173,26 +188,34 @@ def Statement.outputPool : Statement → Option ShieldedPool
   | .ironwoodAction | .ironwoodJoinSplit | .sproutToIronwood | .saplingToIronwood
   | .orchardToIronwood => some .ironwood
 
-/-- One part of a transaction, annotated: the statement of which it is an accepted
-instance, the notes that it spends and the notes that it creates, as the witness that
-annotates it has them, and the nullifiers that it reveals, which are public. The notes
-spent are in the statement's input pool and the notes created in its output pool. A
-statement with no input pool spends none, and one with no output pool creates none.
+/-- A description, annotated: the statement of which it is an accepted instance, the notes
+that it spends and the notes that it creates, as the witness that annotates it has them, and
+the nullifiers that it reveals, which are public. The notes spent are in the statement's
+input pool and the notes created in its output pool. A statement with no input pool spends
+none, and one with no output pool creates none.
 
 This is the view of an instance and its witness that balance consumes. A statement's
 instance and witness have more in them, and what it means for the witness to satisfy the
 statement is specified with each statement. -/
-structure Part (N NF : Type) where
+structure Description (N NF : Type) where
   statement : Statement
   spends : List N
   nullifiers : List NF
   outputs : List N
 
-/-- A transaction: the height of the block that holds it, its parts, and the net value that
-it adds to the transparent pool, which is declared. Issuance is not in it. -/
+/-- A bundle: a list of descriptions, with the pool balance values that it declares. The
+descriptions need not be instances of one statement: a Sapling bundle has Spend descriptions
+and Output descriptions. A pool's balance value is the net value that leaves that pool, as
+in the protocol specification, and it is zero for a pool that the bundle does not touch. -/
+structure Bundle (N NF : Type) where
+  descriptions : List (Description N NF)
+  poolBalance : ShieldedPool → ℤ
+
+/-- A transaction: the height of the block that holds it, its bundles, and the net value
+that it adds to the transparent pool, which is declared. Issuance is not in it. -/
 structure Tx (N NF : Type) where
   height : ℕ
-  parts : List (Part N NF)
+  bundles : List (Bundle N NF)
   transparentDelta : ℤ
 
 /-- A ledger: a list of transactions. -/
@@ -200,17 +223,29 @@ abbrev TxLedger (N NF : Type) := List (Tx N NF)
 
 variable {N NF : Type}
 
+/-- The notes that a bundle spends from a pool. -/
+def Bundle.spentNotes (b : Bundle N NF) (p : ShieldedPool) : List N :=
+  b.descriptions.flatMap fun d => if d.statement.inputPool = some p then d.spends else []
+
+/-- The nullifiers that a bundle reveals for a pool. -/
+def Bundle.nullifiers (b : Bundle N NF) (p : ShieldedPool) : List NF :=
+  b.descriptions.flatMap fun d => if d.statement.inputPool = some p then d.nullifiers else []
+
+/-- The notes that a bundle creates in a pool. -/
+def Bundle.createdNotes (b : Bundle N NF) (p : ShieldedPool) : List N :=
+  b.descriptions.flatMap fun d => if d.statement.outputPool = some p then d.outputs else []
+
 /-- The notes that a transaction spends from a pool. -/
 def Tx.spentNotes (tx : Tx N NF) (p : ShieldedPool) : List N :=
-  tx.parts.flatMap fun part => if part.statement.inputPool = some p then part.spends else []
+  tx.bundles.flatMap fun b => b.spentNotes p
 
 /-- The nullifiers that a transaction reveals for a pool. -/
 def Tx.nullifiers (tx : Tx N NF) (p : ShieldedPool) : List NF :=
-  tx.parts.flatMap fun part => if part.statement.inputPool = some p then part.nullifiers else []
+  tx.bundles.flatMap fun b => b.nullifiers p
 
 /-- The notes that a transaction creates in a pool. -/
 def Tx.createdNotes (tx : Tx N NF) (p : ShieldedPool) : List N :=
-  tx.parts.flatMap fun part => if part.statement.outputPool = some p then part.outputs else []
+  tx.bundles.flatMap fun b => b.createdNotes p
 
 /-- The notes that a ledger spends from a pool, in order. -/
 def spentNotes (ledger : TxLedger N NF) (p : ShieldedPool) : List N :=
@@ -300,6 +335,25 @@ section Value
 
 variable (value : N → ℕ)
 
+/-- The net value that a bundle adds to a shielded pool, in annotated values. -/
+def Bundle.shieldedDelta (b : Bundle N NF) (p : ShieldedPool) : ℤ :=
+  (((b.createdNotes p).map value).sum : ℤ) - ((b.spentNotes p).map value).sum
+
+/-- A bundle conserves value: for each shielded pool, the net value that it takes from the
+pool, in annotated values, is the pool balance value that it declares. This is what the
+argument for a bundle's statements has to establish. -/
+def Bundle.Conserves (b : Bundle N NF) : Prop :=
+  ∀ p : ShieldedPool, b.shieldedDelta value p = -b.poolBalance p
+
+/-- A bundle's value pool delta: the net value that it adds to the transparent transaction
+value pool, which is the sum of the pool balance values that it declares. -/
+def Bundle.valuePoolDelta (b : Bundle N NF) : ℤ := (ShieldedPool.all.map b.poolBalance).sum
+
+/-- The consensus rule that a transaction balances: the net value that it adds to the
+transparent pool is the sum of its bundles' value pool deltas. -/
+def Tx.Balances (tx : Tx N NF) : Prop :=
+  tx.transparentDelta = (tx.bundles.map Bundle.valuePoolDelta).sum
+
 /-- The net value that a transaction adds to a shielded pool, in annotated values. -/
 def Tx.shieldedDelta (tx : Tx N NF) (p : ShieldedPool) : ℤ :=
   (((tx.createdNotes p).map value).sum : ℤ) - ((tx.spentNotes p).map value).sum
@@ -308,6 +362,48 @@ def Tx.shieldedDelta (tx : Tx N NF) (p : ShieldedPool) : ℤ :=
 transparent pool sums to zero. -/
 def Tx.Conserves (tx : Tx N NF) : Prop :=
   (ShieldedPool.all.map (tx.shieldedDelta value)).sum + tx.transparentDelta = 0
+
+/-- What a list of bundles adds to a pool is the sum of what each adds. -/
+theorem sum_shieldedDelta (L : List (Bundle N NF)) (p : ShieldedPool)
+  : (((L.flatMap fun b => b.createdNotes p).map value).sum : ℤ)
+      - ((L.flatMap fun b => b.spentNotes p).map value).sum
+    = (L.map fun b => b.shieldedDelta value p).sum := by
+  induction L with
+  | nil => simp
+  | cons b L ih =>
+      simp only [List.flatMap_cons, List.map_append, List.sum_append, List.map_cons,
+        List.sum_cons, Bundle.shieldedDelta] at ih ⊢
+      push_cast
+      linarith
+
+/-- The pool balance values that conserving bundles declare cancel what the bundles add to
+the pools. -/
+theorem sum_deltas_add_valuePoolDeltas
+  : ∀ (L : List (Bundle N NF)), (∀ b ∈ L, b.Conserves value) →
+      (ShieldedPool.all.map fun p => (L.map fun b => b.shieldedDelta value p).sum).sum
+        + (L.map Bundle.valuePoolDelta).sum = 0
+  | [], _ => by simp [ShieldedPool.all]
+  | b :: L, h => by
+      have ih := sum_deltas_add_valuePoolDeltas L fun b' hb' => h b' (List.mem_cons_of_mem _ hb')
+      have hb := h b List.mem_cons_self
+      have h₁ := hb .sprout
+      have h₂ := hb .sapling
+      have h₃ := hb .orchard
+      have h₄ := hb .ironwood
+      simp only [ShieldedPool.all, List.map_cons, List.map_nil, List.sum_cons, List.sum_nil,
+        Bundle.valuePoolDelta] at ih ⊢
+      linarith
+
+/-- **A transaction conserves value when its bundles do and it balances.** -/
+theorem Tx.conserves_of_bundles {tx : Tx N NF} (hb : ∀ b ∈ tx.bundles, b.Conserves value)
+    (hbal : tx.Balances)
+  : tx.Conserves value := by
+  have h := sum_deltas_add_valuePoolDeltas value tx.bundles hb
+  have hdelta : tx.shieldedDelta value
+      = fun p => (tx.bundles.map fun b => b.shieldedDelta value p).sum :=
+    funext fun p => sum_shieldedDelta value tx.bundles p
+  rw [Tx.Conserves, hbal, hdelta]
+  exact h
 
 /-- The annotated balance of a shielded pool after the first `i` transactions. -/
 def shieldedBalance (ledger : TxLedger N NF) (p : ShieldedPool) (i : ℕ) : ℤ :=
@@ -348,10 +444,11 @@ def Lifetime.Contains (lifetime : Lifetime) (h : ℕ) : Prop :=
 /-- The lifetime of each statement. -/
 abbrev Lifetimes := Statement → Lifetime
 
-/-- The consensus rule for the lifetimes: each part of a transaction is an instance of a
-statement, and the transaction's height occurs within that statement's lifetime. -/
+/-- The consensus rule for the lifetimes: each description of a transaction is an instance of
+a statement, and the transaction's height occurs within that statement's lifetime. -/
 def LifetimesRespected (lifetimes : Lifetimes) (ledger : TxLedger N NF) : Prop :=
-  ∀ tx ∈ ledger, ∀ part ∈ tx.parts, (lifetimes part.statement).Contains tx.height
+  ∀ tx ∈ ledger, ∀ b ∈ tx.bundles, ∀ d ∈ b.descriptions,
+    (lifetimes d.statement).Contains tx.height
 
 /-! ## The sum clause -/
 

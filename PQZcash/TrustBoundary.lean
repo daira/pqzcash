@@ -61,6 +61,7 @@ assert_computable PQZcash.Ledger.MultiPool.issuanceTotal
 assert_axioms PQZcash.Ledger.MultiPool.heightsMonotone_of_heightsStep
 assert_axioms PQZcash.Ledger.MultiPool.sum_creditsFrom_none
 assert_axioms PQZcash.Ledger.MultiPool.sum_balances_eq_issuance
+assert_axioms PQZcash.Ledger.MultiPool.Tx.conserves_of_bundles
 assert_axioms PQZcash.Ledger.MultiPool.shieldedBalance_nonneg
 assert_axioms PQZcash.Ledger.MultiPool.balanceIntegrityAt_succ
 

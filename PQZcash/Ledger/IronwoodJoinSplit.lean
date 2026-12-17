@@ -25,7 +25,7 @@ commitment opens to: the address, the value, `ρ`, `ψ`, and the commitment's ra
 The leaf of the entry at position `k` is the hash of `k`, that x-coordinate, and the note's
 `ρ`.
 
-An entry is an annotation, like a part's witness. For a note that an IronwoodJoinSplit
+An entry is an annotation, like a description's witness. For a note that an IronwoodJoinSplit
 created it is that instance's output. For a note that was in the pool before, it is taken
 as given.
 
