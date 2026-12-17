@@ -12,6 +12,7 @@ public import PQZcash.Ledger.Balance
 public import PQZcash.Ledger.Covering
 public import PQZcash.Ledger.IronwoodJoinSplit
 public import PQZcash.Ledger.Merkle
+public import PQZcash.Security.KeyBinding.Basic
 public import PQZcash.ToIronwood.RhoUniqueness
 -- The module that owns the one `native_decide` certificate named below: `+native` checks where
 -- its auxiliary axiom was emitted, which needs that module's private declaration ranges.
@@ -196,3 +197,21 @@ assert_axioms PQZcash.IronwoodJoinSplit.pinOrBreak
 assert_computable PQZcash.IronwoodJoinSplit.nullifierEqOrBreak +choice
 assert_axioms PQZcash.IronwoodJoinSplit.commitIvk_rivk
 assert_axioms PQZcash.IronwoodJoinSplit.nullifierEqOrBreak
+
+/-! ## Key binding, ported from the Ironwood formalization (`Security/KeyBinding/Basic.lean`)
+
+The entries are the Ironwood formalization's own, for the declarations ported. -/
+
+assert_computable PQZcash.Security.RandomOracle.CollisionUpToSign.ofOpeningBreak +choice
+assert_computable PQZcash.Security.RandomOracle.CollisionUpToSign.ofBreak +choice
+assert_axioms PQZcash.Security.KeyBinding.Extractor.card_ivk_ge
+assert_axioms PQZcash.Security.KeyBinding.commit_scalar_pm
+assert_axioms PQZcash.Security.KeyBinding.rivk_eq_finalOracle
+assert_axioms PQZcash.Security.KeyBinding.sameIvk_finalOracle_pm
+assert_axioms PQZcash.Security.KeyBinding.openingBreak_finalOracle_pm
+assert_axioms PQZcash.Security.KeyBinding.break_finalOracle_pm
+assert_axioms PQZcash.Security.KeyBinding.residual_of_finalQuery_eq
+assert_axioms PQZcash.Security.KeyBinding.nk_pinned
+assert_axioms PQZcash.Security.KeyBinding.ak_pinned
+assert_axioms PQZcash.Security.KeyBinding.qk_or_sk_pinned
+assert_axioms PQZcash.Security.KeyBinding.collision_mem_shifted_pm

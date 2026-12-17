@@ -5,6 +5,7 @@ public import PQZcash.Ledger.Balance
 public import PQZcash.Ledger.Covering
 public import PQZcash.Ledger.IronwoodJoinSplit
 public import PQZcash.Ledger.Merkle
+public import PQZcash.Security.KeyBinding.Basic
 public import PQZcash.Statements.IronwoodJoinSplit
 public import PQZcash.ToIronwood.RhoUniqueness
 public import PQZcash.TrustBoundary
