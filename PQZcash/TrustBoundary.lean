@@ -58,6 +58,7 @@ assert_axioms PQZcash.Vocabulary.HashToTwist.HashToTwistCollision.classify +nati
 assert_computable PQZcash.Ledger.MultiPool.shieldedBalance
 assert_computable PQZcash.Ledger.MultiPool.transparentBalance
 assert_computable PQZcash.Ledger.MultiPool.issuanceTotal
+assert_computable PQZcash.Ledger.MultiPool.removedTotal
 assert_axioms PQZcash.Ledger.MultiPool.heightsMonotone_of_heightsStep
 assert_axioms PQZcash.Ledger.MultiPool.sum_creditsFrom_none
 assert_axioms PQZcash.Ledger.MultiPool.sum_balances_eq_issuance

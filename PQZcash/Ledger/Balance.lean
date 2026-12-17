@@ -16,7 +16,7 @@ import Mathlib.Tactic.Linarith
 The ledger has a transparent pool and four shielded pools. *Balance integrity* after a
 prefix of the ledger says three things: each shielded pool's balance is non-negative, the
 transparent pool's balance is non-negative, and all the balances sum to the issuance so
-far. It generalizes the two-pool property of the Ironwood formalization, which has one
+far, less the value removed from circulation. It generalizes the two-pool property of the Ironwood formalization, which has one
 shielded pool.
 
 ## A witness-annotated ledger
@@ -81,9 +81,13 @@ involves two, the pool that it spends from and the Ironwood pool. A bundle's val
 delta is the sum of its balance values, and a transaction balances when the net value that
 it adds to the transparent pool is the sum of its bundles' deltas (`Tx.Balances`).
 
-How a ToIronwood bundle's two balance values are encoded in that format is not settled. The
-transparent, coinbase, and fee bundles of the format are not modelled as bundles here: the
-transparent pool's change is one declared value for the transaction.
+How a ToIronwood bundle's two balance values are encoded in that format is not settled.
+
+Balance integrity is about how much value each pool holds, and not about who holds it within
+a pool. So the format's transparent, coinbase, and fee bundles are not modelled as bundles:
+the transparent pool's delta is one declared value for the transaction. What is modelled is
+ZIP 233's `zip233_amount`, the value that a transaction removes from circulation, since it
+enters no pool and so changes the total.
 
 ## Block heights and issuance
 
@@ -92,7 +96,8 @@ stays the same or goes up by one (`HeightsStep`), so heights do not decrease
 (`heightsMonotone_of_heightsStep`). Every block has a transaction, its coinbase, so no
 height is skipped.
 
-Issuance is a function from a block height to the value issued in that block. It is
+Issuance is a function from a block height to the value issued in that block. Value removed
+from circulation is subtracted from the total, and is not netted against issuance here. It is
 credited to the transparent pool at the transactions where the height goes up, and the
 first transaction of the ledger counts as one. So each block's issuance is credited once,
 and the issuance so far is that of the blocks so far (`sum_creditsFrom_none`).
@@ -211,12 +216,14 @@ structure Bundle (N NF : Type) where
   descriptions : List (Description N NF)
   poolBalance : ShieldedPool → ℤ
 
-/-- A transaction: the height of the block that holds it, its bundles, and the net value
-that it adds to the transparent pool, which is declared. Issuance is not in it. -/
+/-- A transaction: the height of the block that holds it, its bundles, the net value that it
+adds to the transparent pool, which is declared, and the value that it removes from
+circulation, which is ZIP 233's `zip233_amount`. Issuance is not in it. -/
 structure Tx (N NF : Type) where
   height : ℕ
   bundles : List (Bundle N NF)
   transparentDelta : ℤ
+  zip233Amount : ℕ
 
 /-- A ledger: a list of transactions. -/
 abbrev TxLedger (N NF : Type) := List (Tx N NF)
@@ -350,18 +357,19 @@ value pool, which is the sum of the pool balance values that it declares. -/
 def Bundle.valuePoolDelta (b : Bundle N NF) : ℤ := (ShieldedPool.all.map b.poolBalance).sum
 
 /-- The consensus rule that a transaction balances: the net value that it adds to the
-transparent pool is the sum of its bundles' value pool deltas. -/
+transparent pool, and the value that it removes from circulation, sum to its bundles' value
+pool deltas. -/
 def Tx.Balances (tx : Tx N NF) : Prop :=
-  tx.transparentDelta = (tx.bundles.map Bundle.valuePoolDelta).sum
+  tx.transparentDelta + tx.zip233Amount = (tx.bundles.map Bundle.valuePoolDelta).sum
 
 /-- The net value that a transaction adds to a shielded pool, in annotated values. -/
 def Tx.shieldedDelta (tx : Tx N NF) (p : ShieldedPool) : ℤ :=
   (((tx.createdNotes p).map value).sum : ℤ) - ((tx.spentNotes p).map value).sum
 
 /-- A transaction conserves value: what it adds to the shielded pools and to the
-transparent pool sums to zero. -/
+transparent pool, and what it removes from circulation, sum to zero. -/
 def Tx.Conserves (tx : Tx N NF) : Prop :=
-  (ShieldedPool.all.map (tx.shieldedDelta value)).sum + tx.transparentDelta = 0
+  (ShieldedPool.all.map (tx.shieldedDelta value)).sum + tx.transparentDelta + tx.zip233Amount = 0
 
 /-- What a list of bundles adds to a pool is the sum of what each adds. -/
 theorem sum_shieldedDelta (L : List (Bundle N NF)) (p : ShieldedPool)
@@ -402,7 +410,7 @@ theorem Tx.conserves_of_bundles {tx : Tx N NF} (hb : ∀ b ∈ tx.bundles, b.Con
   have hdelta : tx.shieldedDelta value
       = fun p => (tx.bundles.map fun b => b.shieldedDelta value p).sum :=
     funext fun p => sum_shieldedDelta value tx.bundles p
-  rw [Tx.Conserves, hbal, hdelta]
+  rw [Tx.Conserves, add_assoc, hbal, hdelta]
   exact h
 
 /-- The annotated balance of a shielded pool after the first `i` transactions. -/
@@ -413,6 +421,10 @@ def shieldedBalance (ledger : TxLedger N NF) (p : ShieldedPool) (i : ℕ) : ℤ 
 issued in each block. -/
 def issuanceTotal (issuance : ℕ → ℕ) (ledger : TxLedger N NF) (i : ℕ) : ℤ :=
   ((creditsFrom issuance none (heights (ledger.take i))).sum : ℕ)
+
+/-- The value that the first `i` transactions remove from circulation. -/
+def removedTotal (ledger : TxLedger N NF) (i : ℕ) : ℤ :=
+  (((ledger.take i).map fun tx => tx.zip233Amount).sum : ℕ)
 
 /-- The balance of the transparent pool after the first `i` transactions: the issuance
 credited so far, plus what the transactions added. -/
@@ -425,9 +437,10 @@ structure BalanceIntegrityAt (issuance : ℕ → ℕ) (ledger : TxLedger N NF) (
   shielded_nonneg : ∀ p : ShieldedPool, 0 ≤ shieldedBalance value ledger p i
   /-- The transparent pool's balance is non-negative. -/
   transparent_nonneg : 0 ≤ transparentBalance issuance ledger i
-  /-- The balances sum to the issuance so far. -/
+  /-- The balances sum to the issuance so far, less the value removed from circulation. -/
   sum_eq : (ShieldedPool.all.map fun p => shieldedBalance value ledger p i).sum
-    + transparentBalance issuance ledger i = issuanceTotal issuance ledger i
+    + transparentBalance issuance ledger i
+      = issuanceTotal issuance ledger i - removedTotal ledger i
 
 end Value
 
@@ -457,25 +470,29 @@ value. -/
 theorem sum_deltas_eq_zero (value : N → ℕ)
   : ∀ (L : List (Tx N NF)), (∀ tx ∈ L, tx.Conserves value) →
       (ShieldedPool.all.map fun p => (L.map fun tx => tx.shieldedDelta value p).sum).sum
-        + (L.map fun tx => tx.transparentDelta).sum = 0
+        + (L.map fun tx => tx.transparentDelta).sum
+        + ((L.map fun tx => tx.zip233Amount).sum : ℕ) = 0
   | [], _ => by simp [ShieldedPool.all]
   | tx :: L, h => by
       have ih := sum_deltas_eq_zero value L fun tx' htx' => h tx' (List.mem_cons_of_mem _ htx')
       have htx := h tx List.mem_cons_self
       simp only [Tx.Conserves, ShieldedPool.all, List.map_cons, List.map_nil, List.sum_cons,
         List.sum_nil] at htx ih ⊢
+      push_cast
       linarith
 
-/-- **The balances sum to the issuance.** If every transaction conserves value, then after
-every prefix the shielded pools' annotated balances and the transparent pool's balance sum
-to the issuance so far. -/
+/-- **The balances sum to the issuance, less what is removed.** If every transaction
+conserves value, then after every prefix the shielded pools' annotated balances and the
+transparent pool's balance sum to the issuance so far, less the value removed from
+circulation. -/
 theorem sum_balances_eq_issuance (value : N → ℕ) (issuance : ℕ → ℕ) {ledger : TxLedger N NF}
     (h : ∀ tx ∈ ledger, tx.Conserves value) (i : ℕ)
   : (ShieldedPool.all.map fun p => shieldedBalance value ledger p i).sum
-      + transparentBalance issuance ledger i = issuanceTotal issuance ledger i := by
+      + transparentBalance issuance ledger i
+        = issuanceTotal issuance ledger i - removedTotal ledger i := by
   have h₀ := sum_deltas_eq_zero value (ledger.take i) fun tx htx =>
     h tx (List.mem_of_mem_take htx)
-  simp only [shieldedBalance, transparentBalance] at h₀ ⊢
+  simp only [shieldedBalance, transparentBalance, removedTotal] at h₀ ⊢
   linarith
 
 /-! ## Non-negativity
