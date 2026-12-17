@@ -9514,15 +9514,17 @@ distributions it needs.
 
 ## 2026-12-16: the OrchardToIronwood page is less detailed than the SaplingToIronwood one
 
-To do (the user): bring the OrchardToIronwood statement's page up to the detail of the
-SaplingToIronwood statement's page.
+Done on 2026-12-17. The page now declares the primary and auxiliary inputs with their types, writes
+out every group of conditions, and has the sections "Why each condition is there" and "Notes that a
+receiver would reject".
 
-- It omits the declarations of the primary input and of the auxiliary input. The Sprout and
-  Sapling pages both open the statement with "given a primary input ... the prover knows an
-  auxiliary input ...", each followed by the list of what it holds. The Orchard page goes
-  straight to conditions, and mentions auxiliary inputs only in passing.
-- It has no counterpart of the Sapling page's sections "Why each condition is there" and "Notes
-  that a receiver would reject".
+The second section's argument is a sketch adapted from the SaplingToIronwood page's. Two of its
+steps are particular to Orchard, and the page lists them as not settled:
+
+- A note has one nullifier because the keys are derived from the spending key, since Orchard's
+  commitment to the incoming viewing key does not bind a discrete-logarithm-breaking adversary.
+- Two leaves' nullifiers differ, by Orchard's own argument for its nullifiers at the time the
+  notes were made.
 
 ## 2026-12-16: the model's table selection is split in two halves; Hinoki splits in three
 
