@@ -232,7 +232,7 @@ def heights (ledger : Ledger N NF) : List ℕ := ledger.map fun tx => tx.height
 /-- The consensus rule on block heights: from one transaction to the next, the height stays
 the same or goes up by one. -/
 def HeightsStep (ledger : Ledger N NF) : Prop :=
-  (heights ledger).IsChain fun a b => b = a ∨ b = a + 1
+  (heights ledger).IsChain fun a b => b = a ∨ b = a+1
 
 /-- Block heights do not decrease along the ledger. -/
 def HeightsMonotone (ledger : Ledger N NF) : Prop :=
@@ -260,7 +260,7 @@ def creditsFrom (issuance : ℕ → ℕ) : Option ℕ → List ℕ → List ℕ
 /-- In a list of heights that step by zero or one, the last is at least the first. -/
 theorem le_getLast_of_isChain
   : ∀ (k : ℕ) (hs : List ℕ),
-    (k :: hs).IsChain (fun a b => b = a ∨ b = a + 1) → k ≤ (k :: hs).getLast (by simp)
+    (k :: hs).IsChain (fun a b => b = a ∨ b = a+1) → k ≤ (k :: hs).getLast (by simp)
   | _, [], _ => by simp
   | k, h :: hs, hc => by
       have ih := le_getLast_of_isChain h hs (List.IsChain.of_cons hc)
@@ -272,7 +272,7 @@ theorem le_getLast_of_isChain
 to the issuance of the blocks above `k`, up to the last height. -/
 theorem sum_creditsFrom_some (issuance : ℕ → ℕ)
   : ∀ (k : ℕ) (hs : List ℕ),
-    (k :: hs).IsChain (fun a b => b = a ∨ b = a + 1) →
+    (k :: hs).IsChain (fun a b => b = a ∨ b = a+1) →
       (creditsFrom issuance (some k) hs).sum
         = ∑ h ∈ Finset.Ioc k ((k :: hs).getLast (by simp)), issuance h
   | _, [], _ => by simp [creditsFrom]
@@ -289,7 +289,7 @@ theorem sum_creditsFrom_some (issuance : ℕ → ℕ)
 /-- **Each block's issuance is credited once.** For heights that step by zero or one, the
 credits sum to the issuance of the blocks from the first height to the last. -/
 theorem sum_creditsFrom_none (issuance : ℕ → ℕ) (h : ℕ) (hs : List ℕ)
-    (hc : (h :: hs).IsChain fun a b => b = a ∨ b = a + 1)
+    (hc : (h :: hs).IsChain fun a b => b = a ∨ b = a+1)
   : (creditsFrom issuance none (h :: hs)).sum
       = ∑ x ∈ Finset.Icc h ((h :: hs).getLast (by simp)), issuance x := by
   rw [creditsFrom, List.sum_cons, sum_creditsFrom_some issuance h hs hc,
@@ -383,7 +383,7 @@ theorem sum_balances_eq_issuance (value : N → ℕ) (issuance : ℕ → ℕ) {l
 /-! ## Non-negativity
 
 A pool's balance is non-negative when its spends are *covered*: the notes that the first
-`i + 1` transactions spend from the pool, leaving out those of value zero, are among the
+`i+1` transactions spend from the pool, leaving out those of value zero, are among the
 notes that the first `i` transactions created in it, counted with multiplicity. This is the
 Ironwood formalization's Balance-subset conclusion, for each pool. A note of value zero
 is left out because a statement need not tie it to the pool's tree. Multiplicity is counted
@@ -431,40 +431,40 @@ theorem sum_map_le_of_le (value : N → ℕ) {l₁ l₂ : List N}
 theorem sum_createdNotes_mono (value : N → ℕ) (ledger : Ledger N NF) (p : ShieldedPool)
     (i : ℕ)
   : ((createdNotes (ledger.take i) p).map value).sum
-      ≤ ((createdNotes (ledger.take (i + 1)) p).map value).sum := by
+      ≤ ((createdNotes (ledger.take (i+1)) p).map value).sum := by
   rw [List.take_add, show createdNotes (ledger.take i ++ (ledger.drop i).take 1) p
       = createdNotes (ledger.take i) p ++ createdNotes ((ledger.drop i).take 1) p by
     simp [createdNotes], List.map_append, List.sum_append]
   omega
 
 /-- **Each pool's balance is non-negative**, when its spends are covered: the notes of
-nonzero value that the first `i + 1` transactions spend from the pool are among the notes
+nonzero value that the first `i+1` transactions spend from the pool are among the notes
 that the first `i` transactions created in it, with multiplicity. -/
 theorem shieldedBalance_nonneg (value : N → ℕ) (ledger : Ledger N NF) {p : ShieldedPool}
     (i : ℕ)
-    (hsub : (↑((spentNotes (ledger.take (i + 1)) p).filter fun n => value n ≠ 0) : Multiset N)
+    (hsub : (↑((spentNotes (ledger.take (i+1)) p).filter fun n => value n ≠ 0) : Multiset N)
       ≤ ↑(createdNotes (ledger.take i) p))
-  : 0 ≤ shieldedBalance value ledger p (i + 1) := by
+  : 0 ≤ shieldedBalance value ledger p (i+1) := by
   have h₁ := sum_map_le_of_le value hsub
   rw [sum_filter_value_ne_zero] at h₁
   have h₂ := sum_createdNotes_mono value ledger p i
   rw [shieldedBalance_eq]
-  have h : (((spentNotes (ledger.take (i + 1)) p).map value).sum : ℤ)
-      ≤ ((createdNotes (ledger.take (i + 1)) p).map value).sum := by
+  have h : (((spentNotes (ledger.take (i+1)) p).map value).sum : ℤ)
+      ≤ ((createdNotes (ledger.take (i+1)) p).map value).sum := by
     exact_mod_cast le_trans h₁ h₂
   linarith
 
-/-- **Multi-pool balance integrity from its two halves**: after the first `i + 1`
+/-- **Multi-pool balance integrity from its two halves**: after the first `i+1`
 transactions it holds when every transaction conserves value, every pool's spends are
 covered, and consensus keeps the transparent balance non-negative. -/
 theorem balanceIntegrityAt_succ (value : N → ℕ) (issuance : ℕ → ℕ) {ledger : Ledger N NF}
     (hcons : ∀ tx ∈ ledger, tx.Conserves value) (i : ℕ)
     (hsub : ∀ p : ShieldedPool,
-      (↑((spentNotes (ledger.take (i + 1)) p).filter fun n => value n ≠ 0) : Multiset N)
+      (↑((spentNotes (ledger.take (i+1)) p).filter fun n => value n ≠ 0) : Multiset N)
         ≤ ↑(createdNotes (ledger.take i) p))
-    (htrans : 0 ≤ transparentBalance issuance ledger (i + 1))
-  : BalanceIntegrityAt value issuance ledger (i + 1) :=
+    (htrans : 0 ≤ transparentBalance issuance ledger (i+1))
+  : BalanceIntegrityAt value issuance ledger (i+1) :=
   ⟨fun p => shieldedBalance_nonneg value ledger i (hsub p), htrans,
-    sum_balances_eq_issuance value issuance hcons (i + 1)⟩
+    sum_balances_eq_issuance value issuance hcons (i+1)⟩
 
 end PQZcash.MultiPool
