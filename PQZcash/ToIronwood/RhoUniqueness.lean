@@ -106,7 +106,8 @@ variable {hashToField}
 twist.** Every pool's constant is assumed to be defined. -/
 def collisionOfRhoEq (hconst : ∀ pool, ConstantDefined hashToField pool)
     {s₁ s₂ : RhoSource} (hne : s₁.key ≠ s₂.key)
-    (heq : s₁.rho hashToField = s₂.rho hashToField) : HashToTwistCollision hashToField :=
+    (heq : s₁.rho hashToField = s₂.rho hashToField)
+  : HashToTwistCollision hashToField :=
   match s₁, s₂, hne, heq with
   | .ironwood _, .ironwood _, hne, heq => absurd (congrArg Sum.inl heq) hne
   | .ironwood P, .old pool nf, _, heq => absurd heq (extractP_ne_hashToTwistX (hconst pool) nf P)
@@ -119,8 +120,8 @@ def collisionOfRhoEq (hconst : ∀ pool, ConstantDefined hashToField pool)
 pairwise different keys give outputs with pairwise different ρ. -/
 theorem rho_nodup (hconst : ∀ pool, ConstantDefined hashToField pool)
     (hno : IsEmpty (HashToTwistCollision hashToField)) {spends : List RhoSource}
-    (hkeys : (spends.map RhoSource.key).Nodup) :
-    (spends.map (RhoSource.rho hashToField)).Nodup := by
+    (hkeys : (spends.map RhoSource.key).Nodup)
+  : (spends.map (RhoSource.rho hashToField)).Nodup := by
   have hinj := List.inj_on_of_nodup_map hkeys
   refine List.Nodup.map_on (fun x hx y hy hxy => hinj hx hy ?_) (List.Nodup.of_map _ hkeys)
   by_contra hne
@@ -137,8 +138,8 @@ def HashToTwistCollision.msg₂ (c : HashToTwistCollision hashToField) : List UI
 /-- **What a collision in the hash to the twist is.** One of its two messages hashes to
 `0`, or the two messages have one hash to the field, or their hashes are two different
 nonzero field elements with one image under the map to the twist. -/
-def HashToTwistCollision.classify (c : HashToTwistCollision hashToField) :
-    FieldHashCollision hashToField ⊕' (ZeroPreimage hashToField ⊕' MapCollision hashToField) :=
+def HashToTwistCollision.classify (c : HashToTwistCollision hashToField)
+  : FieldHashCollision hashToField ⊕' (ZeroPreimage hashToField ⊕' MapCollision hashToField) :=
   if h₁ : hashToField c.msg₁ = 0 then .inr (.inl ⟨c.pool₁, c.nf₁, h₁⟩)
   else if h₂ : hashToField c.msg₂ = 0 then .inr (.inl ⟨c.pool₂, c.nf₂, h₂⟩)
   else if hu : hashToField c.msg₁ = hashToField c.msg₂ then

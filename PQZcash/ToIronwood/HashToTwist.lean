@@ -85,7 +85,8 @@ theorem OldPool.poolid_injective : Function.Injective OldPool.poolid := by
 bytes, so the message of step 1 splits in one way only. Two outputs with different pools or
 different nullifiers therefore give different inputs to the hash to the field. -/
 theorem message_injective {pool pool' : OldPool} {nf nf' : List UInt8}
-    (h : pool.poolid ++ nf = pool'.poolid ++ nf') : pool = pool' ∧ nf = nf' := by
+    (h : pool.poolid ++ nf = pool'.poolid ++ nf')
+  : pool = pool' ∧ nf = nf' := by
   obtain ⟨h1, h2⟩ := List.append_inj h (by rw [pool.poolid_length, pool'.poolid_length])
   exact ⟨OldPool.poolid_injective h1, h2⟩
 
@@ -121,8 +122,8 @@ every nullifier, `HashToTwist_x` is not `Extract_ℙ` of any element of Pallas's
 not the x-coordinate of any Pallas point, and it is not `0`. This holds for every hash to the
 field. -/
 theorem extractP_ne_hashToTwistX {pool : OldPool} (hconst : ConstantDefined hashToField pool)
-    (nf : List UInt8) (P : SWPoint Pallas.curve) :
-    extractP P ≠ hashToTwistX hashToField pool nf := by
+    (nf : List UInt8) (P : SWPoint Pallas.curve)
+  : extractP P ≠ hashToTwistX hashToField pool nf := by
   unfold hashToTwistX extractP
   by_cases hu : hashToField (pool.poolid ++ nf) = 0
   · simpa [hu, rhoExc] using Pallas.x_ne_mapToTwistX hconst P

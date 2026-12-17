@@ -43,7 +43,8 @@ variable {N B : Type}
 multiplicity. -/
 theorem coe_le_of_injective {spent created : List N}
     (g : Fin spent.length → Fin created.length) (hg : Function.Injective g)
-    (h : ∀ i, created[g i] = spent[i]) : (↑spent : Multiset N) ≤ ↑created := by
+    (h : ∀ i, created[g i] = spent[i])
+  : (↑spent : Multiset N) ≤ ↑created := by
   have hspent : spent = ((List.finRange spent.length).map g).map created.get := by
     apply List.ext_get
     · simp
@@ -70,14 +71,15 @@ def collect : {n : ℕ} → {α : Fin n → Type} → (∀ i, B ⊕ α i) → B 
       | .inr a, .inr g => .inr (Fin.cases a g)
 
 /-- Two different indices that a function sends to one value, if there are any. -/
-def findClash {n m : ℕ} (g : Fin n → Fin m) :
-    Option { p : Fin n × Fin n // p.1 ≠ p.2 ∧ g p.1 = g p.2 } :=
+def findClash {n m : ℕ} (g : Fin n → Fin m)
+  : Option { p : Fin n × Fin n // p.1 ≠ p.2 ∧ g p.1 = g p.2 } :=
   (List.finRange n ×ˢ List.finRange n).findSome? fun p =>
     if h : p.1 ≠ p.2 ∧ g p.1 = g p.2 then some ⟨p, h⟩ else none
 
 /-- A function with no clash is injective. -/
 theorem injective_of_findClash_eq_none {n m : ℕ} {g : Fin n → Fin m}
-    (h : findClash g = none) : Function.Injective g := by
+    (h : findClash g = none)
+  : Function.Injective g := by
   intro i i' hii'
   by_contra hne
   have := List.findSome?_eq_none_iff.mp h (i, i') (by simp)
@@ -89,8 +91,8 @@ or the fact that the spends are among the created notes, with multiplicity. -/
 def coveredOrBreak (spent created : List N)
     (pin : ∀ i : Fin spent.length, B ⊕ Pinned spent created i)
     (clash : ∀ (i i' : Fin spent.length) (a : Pinned spent created i)
-      (a' : Pinned spent created i'), i ≠ i' → a.1 = a'.1 → B) :
-    B ⊕' ((↑spent : Multiset N) ≤ ↑created) :=
+      (a' : Pinned spent created i'), i ≠ i' → a.1 = a'.1 → B)
+  : B ⊕' ((↑spent : Multiset N) ≤ ↑created) :=
   match collect pin with
   | .inl b => .inl b
   | .inr pins =>
