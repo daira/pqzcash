@@ -43,7 +43,7 @@ the memo are not checked.
 The notation and the types are the protocol specification's [\[Zcash\]](#ref-zcash), and the
 functions $\mathsf{H^{ask}}$, $\mathsf{H^{nk}}$, $\mathsf{H^{rivk\_legacy}}$, and
 $\mathsf{H^{rivk\_int}_{rivk\_ext}}$ are those that ZIP 2005 defines or imports. Inputs are indexed
-by $i \in \{1, 2\}$ and outputs by $j \in \{1, 2\}$. The outputs are Ironwood notes, and their part
+by $i \in \{0, 1\}$ and outputs by $j \in \{0, 1\}$. The outputs are Ironwood notes, and their part
 of the statement is the [IronwoodJoinSplit](statement-ironwood-joinsplit.md)'s.
 $\mathsf{MerkleRehashNode^{Orchard}}$ is the type of the rehashed tree's hashes and
 $\mathsf{MerkleRehashDepth^{Orchard}}$ its depth. $\mathsf{ChaCha20Block}_{\mathsf{K}}(c)$ is the
@@ -54,8 +54,8 @@ A valid instance of an OrchardToIronwood statement assures that given a primary 
 $$
 \begin{array}{rl}
   ( \mathsf{rt^{rehashed}} \!\!\!\!&{\small ⦂}\; \mathsf{MerkleRehashNode^{Orchard}}, \\
-    \mathsf{nf}^{\mathsf{old}}_{1..2} \!\!\!\!&{\small ⦂}\; \mathbb{F}_{q_{\mathbb{P}}}^{[2]}, \\
-    \mathsf{cm}^{\mathsf{new}}_{x,1..2} \!\!\!\!&{\small ⦂}\; \{ 0\,..\,q_{\mathbb{P}}-1 \}^{[2]}, \\
+    \mathsf{nf}^{\mathsf{old}}_{0..1} \!\!\!\!&{\small ⦂}\; \mathbb{F}_{q_{\mathbb{P}}}^{[2]}, \\
+    \mathsf{cm}^{\mathsf{new}}_{x,0..1} \!\!\!\!&{\small ⦂}\; \{ 0\,..\,q_{\mathbb{P}}-1 \}^{[2]}, \\
     \mathsf{v}^{\textit{OrchardPoolBalance}} \!\!\!\!&{\small ⦂}\; \{ -2^{63}\,..\,2^{63}-1 \}, \\
     \mathsf{v}^{\textit{IronwoodPoolBalance}} \!\!\!\!&{\small ⦂}\; \{ -2^{63}\,..\,2^{63}-1 \}, \\
     \mathsf{SigHash} \!\!\!\!&{\small ⦂}\; \mathsf{MessageHash} )
@@ -67,16 +67,16 @@ the prover knows an auxiliary input:
 $$
 \begin{array}{rl}
   ( \mathsf{sk} \!\!\!\!&{\small ⦂}\; \mathbb{B}^{[\ell_{\mathsf{sk}}]}, \\
-    \mathsf{path}_{1..2} \!\!\!\!&{\small ⦂}\; \big(\mathsf{MerkleRehashNode^{Orchard}}^{[\mathsf{MerkleRehashDepth^{Orchard}}]}\big)^{[2]}, \\
-    \mathsf{pos}_{1..2} \!\!\!\!&{\small ⦂}\; \{ 0\,..\,2^{\mathsf{MerkleDepth^{Orchard}}}-1 \}^{[2]}, \\
-    \mathsf{internal}_{1..2} \!\!\!\!&{\small ⦂}\; \mathbb{B}^{[2]}, \\
-    \mathsf{epk}_{1..2} \!\!\!\!&{\small ⦂}\; {\mathbb{P}^*}^{[2]}, \\
-    \mathsf{C}_{1..2} \!\!\!\!&{\small ⦂}\; \big(\mathbb{B}^{{\kern-0.1em\tiny\mathbb{Y}}[52]}\big)^{[2]}, \\
-    \mathsf{rest}_{1..2} \!\!\!\!&{\small ⦂}\; \mathsf{MerkleRehashNode^{Orchard}}^{[2]}, \\
-    \mathsf{d}_{1..2} \!\!\!\!&{\small ⦂}\; \big(\mathbb{B}^{[88]}\big)^{[2]}, \\
-    \mathsf{v}^{\mathsf{old}}_{1..2} \!\!\!\!&{\small ⦂}\; \{ 0\,..\,2^{\ell_{\mathsf{value}}}-1 \}^{[2]}, \\
-    \mathsf{rseed}^{\mathsf{old}}_{1..2} \!\!\!\!&{\small ⦂}\; \big(\mathbb{B}^{{\kern-0.1em\tiny\mathbb{Y}}[32]}\big)^{[2]}, \\
-    \text{ρ}^{\mathsf{old}}_{1..2} \!\!\!\!&{\small ⦂}\; \mathbb{F}_{q_{\mathbb{P}}}^{[2]} )
+    \mathsf{path}_{0..1} \!\!\!\!&{\small ⦂}\; \big(\mathsf{MerkleRehashNode^{Orchard}}^{[\mathsf{MerkleRehashDepth^{Orchard}}]}\big)^{[2]}, \\
+    \mathsf{pos}_{0..1} \!\!\!\!&{\small ⦂}\; \{ 0\,..\,2^{\mathsf{MerkleDepth^{Orchard}}}-1 \}^{[2]}, \\
+    \mathsf{internal}_{0..1} \!\!\!\!&{\small ⦂}\; \mathbb{B}^{[2]}, \\
+    \mathsf{epk}_{0..1} \!\!\!\!&{\small ⦂}\; {\mathbb{P}^*}^{[2]}, \\
+    \mathsf{C}_{0..1} \!\!\!\!&{\small ⦂}\; \big(\mathbb{B}^{{\kern-0.1em\tiny\mathbb{Y}}[52]}\big)^{[2]}, \\
+    \mathsf{rest}_{0..1} \!\!\!\!&{\small ⦂}\; \mathsf{MerkleRehashNode^{Orchard}}^{[2]}, \\
+    \mathsf{d}_{0..1} \!\!\!\!&{\small ⦂}\; \big(\mathbb{B}^{[88]}\big)^{[2]}, \\
+    \mathsf{v}^{\mathsf{old}}_{0..1} \!\!\!\!&{\small ⦂}\; \{ 0\,..\,2^{\ell_{\mathsf{value}}}-1 \}^{[2]}, \\
+    \mathsf{rseed}^{\mathsf{old}}_{0..1} \!\!\!\!&{\small ⦂}\; \big(\mathbb{B}^{{\kern-0.1em\tiny\mathbb{Y}}[32]}\big)^{[2]}, \\
+    \text{ρ}^{\mathsf{old}}_{0..1} \!\!\!\!&{\small ⦂}\; \mathbb{F}_{q_{\mathbb{P}}}^{[2]} )
 \end{array}
 $$
 
@@ -104,7 +104,7 @@ $$
 
 These are the IronwoodJoinSplit's conditions for the keys.
 
-For each input $i \in \{1, 2\}$:
+For each input $i \in \{0, 1\}$:
 
 $$
 \begin{array}{l}
@@ -126,7 +126,7 @@ $$
 \end{array}
 $$
 
-For each output $j \in \{1, 2\}$: the conditions of the IronwoodJoinSplit for an output, with its
+For each output $j \in \{0, 1\}$: the conditions of the IronwoodJoinSplit for an output, with its
 $\text{ρ}$ made from the input's nullifier by a [hash to the twist of Pallas](output-rho.md):
 
 $$
@@ -137,8 +137,8 @@ For balance, over the integers:
 
 $$
 \begin{array}{l}
-\{\;\,   \mathsf{v}^{\textit{OrchardPoolBalance}} = \mathsf{v}^{\mathsf{old}}_1 + \mathsf{v}^{\mathsf{old}}_2 \\
-\wedge\; \mathsf{v}^{\textit{IronwoodPoolBalance}} = -(\mathsf{v}^{\mathsf{new}}_1 + \mathsf{v}^{\mathsf{new}}_2)
+\{\;\,   \mathsf{v}^{\textit{OrchardPoolBalance}} = \mathsf{v}^{\mathsf{old}}_0 + \mathsf{v}^{\mathsf{old}}_1 \\
+\wedge\; \mathsf{v}^{\textit{IronwoodPoolBalance}} = -(\mathsf{v}^{\mathsf{new}}_0 + \mathsf{v}^{\mathsf{new}}_1)
 \;\}
 \end{array}
 $$

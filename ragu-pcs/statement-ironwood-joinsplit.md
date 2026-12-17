@@ -16,7 +16,7 @@ settled](#what-is-not-settled) lists the points that are open.
 The notation and the types are the protocol specification's, and the functions $\mathsf{H^{ask}}$,
 $\mathsf{H^{nk}}$, $\mathsf{H^{rivk\_legacy}}$, $\mathsf{H^{rivk\_int}_{rivk\_ext}}$,
 $\mathsf{H^{\text{ψ},Orchard}_{rseed}}$, and $\mathsf{H^{rcm,Orchard}_{rseed}}$ are those that ZIP
-2005 defines or imports. Inputs are indexed by $i \in \{1, 2\}$ and outputs by $j \in \{1, 2\}$.
+2005 defines or imports. Inputs are indexed by $i \in \{0, 1\}$ and outputs by $j \in \{0, 1\}$.
 $\mathsf{MerkleRehashDepth}$, the depth of the rehashed commitment tree,
 is <!--fig:ironwood_joinsplit_tree_height-->32<!--/fig-->, for the reasons under [Note commitment
 tree](#note-commitment-tree), and $\mathsf{MerkleRehash}$ is the type of its hashes.
@@ -26,8 +26,8 @@ A valid instance of an IronwoodJoinSplit statement assures that given a primary 
 $$
 \begin{array}{rl}
   ( \mathsf{rt^{rehashed}} \!\!\!\!&{\small ⦂}\; \mathsf{MerkleRehash}, \\
-    \mathsf{nf}^{\mathsf{old}}_{1..2} \!\!\!\!&{\small ⦂}\; \mathbb{F}_{q_{\mathbb{P}}}^{[2]}, \\
-    \mathsf{cm}^{\mathsf{new}}_{x,1..2} \!\!\!\!&{\small ⦂}\; \{ 0\,..\,q_{\mathbb{P}}-1 \}^{[2]}, \\
+    \mathsf{nf}^{\mathsf{old}}_{0..1} \!\!\!\!&{\small ⦂}\; \mathbb{F}_{q_{\mathbb{P}}}^{[2]}, \\
+    \mathsf{cm}^{\mathsf{new}}_{x,0..1} \!\!\!\!&{\small ⦂}\; \{ 0\,..\,q_{\mathbb{P}}-1 \}^{[2]}, \\
     \mathsf{v}^{\textit{IronwoodPoolBalance}} \!\!\!\!&{\small ⦂}\; \{ -2^{63}\,..\,2^{63}-1 \}, \\
     \mathsf{SigHash} \!\!\!\!&{\small ⦂}\; \mathsf{MessageHash} )
 \end{array}
@@ -38,17 +38,17 @@ the prover knows an auxiliary input:
 $$
 \begin{array}{rl}
   ( \mathsf{sk} \!\!\!\!&{\small ⦂}\; \mathbb{B}^{[\ell_{\mathsf{sk}}]}, \\
-    \mathsf{path}_{1..2} \!\!\!\!&{\small ⦂}\; \big(\mathsf{MerkleRehash}^{[\mathsf{MerkleRehashDepth}]}\big)^{[2]}, \\
-    \mathsf{pos}_{1..2} \!\!\!\!&{\small ⦂}\; \{ 0\,..\,2^{\mathsf{MerkleRehashDepth}}-1 \}^{[2]}, \\
-    \mathsf{internal}_{1..2} \!\!\!\!&{\small ⦂}\; \mathbb{B}^{[2]}, \\
-    \mathsf{rseed}^{\mathsf{old}}_{1..2} \!\!\!\!&{\small ⦂}\; \big(\mathbb{B}^{{\kern-0.1em\tiny\mathbb{Y}}[32]}\big)^{[2]}, \\
-    \mathsf{g_d}^{\mathsf{old}}_{1..2} \!\!\!\!&{\small ⦂}\; {\mathbb{P}^*}^{[2]}, \\
-    \mathsf{v}^{\mathsf{old}}_{1..2} \!\!\!\!&{\small ⦂}\; \{ 0\,..\,2^{\ell_{\mathsf{value}}}-1 \}^{[2]}, \\
-    \text{ρ}^{\mathsf{old}}_{1..2} \!\!\!\!&{\small ⦂}\; \mathbb{F}_{q_{\mathbb{P}}}^{[2]}, \\
-    \mathsf{g_d}^{\mathsf{new}}_{1..2} \!\!\!\!&{\small ⦂}\; {\mathbb{P}^*}^{[2]}, \\
-    \mathsf{pk_d}^{\mathsf{new}}_{1..2} \!\!\!\!&{\small ⦂}\; \mathbb{P}^{[2]}, \\
-    \mathsf{v}^{\mathsf{new}}_{1..2} \!\!\!\!&{\small ⦂}\; \{ 0\,..\,2^{\ell_{\mathsf{value}}}-1 \}^{[2]}, \\
-    \mathsf{rseed}^{\mathsf{new}}_{1..2} \!\!\!\!&{\small ⦂}\; \big(\mathbb{B}^{{\kern-0.1em\tiny\mathbb{Y}}[32]}\big)^{[2]} )
+    \mathsf{path}_{0..1} \!\!\!\!&{\small ⦂}\; \big(\mathsf{MerkleRehash}^{[\mathsf{MerkleRehashDepth}]}\big)^{[2]}, \\
+    \mathsf{pos}_{0..1} \!\!\!\!&{\small ⦂}\; \{ 0\,..\,2^{\mathsf{MerkleRehashDepth}}-1 \}^{[2]}, \\
+    \mathsf{internal}_{0..1} \!\!\!\!&{\small ⦂}\; \mathbb{B}^{[2]}, \\
+    \mathsf{rseed}^{\mathsf{old}}_{0..1} \!\!\!\!&{\small ⦂}\; \big(\mathbb{B}^{{\kern-0.1em\tiny\mathbb{Y}}[32]}\big)^{[2]}, \\
+    \mathsf{g_d}^{\mathsf{old}}_{0..1} \!\!\!\!&{\small ⦂}\; {\mathbb{P}^*}^{[2]}, \\
+    \mathsf{v}^{\mathsf{old}}_{0..1} \!\!\!\!&{\small ⦂}\; \{ 0\,..\,2^{\ell_{\mathsf{value}}}-1 \}^{[2]}, \\
+    \text{ρ}^{\mathsf{old}}_{0..1} \!\!\!\!&{\small ⦂}\; \mathbb{F}_{q_{\mathbb{P}}}^{[2]}, \\
+    \mathsf{g_d}^{\mathsf{new}}_{0..1} \!\!\!\!&{\small ⦂}\; {\mathbb{P}^*}^{[2]}, \\
+    \mathsf{pk_d}^{\mathsf{new}}_{0..1} \!\!\!\!&{\small ⦂}\; \mathbb{P}^{[2]}, \\
+    \mathsf{v}^{\mathsf{new}}_{0..1} \!\!\!\!&{\small ⦂}\; \{ 0\,..\,2^{\ell_{\mathsf{value}}}-1 \}^{[2]}, \\
+    \mathsf{rseed}^{\mathsf{new}}_{0..1} \!\!\!\!&{\small ⦂}\; \big(\mathbb{B}^{{\kern-0.1em\tiny\mathbb{Y}}[32]}\big)^{[2]} )
 \end{array}
 $$
 
@@ -72,7 +72,7 @@ $$
 \end{array}
 $$
 
-For each input $i \in \{1, 2\}$:
+For each input $i \in \{0, 1\}$:
 
 $$
 \begin{array}{l}
@@ -89,7 +89,7 @@ $$
 \end{array}
 $$
 
-For each output $j \in \{1, 2\}$:
+For each output $j \in \{0, 1\}$:
 
 $$
 \begin{array}{l}
@@ -106,7 +106,7 @@ $$
 For balance, over the integers:
 
 $$
-\mathsf{v}^{\mathsf{old}}_1 + \mathsf{v}^{\mathsf{old}}_2 = \mathsf{v}^{\textit{IronwoodPoolBalance}} + \mathsf{v}^{\mathsf{new}}_1 + \mathsf{v}^{\mathsf{new}}_2
+\mathsf{v}^{\mathsf{old}}_0 + \mathsf{v}^{\mathsf{old}}_1 = \mathsf{v}^{\textit{IronwoodPoolBalance}} + \mathsf{v}^{\mathsf{new}}_0 + \mathsf{v}^{\mathsf{new}}_1
 $$
 
 The types carry three of the conditions. Each $\mathsf{g_d}$ is in $\mathbb{P}^*$, so it is a point
