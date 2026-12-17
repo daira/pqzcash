@@ -79,9 +79,11 @@ is sufficient to address all leaves.
 It is used as follows:
 
 $$
-\mathsf{MerkleRehash^{pool}}(l, \mathsf{pos}, \mathsf{input}) =
-    \textsf{BLAKE3.keyed\_hash}(\texttt{“Zcash ZIP XXXX ”} \;||\; \mathsf{poolid} \;||\;
-      \mathsf{I2LEOSP}_{32}(l) \;||\; \mathsf{I2LEOSP}_{32}(\mathsf{pos}), \mathsf{input}, 32)
+\begin{array}{l}
+\mathsf{MerkleRehash^{pool}}(l, \mathsf{pos}, \mathsf{input}) = \\
+\qquad \textsf{BLAKE3.keyed\_hash}(\texttt{“Zcash ZIP XXXX ”} \;||\; \mathsf{poolid} \;||\; \\
+\qquad\qquad \mathsf{I2LEOSP}_{32}(l) \;||\; \mathsf{I2LEOSP}_{32}(\mathsf{pos}),\; \mathsf{input},\; 32)
+\end{array}
 $$
 
 where:
