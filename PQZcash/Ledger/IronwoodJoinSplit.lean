@@ -16,7 +16,7 @@ A spend of nonzero value by an instance of the IronwoodJoinSplit statement is *p
 is the note at its position in the pool's tree, or the instance and the tree compute a
 break. `pinOrBreak` is that reduction. Two spends of one note reveal one nullifier, or the
 two instances compute a break: `nullifierEqOrBreak`. These are the two steps that
-`PQZcash.MultiPool.coveredOrBreak` asks of each statement.
+`PQZcash.Ledger.MultiPool.coveredOrBreak` asks of each statement.
 
 ## The tree
 
@@ -34,7 +34,7 @@ as given.
 
 A spend that is not pinned computes one of three things.
 
-* A collision in the hash of a node of the tree (`RehashedTree.NodeCollision`), when the
+* A collision in the hash of a node of the tree (`Merkle.NodeCollision`), when the
   path does not open the tree's leaf at its position.
 * A collision in the hash of a leaf, when it opens that leaf with another x-coordinate or
   another `ρ`.
@@ -49,8 +49,8 @@ two notes.
 
 @[expose] public section
 
-namespace PQZcash.IronwoodJoinSplit
-open PQZcash.Statements PQZcash.RehashedTree
+namespace PQZcash.Ledger.IronwoodJoinSplit
+open PQZcash.Statements PQZcash.Statements.RehashedTree PQZcash.Ledger.Merkle
 open Orchard.Spec Halo2.Gadgets Halo2.Gadgets.Pasta Halo2.Gadgets.Ecc
 
 variable (params : JoinSplitParams)
@@ -298,4 +298,4 @@ def nullifierEqOrBreak {pub pub' : JoinSplitPrimaryInput} {aux aux' : JoinSplitA
           rw [h, hgd]
         ne := hnk }
 
-end PQZcash.IronwoodJoinSplit
+end PQZcash.Ledger.IronwoodJoinSplit

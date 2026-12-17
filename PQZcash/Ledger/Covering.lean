@@ -16,7 +16,7 @@ import Mathlib.Data.Multiset.MapFold
 /-!
 # Covering, from pinned spends
 
-`PQZcash.MultiPool.shieldedBalance_nonneg` needs a pool's spends to be *covered*: the notes
+`PQZcash.Ledger.MultiPool.shieldedBalance_nonneg` needs a pool's spends to be *covered*: the notes
 spent are among the notes created earlier, counted with multiplicity. This file reduces
 covering to two facts about the spends, with no cryptography:
 
@@ -35,7 +35,7 @@ created twice, and then it may be spent twice, pinned to two indices.
 
 @[expose] public section
 
-namespace PQZcash.MultiPool
+namespace PQZcash.Ledger.MultiPool
 
 variable {N B : Type}
 
@@ -102,4 +102,4 @@ def coveredOrBreak (spent created : List N)
           .inr (coe_le_of_injective (fun i => (pins i).1) (injective_of_findClash_eq_none h)
             fun i => (pins i).2)
 
-end PQZcash.MultiPool
+end PQZcash.Ledger.MultiPool

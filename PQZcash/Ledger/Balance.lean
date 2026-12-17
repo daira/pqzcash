@@ -96,7 +96,7 @@ and they are not here.
 
 @[expose] public section
 
-namespace PQZcash.MultiPool
+namespace PQZcash.Ledger.MultiPool
 
 /-- A shielded pool. -/
 inductive ShieldedPool where
@@ -196,7 +196,7 @@ structure Tx (N NF : Type) where
   transparentDelta : ℤ
 
 /-- A ledger: a list of transactions. -/
-abbrev Ledger (N NF : Type) := List (Tx N NF)
+abbrev TxLedger (N NF : Type) := List (Tx N NF)
 
 variable {N NF : Type}
 
@@ -213,33 +213,33 @@ def Tx.createdNotes (tx : Tx N NF) (p : ShieldedPool) : List N :=
   tx.parts.flatMap fun part => if part.statement.outputPool = some p then part.outputs else []
 
 /-- The notes that a ledger spends from a pool, in order. -/
-def spentNotes (ledger : Ledger N NF) (p : ShieldedPool) : List N :=
+def spentNotes (ledger : TxLedger N NF) (p : ShieldedPool) : List N :=
   ledger.flatMap fun tx => tx.spentNotes p
 
 /-- The nullifiers that a ledger reveals for a pool, in order: the pool's nullifier set. -/
-def nullifiers (ledger : Ledger N NF) (p : ShieldedPool) : List NF :=
+def nullifiers (ledger : TxLedger N NF) (p : ShieldedPool) : List NF :=
   ledger.flatMap fun tx => tx.nullifiers p
 
 /-- The notes that a ledger creates in a pool, in order. -/
-def createdNotes (ledger : Ledger N NF) (p : ShieldedPool) : List N :=
+def createdNotes (ledger : TxLedger N NF) (p : ShieldedPool) : List N :=
   ledger.flatMap fun tx => tx.createdNotes p
 
 /-! ## Block heights and issuance -/
 
 /-- The block heights of a ledger's transactions, in order. -/
-def heights (ledger : Ledger N NF) : List ℕ := ledger.map fun tx => tx.height
+def heights (ledger : TxLedger N NF) : List ℕ := ledger.map fun tx => tx.height
 
 /-- The consensus rule on block heights: from one transaction to the next, the height stays
 the same or goes up by one. -/
-def HeightsStep (ledger : Ledger N NF) : Prop :=
+def HeightsStep (ledger : TxLedger N NF) : Prop :=
   (heights ledger).IsChain fun a b => b = a ∨ b = a+1
 
 /-- Block heights do not decrease along the ledger. -/
-def HeightsMonotone (ledger : Ledger N NF) : Prop :=
+def HeightsMonotone (ledger : TxLedger N NF) : Prop :=
   (heights ledger).Pairwise (· ≤ ·)
 
 /-- Heights that step by zero or one do not decrease. -/
-theorem heightsMonotone_of_heightsStep {ledger : Ledger N NF} (h : HeightsStep ledger)
+theorem heightsMonotone_of_heightsStep {ledger : TxLedger N NF} (h : HeightsStep ledger)
   : HeightsMonotone ledger :=
   List.IsChain.pairwise (h.imp fun a b hab => by omega)
 
@@ -310,21 +310,21 @@ def Tx.Conserves (tx : Tx N NF) : Prop :=
   (ShieldedPool.all.map (tx.shieldedDelta value)).sum + tx.transparentDelta = 0
 
 /-- The annotated balance of a shielded pool after the first `i` transactions. -/
-def shieldedBalance (ledger : Ledger N NF) (p : ShieldedPool) (i : ℕ) : ℤ :=
+def shieldedBalance (ledger : TxLedger N NF) (p : ShieldedPool) (i : ℕ) : ℤ :=
   ((ledger.take i).map fun tx => tx.shieldedDelta value p).sum
 
 /-- The issuance credited at the first `i` transactions, where `issuance` gives the value
 issued in each block. -/
-def issuanceTotal (issuance : ℕ → ℕ) (ledger : Ledger N NF) (i : ℕ) : ℤ :=
+def issuanceTotal (issuance : ℕ → ℕ) (ledger : TxLedger N NF) (i : ℕ) : ℤ :=
   ((creditsFrom issuance none (heights (ledger.take i))).sum : ℕ)
 
 /-- The balance of the transparent pool after the first `i` transactions: the issuance
 credited so far, plus what the transactions added. -/
-def transparentBalance (issuance : ℕ → ℕ) (ledger : Ledger N NF) (i : ℕ) : ℤ :=
+def transparentBalance (issuance : ℕ → ℕ) (ledger : TxLedger N NF) (i : ℕ) : ℤ :=
   issuanceTotal issuance ledger i + ((ledger.take i).map fun tx => tx.transparentDelta).sum
 
 /-- **Multi-pool balance integrity** after the first `i` transactions. -/
-structure BalanceIntegrityAt (issuance : ℕ → ℕ) (ledger : Ledger N NF) (i : ℕ) : Prop where
+structure BalanceIntegrityAt (issuance : ℕ → ℕ) (ledger : TxLedger N NF) (i : ℕ) : Prop where
   /-- Each shielded pool's annotated balance is non-negative. -/
   shielded_nonneg : ∀ p : ShieldedPool, 0 ≤ shieldedBalance value ledger p i
   /-- The transparent pool's balance is non-negative. -/
@@ -349,7 +349,7 @@ abbrev Windows := Statement → Window
 
 /-- The consensus rule for the windows: each part of a transaction is an instance of a
 statement whose window holds the transaction's height. -/
-def WindowsRespected (windows : Windows) (ledger : Ledger N NF) : Prop :=
+def WindowsRespected (windows : Windows) (ledger : TxLedger N NF) : Prop :=
   ∀ tx ∈ ledger, ∀ part ∈ tx.parts, (windows part.statement).Holds tx.height
 
 /-! ## The sum clause -/
@@ -371,7 +371,7 @@ theorem sum_deltas_eq_zero (value : N → ℕ)
 /-- **The balances sum to the issuance.** If every transaction conserves value, then after
 every prefix the shielded pools' annotated balances and the transparent pool's balance sum
 to the issuance so far. -/
-theorem sum_balances_eq_issuance (value : N → ℕ) (issuance : ℕ → ℕ) {ledger : Ledger N NF}
+theorem sum_balances_eq_issuance (value : N → ℕ) (issuance : ℕ → ℕ) {ledger : TxLedger N NF}
     (h : ∀ tx ∈ ledger, tx.Conserves value) (i : ℕ)
   : (ShieldedPool.all.map fun p => shieldedBalance value ledger p i).sum
       + transparentBalance issuance ledger i = issuanceTotal issuance ledger i := by
@@ -395,7 +395,7 @@ and on when it was accepted. Those reductions are not here: this is the conclusi
 they serve. -/
 
 /-- A balance, in terms of the notes created and spent. -/
-theorem shieldedBalance_eq (value : N → ℕ) (ledger : Ledger N NF) (p : ShieldedPool) (i : ℕ)
+theorem shieldedBalance_eq (value : N → ℕ) (ledger : TxLedger N NF) (p : ShieldedPool) (i : ℕ)
   : shieldedBalance value ledger p i
       = (((createdNotes (ledger.take i) p).map value).sum : ℤ)
         - ((spentNotes (ledger.take i) p).map value).sum := by
@@ -428,7 +428,7 @@ theorem sum_map_le_of_le (value : N → ℕ) {l₁ l₂ : List N}
   omega
 
 /-- The notes created by a prefix are among those created by a longer one. -/
-theorem sum_createdNotes_mono (value : N → ℕ) (ledger : Ledger N NF) (p : ShieldedPool)
+theorem sum_createdNotes_mono (value : N → ℕ) (ledger : TxLedger N NF) (p : ShieldedPool)
     (i : ℕ)
   : ((createdNotes (ledger.take i) p).map value).sum
       ≤ ((createdNotes (ledger.take (i+1)) p).map value).sum := by
@@ -440,7 +440,7 @@ theorem sum_createdNotes_mono (value : N → ℕ) (ledger : Ledger N NF) (p : Sh
 /-- **Each pool's balance is non-negative**, when its spends are covered: the notes of
 nonzero value that the first `i+1` transactions spend from the pool are among the notes
 that the first `i` transactions created in it, with multiplicity. -/
-theorem shieldedBalance_nonneg (value : N → ℕ) (ledger : Ledger N NF) {p : ShieldedPool}
+theorem shieldedBalance_nonneg (value : N → ℕ) (ledger : TxLedger N NF) {p : ShieldedPool}
     (i : ℕ)
     (hsub : (↑((spentNotes (ledger.take (i+1)) p).filter fun n => value n ≠ 0) : Multiset N)
       ≤ ↑(createdNotes (ledger.take i) p))
@@ -457,7 +457,7 @@ theorem shieldedBalance_nonneg (value : N → ℕ) (ledger : Ledger N NF) {p : S
 /-- **Multi-pool balance integrity from its two halves**: after the first `i+1`
 transactions it holds when every transaction conserves value, every pool's spends are
 covered, and consensus keeps the transparent balance non-negative. -/
-theorem balanceIntegrityAt_succ (value : N → ℕ) (issuance : ℕ → ℕ) {ledger : Ledger N NF}
+theorem balanceIntegrityAt_succ (value : N → ℕ) (issuance : ℕ → ℕ) {ledger : TxLedger N NF}
     (hcons : ∀ tx ∈ ledger, tx.Conserves value) (i : ℕ)
     (hsub : ∀ p : ShieldedPool,
       (↑((spentNotes (ledger.take (i+1)) p).filter fun n => value n ≠ 0) : Multiset N)
@@ -467,4 +467,4 @@ theorem balanceIntegrityAt_succ (value : N → ℕ) (issuance : ℕ → ℕ) {le
   ⟨fun p => shieldedBalance_nonneg value ledger i (hsub p), htrans,
     sum_balances_eq_issuance value issuance hcons (i+1)⟩
 
-end PQZcash.MultiPool
+end PQZcash.Ledger.MultiPool

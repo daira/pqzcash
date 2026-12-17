@@ -25,7 +25,8 @@ path's node with the tree's, and either they differ, which is a collision, or it
 
 @[expose] public section
 
-namespace PQZcash.RehashedTree
+namespace PQZcash.Ledger.Merkle
+open PQZcash.Statements.RehashedTree
 
 variable {H : Type}
 
@@ -135,4 +136,4 @@ def leafOrCollision [DecidableEq H] (node : ℕ → ℕ → H → Option H → H
                 else
                   .inl ⟨d, base, l, some x, L, _, .inr (Ne.symm hR), hnode.trans hr.symm⟩
 
-end PQZcash.RehashedTree
+end PQZcash.Ledger.Merkle
