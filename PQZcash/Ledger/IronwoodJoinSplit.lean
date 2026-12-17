@@ -10,11 +10,12 @@ public import PQZcash.Statements.IronwoodJoinSplit
 public import PQZcash.Ledger.Merkle
 
 /-!
-# Pinning a spend of the IronwoodJoinSplit
+# Pinning a spend of the IronwoodJoinSplit, and one nullifier for one note
 
 A spend of nonzero value by an instance of the IronwoodJoinSplit statement is *pinned*: it
 is the note at its position in the pool's tree, or the instance and the tree compute a
-break. `pinOrBreak` is that reduction. It is the step that
+break. `pinOrBreak` is that reduction. Two spends of one note reveal one nullifier, or the
+two instances compute a break: `nullifierEqOrBreak`. These are the two steps that
 `PQZcash.MultiPool.coveredOrBreak` asks of each statement.
 
 ## The tree
@@ -201,5 +202,100 @@ def pinOrBreak (entries : List (Entry params)) {pub : JoinSplitPrimaryInput}
       else
         absurd hleaf (by
           simp [leaves, List.getElem?_eq_none (Nat.le_of_not_lt (by simpa using hlt))])
+
+/-! ## One note, one nullifier
+
+Two spends that are pinned to one entry spend one note. Their nullifiers are then equal,
+which consensus forbids, unless their nullifier keys differ. In that case the two instances
+hold two sets of keys for one address: two openings of commitments to an incoming viewing
+key, with different nullifier keys, whose incoming viewing keys take the note's `g_d` to the
+same `pk_d`. That is the break that the derivation of the keys from the spending key is
+there to prevent, by ZIP 2005's argument for its key binding, which is not formalized
+here. -/
+
+/-- Two sets of keys for one address, with different nullifier keys. -/
+structure KeyBindingBreak where
+  /-- The address's `g_d`. -/
+  gd : Point
+  /-- `g_d` is not the identity. -/
+  gd_ne : gd ≠ 0
+  /-- The first set's `rivk`. -/
+  rivk : ℕ
+  /-- The first set's `ak`. -/
+  ak : Fp
+  /-- The first set's `nk`. -/
+  nk : Fp
+  /-- The first set's `ivk`. -/
+  ivk : Fp
+  /-- The second set's `rivk`. -/
+  rivk' : ℕ
+  /-- The second set's `ak`. -/
+  ak' : Fp
+  /-- The second set's `nk`. -/
+  nk' : Fp
+  /-- The second set's `ivk`. -/
+  ivk' : Fp
+  /-- The first `ivk` is the commitment to the first set's keys. -/
+  commits : commitIvk params.toParams rivk ak nk = some ivk
+  /-- The second `ivk` is the commitment to the second set's keys. -/
+  commits' : commitIvk params.toParams rivk' ak' nk' = some ivk'
+  /-- The two incoming viewing keys give one `pk_d`. -/
+  same : ivk.val • gd = ivk'.val • gd
+  /-- The nullifier keys differ. -/
+  ne : nk ≠ nk'
+
+/-- The `rivk` of an instance's input `i`: `rivk_int` or `rivk_ext`. -/
+def rivk (aux : JoinSplitAuxiliaryInput) (d : JoinSplitDerived) (i : Fin 2) : ℕ :=
+  if aux.internal[i] then rivkInt params aux d else rivkExt params aux
+
+/-- An input's `ivk` is the commitment to the instance's keys, under the input's `rivk`. -/
+theorem commitIvk_rivk {pub : JoinSplitPrimaryInput} {aux : JoinSplitAuxiliaryInput}
+    {d : JoinSplitDerived} (sat : JoinSplitConditions params pub aux d) (i : Fin 2)
+  : commitIvk params.toParams (rivk params aux d i) d.ak d.nk = some (ivk aux d i) := by
+  by_cases h : aux.internal[i]
+  · simpa [rivk, ivk, h] using sat.ivkInt
+  · simpa [rivk, ivk, h] using sat.ivkExt
+
+/-- **One note has one nullifier, or two sets of keys.** If two inputs of instances of the
+IronwoodJoinSplit statement spend one note, then they reveal one nullifier, or the two
+instances compute a `KeyBindingBreak`. -/
+def nullifierEqOrBreak {pub pub' : JoinSplitPrimaryInput} {aux aux' : JoinSplitAuxiliaryInput}
+    {d d' : JoinSplitDerived} (sat : JoinSplitConditions params pub aux d)
+    (sat' : JoinSplitConditions params pub' aux' d') (i i' : Fin 2)
+    (hnote : spentNote params aux d i = spentNote params aux' d' i')
+  : KeyBindingBreak params ⊕' (pub.nfOld[i] = pub'.nfOld[i']) :=
+  have hgd : (aux.gdOld[i] : Point) = aux'.gdOld[i'] := congrArg Note.gd hnote
+  have hpkd : pkdOld aux d i = pkdOld aux' d' i' := congrArg Note.pkd hnote
+  if hnk : d.nk = d'.nk then
+    .inr (by
+      have hrho : aux.rhoOld[i] = aux'.rhoOld[i'] := congrArg Note.rho hnote
+      have hpsi : psiOld params aux i = psiOld params aux' i' := congrArg Note.psi hnote
+      have hcm : d.cmOld[i] = d'.cmOld[i'] := by
+        have h := sat.oldNoteCommitment i
+        have h' := sat'.oldNoteCommitment i'
+        have hv : (aux.vOld[i] : ℕ) = aux'.vOld[i'] := congrArg Note.v hnote
+        have hrcm : rcmOld params aux d i = rcmOld params aux' d' i' := congrArg Note.rcm hnote
+        rw [hgd, hpkd, hv, hrho, hpsi, hrcm, h'] at h
+        exact (Option.some.inj h).symm
+      rw [sat.nullifier i, sat'.nullifier i', hnk, hrho, hpsi, hcm])
+  else
+    .inl
+      { gd := aux.gdOld[i]
+        gd_ne := aux.gdOld[i].property
+        rivk := rivk params aux d i
+        ak := d.ak
+        nk := d.nk
+        ivk := ivk aux d i
+        rivk' := rivk params aux' d' i'
+        ak' := d'.ak
+        nk' := d'.nk
+        ivk' := ivk aux' d' i'
+        commits := commitIvk_rivk params sat i
+        commits' := commitIvk_rivk params sat' i'
+        same := by
+          have h := hpkd
+          simp only [pkdOld] at h
+          rw [h, hgd]
+        ne := hnk }
 
 end PQZcash.IronwoodJoinSplit
