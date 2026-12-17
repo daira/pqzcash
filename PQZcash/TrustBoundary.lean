@@ -55,40 +55,40 @@ assert_axioms PQZcash.ToIronwood.HashToTwistCollision.classify +native(
 
 /-! ## Multi-pool balance integrity (`Ledger/Balance.lean`) -/
 
-assert_computable PQZcash.MultiPool.shieldedBalance
-assert_computable PQZcash.MultiPool.transparentBalance
-assert_computable PQZcash.MultiPool.issuanceTotal
-assert_axioms PQZcash.MultiPool.heightsMonotone_of_heightsStep
-assert_axioms PQZcash.MultiPool.sum_creditsFrom_none
-assert_axioms PQZcash.MultiPool.sum_balances_eq_issuance
-assert_axioms PQZcash.MultiPool.shieldedBalance_nonneg
-assert_axioms PQZcash.MultiPool.balanceIntegrityAt_succ
+assert_computable PQZcash.Ledger.MultiPool.shieldedBalance
+assert_computable PQZcash.Ledger.MultiPool.transparentBalance
+assert_computable PQZcash.Ledger.MultiPool.issuanceTotal
+assert_axioms PQZcash.Ledger.MultiPool.heightsMonotone_of_heightsStep
+assert_axioms PQZcash.Ledger.MultiPool.sum_creditsFrom_none
+assert_axioms PQZcash.Ledger.MultiPool.sum_balances_eq_issuance
+assert_axioms PQZcash.Ledger.MultiPool.shieldedBalance_nonneg
+assert_axioms PQZcash.Ledger.MultiPool.balanceIntegrityAt_succ
 
 /-! ## Covering, from pinned spends (`Ledger/Covering.lean`) -/
 
-assert_computable PQZcash.MultiPool.collect
-assert_computable PQZcash.MultiPool.findClash
-assert_computable PQZcash.MultiPool.coveredOrBreak
-assert_axioms PQZcash.MultiPool.coe_le_of_injective
-assert_axioms PQZcash.MultiPool.injective_of_findClash_eq_none
+assert_computable PQZcash.Ledger.MultiPool.collect
+assert_computable PQZcash.Ledger.MultiPool.findClash
+assert_computable PQZcash.Ledger.MultiPool.coveredOrBreak
+assert_axioms PQZcash.Ledger.MultiPool.coe_le_of_injective
+assert_axioms PQZcash.Ledger.MultiPool.injective_of_findClash_eq_none
 
 /-! ## A path in a rehashed tree (`Ledger/Merkle.lean`) -/
 
-assert_computable PQZcash.RehashedTree.pathRoot
-assert_computable PQZcash.RehashedTree.treeRoot
-assert_computable PQZcash.RehashedTree.leafOrCollision +choice
-assert_axioms PQZcash.RehashedTree.nodePos_add
-assert_axioms PQZcash.RehashedTree.testBit_add
-assert_axioms PQZcash.RehashedTree.leafOrCollision
+assert_computable PQZcash.Statements.RehashedTree.pathRoot
+assert_computable PQZcash.Statements.RehashedTree.treeRoot
+assert_computable PQZcash.Ledger.Merkle.leafOrCollision +choice
+assert_axioms PQZcash.Ledger.Merkle.nodePos_add
+assert_axioms PQZcash.Ledger.Merkle.testBit_add
+assert_axioms PQZcash.Ledger.Merkle.leafOrCollision
 
 /-! ## Pinning a spend of the IronwoodJoinSplit (`Ledger/IronwoodJoinSplit.lean`) -/
 
-assert_computable PQZcash.IronwoodJoinSplit.pinOrBreak +choice
-assert_axioms PQZcash.IronwoodJoinSplit.spentNote_cmx
-assert_axioms PQZcash.IronwoodJoinSplit.pinOrBreak
-assert_computable PQZcash.IronwoodJoinSplit.nullifierEqOrBreak +choice
-assert_axioms PQZcash.IronwoodJoinSplit.commitIvk_rivk
-assert_axioms PQZcash.IronwoodJoinSplit.nullifierEqOrBreak
+assert_computable PQZcash.Ledger.IronwoodJoinSplit.pinOrBreak +choice
+assert_axioms PQZcash.Ledger.IronwoodJoinSplit.spentNote_cmx
+assert_axioms PQZcash.Ledger.IronwoodJoinSplit.pinOrBreak
+assert_computable PQZcash.Ledger.IronwoodJoinSplit.nullifierEqOrBreak +choice
+assert_axioms PQZcash.Ledger.IronwoodJoinSplit.commitIvk_rivk
+assert_axioms PQZcash.Ledger.IronwoodJoinSplit.nullifierEqOrBreak
 
 /-! ## Key binding, ported from the Ironwood formalization (`Security/KeyBinding/Basic.lean`)
 

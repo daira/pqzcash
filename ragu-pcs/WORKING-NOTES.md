@@ -9455,12 +9455,12 @@ with them. Probabilities are taken once, at the end, and are not the point.
   nullifier-set keys and one ρ compute a collision in the hash to the twist. `rho_nodup` is the
   list form. `HashToTwistCollision.classify`: such a collision is a message that hashes to 0, two
   messages with one hash to the field, or two nonzero field elements with one image under the map.
-- `PQZcash/Ledger/Balance.lean`, namespace `PQZcash.MultiPool`. Multi-pool balance integrity, as
-  the user defined it: after a prefix of the ledger, each shielded pool's balance is non-negative,
-  the transparent balance is non-negative (consensus), and all of them sum to the issuance so far.
-  The ledger is witness-annotated: a pool's balance is computed from the notes in the witnesses
-  that the knowledge-soundness extractors of the proof systems actually used return. Say
-  "knowledge soundness", and "an instance of a statement", never "a proof of a statement".
+- `PQZcash/Ledger/Balance.lean`, namespace `PQZcash.Ledger.MultiPool`. Multi-pool balance integrity,
+  as the user defined it: after a prefix of the ledger, each shielded pool's balance is
+  non-negative, the transparent balance is non-negative (consensus), and all of them sum to the
+  issuance so far. The ledger is witness-annotated: a pool's balance is computed from the notes in
+  the witnesses that the knowledge-soundness extractors of the proof systems actually used return.
+  Say "knowledge soundness", and "an instance of a statement", never "a proof of a statement".
 - A `Statement` there is a statement as deployed, with one proof system, a window, and at most one
   pool that it spends from and one that it creates notes in. Ten entries: the Sprout JoinSplit
   under BCTV14 and under Groth16, Sapling's Spend and Output (two statements, at the user's
