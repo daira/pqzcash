@@ -10,6 +10,7 @@ public import PQZcash.Polynomial.SchwartzZippel
 public import PQZcash.ToIronwood.HashToTwist
 public import PQZcash.Ledger.Balance
 public import PQZcash.Ledger.Covering
+public import PQZcash.Ledger.IronwoodJoinSplit
 public import PQZcash.Ledger.Merkle
 public import PQZcash.ToIronwood.RhoUniqueness
 -- The module that owns the one `native_decide` certificate named below: `+native` checks where
@@ -186,3 +187,9 @@ assert_computable PQZcash.RehashedTree.leafOrCollision +choice
 assert_axioms PQZcash.RehashedTree.nodePos_add
 assert_axioms PQZcash.RehashedTree.testBit_add
 assert_axioms PQZcash.RehashedTree.leafOrCollision
+
+/-! ## Pinning a spend of the IronwoodJoinSplit (`Ledger/IronwoodJoinSplit.lean`) -/
+
+assert_computable PQZcash.IronwoodJoinSplit.pinOrBreak +choice
+assert_axioms PQZcash.IronwoodJoinSplit.spentNote_cmx
+assert_axioms PQZcash.IronwoodJoinSplit.pinOrBreak
