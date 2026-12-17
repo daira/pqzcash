@@ -7,6 +7,7 @@ Authors: Jack Grigg, Daira-Emma Hopwood
 module
 
 public import Orchard.Spec.Action
+public import PQZcash.Statements.RehashedTree
 
 /-!
 # The IronwoodJoinSplit statement
@@ -35,7 +36,8 @@ differ from his version:
   version has `vNet`, as the page had.
 * The hashes of the rehashed tree take a position, as the page on the commitment tree
   has them, and a node has a left child and an optional right child. His version has a
-  node hash of a level and two children.
+  node hash of a level and two children. The root of a path is `RehashedTree.pathRoot`,
+  which the arguments about the tree are written for.
 
 ## What comes from the Action statement
 
@@ -128,23 +130,12 @@ def hRcm (rseed noterepr : List Bool) : ℕ :=
 
 /-! ## The rehashed commitment tree -/
 
-/-- The position of the leftmost descendant leaf of the node at a level above the leaf at a
-position. -/
-def nodePos (level pos : ℕ) : ℕ := pos / 2 ^ (level + 1) * 2 ^ (level + 1)
-
 /-- The root of the path of depth `MerkleRehashDepth` from a leaf at a position, if the path
 is one. An entry of the path is the sibling at that level, or `none` where there is no
-sibling: the node on the path is then a left child with no right sibling. A path with no
-sibling for a right child is not a path, since a right child always has a left sibling. -/
+sibling: the node on the path is then a left child with no right sibling. -/
 def rehashedRoot (path : Vector (Option MerkleRehash) 32) (pos : ℕ) (leaf : MerkleRehash) :
     Option MerkleRehash :=
-  (List.finRange 32).foldl
-    (fun acc (i : Fin 32) =>
-      acc.bind fun node =>
-        if pos.testBit i.val then
-          path[i].map fun left => params.rehashNode i.val (nodePos i.val pos) left (some node)
-        else some (params.rehashNode i.val (nodePos i.val pos) node path[i]))
-    (some leaf)
+  RehashedTree.pathRoot params.rehashNode (fun level => path[level]?.join) pos leaf 32
 
 /-! ## Inputs -/
 
