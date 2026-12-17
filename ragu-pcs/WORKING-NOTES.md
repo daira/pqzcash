@@ -9576,8 +9576,9 @@ Ironwood formalization is ported across. We do not try to make this work with Cl
     - Ironwood's circuit layer, which is written against Clean;
     - its key-generation pipeline;
     - its verifier soundness, which is for the inner-product argument over Vesta.
-- One bridge is needed once: the pull request's library uses Mathlib's Weierstrass curve, and
-  this repository and CompElliptic use CompElliptic's points.
+- No bridge between curves is needed. The pull request's library takes the Pallas fields and
+  curve from CompElliptic, as this repository does. (This entry first said that it used
+  Mathlib's Weierstrass curve, which was true of an earlier head of the pull request.)
 - The library takes window tables, the Sinsemilla generator table, and the group order as
   hypotheses. CompElliptic pins the orders, and the tables can be checked by evaluation.
 
@@ -9646,3 +9647,89 @@ is not in the model.
 
 To look at again if the folding of a single proof matures. The machine-checked soundness proof
 is relevant to how a hash-based system's soundness might be formalized here.
+
+## 2026-12-17: the balance argument begun, and the statements changed for it
+
+The work is to prove balance integrity for the interim protocol, assuming knowledge soundness of
+every statement. Scope for now (the user): the four interim statements, with each pool's state
+at its closure taken as given. All ten statements later.
+
+**Changes to the statements' pages**, each a ruling of the user's:
+
+- A statement reveals pool balance values in place of one net value. A ToIronwood statement
+  reveals the balance value of the pool that it spends from, and the Ironwood pool's. The names
+  are $\mathsf{v}^{\textit{SproutPoolBalance}}$, $\mathsf{v}^{\textit{SaplingPoolBalance}}$,
+  $\mathsf{v}^{\textit{OrchardPoolBalance}}$, and $\mathsf{v}^{\textit{IronwoodPoolBalance}}$. A
+  pool's balance value is the net value that leaves that pool, as in the protocol specification.
+  So the value that leaves an old pool is revealed, which an earlier entry listed as open.
+- Inputs and outputs are indexed from zero.
+- $\mathsf{rcm}$ is derived as $\mathsf{H^{rcm}}$ of the note, as ZIP 2005 has it since
+  zcash/zips#1563.
+- In a rehashed tree a node has a left child and an optional right child. A node with one child
+  hashes it alone, and the length of the input separates the two cases. So there is no empty
+  leaf, no $\mathsf{Uncommitted}$ sentinel, and no root of an empty tree. The reason is the
+  position in each hash's key: with it, the roots of empty subtrees cannot be cached.
+- The model still counts five range checks for a ToIronwood statement, where there are now six
+  values. The pages say that the sixth is not counted. To do with the next change to the model.
+
+**NU8 has activated.** The Sapling pool is closed to deposits (ZIP 219). Transparent outputs
+can be spent with Bonsai signatures (ZIPs 273, 274, and 333; NU8 is deployed by ZIP 280). The
+scheme that activated has BLAKE2s and BLAKE2b-512, which is the variant that the model prices,
+and it has been audited. The Bonsai page's counts were made from an earlier revision of the
+scheme's repository and have not been compared with ZIP 274.
+
+**The Lean package's layout and style** (the user's rulings):
+
+- `Vocabulary` holds the break events as structures carrying their data, and the definitions
+  they are stated in. That is the first of the Ironwood book's three layers. `Statements` holds
+  the statements, `Ledger` the ledger model and its reductions, `Security` what is ported from
+  the Ironwood formalization, and `ToIronwood` the theorems about the hash to the twist.
+- Namespaces follow the files. The type of a ledger is `TxLedger`.
+- A declaration's type starts a line at its colon, where the signature spans more than one line.
+  Operators are spaced by how tightly they bind: `2^d`, `base + 2^d`, `i+1`.
+- No file names its authors. The book's metadata lists them, and the README points there.
+- Terms: a *positioned note* is a created note with its position; a *balance-subset break* and
+  a *pinning break* are what the reductions compute. "Breaks as computed data" is the name of
+  the convention.
+
+**The IronwoodJoinSplit statement in Lean** is an adaptation of Jack Grigg's statement for the
+Orchard Lean package, which is not yet published there. It is to be replaced by an import of
+his. Until then the package requires the halo2 Lean library and the Orchard Lean package at the
+heads of zcash/halo2#1036 and zcash/orchard#614. Those are commits on branches that are still
+rebased, so the pins may need to be moved.
+
+**What is proved.** The setting is a ledger of IronwoodJoinSplit instances, each with a witness that
+satisfies the statement, on a pool whose earlier notes are given. Consensus is taken as two rules.
+Every anchor is the root of the pool's tree before some transaction not after its own. The
+nullifiers revealed are all different.
+
+Then the notes of nonzero value that are spent are among the pool's positioned notes, with
+multiplicity. Otherwise the ledger computes a break. The reductions:
+
+- `balanceSubsetOrBreak`, generic: spends pinned to positioned notes, each spent once, are
+  covered.
+- `leafOrCollision`: a path that has a tree's root opens the tree's leaf at its position, or
+  computes a collision in a node's hash.
+- `pinOrBreak`: a spend of nonzero value is the note of the entry at its position, or computes
+  a collision in the tree or two notes with one commitment x-coordinate.
+- `nullifierEqOrBreak`: two spends of one note reveal one nullifier, or compute two sets of
+  keys for one address.
+
+The deterministic layer of ZIP 2005's key-binding theorem is ported from the Ironwood
+formalization, unchanged but for its namespaces.
+
+**What is not proved**, in the order to do it:
+
+1. Conservation: each instance's balance condition, summed, with a consensus rule that ties a
+   transaction's transparent change to its pool balance values.
+2. The connection of the pool's result to `BalanceIntegrityAt`, which is stated for another
+   model of a ledger.
+3. The link from the IronwoodJoinSplit's key-binding break to the ported reduction. It needs
+   the commitment to the incoming viewing key written as a scalar multiple of a base, which is
+   where the adversary's discrete logarithms become a hypothesis.
+4. A reduction for two notes with one commitment x-coordinate, to a collision up to sign in the
+   hash that gives a note's randomness. The Ironwood formalization does not have it.
+5. The three ToIronwood statements, which have no Lean statement. Their note binding goes
+   through decryption and is a different argument.
+
+No probability is taken anywhere, by design.
