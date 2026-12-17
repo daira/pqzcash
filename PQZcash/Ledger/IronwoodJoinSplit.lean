@@ -50,7 +50,7 @@ two notes.
 @[expose] public section
 
 namespace PQZcash.Ledger.IronwoodJoinSplit
-open PQZcash.Statements PQZcash.Statements.RehashedTree PQZcash.Ledger.Merkle
+open PQZcash.Statements PQZcash.Vocabulary.RehashedTree PQZcash.Ledger.Merkle
 open Orchard.Spec Halo2.Gadgets Halo2.Gadgets.Pasta Halo2.Gadgets.Ecc
 
 variable (params : JoinSplitParams)

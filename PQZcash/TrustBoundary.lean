@@ -182,8 +182,8 @@ assert_axioms PQZcash.Ledger.MultiPool.injective_of_findClash_eq_none
 
 /-! ## A path in a rehashed tree (`Ledger/Merkle.lean`) -/
 
-assert_computable PQZcash.Statements.RehashedTree.pathRoot
-assert_computable PQZcash.Statements.RehashedTree.treeRoot
+assert_computable PQZcash.Vocabulary.RehashedTree.pathRoot
+assert_computable PQZcash.Vocabulary.RehashedTree.treeRoot
 assert_computable PQZcash.Ledger.Merkle.leafOrCollision +choice
 assert_axioms PQZcash.Ledger.Merkle.nodePos_add
 assert_axioms PQZcash.Ledger.Merkle.testBit_add
