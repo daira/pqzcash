@@ -60,7 +60,8 @@ theorem coe_map_le_of_injective {records : List S} {note : S → N} {created : L
   rw [Multiset.map_coe, Multiset.map_coe, List.map_get_finRange, ← hspent] at hle
   exact hle
 
-/-- A spend that is pinned: the position of a positioned note that is the note spent. -/
+/-- What pinning a spend returns: a position in the list of created notes, at which the note
+is the one spent. -/
 abbrev Pinned (note : S → N) (records : List S) (created : List N) (i : Fin records.length)
   : Type :=
   { j : Fin created.length // created[j] = note records[i] }
