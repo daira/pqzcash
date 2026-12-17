@@ -10,8 +10,8 @@ autoImplicit = false
 [[require]]
 name = "CompElliptic"
 git = "https://github.com/daira/CompElliptic"
-# The branch of daira/CompElliptic#42, which has the map to the x-coordinates of Pallas's twist.
-rev = "fc1b29a036da2c09142ba67f97d1c70cf4ca91cc"
+# Its main branch, which has the map to the x-coordinates of Pallas's twist.
+rev = "591847ab73459b64f1098f3205fd3b5e8b43f64f"
 
 # The halo2 Lean library, for the Pallas curve and the specifications of Sinsemilla and
 # Poseidon that the Orchard package's statements are written over. It is the revision that
@@ -19,7 +19,7 @@ rev = "fc1b29a036da2c09142ba67f97d1c70cf4ca91cc"
 [[require]]
 name = "Halo2"
 git = "https://github.com/zcash/halo2"
-rev = "245cc27e12126d077eafb0dd886a03cd5d030450"
+rev = "47a0b4f2ac6941310097935f1e316e504c2cd5e5"
 subDir = "lean"
 
 # The Orchard Lean package, for the Action statement's definitions (`Orchard.Spec`), which
@@ -27,7 +27,7 @@ subDir = "lean"
 [[require]]
 name = "Orchard"
 git = "https://github.com/zcash/orchard"
-rev = "de06ea5195e11cd13ce873f5c6adce7835b4b041"
+rev = "c51c2294e5d05f66728c3bea505376aa11c4407c"
 subDir = "lean"
 
 # mathlib last, so that its pinned versions of the common transitive dependencies
