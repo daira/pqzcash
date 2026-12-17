@@ -9631,3 +9631,29 @@ in the relation.
   Ironwood's.
 - Confirm in Hinoki's compiler that the subset monomials of a selection are constrained to be
   products of the index's bits.
+
+## 2026-12-16: GordieHowe looked at, not added to the model
+
+GordieHowe is the proof system of "Faster and Smaller Anonymous Credentials from Standardized
+Signatures" (Chad Sharp and Paul Grubbs, ePrint 2026/2615). It began as a fork of Longfellow:
+Ligero-style commitments, masked GKR, a batched zero check, lookups, and ring switching. Its
+code is at github.com/cmlsharp/gordiehowe. It was surveyed against this study's requirements and
+is not in the model.
+
+- **It is not succinct.** The prover commits to its witness as rows of a Reed–Solomon code and
+  opens columns. So a proof grows with the square root of what is committed, and the verifier
+  is linear in the program. Its second version makes proofs less than half the size of the
+  first's, by batching, and does not change that growth.
+- Only small statements are measured: 102,673 bytes for an ECDSA credential statement at the
+  second version, on an AMD EPYC 9754. Nothing near this study's statement sizes is measured.
+- Its security levels are below this study's floor: at least 116 bits against quantum
+  adversaries at the first version, and "up to 127" at the second.
+- It has two things that the candidates here lack. Its knowledge soundness and zero knowledge
+  are proved in the quantum random-oracle model and machine-checked in Lean, with no proximity
+  conjecture. And it proves natively over several fields, including a 256-bit prime field.
+- Work toward smaller proofs is on research branches, not merged. One aggregates many proofs.
+  Another folds one proof's own committed table, and its note says the bound it proves misses
+  its own soundness targets. Those branches concern proofs for payments with nullifiers.
+
+To look at again if the folding of a single proof matures. The machine-checked soundness proof
+is relevant to how a hash-based system's soundness might be formalized here.
