@@ -2,6 +2,7 @@ module
 
 public import PQZcash.ToIronwood.HashToTwist
 public import PQZcash.Ledger.Balance
+public import PQZcash.Ledger.Covering
 public import PQZcash.ToIronwood.RhoUniqueness
 public import PQZcash.TrustBoundary
 
