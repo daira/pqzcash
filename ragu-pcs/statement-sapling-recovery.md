@@ -66,7 +66,8 @@ $$
   ( \mathsf{rt^{rehashed}} \!\!\!\!&{\small ⦂}\; \mathsf{MerkleRehashNode^{Sapling}}, \\
     \mathsf{nf}^{\mathsf{old}}_{1..2} \!\!\!\!&{\small ⦂}\; \big(\mathbb{B}^{{\kern-0.1em\tiny\mathbb{Y}}[32]}\big)^{[2]}, \\
     \mathsf{cm}^{\mathsf{new}}_{x,1..2} \!\!\!\!&{\small ⦂}\; \{ 0\,..\,q_{\mathbb{P}}-1 \}^{[2]}, \\
-    \mathsf{v^{net}} \!\!\!\!&{\small ⦂}\; \{ -2^{63}\,..\,2^{63}-1 \}, \\
+    \mathsf{v}^{\textit{SaplingPoolBalance}} \!\!\!\!&{\small ⦂}\; \{ -2^{63}\,..\,2^{63}-1 \}, \\
+    \mathsf{v}^{\textit{IronwoodPoolBalance}} \!\!\!\!&{\small ⦂}\; \{ -2^{63}\,..\,2^{63}-1 \}, \\
     \mathsf{SigHash} \!\!\!\!&{\small ⦂}\; \mathsf{MessageHash} )
 \end{array}
 $$
@@ -142,8 +143,17 @@ $$
 For balance, over the integers:
 
 $$
-\mathsf{v}^{\mathsf{old}}_1 + \mathsf{v}^{\mathsf{old}}_2 = \mathsf{v^{net}} + \mathsf{v}^{\mathsf{new}}_1 + \mathsf{v}^{\mathsf{new}}_2
+\begin{array}{l}
+\{\;\,   \mathsf{v}^{\textit{SaplingPoolBalance}} = \mathsf{v}^{\mathsf{old}}_1 + \mathsf{v}^{\mathsf{old}}_2 \\
+\wedge\; \mathsf{v}^{\textit{IronwoodPoolBalance}} = -(\mathsf{v}^{\mathsf{new}}_1 + \mathsf{v}^{\mathsf{new}}_2)
+\;\}
+\end{array}
 $$
+
+A pool's balance value is the net value that leaves that pool, as in the protocol specification. So
+$\mathsf{v}^{\textit{SaplingPoolBalance}}$ is the value that leaves the Sapling pool, which is not
+negative, and $\mathsf{v}^{\textit{IronwoodPoolBalance}}$ is not positive, since value only enters
+the Ironwood pool here. Their sum is the value that leaves the shielded pools altogether.
 
 $\mathsf{SigHash}$ is not used in any condition. The proof is a signature of knowledge of the
 auxiliary input on it.
@@ -280,8 +290,9 @@ The counts are first ones, and several rest on choices that are not final:
 - **The hash to the twist** is a count by hand, as on the
   [SproutToIronwood statement's page](statement-sprout-recovery.md#what-the-model-charges).
 - **Not counted**: the key derivation's two additions modulo $r_{\mathbb{J}}$; the selection of
-  $\mathsf{rcm}$ by the lead byte; and the check that a note from before Canopy has $\mathsf{rcm}$
-  below $r_{\mathbb{J}}$.
+  $\mathsf{rcm}$ by the lead byte; the check that a note from before Canopy has $\mathsf{rcm}$ below
+  $r_{\mathbb{J}}$; and a sixth range check, since the statement has two public balance values where
+  the count has one.
 
 ## What is not settled
 
