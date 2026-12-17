@@ -52,6 +52,10 @@ is not a proof:
   discrete-logarithm-breaking adversary. The block of a given key is a particular function and not a
   random one, so a proof has to model it, for example as a random oracle.
 
+The first two points rely on what it means for the pool to be closed to note creation: a note made
+afterward cannot be spent at all. It is not enough for such a note to have zero value, as [What
+closing a pool has to mean](toironwood-security.md#what-closing-a-pool-has-to-mean) explains.
+
 ## The statement
 
 The notation and the types are the protocol specification's [\[Zcash\]](#ref-zcash), and the key
