@@ -87,7 +87,7 @@ structure NoteCommitBreak where
   /-- The second note's commitment has that x-coordinate. -/
   opens' : note'.cmx params = some cmx
 
-/-- What a spend that is not pinned computes. -/
+/-- A pinning break: what a spend computes when it is not pinned. -/
 inductive PinBreak where
   /-- A collision in the hash of a node of the tree. -/
   | node (c : NodeCollision params.rehashNode)

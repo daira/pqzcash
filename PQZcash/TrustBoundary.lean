@@ -9,6 +9,7 @@ public import PQZcash.ToIronwood.HashToTwist
 public import PQZcash.Ledger.Balance
 public import PQZcash.Ledger.BalanceSubset
 public import PQZcash.Ledger.IronwoodJoinSplit
+public import PQZcash.Ledger.IronwoodPool
 public import PQZcash.Ledger.Merkle
 public import PQZcash.Security.KeyBinding.Basic
 public import PQZcash.ToIronwood.RhoUniqueness
@@ -106,3 +107,12 @@ assert_axioms PQZcash.Security.KeyBinding.nk_pinned
 assert_axioms PQZcash.Security.KeyBinding.ak_pinned
 assert_axioms PQZcash.Security.KeyBinding.qk_or_sk_pinned
 assert_axioms PQZcash.Security.KeyBinding.collision_mem_shifted_pm
+
+/-! ## Balance-subset for the Ironwood pool (`Ledger/IronwoodPool.lean`) -/
+
+assert_computable PQZcash.Ledger.IronwoodPool.pinSpend +choice
+assert_computable PQZcash.Ledger.IronwoodPool.balanceSubsetOrBreak +choice
+assert_axioms PQZcash.Ledger.IronwoodPool.entriesBefore_eq_append
+assert_axioms PQZcash.Ledger.IronwoodPool.exists_anchor
+assert_axioms PQZcash.Ledger.IronwoodPool.nf_ne
+assert_axioms PQZcash.Ledger.IronwoodPool.balanceSubsetOrBreak
