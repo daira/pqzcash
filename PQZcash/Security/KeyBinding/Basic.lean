@@ -20,7 +20,7 @@ import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.NormNum
 import Mathlib.Tactic.Ring
-public import PQZcash.Security.Common.RandomOracle
+public import PQZcash.Vocabulary.RandomOracle
 
 @[expose] public section
 
@@ -64,7 +64,7 @@ CompElliptic).
 
 namespace PQZcash.Security.KeyBinding
 
-open PQZcash.Security.RandomOracle
+open PQZcash.Vocabulary PQZcash.Vocabulary.RandomOracle
 
 /-- Which key material backs a witness: the `qk`-branch (`use_qsk = true`) or the `sk`-branch
 (`use_qsk = false`). A witness carries exactly one of `qk` or `sk`. -/
@@ -211,7 +211,7 @@ This is an intermediate certificate, not a break event: `pedersenScalar` is affi
 standalone inhabitant is computable outright. The security content is conditional on the
 `OpeningBreak` hypothesis; hardness enters per-instantiation, where `rivk` is an `H^*` output
 (`KBDerivation`) and the birthday bound applies. -/
-def _root_.PQZcash.Security.RandomOracle.CollisionUpToSign.ofOpeningBreak
+def _root_.PQZcash.Vocabulary.RandomOracle.CollisionUpToSign.ofOpeningBreak
     (Extract : Extractor G IVK AK) (S : G) (hfn : AK → NK → RIVK) (hS : S ≠ 0)
     {w₁ w₂ : Witness G IVK AK NK RIVK QK SK} (hbrk : OpeningBreak Extract S hfn w₁ w₂) :
     RandomOracle.CollisionUpToSign (pedersenScalar hfn) where
@@ -619,7 +619,7 @@ coincide. What the birthday bound then adds is that inhabiting this event is har
 non-querying, so a fixed shift cannot be steered to manufacture collisions, and ±-colliding the
 shifted oracle at distinct queries has probability at most `q(q-1)/|RIVK|`
 (`Birthday.lean`). -/
-def _root_.PQZcash.Security.RandomOracle.CollisionUpToSign.ofBreak
+def _root_.PQZcash.Vocabulary.RandomOracle.CollisionUpToSign.ofBreak
     [DecidableEq AK] [DecidableEq NK] [DecidableEq QK] [DecidableEq SK]
     (Extract : Extractor G IVK AK) (S : G) (hfn : AK → NK → RIVK) (Ggen : G) (hS : S ≠ 0)
     (H : Oracles AK NK RIVK ASK QK SK)

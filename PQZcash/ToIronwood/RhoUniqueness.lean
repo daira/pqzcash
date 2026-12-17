@@ -43,6 +43,7 @@ open CompElliptic.CurveForms.ShortWeierstrass CompElliptic.Fields.Pasta
 open CompElliptic.Curves.Pasta
 
 namespace PQZcash.ToIronwood
+open PQZcash.Vocabulary.HashToTwist
 
 /-- Where an output note of the Ironwood pool takes its ρ from. -/
 inductive RhoSource where
@@ -67,38 +68,6 @@ variable (hashToField : List UInt8 → PallasBaseField)
 def RhoSource.rho : RhoSource → PallasBaseField
   | .ironwood P => extractP P
   | .old pool nf => hashToTwistX hashToField pool nf
-
-/-- A collision in the hash to the twist, as data: two different inputs with one result. -/
-structure HashToTwistCollision where
-  pool₁ : OldPool
-  nf₁ : List UInt8
-  pool₂ : OldPool
-  nf₂ : List UInt8
-  ne : (pool₁, nf₁) ≠ (pool₂, nf₂)
-  eq : hashToTwistX hashToField pool₁ nf₁ = hashToTwistX hashToField pool₂ nf₂
-
-/-- Two messages with one hash to the field, as data. -/
-structure FieldHashCollision where
-  msg₁ : List UInt8
-  msg₂ : List UInt8
-  ne : msg₁ ≠ msg₂
-  eq : hashToField msg₁ = hashToField msg₂
-
-/-- A message that a spend hashes, whose hash to the field is `0`, as data. -/
-structure ZeroPreimage where
-  pool : OldPool
-  nf : List UInt8
-  eq : hashToField (pool.poolid ++ nf) = 0
-
-/-- Two different field elements, neither `0`, with one image under the map to the twist,
-as data. Each is the hash to the field of a message. -/
-structure MapCollision where
-  msg₁ : List UInt8
-  msg₂ : List UInt8
-  ne : hashToField msg₁ ≠ hashToField msg₂
-  ne_zero₁ : hashToField msg₁ ≠ 0
-  ne_zero₂ : hashToField msg₂ ≠ 0
-  eq : Pallas.mapToTwistX (hashToField msg₁) = Pallas.mapToTwistX (hashToField msg₂)
 
 variable {hashToField}
 
@@ -127,18 +96,11 @@ theorem rho_nodup (hconst : ∀ pool, ConstantDefined hashToField pool)
   by_contra hne
   exact hno.false (collisionOfRhoEq hconst hne hxy)
 
-/-- The message that the hash to the field takes for a collision's first input. -/
-def HashToTwistCollision.msg₁ (c : HashToTwistCollision hashToField) : List UInt8 :=
-  c.pool₁.poolid ++ c.nf₁
-
-/-- The message that the hash to the field takes for a collision's second input. -/
-def HashToTwistCollision.msg₂ (c : HashToTwistCollision hashToField) : List UInt8 :=
-  c.pool₂.poolid ++ c.nf₂
-
 /-- **What a collision in the hash to the twist is.** One of its two messages hashes to
 `0`, or the two messages have one hash to the field, or their hashes are two different
 nonzero field elements with one image under the map to the twist. -/
-def HashToTwistCollision.classify (c : HashToTwistCollision hashToField)
+def _root_.PQZcash.Vocabulary.HashToTwist.HashToTwistCollision.classify
+    (c : HashToTwistCollision hashToField)
   : FieldHashCollision hashToField ⊕' (ZeroPreimage hashToField ⊕' MapCollision hashToField) :=
   if h₁ : hashToField c.msg₁ = 0 then .inr (.inl ⟨c.pool₁, c.nf₁, h₁⟩)
   else if h₂ : hashToField c.msg₂ = 0 then .inr (.inl ⟨c.pool₂, c.nf₂, h₂⟩)
@@ -148,8 +110,9 @@ def HashToTwistCollision.classify (c : HashToTwistCollision hashToField)
   else
     .inr (.inr ⟨c.msg₁, c.msg₂, hu, h₁, h₂, by
       have h := c.eq
-      simp only [msg₁, msg₂] at h₁ h₂
-      simpa [hashToTwistX, msg₁, msg₂, h₁, h₂] using h⟩)
+      simp only [HashToTwistCollision.msg₁, HashToTwistCollision.msg₂] at h₁ h₂
+      simpa [hashToTwistX, HashToTwistCollision.msg₁, HashToTwistCollision.msg₂, h₁, h₂]
+        using h⟩)
 
 end
 

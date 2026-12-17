@@ -57,4 +57,26 @@ def treeRoot (node : ℕ → ℕ → H → Option H → H) : (depth base : ℕ) 
       (treeRoot node depth base (leaves.take (2^depth))).map fun left =>
         node depth base left (treeRoot node depth (base + 2^depth) (leaves.drop (2^depth)))
 
+/-! ## Breaks -/
+
+/-- A collision in the hash of a node: two different inputs at one level and one position
+with one output. -/
+structure NodeCollision (node : ℕ → ℕ → H → Option H → H) where
+  /-- The level of the two nodes. -/
+  level : ℕ
+  /-- The position of the two nodes. -/
+  pos : ℕ
+  /-- The left child of the first. -/
+  left : H
+  /-- The right child of the first, if it has one. -/
+  right : Option H
+  /-- The left child of the second. -/
+  left' : H
+  /-- The right child of the second, if it has one. -/
+  right' : Option H
+  /-- The inputs differ. -/
+  ne : left ≠ left' ∨ right ≠ right'
+  /-- The outputs are equal. -/
+  eq : node level pos left right = node level pos left' right'
+
 end PQZcash.Vocabulary.RehashedTree
