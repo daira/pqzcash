@@ -34,11 +34,11 @@ simplified SWU map's parameters, not through any proof step in this repository.
 
 /-! ## The hash to the twist (`ToIronwood/HashToTwist.lean`) -/
 
-assert_computable PQZcash.ToIronwood.OldPool.poolid
-assert_axioms PQZcash.ToIronwood.OldPool.poolid_length
-assert_axioms PQZcash.ToIronwood.OldPool.poolid_injective
+assert_computable PQZcash.Vocabulary.HashToTwist.OldPool.poolid
+assert_axioms PQZcash.ToIronwood.poolid_length
+assert_axioms PQZcash.ToIronwood.poolid_injective
 assert_axioms PQZcash.ToIronwood.message_injective
-assert_computable PQZcash.ToIronwood.hashToTwistX +choice +native(
+assert_computable PQZcash.Vocabulary.HashToTwist.hashToTwistX +choice +native(
   CompElliptic.Fields.Pasta.pallasBase)
 assert_axioms PQZcash.ToIronwood.extractP_ne_hashToTwistX +native(
   CompElliptic.Fields.Pasta.pallasBase)
@@ -50,7 +50,7 @@ assert_axioms PQZcash.ToIronwood.collisionOfRhoEq +native(
   CompElliptic.Fields.Pasta.pallasBase)
 assert_axioms PQZcash.ToIronwood.rho_nodup +native(
   CompElliptic.Fields.Pasta.pallasBase)
-assert_axioms PQZcash.ToIronwood.HashToTwistCollision.classify +native(
+assert_axioms PQZcash.Vocabulary.HashToTwist.HashToTwistCollision.classify +native(
   CompElliptic.Fields.Pasta.pallasBase)
 
 /-! ## Multi-pool balance integrity (`Ledger/Balance.lean`) -/
@@ -94,8 +94,8 @@ assert_axioms PQZcash.Ledger.IronwoodJoinSplit.nullifierEqOrBreak
 
 The entries are the Ironwood formalization's own, for the declarations ported. -/
 
-assert_computable PQZcash.Security.RandomOracle.CollisionUpToSign.ofOpeningBreak +choice
-assert_computable PQZcash.Security.RandomOracle.CollisionUpToSign.ofBreak +choice
+assert_computable PQZcash.Vocabulary.RandomOracle.CollisionUpToSign.ofOpeningBreak +choice
+assert_computable PQZcash.Vocabulary.RandomOracle.CollisionUpToSign.ofBreak +choice
 assert_axioms PQZcash.Security.KeyBinding.Extractor.card_ivk_ge
 assert_axioms PQZcash.Security.KeyBinding.commit_scalar_pm
 assert_axioms PQZcash.Security.KeyBinding.rivk_eq_finalOracle

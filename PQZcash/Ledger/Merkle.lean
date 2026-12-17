@@ -30,26 +30,6 @@ open PQZcash.Vocabulary.RehashedTree
 
 variable {H : Type}
 
-/-- A collision in the hash of a node: two different inputs at one level and one position
-with one output. -/
-structure NodeCollision (node : ℕ → ℕ → H → Option H → H) where
-  /-- The level of the two nodes. -/
-  level : ℕ
-  /-- The position of the two nodes. -/
-  pos : ℕ
-  /-- The left child of the first. -/
-  left : H
-  /-- The right child of the first, if it has one. -/
-  right : Option H
-  /-- The left child of the second. -/
-  left' : H
-  /-- The right child of the second, if it has one. -/
-  right' : Option H
-  /-- The inputs differ. -/
-  ne : left ≠ left' ∨ right ≠ right'
-  /-- The outputs are equal. -/
-  eq : node level pos left right = node level pos left' right'
-
 /-- The node above a leaf of a subtree is the subtree's root node: its position is the
 subtree's. -/
 theorem nodePos_add {d base q : ℕ} (hbase : 2^(d+1) ∣ base) (hq : q < 2^(d+1))

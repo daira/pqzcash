@@ -6,7 +6,8 @@ Authors: Daira-Emma Hopwood
 
 Ported from the Ironwood formalization, `Zcash/Security/Common/RandomOracle.lean` of zcash/ironwood at
 eafe23bb4fd33382157a0020cbe0bef66dd37ec2, the branch of zcash/ironwood#243.
-The changes are the namespace, and the header's name for the convention.
+The changes are the file's place and namespace, which are this package's for the
+vocabulary of breaks, and the header's name for the convention.
 -/
 module
 
@@ -53,7 +54,7 @@ yields an equality-or-negation of the underlying scalars. Both key-binding and t
 (Faerie-Gold) argument bottom out in a `CollisionUpToSign`.
 -/
 
-namespace PQZcash.Security.RandomOracle
+namespace PQZcash.Vocabulary.RandomOracle
 
 variable {Q F : Type*}
 
@@ -94,4 +95,4 @@ structure DefinedCollision (O : Q → Option F) where
   eval₁ : O q₁ = some output
   eval₂ : O q₂ = some output
 
-end PQZcash.Security.RandomOracle
+end PQZcash.Vocabulary.RandomOracle

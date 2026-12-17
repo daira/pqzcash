@@ -6,7 +6,7 @@ Authors: Daira-Emma Hopwood
 -/
 module
 
-public import CompElliptic.Hashing.PastaSSWU
+public import PQZcash.Vocabulary.HashToTwist
 
 /-!
 # The hash to the twist: ρ for an output of a ToIronwood statement
@@ -14,8 +14,8 @@ public import CompElliptic.Hashing.PastaSSWU
 The SproutToIronwood, SaplingToIronwood, and OrchardToIronwood statements take an output's ρ
 from the nullifier of the note that is spent, by
 `ρ = HashToTwist_x(pool^old, nf^old)`. The book's page "ρ for the ToIronwood statements'
-outputs" defines it in five steps. This module has the definition and its first claim: ρ is
-not a nullifier of the Ironwood pool.
+outputs" defines it in five steps. The definition is in `PQZcash/Vocabulary/HashToTwist.lean`.
+This module has its first claim: ρ is not a nullifier of the Ironwood pool.
 
 A nullifier of the Ironwood pool is `Extract_ℙ` of a point of Pallas: the point's
 x-coordinate, or `0` for the identity. So the claim is that ρ is not the x-coordinate of
@@ -46,38 +46,14 @@ open CompElliptic.CurveForms.ShortWeierstrass CompElliptic.Fields.Pasta
 open CompElliptic.Curves.Pasta
 
 namespace PQZcash.ToIronwood
-
-/-- A pool whose notes a ToIronwood statement spends. -/
-inductive OldPool where
-  | sprout
-  | sapling
-  | orchard
-deriving DecidableEq, Repr
-
-/-- A pool's identifier: its name in US-ASCII, padded to 8 bytes with zero bytes. The
-bytes are written out, so that the kernel can compute with them. -/
-def OldPool.poolid : OldPool → List UInt8
-  -- "Sprout"
-  | .sprout => [0x53, 0x70, 0x72, 0x6f, 0x75, 0x74, 0, 0]
-  -- "Sapling"
-  | .sapling => [0x53, 0x61, 0x70, 0x6c, 0x69, 0x6e, 0x67, 0]
-  -- "Orchard"
-  | .orchard => [0x4f, 0x72, 0x63, 0x68, 0x61, 0x72, 0x64, 0]
+open PQZcash.Vocabulary.HashToTwist
 
 /-- Every pool's identifier is 8 bytes. -/
-theorem OldPool.poolid_length (pool : OldPool) : pool.poolid.length = 8 := by
+theorem poolid_length (pool : OldPool) : pool.poolid.length = 8 := by
   cases pool <;> rfl
 
-/-- The bytes of a list of US-ASCII characters. -/
-private def ascii (cs : List Char) : List UInt8 := cs.map (fun c => c.toNat.toUInt8)
-
-/-- The identifiers are the pools' names, padded. -/
-example : OldPool.sprout.poolid = ascii ['S', 'p', 'r', 'o', 'u', 't'] ++ [0, 0] := by decide
-example : OldPool.sapling.poolid = ascii ['S', 'a', 'p', 'l', 'i', 'n', 'g'] ++ [0] := by decide
-example : OldPool.orchard.poolid = ascii ['O', 'r', 'c', 'h', 'a', 'r', 'd'] ++ [0] := by decide
-
 /-- Distinct pools have distinct identifiers, so one message is not another pool's. -/
-theorem OldPool.poolid_injective : Function.Injective OldPool.poolid := by
+theorem poolid_injective : Function.Injective OldPool.poolid := by
   intro a b h
   cases a <;> cases b <;> first | rfl | exact absurd h (by decide)
 
@@ -87,33 +63,12 @@ different nullifiers therefore give different inputs to the hash to the field. -
 theorem message_injective {pool pool' : OldPool} {nf nf' : List UInt8}
     (h : pool.poolid ++ nf = pool'.poolid ++ nf')
   : pool = pool' ∧ nf = nf' := by
-  obtain ⟨h1, h2⟩ := List.append_inj h (by rw [pool.poolid_length, pool'.poolid_length])
-  exact ⟨OldPool.poolid_injective h1, h2⟩
-
-/-- `Extract_ℙ`: a Pallas point's x-coordinate, and `0` for the identity. A nullifier of the
-Ironwood pool is a value of this function. CompElliptic stores the identity as the pair
-`(0, 0)`, so this is the point's first coordinate. -/
-def extractP (P : SWPoint Pallas.curve) : PallasBaseField := P.x
+  obtain ⟨h1, h2⟩ := List.append_inj h (by rw [poolid_length pool, poolid_length pool'])
+  exact ⟨poolid_injective h1, h2⟩
 
 section
 
 variable (hashToField : List UInt8 → PallasBaseField)
-
-/-- A pool's constant `ρ^exc`: steps 1 to 4 on the pool's identifier alone, with no
-nullifier after it. -/
-def rhoExc (pool : OldPool) : PallasBaseField :=
-  Pallas.mapToTwistX (hashToField pool.poolid)
-
-/-- `HashToTwist_x(pool^old, nf^old)`. Step 1 hashes the pool's identifier followed by the
-nullifier. Steps 2 to 4 are `Pallas.mapToTwistX`. Step 5 substitutes the pool's constant
-when the hash to the field gives `0`. -/
-def hashToTwistX (pool : OldPool) (nf : List UInt8) : PallasBaseField :=
-  let u := hashToField (pool.poolid ++ nf)
-  if u = 0 then rhoExc hashToField pool else Pallas.mapToTwistX u
-
-/-- The condition on a pool's constant: the hash to the field of the pool's identifier alone
-is not `0`, so that the constant is itself a value of the map at a nonzero input. -/
-def ConstantDefined (pool : OldPool) : Prop := hashToField pool.poolid ≠ 0
 
 variable {hashToField}
 
