@@ -56,16 +56,17 @@ among the notes created in it earlier, with multiplicity. It is the condition un
 arguments for each statement have to establish it, and balance integrity needs conservation
 as well.
 
-## Statements, proof systems, and windows
+## Statements, proof systems, and lifetimes
 
 Each part of a transaction is an instance of a `Statement`. A statement here is a statement
 as deployed: it has one proof system, at most one pool that it spends notes from, at most
-one that it creates notes in, and a `Window`, the block heights from which it is accepted
+one that it creates notes in, and a `Lifetime`, the block heights from which it is accepted
 and, if applicable, from which it is turned off. Every statement has a height at which it is
-turned on, as in Zcash's history. `WindowsRespected` is the consensus rule that each part is
-an instance of a statement whose window holds its transaction's height.
+turned on, as in Zcash's history. `LifetimesRespected` is the consensus rule that each part is
+an instance of a statement, and the transaction's height occurs within that statement's
+lifetime.
 
-The windows matter to the arguments and not to this definition. What an extractor's
+The lifetimes matter to the arguments and not to this definition. What an extractor's
 annotation certifies depends on the proof system, as does the adversary against which it
 certifies it. A discrete-logarithm-breaking adversary is assumed to exist only after the
 statements whose proof systems it breaks are turned off.
@@ -122,7 +123,7 @@ inductive ProofSystem where
   | interim
 deriving DecidableEq, Repr
 
-/-- A statement as deployed: each has one proof system and a window, and at most one pool
+/-- A statement as deployed: each has one proof system and a lifetime, and at most one pool
 that it spends notes from and one that it creates notes in. A statement that was deployed
 under two proof systems, or for two pools, is two entries: the Sprout JoinSplit under BCTV14
 and under Groth16, and the Action statement in the Orchard pool and in the Ironwood pool. -/
@@ -336,20 +337,21 @@ end Value
 
 /-- The block heights between which a statement is accepted: from `on`, and before `off` if
 it is turned off. -/
-structure Window where
+structure Lifetime where
   on : ℕ
   off : Option ℕ
 
-/-- Whether a window holds a block height. -/
-def Window.Holds (w : Window) (h : ℕ) : Prop := w.on ≤ h ∧ ∀ k, w.off = some k → h < k
+/-- Whether a block height occurs within a lifetime. -/
+def Lifetime.Contains (lifetime : Lifetime) (h : ℕ) : Prop :=
+  lifetime.on ≤ h ∧ ∀ k, lifetime.off = some k → h < k
 
-/-- The window of each statement. -/
-abbrev Windows := Statement → Window
+/-- The lifetime of each statement. -/
+abbrev Lifetimes := Statement → Lifetime
 
-/-- The consensus rule for the windows: each part of a transaction is an instance of a
-statement whose window holds the transaction's height. -/
-def WindowsRespected (windows : Windows) (ledger : TxLedger N NF) : Prop :=
-  ∀ tx ∈ ledger, ∀ part ∈ tx.parts, (windows part.statement).Holds tx.height
+/-- The consensus rule for the lifetimes: each part of a transaction is an instance of a
+statement, and the transaction's height occurs within that statement's lifetime. -/
+def LifetimesRespected (lifetimes : Lifetimes) (ledger : TxLedger N NF) : Prop :=
+  ∀ tx ∈ ledger, ∀ part ∈ tx.parts, (lifetimes part.statement).Contains tx.height
 
 /-! ## The sum clause -/
 
