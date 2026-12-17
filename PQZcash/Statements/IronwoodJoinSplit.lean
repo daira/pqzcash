@@ -2,7 +2,6 @@
 Copyright (c) 2026 Post-Quantum Zcash Contributors.
 Released under the Apache License, Version 2.0, or the MIT license, at your option,
 as described in the files LICENSE-APACHE and LICENSE-MIT.
-Authors: Jack Grigg, Daira-Emma Hopwood
 -/
 module
 
