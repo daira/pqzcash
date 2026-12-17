@@ -91,10 +91,21 @@ where:
 * $\mathsf{poolid}$ is a US-ASCII-encoded string $\texttt{“Sprout”}$, $\texttt{“Sapling”}$,
   $\texttt{“Orchard”}$, or $\texttt{“Ironwood”}$ padded to 9 bytes with zero bytes.
 * $l$ is the height of the hash layer, counting from $0$ for the bottom layer of hashes that
-  take two leaves as input, up to $\mathsf{MerkleRehashDepth^{pool}} - 1$ for the root hash.
-* $\mathsf{pos}$ is the zero-based position of the node's leftmost descendant leaf, and
-  $\mathsf{input}$ is the concatenation of the left and right child hashes (or leaves in the
-  case of the bottom layer).
+  take leaves as input, up to $\mathsf{MerkleRehashDepth^{pool}} - 1$ for the root hash.
+* $\mathsf{pos}$ is the zero-based position of the node's leftmost descendant leaf.
+* $\mathsf{input}$ is the concatenation of the left and right child hashes (or leaves in the
+  case of the bottom layer), for a node that has both children. A tree fills from the left, so
+  a node may have a left child and no right child, and then $\mathsf{input}$ is the left child
+  alone. The two cases are separated by the length of $\mathsf{input}$. A node with no
+  children is not part of the tree, so no hash of an empty leaf or of an empty subtree is
+  defined.
+
+The optional right child is there because of the position in each hash's key. In a tree whose hashes
+are personalized only by level, the roots of the empty subtrees of each depth can be cached. With a
+position as well, every empty subtree would have a root of its own. So that optimization does not
+work, and the empty part of the tree would have to be hashed explicitly. With an optional right
+child, no node of the empty part is hashed at all. This approach also avoids needing to define an
+$\mathsf{Uncommitted}$ sentinel.
 
 We also define the constant $\textsf{LEAF\_TAG} = \mathtt{0xFF}$, which is distinct from any
 $l$ at a nonleaf node. This may be used as the $l$ input to $\mathsf{MerkleRehash}$ in order

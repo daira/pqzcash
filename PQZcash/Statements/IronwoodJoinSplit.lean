@@ -25,7 +25,7 @@ A `Fin 2` indexes inputs and outputs from zero, as the page does.
 
 It is an adaptation of Jack Grigg's statement of the same name, which is written for the
 Orchard Lean package and is not yet published there. It is kept here so that the security
-arguments have a statement to consume, and is to be replaced by an import of his. Two things
+arguments have a statement to consume, and is to be replaced by an import of his. Three things
 differ from his version:
 
 * `PRF^expand` is a parameter. His version defines it as BLAKE2b-512 under a
@@ -33,6 +33,9 @@ differ from his version:
   revision required here does not have.
 * The public value is `ironwoodPoolBalance`, the page's $v^{IronwoodPoolBalance}$. His
   version has `vNet`, as the page had.
+* The hashes of the rehashed tree take a position, as the page on the commitment tree
+  has them, and a node has a left child and an optional right child. His version has a
+  node hash of a level and two children.
 
 ## What comes from the Action statement
 
@@ -70,12 +73,15 @@ def merkleRehashDepth : ℕ := 32
 /-- The parameters of the IronwoodJoinSplit statement: those of the Action statement, the
 hash of the rehashed tree, and `PRF^expand`. -/
 structure JoinSplitParams extends Params where
-  /-- The hash of the leaf of a note in the rehashed tree, from the note's `cm_x`
-  and `ρ`. -/
-  rehashLeaf : (cmx rho : Fp) → MerkleRehash
-  /-- The hash of a node of the rehashed tree from its two children. Level `0` is
-  the level whose children are leaves. -/
-  rehashNode : (level : ℕ) → (left right : MerkleRehash) → MerkleRehash
+  /-- The hash of the leaf of a note in the rehashed tree, from the leaf's position and
+  the note's `cm_x` and `ρ`. -/
+  rehashLeaf : (pos : ℕ) → (cmx rho : Fp) → MerkleRehash
+  /-- The hash of a node of the rehashed tree from its children. Level `0` is the level
+  whose children are leaves, and `pos` is the position of the node's leftmost descendant
+  leaf. The tree fills from the left, so a node always has a left child, and has a right
+  child or none. A node with no children is not in the tree. -/
+  rehashNode : (level pos : ℕ) → (left : MerkleRehash) → (right : Option MerkleRehash) →
+    MerkleRehash
   /-- `LEOS2IP_512(PRF^expand_key(t))` (protocol specification, § 5.4.2), of a key and an
   input given as byte sequences. -/
   prfExpand : (key t : List Bool) → ℕ
@@ -122,14 +128,23 @@ def hRcm (rseed noterepr : List Bool) : ℕ :=
 
 /-! ## The rehashed commitment tree -/
 
-/-- The root of the path of depth `MerkleRehashDepth` from a leaf at a position. -/
-def rehashedRoot (path : Vector MerkleRehash 32) (pos : ℕ) (leaf : MerkleRehash) :
-    MerkleRehash :=
+/-- The position of the leftmost descendant leaf of the node at a level above the leaf at a
+position. -/
+def nodePos (level pos : ℕ) : ℕ := pos / 2 ^ (level + 1) * 2 ^ (level + 1)
+
+/-- The root of the path of depth `MerkleRehashDepth` from a leaf at a position, if the path
+is one. An entry of the path is the sibling at that level, or `none` where there is no
+sibling: the node on the path is then a left child with no right sibling. A path with no
+sibling for a right child is not a path, since a right child always has a left sibling. -/
+def rehashedRoot (path : Vector (Option MerkleRehash) 32) (pos : ℕ) (leaf : MerkleRehash) :
+    Option MerkleRehash :=
   (List.finRange 32).foldl
-    (fun node (i : Fin 32) =>
-      if pos.testBit i.val then params.rehashNode i.val path[i] node
-      else params.rehashNode i.val node path[i])
-    leaf
+    (fun acc (i : Fin 32) =>
+      acc.bind fun node =>
+        if pos.testBit i.val then
+          path[i].map fun left => params.rehashNode i.val (nodePos i.val pos) left (some node)
+        else some (params.rehashNode i.val (nodePos i.val pos) node path[i]))
+    (some leaf)
 
 /-! ## Inputs -/
 
@@ -151,7 +166,7 @@ structure JoinSplitAuxiliaryInput where
   /-- `sk`. -/
   sk : Vector Bool 256
   /-- `path`. -/
-  path : Vector (Vector MerkleRehash 32) 2
+  path : Vector (Vector (Option MerkleRehash) 32) 2
   /-- `pos`. -/
   pos : Vector (Fin (2 ^ 32)) 2
   /-- `internal`. -/
@@ -271,7 +286,7 @@ structure JoinSplitConditions (pub : JoinSplitPrimaryInput) (aux : JoinSplitAuxi
   merklePath : ∀ i : Fin 2,
     aux.vOld[i] = 0 ∨
       rehashedRoot params aux.path[i] aux.pos[i]
-        (params.rehashLeaf (extract d.cmOld[i]) aux.rhoOld[i]) = pub.rtRehashed
+        (params.rehashLeaf aux.pos[i] (extract d.cmOld[i]) aux.rhoOld[i]) = some pub.rtRehashed
   /-- For each input, `nf^old_i = DeriveNullifier_nk(ρ^old_i, ψ^old_i, cm^old_i)`. -/
   nullifier : ∀ i : Fin 2,
     pub.nfOld[i] =
