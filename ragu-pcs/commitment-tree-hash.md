@@ -95,12 +95,13 @@ where:
 * $l$ is the height of the hash layer, counting from $0$ for the bottom layer of hashes that
   take leaves as input, up to $\mathsf{MerkleRehashDepth^{pool}} - 1$ for the root hash.
 * $\mathsf{pos}$ is the zero-based position of the node's leftmost descendant leaf.
-* $\mathsf{input}$ is the concatenation of the left and right child hashes (or leaves in the
-  case of the bottom layer), for a node that has both children. A tree fills from the left, so
-  a node may have a left child and no right child, and then $\mathsf{input}$ is the left child
-  alone. The two cases are separated by the length of $\mathsf{input}$. A node with no
-  children is not part of the tree, so no hash of an empty leaf or of an empty subtree is
-  defined.
+* $\mathsf{input}$ is the concatenation of the left and right child hashes (or leaves in the case of
+  the bottom layer), for a node that has both children. A tree fills from the left, so a node may
+  have a left child and no right child, and then $\mathsf{input}$ is the left child alone. The two
+  cases are separated by the length of $\mathsf{input}$. A node with no children is not part of the
+  tree, so no hash of an empty leaf or of an empty subtree is defined. Since an empty subtree has no
+  root, a completely empty tree has none either (this case does not occur for the existing pools,
+  but might for a new pool).
 
 The optional right child is there because of the position in each hash's key. In a tree whose hashes
 are personalized only by level, the roots of the empty subtrees of each depth can be cached. With a
