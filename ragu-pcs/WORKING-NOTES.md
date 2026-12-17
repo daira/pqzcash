@@ -9733,3 +9733,33 @@ formalization, unchanged but for its namespaces.
    through decryption and is a different argument.
 
 No probability is taken anywhere, by design.
+
+## 2026-12-17, later: lifetimes, bundles, and the value removed from circulation
+
+Three changes to the ledger model, each a ruling of the user's. None is a new proof.
+
+- A statement has a *lifetime*, where it had a window: `Lifetime`, `Lifetime.Contains` (whether
+  a block height occurs within a lifetime), `Lifetimes`, and `LifetimesRespected`.
+- A transaction is a list of *bundles*, and a bundle is a list of *descriptions* (ZIP 248). A
+  bundle may mix kinds of description, as a Sapling bundle does. Value balances are at the level
+  of the bundle: `Bundle.poolBalance` gives a balance value for each pool that the bundle
+  involves. `Bundle.Conserves`, `Bundle.valuePoolDelta`, and `Tx.Balances` state conservation,
+  and `Tx.conserves_of_bundles` derives a transaction's from its bundles'.
+- `Tx.zip233Amount` is the value that a transaction removes from circulation (ZIP 233). It is
+  modelled because it affects total issuance: the sum clause is issuance less the total removed.
+  Nothing else about who holds value within a pool is modelled, since balance integrity does not
+  need it.
+
+A correction to the header of `Balance.lean`, from review of the pull request. Spending a note
+that was never created could make a pool's balance negative, but it does not necessarily. And
+the header does not claim anything that needs balance integrity, which is not yet proved.
+
+**Open, about the model:**
+
+- SproutToIronwood, SaplingToIronwood, OrchardToIronwood, and IronwoodJoinSplit are separate
+  bundles. A ToIronwood bundle declares two pool balance values, and ZIP 248's model gives a
+  bundle one value pool delta. How the two are to be encoded there is not settled.
+- Version 5 and version 6 transactions remain valid and are not modelled.
+
+**Next** is unchanged from the previous entry's list, with one refinement: conservation (item 1)
+is to go through `Bundle.Conserves`, from the IronwoodJoinSplit's `balance` condition.
