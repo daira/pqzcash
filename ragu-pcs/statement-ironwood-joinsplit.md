@@ -138,11 +138,13 @@ in <!--fig:ijs_tree_bound_days-->185<!--/fig--> days. That is not a load to plan
 had reduced its block time and raised its block size so far would also have changed the circuit, or
 moved to another shielded pool.
 
-The tree's hashes carry domain separators: one for the leaf of a note,
-which hashes the note's $\mathsf{cm}_x$ and $\text{ρ}$; one for an empty leaf; and one for the nodes
-of each level, which hash their two children. So a leaf cannot be taken for a node, nor a node of
-one level for a node of another. The separators cost nothing under BLAKE3 or BLAKE2b, which take
-them outside the message.
+The tree's hashes carry domain separators: one for the leaf of a note, which hashes the note's
+$\mathsf{cm}_x$ and $\text{ρ}$, and one for the nodes of each level, which hash their children. So a
+leaf cannot be taken for a node, nor a node of one level for a node of another. The separators cost
+nothing under BLAKE3 or BLAKE2b, which take them outside the message.
+
+A node has a left child, and a right child or none. One with no right child hashes its left child
+alone, and the length of the input tells the two cases apart. There is no empty leaf to hash.
 
 ### Elliptic curve operations
 
