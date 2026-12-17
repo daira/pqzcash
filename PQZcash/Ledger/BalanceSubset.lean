@@ -13,10 +13,11 @@ import Mathlib.Data.List.ProdSigma
 import Mathlib.Data.Multiset.MapFold
 
 /-!
-# Covering, from pinned spends
+# Balance-subset, from pinned spends
 
 `PQZcash.Ledger.MultiPool.shieldedBalance_nonneg` needs a pool's spends to be *covered*: the notes
-spent are among the notes created earlier, counted with multiplicity. This file reduces
+spent are among the notes created earlier, counted with multiplicity. The Ironwood formalization
+calls this conclusion Balance-subset. This file reduces
 covering to two facts about the spends, with no cryptography:
 
 * each spend is *pinned*: it is the same note as one particular created note, given by its
@@ -24,7 +25,7 @@ covering to two facts about the spends, with no cryptography:
 * no two spends are pinned to the same index.
 
 Either fact may fail for a ledger, and then the argument for a statement computes a break.
-So the reduction is a computable function, `coveredOrBreak`. It takes a function that pins
+So the reduction is a computable function, `balanceSubsetOrBreak`. It takes a function that pins
 each spend or returns a break, and a function that returns a break from two spends pinned to
 one index. It returns a break or the covering.
 
@@ -84,10 +85,10 @@ theorem injective_of_findClash_eq_none {n m : ℕ} {g : Fin n → Fin m}
   have := List.findSome?_eq_none_iff.mp h (i, i') (by simp)
   simp [hne, hii'] at this
 
-/-- **Covering, or a break.** Given a function that pins each spend or returns a break, and
+/-- **Balance-subset, or a break.** Given a function that pins each spend or returns a break, and
 a function that returns a break from two spends pinned to one created note, return a break
 or the fact that the spends are among the created notes, with multiplicity. -/
-def coveredOrBreak (spent created : List N)
+def balanceSubsetOrBreak (spent created : List N)
     (pin : ∀ i : Fin spent.length, B ⊕ Pinned spent created i)
     (clash : ∀ (i i' : Fin spent.length) (a : Pinned spent created i)
       (a' : Pinned spent created i'), i ≠ i' → a.1 = a'.1 → B)

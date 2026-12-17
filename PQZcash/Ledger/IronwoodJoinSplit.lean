@@ -15,7 +15,7 @@ A spend of nonzero value by an instance of the IronwoodJoinSplit statement is *p
 is the note at its position in the pool's tree, or the instance and the tree compute a
 break. `pinOrBreak` is that reduction. Two spends of one note reveal one nullifier, or the
 two instances compute a break: `nullifierEqOrBreak`. These are the two steps that
-`PQZcash.Ledger.MultiPool.coveredOrBreak` asks of each statement.
+`PQZcash.Ledger.MultiPool.balanceSubsetOrBreak` asks of each statement.
 
 ## The tree
 

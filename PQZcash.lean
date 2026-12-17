@@ -2,7 +2,7 @@ module
 
 public import PQZcash.ToIronwood.HashToTwist
 public import PQZcash.Ledger.Balance
-public import PQZcash.Ledger.Covering
+public import PQZcash.Ledger.BalanceSubset
 public import PQZcash.Ledger.IronwoodJoinSplit
 public import PQZcash.Ledger.Merkle
 public import PQZcash.Security.KeyBinding.Basic
