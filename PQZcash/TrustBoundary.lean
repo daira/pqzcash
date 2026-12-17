@@ -10,6 +10,7 @@ public import PQZcash.Polynomial.SchwartzZippel
 public import PQZcash.ToIronwood.HashToTwist
 public import PQZcash.Ledger.Balance
 public import PQZcash.Ledger.Covering
+public import PQZcash.Ledger.Merkle
 public import PQZcash.ToIronwood.RhoUniqueness
 -- The module that owns the one `native_decide` certificate named below: `+native` checks where
 -- its auxiliary axiom was emitted, which needs that module's private declaration ranges.
@@ -176,3 +177,12 @@ assert_computable PQZcash.MultiPool.findClash
 assert_computable PQZcash.MultiPool.coveredOrBreak
 assert_axioms PQZcash.MultiPool.coe_le_of_injective
 assert_axioms PQZcash.MultiPool.injective_of_findClash_eq_none
+
+/-! ## A path in a rehashed tree (`Ledger/Merkle.lean`) -/
+
+assert_computable PQZcash.RehashedTree.pathRoot
+assert_computable PQZcash.RehashedTree.treeRoot
+assert_computable PQZcash.RehashedTree.leafOrCollision +choice
+assert_axioms PQZcash.RehashedTree.nodePos_add
+assert_axioms PQZcash.RehashedTree.testBit_add
+assert_axioms PQZcash.RehashedTree.leafOrCollision
