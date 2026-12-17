@@ -47,7 +47,10 @@ is not a proof:
 - So the commitment does the committing, and the ciphertext only selects the opening. No binding
   property of the encryption is needed, and the authentication tag is not checked: one ciphertext
   can be made to verify under several keys. What is needed is that the key's ChaCha20 block behaves
-  as a random function of the key, when the adversary knows the key.
+  as a random function of the key, when an adversary knows and can influence the key. That is not an
+  assumption about discrete logarithms, so this argument is not excluded for a
+  discrete-logarithm-breaking adversary. The block of a given key is a particular function and not a
+  random one, so a proof has to model it, for example as a random oracle.
 
 ## The statement
 
@@ -312,8 +315,8 @@ The counts are first ones, and several rest on choices that are not final:
   their proofs and signatures can be forged.
 - **The argument.** It is to have the shape of ZIP 2005's [\[ZIP-2005\]](#ref-zip2005) informal
   argument for the binding of note commitments, with decryption under a fresh key in the place of
-  its hash, and the ChaCha permutation modelled directly, since the adversary knows the key. Before
-  any argument, more attempts to break the mechanism.
+  its hash, and the ChaCha permutation modelled directly, since an adversary knows and can influence
+  the key. Before any argument, more attempts to break the mechanism.
 - **Small-order points.** The Spend statement checks that $\mathsf{g_d}$ and $\mathsf{ak}$ are not
   of small order. What this statement needs of $\mathsf{epk}$, $\mathsf{g_d}$, and $\mathsf{ak}$ is
   not worked out.
