@@ -11,7 +11,7 @@ settled](#what-is-not-settled) lists the points that are open.
 
 The notation and the types are the protocol specification's [\[Zcash\]](#ref-zcash).
 $\mathsf{PRF^{addr}}$, $\mathsf{PRF^{nfSprout}}$, and $\mathsf{NoteCommit^{Sprout}}$ are as
-it defines them. Inputs are indexed by $i \in \{1, 2\}$ and outputs by $j \in \{1, 2\}$. The
+it defines them. Inputs are indexed by $i \in \{0, 1\}$ and outputs by $j \in \{0, 1\}$. The
 outputs are Ironwood notes, and their part of the statement is the output side of the
 [IronwoodJoinSplit](statement-ironwood-joinsplit.md).
 
@@ -33,8 +33,8 @@ A valid instance of a SproutToIronwood statement assures that given a primary in
 $$
 \begin{array}{rl}
   ( \mathsf{rt^{Sprout}} \!\!\!\!&{\small ⦂}\; \mathsf{MerkleRehashNode^{Sprout}}, \\
-    \mathsf{nf}^{\mathsf{old}}_{1..2} \!\!\!\!&{\small ⦂}\; \big(\mathbb{B}^{{\kern-0.1em\tiny\mathbb{Y}}[32]}\big)^{[2]}, \\
-    \mathsf{cm}^{\mathsf{new}}_{x,1..2} \!\!\!\!&{\small ⦂}\; \{ 0\,..\,q_{\mathbb{P}}-1 \}^{[2]}, \\
+    \mathsf{nf}^{\mathsf{old}}_{0..1} \!\!\!\!&{\small ⦂}\; \big(\mathbb{B}^{{\kern-0.1em\tiny\mathbb{Y}}[32]}\big)^{[2]}, \\
+    \mathsf{cm}^{\mathsf{new}}_{x,0..1} \!\!\!\!&{\small ⦂}\; \{ 0\,..\,q_{\mathbb{P}}-1 \}^{[2]}, \\
     \mathsf{v}^{\textit{SproutPoolBalance}} \!\!\!\!&{\small ⦂}\; \{ -2^{63}\,..\,2^{63}-1 \}, \\
     \mathsf{v}^{\textit{IronwoodPoolBalance}} \!\!\!\!&{\small ⦂}\; \{ -2^{63}\,..\,2^{63}-1 \}, \\
     \mathsf{SigHash} \!\!\!\!&{\small ⦂}\; \mathsf{MessageHash} )
@@ -45,12 +45,12 @@ the prover knows an auxiliary input:
 
 $$
 \begin{array}{rl}
-  ( \mathsf{path}_{1..2} \!\!\!\!&{\small ⦂}\; \big(\mathsf{MerkleRehashNode^{Sprout}}^{[\mathsf{MerkleRehashDepth^{Sprout}}]}\big)^{[2]}, \\
-    \mathsf{pos}_{1..2} \!\!\!\!&{\small ⦂}\; \{ 0\,..\,2^{\mathsf{MerkleRehashDepth^{Sprout}}}-1 \}^{[2]}, \\
-    \mathsf{a_{sk}}^{\mathsf{old}}_{1..2} \!\!\!\!&{\small ⦂}\; \big(\mathbb{B}^{[\ell_{\mathsf{a_{sk}}}]}\big)^{[2]}, \\
-    \mathsf{v}^{\mathsf{old}}_{1..2} \!\!\!\!&{\small ⦂}\; \{ 0\,..\,2^{\ell_{\mathsf{value}}}-1 \}^{[2]}, \\
-    \text{ρ}^{\mathsf{old}}_{1..2} \!\!\!\!&{\small ⦂}\; \big(\mathbb{B}^{[\ell_{\mathsf{PRFSprout}}]}\big)^{[2]}, \\
-    \mathsf{rcm}^{\mathsf{old}}_{1..2} \!\!\!\!&{\small ⦂}\; \mathsf{NoteCommit^{Sprout}.Trapdoor}^{[2]} )
+  ( \mathsf{path}_{0..1} \!\!\!\!&{\small ⦂}\; \big(\mathsf{MerkleRehashNode^{Sprout}}^{[\mathsf{MerkleRehashDepth^{Sprout}}]}\big)^{[2]}, \\
+    \mathsf{pos}_{0..1} \!\!\!\!&{\small ⦂}\; \{ 0\,..\,2^{\mathsf{MerkleRehashDepth^{Sprout}}}-1 \}^{[2]}, \\
+    \mathsf{a_{sk}}^{\mathsf{old}}_{0..1} \!\!\!\!&{\small ⦂}\; \big(\mathbb{B}^{[\ell_{\mathsf{a_{sk}}}]}\big)^{[2]}, \\
+    \mathsf{v}^{\mathsf{old}}_{0..1} \!\!\!\!&{\small ⦂}\; \{ 0\,..\,2^{\ell_{\mathsf{value}}}-1 \}^{[2]}, \\
+    \text{ρ}^{\mathsf{old}}_{0..1} \!\!\!\!&{\small ⦂}\; \big(\mathbb{B}^{[\ell_{\mathsf{PRFSprout}}]}\big)^{[2]}, \\
+    \mathsf{rcm}^{\mathsf{old}}_{0..1} \!\!\!\!&{\small ⦂}\; \mathsf{NoteCommit^{Sprout}.Trapdoor}^{[2]} )
 \end{array}
 $$
 
@@ -58,7 +58,7 @@ and the IronwoodJoinSplit's auxiliary inputs for its outputs,
 
 such that the following conditions hold.
 
-For each input $i \in \{1, 2\}$:
+For each input $i \in \{0, 1\}$:
 
 $$
 \begin{array}{l}
@@ -70,7 +70,7 @@ $$
 \end{array}
 $$
 
-For each output $j \in \{1, 2\}$: the conditions of the IronwoodJoinSplit for an output, with its
+For each output $j \in \{0, 1\}$: the conditions of the IronwoodJoinSplit for an output, with its
 $\text{ρ}$ made from the input's nullifier by a [hash to the twist of Pallas](output-rho.md):
 
 $$
@@ -81,8 +81,8 @@ For balance, over the integers:
 
 $$
 \begin{array}{l}
-\{\;\,   \mathsf{v}^{\textit{SproutPoolBalance}} = \mathsf{v}^{\mathsf{old}}_1 + \mathsf{v}^{\mathsf{old}}_2 \\
-\wedge\; \mathsf{v}^{\textit{IronwoodPoolBalance}} = -(\mathsf{v}^{\mathsf{new}}_1 + \mathsf{v}^{\mathsf{new}}_2)
+\{\;\,   \mathsf{v}^{\textit{SproutPoolBalance}} = \mathsf{v}^{\mathsf{old}}_0 + \mathsf{v}^{\mathsf{old}}_1 \\
+\wedge\; \mathsf{v}^{\textit{IronwoodPoolBalance}} = -(\mathsf{v}^{\mathsf{new}}_0 + \mathsf{v}^{\mathsf{new}}_1)
 \;\}
 \end{array}
 $$
