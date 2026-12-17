@@ -6,7 +6,7 @@ Authors: Daira-Emma Hopwood
 -/
 module
 
-public import PQZcash.Statements.RehashedTree
+public import PQZcash.Vocabulary.RehashedTree
 import Mathlib.Tactic.Ring
 
 /-!
@@ -26,7 +26,7 @@ path's node with the tree's, and either they differ, which is a collision, or it
 @[expose] public section
 
 namespace PQZcash.Ledger.Merkle
-open PQZcash.Statements.RehashedTree
+open PQZcash.Vocabulary.RehashedTree
 
 variable {H : Type}
 

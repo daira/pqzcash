@@ -7,7 +7,7 @@ Authors: Jack Grigg, Daira-Emma Hopwood
 module
 
 public import Orchard.Spec.Action
-public import PQZcash.Statements.RehashedTree
+public import PQZcash.Vocabulary.RehashedTree
 
 /-!
 # The IronwoodJoinSplit statement
@@ -36,7 +36,7 @@ differ from his version:
   version has `vNet`, as the page had.
 * The hashes of the rehashed tree take a position, as the page on the commitment tree
   has them, and a node has a left child and an optional right child. His version has a
-  node hash of a level and two children. The root of a path is `RehashedTree.pathRoot`,
+  node hash of a level and two children. The root of a path is `Vocabulary.RehashedTree.pathRoot`,
   which the arguments about the tree are written for.
 
 ## What comes from the Action statement
@@ -135,7 +135,7 @@ is one. An entry of the path is the sibling at that level, or `none` where there
 sibling: the node on the path is then a left child with no right sibling. -/
 def rehashedRoot (path : Vector (Option MerkleRehash) 32) (pos : ℕ) (leaf : MerkleRehash) :
     Option MerkleRehash :=
-  RehashedTree.pathRoot params.rehashNode (fun level => path[level]?.join) pos leaf 32
+  Vocabulary.RehashedTree.pathRoot params.rehashNode (fun level => path[level]?.join) pos leaf 32
 
 /-! ## Inputs -/
 

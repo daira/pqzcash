@@ -26,7 +26,7 @@ are leaves, and the position is that of the node's leftmost descendant leaf.
 
 @[expose] public section
 
-namespace PQZcash.Statements.RehashedTree
+namespace PQZcash.Vocabulary.RehashedTree
 
 variable {H : Type}
 
@@ -57,4 +57,4 @@ def treeRoot (node : ℕ → ℕ → H → Option H → H) : (depth base : ℕ) 
       (treeRoot node depth base (leaves.take (2^depth))).map fun left =>
         node depth base left (treeRoot node depth (base + 2^depth) (leaves.drop (2^depth)))
 
-end PQZcash.Statements.RehashedTree
+end PQZcash.Vocabulary.RehashedTree
