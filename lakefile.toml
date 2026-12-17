@@ -1,6 +1,9 @@
 name = "PQZcash"
 version = "0.1.0"
 keywords = ["cryptography", "math", "protocols"]
+license = "MIT OR Apache-2.0"
+licenseFiles = ["LICENSE-MIT", "LICENSE-APACHE"]
+reservoir = true
 defaultTargets = ["PQZcash", "MetaCheck", "CensusCheck"]
 
 [leanOptions]
