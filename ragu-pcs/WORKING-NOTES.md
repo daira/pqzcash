@@ -9501,10 +9501,11 @@ with them. Probabilities are taken once, at the end, and are not the point.
    once: under `HeightsStep` the credits sum to the issuance of the blocks from the first height
    to the last. The sum clause is now that every transaction's changes sum to zero.
 
-**Open, for the arguments:** what a ToIronwood statement reveals about the value that leaves the
-old pool, which its page lists as unsettled. With Sapling's two statements separate, conservation
-for Sapling is a property of a transaction's Spends and Outputs together, through the value
-commitments and the binding signature.
+**For the arguments.** A ToIronwood statement reveals the value that leaves the old pool (the user,
+2026-12-17: this is settled, and was wrongly listed here as open). The statements' pages do not yet
+show it among the primary inputs. With Sapling's two statements separate, conservation for Sapling
+is a property of a transaction's Spends and Outputs together, through the value commitments and the
+binding signature.
 
 **Importing Ironwood.** The user's decision is that this package will import Ironwood's, which
 needs Ironwood on Lean v4.35.0. That port is under way in its own repository, and until it lands

@@ -295,9 +295,10 @@ The counts are first ones, and several rest on choices that are not final:
 - **A wallet that holds an account's key without its parent.** The key binding above needs the
   parent's key. Whether such a wallet can be served at all is open.
 - **The leaf's hash and the tree's**, and the tree's depth.
-- **Closing the pool to note creation.** What consensus must enforce for the Sapling pool before
-  this statement is used: that no note is added to its tree, and that the old protocol's spends are
-  no longer accepted once their proofs and signatures can be forged.
+- **Closing the pool to note creation.** The Sapling pool is closed to deposits and still allows
+  payments within it, which add notes. What consensus must enforce before this statement is used:
+  that no note is added to the tree, and that the old protocol's spends are no longer accepted once
+  their proofs and signatures can be forged.
 - **The argument.** It is to have the shape of ZIP 2005's [\[ZIP-2005\]](#ref-zip2005) informal
   argument for the binding of note commitments, with decryption under a fresh key in the place of
   its hash, and the ChaCha permutation modelled directly, since the adversary knows the key. Before
