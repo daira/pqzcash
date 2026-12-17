@@ -2,7 +2,6 @@
 Copyright (c) 2026 Zcash Protocol Developers.
 Released under the Apache License, Version 2.0, or the MIT license, at your option,
 as described in the files LICENSE-APACHE and LICENSE-MIT.
-Authors: Daira-Emma Hopwood
 
 Ported from the Ironwood formalization, `Zcash/Security/Common/RandomOracle.lean` of zcash/ironwood at
 eafe23bb4fd33382157a0020cbe0bef66dd37ec2, the branch of zcash/ironwood#243.
