@@ -56,7 +56,8 @@ $$
   ( \mathsf{rt^{rehashed}} \!\!\!\!&{\small ⦂}\; \mathsf{MerkleRehashNode^{Orchard}}, \\
     \mathsf{nf}^{\mathsf{old}}_{1..2} \!\!\!\!&{\small ⦂}\; \mathbb{F}_{q_{\mathbb{P}}}^{[2]}, \\
     \mathsf{cm}^{\mathsf{new}}_{x,1..2} \!\!\!\!&{\small ⦂}\; \{ 0\,..\,q_{\mathbb{P}}-1 \}^{[2]}, \\
-    \mathsf{v^{net}} \!\!\!\!&{\small ⦂}\; \{ -2^{63}\,..\,2^{63}-1 \}, \\
+    \mathsf{v}^{\textit{OrchardPoolBalance}} \!\!\!\!&{\small ⦂}\; \{ -2^{63}\,..\,2^{63}-1 \}, \\
+    \mathsf{v}^{\textit{IronwoodPoolBalance}} \!\!\!\!&{\small ⦂}\; \{ -2^{63}\,..\,2^{63}-1 \}, \\
     \mathsf{SigHash} \!\!\!\!&{\small ⦂}\; \mathsf{MessageHash} )
 \end{array}
 $$
@@ -135,8 +136,17 @@ $$
 For balance, over the integers:
 
 $$
-\mathsf{v}^{\mathsf{old}}_1 + \mathsf{v}^{\mathsf{old}}_2 = \mathsf{v^{net}} + \mathsf{v}^{\mathsf{new}}_1 + \mathsf{v}^{\mathsf{new}}_2
+\begin{array}{l}
+\{\;\,   \mathsf{v}^{\textit{OrchardPoolBalance}} = \mathsf{v}^{\mathsf{old}}_1 + \mathsf{v}^{\mathsf{old}}_2 \\
+\wedge\; \mathsf{v}^{\textit{IronwoodPoolBalance}} = -(\mathsf{v}^{\mathsf{new}}_1 + \mathsf{v}^{\mathsf{new}}_2)
+\;\}
+\end{array}
 $$
+
+A pool's balance value is the net value that leaves that pool, as in the protocol specification. So
+$\mathsf{v}^{\textit{OrchardPoolBalance}}$ is the value that leaves the Orchard pool, which is not
+negative, and $\mathsf{v}^{\textit{IronwoodPoolBalance}}$ is not positive, since value only enters
+the Ironwood pool here. Their sum is the value that leaves the shielded pools altogether.
 
 The types carry some of the conditions. Each $\mathsf{epk}$ is in $\mathbb{P}^*$, so it is a point
 of the curve other than the identity. Each $\text{ρ}^{\mathsf{old}}$ is a field element, so its
@@ -324,7 +334,8 @@ The counts are first ones, and several rest on choices that are not final:
 - **The ChaCha20 block**, **the leaf's hash**, and **the path** are as on the
   [SaplingToIronwood statement's page](statement-sapling-recovery.md#what-the-model-charges).
 - **Not counted**: a point's encoding beyond its coordinate's bits, which is the sign of its other
-  coordinate.
+  coordinate; and a sixth range check, since the statement has two public balance values where the
+  count has one.
 
 ## What is not settled
 

@@ -35,7 +35,8 @@ $$
   ( \mathsf{rt^{Sprout}} \!\!\!\!&{\small ⦂}\; \mathsf{MerkleRehashNode^{Sprout}}, \\
     \mathsf{nf}^{\mathsf{old}}_{1..2} \!\!\!\!&{\small ⦂}\; \big(\mathbb{B}^{{\kern-0.1em\tiny\mathbb{Y}}[32]}\big)^{[2]}, \\
     \mathsf{cm}^{\mathsf{new}}_{x,1..2} \!\!\!\!&{\small ⦂}\; \{ 0\,..\,q_{\mathbb{P}}-1 \}^{[2]}, \\
-    \mathsf{v^{net}} \!\!\!\!&{\small ⦂}\; \{ -2^{63}\,..\,2^{63}-1 \}, \\
+    \mathsf{v}^{\textit{SproutPoolBalance}} \!\!\!\!&{\small ⦂}\; \{ -2^{63}\,..\,2^{63}-1 \}, \\
+    \mathsf{v}^{\textit{IronwoodPoolBalance}} \!\!\!\!&{\small ⦂}\; \{ -2^{63}\,..\,2^{63}-1 \}, \\
     \mathsf{SigHash} \!\!\!\!&{\small ⦂}\; \mathsf{MessageHash} )
 \end{array}
 $$
@@ -79,8 +80,17 @@ $$
 For balance, over the integers:
 
 $$
-\mathsf{v}^{\mathsf{old}}_1 + \mathsf{v}^{\mathsf{old}}_2 = \mathsf{v^{net}} + \mathsf{v}^{\mathsf{new}}_1 + \mathsf{v}^{\mathsf{new}}_2
+\begin{array}{l}
+\{\;\,   \mathsf{v}^{\textit{SproutPoolBalance}} = \mathsf{v}^{\mathsf{old}}_1 + \mathsf{v}^{\mathsf{old}}_2 \\
+\wedge\; \mathsf{v}^{\textit{IronwoodPoolBalance}} = -(\mathsf{v}^{\mathsf{new}}_1 + \mathsf{v}^{\mathsf{new}}_2)
+\;\}
+\end{array}
 $$
+
+A pool's balance value is the net value that leaves that pool, as in the protocol specification. So
+$\mathsf{v}^{\textit{SproutPoolBalance}}$ is the value that leaves the Sprout pool, which is not
+negative, and $\mathsf{v}^{\textit{IronwoodPoolBalance}}$ is not positive, since value only enters
+the Ironwood pool here. Their sum is the value that leaves the shielded pools altogether.
 
 $\mathsf{SigHash}$ is not used in any condition. The proof is a signature of knowledge of the
 auxiliary input on it.
@@ -142,7 +152,8 @@ Three of these charges are not final:
   a count by hand from the specification's algorithm, with no gadget written. The hash to the field
   is two BLAKE2b compressions, since its second element is not used.
 - **The values' range checks** are five, as in the IronwoodJoinSplit. An input's value is already
-  64 bits of the note commitment's message, so its check may be saved.
+  64 bits of the note commitment's message, so its check may be saved. The statement now has two
+  public balance values where the count has one, so a sixth range check is not counted.
 
 ## What is not settled
 

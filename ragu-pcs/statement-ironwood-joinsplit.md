@@ -28,7 +28,7 @@ $$
   ( \mathsf{rt^{rehashed}} \!\!\!\!&{\small ⦂}\; \mathsf{MerkleRehash}, \\
     \mathsf{nf}^{\mathsf{old}}_{1..2} \!\!\!\!&{\small ⦂}\; \mathbb{F}_{q_{\mathbb{P}}}^{[2]}, \\
     \mathsf{cm}^{\mathsf{new}}_{x,1..2} \!\!\!\!&{\small ⦂}\; \{ 0\,..\,q_{\mathbb{P}}-1 \}^{[2]}, \\
-    \mathsf{v^{net}} \!\!\!\!&{\small ⦂}\; \{ -2^{63}\,..\,2^{63}-1 \}, \\
+    \mathsf{v}^{\textit{IronwoodPoolBalance}} \!\!\!\!&{\small ⦂}\; \{ -2^{63}\,..\,2^{63}-1 \}, \\
     \mathsf{SigHash} \!\!\!\!&{\small ⦂}\; \mathsf{MessageHash} )
 \end{array}
 $$
@@ -106,7 +106,7 @@ $$
 For balance, over the integers:
 
 $$
-\mathsf{v}^{\mathsf{old}}_1 + \mathsf{v}^{\mathsf{old}}_2 = \mathsf{v^{net}} + \mathsf{v}^{\mathsf{new}}_1 + \mathsf{v}^{\mathsf{new}}_2
+\mathsf{v}^{\mathsf{old}}_1 + \mathsf{v}^{\mathsf{old}}_2 = \mathsf{v}^{\textit{IronwoodPoolBalance}} + \mathsf{v}^{\mathsf{new}}_1 + \mathsf{v}^{\mathsf{new}}_2
 $$
 
 The types carry three of the conditions. Each $\mathsf{g_d}$ is in $\mathbb{P}^*$, so it is a point
@@ -218,9 +218,9 @@ exceptional cases, and conclude that an output that has none cannot be included.
   $\mathsf{rcm}$ free. This statement makes notes at a time when discrete logarithms may no longer
   be hard. A commitment whose $\mathsf{rcm}$ is free could then be made for one note and opened
   later, by these derivations, to another of greater value.
-- **Balance in the statement.** The statement has the notes' values and one public value, the
-  signed net value that leaves the pool, so there are no value commitments and no binding
-  signature.
+- **Balance in the statement.** The statement has the notes' values and one public value,
+  $\mathsf{v}^{\textit{IronwoodPoolBalance}}$, the signed net value that leaves the pool, so there
+  are no value commitments and no binding signature.
 
 ## What the model charges
 
