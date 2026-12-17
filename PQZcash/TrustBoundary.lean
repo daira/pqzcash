@@ -7,7 +7,7 @@ module
 
 public import PQZcash.ToIronwood.HashToTwist
 public import PQZcash.Ledger.Balance
-public import PQZcash.Ledger.Covering
+public import PQZcash.Ledger.BalanceSubset
 public import PQZcash.Ledger.IronwoodJoinSplit
 public import PQZcash.Ledger.Merkle
 public import PQZcash.Security.KeyBinding.Basic
@@ -63,11 +63,11 @@ assert_axioms PQZcash.Ledger.MultiPool.sum_balances_eq_issuance
 assert_axioms PQZcash.Ledger.MultiPool.shieldedBalance_nonneg
 assert_axioms PQZcash.Ledger.MultiPool.balanceIntegrityAt_succ
 
-/-! ## Covering, from pinned spends (`Ledger/Covering.lean`) -/
+/-! ## Balance-subset, from pinned spends (`Ledger/BalanceSubset.lean`) -/
 
 assert_computable PQZcash.Ledger.MultiPool.collect
 assert_computable PQZcash.Ledger.MultiPool.findClash
-assert_computable PQZcash.Ledger.MultiPool.coveredOrBreak
+assert_computable PQZcash.Ledger.MultiPool.balanceSubsetOrBreak
 assert_axioms PQZcash.Ledger.MultiPool.coe_le_of_injective
 assert_axioms PQZcash.Ledger.MultiPool.injective_of_findClash_eq_none
 
