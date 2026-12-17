@@ -68,7 +68,7 @@ assert_axioms PQZcash.Ledger.MultiPool.balanceIntegrityAt_succ
 assert_computable PQZcash.Ledger.MultiPool.collect
 assert_computable PQZcash.Ledger.MultiPool.findClash
 assert_computable PQZcash.Ledger.MultiPool.balanceSubsetOrBreak
-assert_axioms PQZcash.Ledger.MultiPool.coe_le_of_injective
+assert_axioms PQZcash.Ledger.MultiPool.coe_map_le_of_injective
 assert_axioms PQZcash.Ledger.MultiPool.injective_of_findClash_eq_none
 
 /-! ## A path in a rehashed tree (`Ledger/Merkle.lean`) -/
