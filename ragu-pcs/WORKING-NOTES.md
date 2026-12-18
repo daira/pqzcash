@@ -9777,3 +9777,29 @@ the header does not claim anything that needs balance integrity, which is not ye
 
 **Next** is unchanged from the previous entry's list, with one refinement: conservation (item 1)
 is to go through `Bundle.Conserves`, from the IronwoodJoinSplit's `balance` condition.
+
+## 2026-12-18: what closing a pool has to mean, and the ChaCha20 assumption
+
+Two changes to the pages, both from questions raised by the draft ZIP that closes pools to note
+creation (zcash/zips#1582), which now cites the first.
+
+- **"What closing a pool has to mean"**, a new subsection of the ToIronwood security sketch, under
+  "The setting". A note made after a pool is closed must not be spendable, and zero value is not
+  enough. The earlier circuit constrains its witness. For the note commitment to bind that witness,
+  the commitment scheme must be binding and the proof system must be knowledge sound. Neither holds
+  against a discrete-logarithm-breaking adversary in the earlier protocol. It is one argument
+  whichever of the two fails: the subsection does not split the cases, on the user's ruling. A
+  ToIronwood statement can then accept another note for the same commitment, with another value. The
+  SaplingToIronwood and OrchardToIronwood pages link to it.
+- **The decryption argument's assumption**, on the SaplingToIronwood page: a key's ChaCha20 block
+  behaves as a random function of the key, when an adversary *knows and can influence* the key. Not
+  "can choose": the key is the output of a key derivation. Not "knows" alone. The page says that the
+  argument "is not excluded" for a discrete-logarithm-breaking adversary, not that it holds. It also
+  says that a proof has to model the block, for example as a random oracle, since the block of a
+  given key is a particular function.
+
+The book says "proof system" and the protocol specification says "proving system". The
+difference is left unresolved here for now (the user).
+
+The pull request's description was updated for these and for the previous entry's changes. No
+change to what is proved or to the list of what is next.
