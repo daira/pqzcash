@@ -10019,7 +10019,7 @@ the closed pools are, or how a cap would enter.
 effects with positions, and restate Balance-subset and balance integrity over them, with the gap for
 Sprout documented. Then bring the Ironwood pool's model to block heights.
 
-## 2026-12-19, evening: a created note records how it was made
+## 2026-12-19: a created note records how it was made
 
 The entry above left `NoteCommitBreak` open. It is fixed, and what was learnt on the way is here.
 The reasoning is in the module docstring of `PQZcash/Vocabulary/IronwoodJoinSplit.lean`.
@@ -10084,3 +10084,61 @@ one $\text{ρ}$, which the rehashed leaf fixes.
   needed.
 
 **Next:** as in the entry above.
+
+## 2026-12-19: the ledger's model, its effects, and Balance-subset over positions
+
+### What was done
+
+- **The ledger's shape moved out of `Balance.lean`.** `Ledger/Model.lean` has the shape, the
+  statements, the nullifiers, block heights, and statement lifetimes. `Ledger/Effects.lean` has
+  what a ledger creates and spends. The layout is zcash/ironwood's. The three files and
+  `BalanceSubset.lean` share the namespace `PQZcash.Ledger.Model`, as zcash/ironwood's files share
+  one, so that a method on `Tx` can be defined in any of them.
+- **Positions.** A description's spends carry the position that the witness gives for each. A
+  created note's position is its index among the pool's created notes.
+- **Balance-subset is one inclusion of positioned notes** (`BalanceSubset`). For each
+  transaction, the pool's spends of nonzero value so far are among the positioned outputs of the
+  blocks before the transaction's block. `blocksBefore` is the longest prefix of the ledger with
+  heights below a given one. It is a prefix whether or not heights are monotone, so positions in
+  it are positions in the whole ledger.
+- **Non-negativity** follows from Balance-subset by forgetting the positions, and balance
+  integrity takes Balance-subset for each pool.
+- **The generic reduction** is restated over positions. A spend is pinned at its own position, so
+  nothing is searched for, and a clash is two spends at one position. The Ironwood pool's
+  reduction follows it.
+- **Sprout's interstitial treestates** are not modelled, as decided. The effects' module docstring
+  says what that leaves out.
+
+On the pages:
+
+- The commitment tree's page states the assumption about positions. For a pool that is closed to
+  note creation, the positions used until it was closed are within the rehashed depth. On the
+  Sapling and Orchard pages `pos` ranges over the rehashed depth.
+- Integer ranges are written in the protocol specification's style, or as a chained inequality
+  where an end is open. No page has a bracketed interval any more.
+
+### Rulings (the user)
+
+- The second of a pair of fields takes a subscript, as in `msg₁` and `msg₂`. A prime is easy to
+  misread.
+- A structure with named fields, in place of numeric accessors into a pair.
+- "Statement lifetimes", where it would be ambiguous what has a lifetime.
+- Working notes do not need commit hashes. A hash in prose has at least 12 characters.
+
+### Next
+
+1. Give the three structures that still prime their second field subscripts: `NodeCollision`,
+   `LeafCollision`, and `KeyBindingBreak`. This was promised and is not done.
+2. Bring the Ironwood pool's model to block heights. Its anchors are still at the granularity of
+   transactions, and they have to be at block boundaries.
+3. Connect the pool's result to `BalanceSubset` of the model, with a description as a view of an
+   instance.
+
+Still open with the user:
+
+- the description of zcash/pqzcash#60, which does not mention today's changes;
+- three commit subjects over 72 characters;
+- a reply to the review, and the fee convention in `transparentDelta`;
+- closed em-dashes in the Lean sources, and the italic *either* and *or* of the new skill;
+- the five decisions for Epoch; and
+- a branch and a fetch for the two proofs owed in CompElliptic.
