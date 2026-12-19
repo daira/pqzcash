@@ -88,6 +88,7 @@ assert_axioms PQZcash.Ledger.Merkle.leafOrCollision
 assert_computable PQZcash.Ledger.IronwoodJoinSplit.pinOrBreak +choice
 assert_axioms PQZcash.Ledger.IronwoodJoinSplit.spentNote_cmx
 assert_axioms PQZcash.Ledger.IronwoodJoinSplit.pinOrBreak
+assert_computable PQZcash.Ledger.IronwoodJoinSplit.derivedKeys +choice
 assert_computable PQZcash.Ledger.IronwoodJoinSplit.nullifierEqOrBreak +choice
 assert_axioms PQZcash.Ledger.IronwoodJoinSplit.commitIvk_rivk
 assert_axioms PQZcash.Ledger.IronwoodJoinSplit.nullifierEqOrBreak

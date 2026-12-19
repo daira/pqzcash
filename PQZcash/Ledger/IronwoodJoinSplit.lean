@@ -55,6 +55,11 @@ open Orchard.Spec Halo2.Gadgets Halo2.Gadgets.Pasta Halo2.Gadgets.Ecc
 
 variable (params : JoinSplitParams)
 
+/-- A scalar that the statement derives by `ToScalar^Orchard` is below the order of the
+group. -/
+theorem prfExpandScalar_lt (key t : List Bool) : prfExpandScalar params key t < q :=
+  Nat.mod_lt _ (by decide)
+
 /-- The note that an instance's input `i` spends. -/
 def spentNote (aux : JoinSplitAuxiliaryInput) (d : JoinSplitDerived) (i : Fin 2) : Note where
   gd := aux.gdOld[i]
@@ -62,7 +67,7 @@ def spentNote (aux : JoinSplitAuxiliaryInput) (d : JoinSplitDerived) (i : Fin 2)
   v := aux.vOld[i]
   rho := aux.rhoOld[i]
   psi := psiOld params aux i
-  rcm := rcmOld params aux d i
+  rcm := ⟨rcmOld params aux d i, prfExpandScalar_lt params _ _⟩
 
 /-- The note that an instance's output `j` creates. -/
 def createdNote (pub : JoinSplitPrimaryInput) (aux : JoinSplitAuxiliaryInput) (j : Fin 2)
@@ -72,7 +77,7 @@ def createdNote (pub : JoinSplitPrimaryInput) (aux : JoinSplitAuxiliaryInput) (j
   v := aux.vNew[j]
   rho := pub.nfOld[j]
   psi := psiNew params pub aux j
-  rcm := rcmNew params pub aux j
+  rcm := ⟨rcmNew params pub aux j, prfExpandScalar_lt params _ _⟩
 
 /-- The leaves of the tree of a list of entries. -/
 def leaves (entries : List (Entry params)) : List MerkleRehash :=
@@ -136,11 +141,12 @@ def pinOrBreak (entries : List (Entry params)) {pub : JoinSplitPrimaryInput}
 
 Two spends that are pinned to one entry spend one note. Their nullifiers are then equal,
 which consensus forbids, unless their nullifier keys differ. In that case the two instances
-hold two sets of keys for one address: two openings of commitments to an incoming viewing
-key, with different nullifier keys, whose incoming viewing keys take the note's `g_d` to the
-same `pk_d`. That is the break that the derivation of the keys from the spending key is
-there to prevent, by ZIP 2005's argument for its key binding, which is not formalized
-here. -/
+hold two sets of keys for one address. Each set is derived from a spending key, and has a
+commitment to an incoming viewing key. The nullifier keys differ, and the two incoming
+viewing keys take the note's `g_d` to the same `pk_d`. That is the break that the derivation
+of the keys from the spending key is there to prevent, by ZIP 2005's argument for its key
+binding. The break carries the derivations, which that argument needs. The reduction from it
+to a collision of a random oracle is not made here. -/
 
 /-- The `rivk` of an instance's input `i`: `rivk_int` or `rivk_ext`. -/
 def rivk (aux : JoinSplitAuxiliaryInput) (d : JoinSplitDerived) (i : Fin 2) : ℕ :=
@@ -153,6 +159,27 @@ theorem commitIvk_rivk {pub : JoinSplitPrimaryInput} {aux : JoinSplitAuxiliaryIn
   by_cases h : aux.internal[i]
   · simpa [rivk, ivk, h] using sat.ivkInt
   · simpa [rivk, ivk, h] using sat.ivkExt
+
+/-- The keys of an instance's input `i`, with their derivation from the spending key. -/
+def derivedKeys {pub : JoinSplitPrimaryInput} {aux : JoinSplitAuxiliaryInput}
+    {d : JoinSplitDerived} (sat : JoinSplitConditions params pub aux d) (i : Fin 2)
+  : DerivedKeys params where
+  sk := aux.sk
+  rivk := rivk params aux d i
+  ak := d.ak
+  nk := d.nk
+  ivk := ivk aux d i
+  ak_eq := sat.ak
+  nk_eq := sat.nk
+  rivk_eq := by
+    by_cases h : aux.internal[i]
+    · exact .inr (by simp [rivk, rivkInt, rivkExt, h])
+    · exact .inl (by simp [rivk, rivkExt, h])
+  commits := commitIvk_rivk params sat i
+  ivk_ne := by
+    by_cases h : aux.internal[i]
+    · simpa [ivk, h] using sat.ivkIntNonzero
+    · simpa [ivk, h] using sat.ivkExtNonzero
 
 /-- **One note has one nullifier, or two sets of keys.** If two inputs of instances of the
 IronwoodJoinSplit statement spend one note, then they reveal one nullifier, or the two
@@ -171,8 +198,9 @@ def nullifierEqOrBreak {pub pub' : JoinSplitPrimaryInput} {aux aux' : JoinSplitA
       have hcm : d.cmOld[i] = d'.cmOld[i'] := by
         have h := sat.oldNoteCommitment i
         have h' := sat'.oldNoteCommitment i'
-        have hv : (aux.vOld[i] : ℕ) = aux'.vOld[i'] := congrArg Note.v hnote
-        have hrcm : rcmOld params aux d i = rcmOld params aux' d' i' := congrArg Note.rcm hnote
+        have hv : (aux.vOld[i] : ℕ) = aux'.vOld[i'] := congrArg (fun n => n.v.val) hnote
+        have hrcm : rcmOld params aux d i = rcmOld params aux' d' i' :=
+          congrArg (fun n => n.rcm.val) hnote
         rw [hgd, hpkd, hv, hrho, hpsi, hrcm, h'] at h
         exact (Option.some.inj h).symm
       rw [sat.nullifier i, sat'.nullifier i', hnk, hrho, hpsi, hcm])
@@ -180,19 +208,13 @@ def nullifierEqOrBreak {pub pub' : JoinSplitPrimaryInput} {aux aux' : JoinSplitA
     .inl
       { gd := aux.gdOld[i]
         gd_ne := aux.gdOld[i].property
-        rivk := rivk params aux d i
-        ak := d.ak
-        nk := d.nk
-        ivk := ivk aux d i
-        rivk' := rivk params aux' d' i'
-        ak' := d'.ak
-        nk' := d'.nk
-        ivk' := ivk aux' d' i'
-        commits := commitIvk_rivk params sat i
-        commits' := commitIvk_rivk params sat' i'
+        keys := derivedKeys params sat i
+        keys' := derivedKeys params sat' i'
         same := by
           have h := hpkd
           simp only [pkdOld] at h
+          show (ivk aux d i).val • (aux.gdOld[i] : Point)
+            = (ivk aux' d' i').val • (aux.gdOld[i] : Point)
           rw [h, hgd]
         ne := hnk }
 
