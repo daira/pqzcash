@@ -59,7 +59,12 @@ def treeRoot (node : ℕ → ℕ → H → Option H → H) : (depth base : ℕ) 
 /-! ## Breaks -/
 
 /-- A collision in the hash of a node: two different inputs at one level and one position
-with one output. -/
+with one output.
+
+This is a terminal break. Model the hash as a random oracle with `N` possible outputs, and
+consider an adversary that makes `q` queries to it. The probability that two of the queries
+have the same answer is at most `q (q - 1) / (2 N)`. The lift of that bound to a quantum
+adversary is not done. -/
 structure NodeCollision (node : ℕ → ℕ → H → Option H → H) where
   /-- The level of the two nodes. -/
   level : ℕ

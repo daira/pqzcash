@@ -60,7 +60,10 @@ structure Entry where
 /-! ## Breaks -/
 
 /-- A collision in the hash of a leaf: two different inputs at one position with one
-output. -/
+output.
+
+This is a terminal break, under the same model as `RehashedTree.NodeCollision` and with the
+same bound. -/
 structure LeafCollision where
   /-- The position of the two leaves. -/
   pos : ℕ
@@ -77,7 +80,13 @@ structure LeafCollision where
   /-- The outputs are equal. -/
   eq : params.rehashLeaf pos cmx rho = params.rehashLeaf pos cmx' rho'
 
-/-- Two different notes whose commitments have one x-coordinate. -/
+/-- Two different notes with one commitment x-coordinate.
+
+This is an intermediate break, and not a terminal one. An adversary who can find discrete
+logarithms computes two such notes when the randomness is free. What makes that hard is that
+a statement derives a note's randomness by hashing the note. This structure does not record
+how either note's randomness was derived, and the reduction that uses the derivation is not
+made here. -/
 structure NoteCommitBreak where
   /-- The first note. -/
   note : Note
