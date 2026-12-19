@@ -16,7 +16,7 @@ import Mathlib.Data.Multiset.MapFold
 # Balance-subset, from pinned spends
 
 `PQZcash.Ledger.MultiPool.shieldedBalance_nonneg` needs a pool's spends to be *covered*: the
-notes spent are among the notes created earlier, counted with multiplicity. The Ironwood
+notes spent are among the notes created by then, counted with multiplicity. The Ironwood
 formalization calls this conclusion Balance-subset.
 
 A *positioned note* is a created note together with its position in the list of created

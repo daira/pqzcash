@@ -64,7 +64,7 @@ assert_axioms PQZcash.Ledger.MultiPool.sum_creditsFrom_none
 assert_axioms PQZcash.Ledger.MultiPool.sum_balances_eq_issuance
 assert_axioms PQZcash.Ledger.MultiPool.Tx.conserves_of_bundles
 assert_axioms PQZcash.Ledger.MultiPool.shieldedBalance_nonneg
-assert_axioms PQZcash.Ledger.MultiPool.balanceIntegrityAt_succ
+assert_axioms PQZcash.Ledger.MultiPool.balanceIntegrityAt_of_covered
 
 /-! ## Balance-subset, from pinned spends (`Ledger/BalanceSubset.lean`) -/
 
