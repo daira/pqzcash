@@ -48,8 +48,10 @@ $\mathsf{H^{rivk\_int}_{rivk\_ext}}$ are those that ZIP 2005 defines or imports.
 by $i \in \{0, 1\}$ and outputs by $j \in \{0, 1\}$. The outputs are Ironwood notes, and their part
 of the statement is the [IronwoodJoinSplit](statement-ironwood-joinsplit.md)'s.
 $\mathsf{MerkleRehashNode^{Orchard}}$ is the type of the rehashed tree's hashes and
-$\mathsf{MerkleRehashDepth^{Orchard}}$ its depth. $\mathsf{ChaCha20Block}_{\mathsf{K}}(c)$ is the
-ChaCha20 block of key $\mathsf{K}$, an all-zero nonce, and counter $c$.
+$\mathsf{MerkleRehashDepth^{Orchard}}$ its depth. The commitment tree's page [defines a valid Merkle
+path](commitment-tree-hash.md#merkle-paths) in that tree. An entry of a path is $\bot$ where the
+node on the path has no sibling. $\mathsf{ChaCha20Block}_{\mathsf{K}}(c)$ is the ChaCha20 block of
+key $\mathsf{K}$, an all-zero nonce, and counter $c$.
 
 A valid instance of an OrchardToIronwood statement assures that given a primary input:
 
@@ -69,7 +71,7 @@ the prover knows an auxiliary input:
 $$
 \begin{array}{rl}
   ( \mathsf{sk} \!\!\!\!&{\small ⦂}\; \mathbb{B}^{[\ell_{\mathsf{sk}}]}, \\
-    \mathsf{path}_{0..1} \!\!\!\!&{\small ⦂}\; \big(\mathsf{MerkleRehashNode^{Orchard}}^{[\mathsf{MerkleRehashDepth^{Orchard}}]}\big)^{[2]}, \\
+    \mathsf{path}_{0..1} \!\!\!\!&{\small ⦂}\; \big((\mathsf{MerkleRehashNode^{Orchard}} \cup \{\bot\})^{[\mathsf{MerkleRehashDepth^{Orchard}}]}\big)^{[2]}, \\
     \mathsf{pos}_{0..1} \!\!\!\!&{\small ⦂}\; \{ 0\,..\,2^{\mathsf{MerkleDepth^{Orchard}}}-1 \}^{[2]}, \\
     \mathsf{internal}_{0..1} \!\!\!\!&{\small ⦂}\; \mathbb{B}^{[2]}, \\
     \mathsf{epk}_{0..1} \!\!\!\!&{\small ⦂}\; {\mathbb{P}^*}^{[2]}, \\
