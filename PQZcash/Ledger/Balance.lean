@@ -52,7 +52,7 @@ So the clause for each pool is the one that such a spend can violate, though not
 when it is made.
 
 A stronger condition would exclude such a spend when it is made: that a pool's spends are
-among the notes created in it earlier, with multiplicity. It is the condition under
+among the notes created in it by then, with multiplicity. It is the condition under
 [Non-negativity](#non-negativity), and it implies the clause. It is not proved here. The
 arguments for each statement have to establish it, and balance integrity needs conservation
 as well.
@@ -107,9 +107,9 @@ and the issuance so far is that of the blocks so far (`sum_creditsFrom_none`).
 The definitions, and the two deterministic halves of the property. If every transaction
 conserves value, then the balances sum to the issuance after every prefix
 (`sum_balances_eq_issuance`). A transaction conserves value when each of its bundles does and
-it balances (`Tx.conserves_of_bundles`). And if a pool's spends are covered by the notes created in it
-earlier, then its balance is non-negative (`shieldedBalance_nonneg`).
-`balanceIntegrityAt_succ` puts them together. That each statement conserves value, and that
+it balances (`Tx.conserves_of_bundles`). And if a pool's spends are covered by the notes
+created in it by then, its balance is non-negative (`shieldedBalance_nonneg`).
+`balanceIntegrityAt_of_covered` puts them together. That each statement conserves value, and that
 its spends are covered or compute a break, are what the security arguments have to show,
 and they are not here.
 -/
@@ -498,11 +498,27 @@ theorem sum_balances_eq_issuance (value : N → ℕ) (issuance : ℕ → ℕ) {l
 /-! ## Non-negativity
 
 A pool's balance is non-negative when its spends are *covered*: the notes that the first
-`i+1` transactions spend from the pool, leaving out those of value zero, are among the
-notes that the first `i` transactions created in it, counted with multiplicity. This is the
-Ironwood formalization's Balance-subset conclusion, for each pool. A note of value zero
-is left out because a statement need not tie it to the pool's tree. Multiplicity is counted
-so that a double spend is not covered.
+`i` transactions spend from the pool, leaving out those of value zero, are among the notes
+that the same transactions created in it, counted with multiplicity. This is the Ironwood
+formalization's Balance-subset conclusion, for each pool. A note of value zero is left out
+because a statement need not tie it to the pool's tree. Multiplicity is counted so that a
+double spend is not covered.
+
+A transaction's own notes count for its own spends, because of Sprout. A spend's note is
+created in an earlier block. Before NU7, a Sprout JoinSplit may also spend a note that an
+earlier JoinSplit of its own transaction created. Its anchor is then an interstitial
+treestate: the tree of an earlier block, with the commitments of the transaction's earlier
+JoinSplits appended. That tree is not one of the chain's sequence of treestates.
+
+The condition is weaker than what consensus allows, in two ways. It does not order the
+descriptions within a transaction. And it lets a spend be covered by a note that an earlier
+transaction of the same block created, which no pool allows. A balance after whole
+transactions depends on neither restriction. Each is for a statement's argument to
+establish, when it pins a spend to a note.
+
+That weakness is safe only in this direction. An argument for Spendability claims that
+spends can occur, so its model has to have both restrictions exactly. Otherwise it would
+claim chains of spends that consensus rejects.
 
 Covering is where the security arguments are. For each statement, a spend that is not
 covered has to compute a break, and of what kind depends on the statement's proof system
@@ -542,44 +558,34 @@ theorem sum_map_le_of_le (value : N → ℕ) {l₁ l₂ : List N}
   simp only [Multiset.map_coe, Multiset.sum_coe, Multiset.map_add, Multiset.sum_add] at hsum
   omega
 
-/-- The notes created by a prefix are among those created by a longer one. -/
-theorem sum_createdNotes_mono (value : N → ℕ) (ledger : TxLedger N NF) (p : ShieldedPool)
-    (i : ℕ)
-  : ((createdNotes (ledger.take i) p).map value).sum
-      ≤ ((createdNotes (ledger.take (i+1)) p).map value).sum := by
-  rw [List.take_add, show createdNotes (ledger.take i ++ (ledger.drop i).take 1) p
-      = createdNotes (ledger.take i) p ++ createdNotes ((ledger.drop i).take 1) p by
-    simp [createdNotes], List.map_append, List.sum_append]
-  omega
-
 /-- **Each pool's balance is non-negative**, when its spends are covered: the notes of
-nonzero value that the first `i+1` transactions spend from the pool are among the notes
-that the first `i` transactions created in it, with multiplicity. -/
+nonzero value that the first `i` transactions spend from the pool are among the notes that
+the same transactions created in it, with multiplicity. -/
 theorem shieldedBalance_nonneg (value : N → ℕ) (ledger : TxLedger N NF) {p : ShieldedPool}
     (i : ℕ)
-    (hsub : (↑((spentNotes (ledger.take (i+1)) p).filter fun n => value n ≠ 0) : Multiset N)
+    (hsub : (↑((spentNotes (ledger.take i) p).filter fun n => value n ≠ 0) : Multiset N)
       ≤ ↑(createdNotes (ledger.take i) p))
-  : 0 ≤ shieldedBalance value ledger p (i+1) := by
+  : 0 ≤ shieldedBalance value ledger p i := by
   have h₁ := sum_map_le_of_le value hsub
   rw [sum_filter_value_ne_zero] at h₁
-  have h₂ := sum_createdNotes_mono value ledger p i
   rw [shieldedBalance_eq]
-  have h : (((spentNotes (ledger.take (i+1)) p).map value).sum : ℤ)
-      ≤ ((createdNotes (ledger.take (i+1)) p).map value).sum := by
-    exact_mod_cast le_trans h₁ h₂
+  have h : (((spentNotes (ledger.take i) p).map value).sum : ℤ)
+      ≤ ((createdNotes (ledger.take i) p).map value).sum := by
+    exact_mod_cast h₁
   linarith
 
-/-- **Multi-pool balance integrity from its two halves**: after the first `i+1`
-transactions it holds when every transaction conserves value, every pool's spends are
-covered, and consensus keeps the transparent balance non-negative. -/
-theorem balanceIntegrityAt_succ (value : N → ℕ) (issuance : ℕ → ℕ) {ledger : TxLedger N NF}
+/-- **Multi-pool balance integrity from its two halves**: after the first `i` transactions
+it holds when every transaction conserves value, every pool's spends are covered, and
+consensus keeps the transparent balance non-negative. -/
+theorem balanceIntegrityAt_of_covered (value : N → ℕ) (issuance : ℕ → ℕ)
+    {ledger : TxLedger N NF}
     (hcons : ∀ tx ∈ ledger, tx.Conserves value) (i : ℕ)
     (hsub : ∀ p : ShieldedPool,
-      (↑((spentNotes (ledger.take (i+1)) p).filter fun n => value n ≠ 0) : Multiset N)
+      (↑((spentNotes (ledger.take i) p).filter fun n => value n ≠ 0) : Multiset N)
         ≤ ↑(createdNotes (ledger.take i) p))
-    (htrans : 0 ≤ transparentBalance issuance ledger (i+1))
-  : BalanceIntegrityAt value issuance ledger (i+1) :=
+    (htrans : 0 ≤ transparentBalance issuance ledger i)
+  : BalanceIntegrityAt value issuance ledger i :=
   ⟨fun p => shieldedBalance_nonneg value ledger i (hsub p), htrans,
-    sum_balances_eq_issuance value issuance hcons (i+1)⟩
+    sum_balances_eq_issuance value issuance hcons i⟩
 
 end PQZcash.Ledger.MultiPool
