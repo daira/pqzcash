@@ -9789,3 +9789,127 @@ difference is left unresolved here for now (the user).
 
 The pull request's description was updated for these and for the previous entry's changes. No
 change to what is proved or to the list of what is next.
+
+## 2026-12-19: Epoch read; a review of the proofs answered; the ledger's sequencing to be modelled
+
+### Epoch
+
+Shielded Labs published Epoch on 2026-12-18 (ShieldedLabs/epoch-joinsplit, read at `ade2e39c`).
+It is not in the model yet.
+
+- **What it is.** R1CS over 𝔽₂ on 64-bit words: a packet is 64 lanes of one AND, and XOR,
+  rotation, and constants are free. The witness is packed 128 bits to an element of 𝔽₂¹²⁸ and
+  committed with Reed–Solomon codes in three stages. It has one circuit, the Recovery JoinSplit,
+  on the same public input as Hinoki's fixture, with a Lean specification and proofs of circuit
+  soundness and completeness. Its proof is about 81 kbytes.
+- **Its recorded figures** (theirs, MacBook Air M4, an earlier protocol revision): proving takes
+  605 ms on one worker and 192 ms on six, against 307 ms and 186 ms for their build of Hinoki.
+  It verifies in 23 ms against 74 ms.
+- **Its circuit techniques.** A Pallas multiplication is checked as `ab = pq + r` with hinted `q`
+  and `r`, modulo 2⁶⁰ and ten pairs 2ʲ − 1, 2ʲ + 1, with signed digits so that a partial product
+  costs no AND. Sinsemilla uses a table for each chunk position, so a chunk is one addition.
+  Fixed-base windows are 8 bits. A variable-base multiplication hints its result and checks a
+  four-way split with the endomorphism, in 64 double-and-add steps. Lookups make one-hot flags
+  and take each output bit as an XOR of flags.
+- **Why the model's Boolean circuits looked expensive.** The model prices the IronwoodJoinSplit
+  as a Boolean circuit at 940.7 million ANDs. Epoch's circuit is 130.5 million. So the model
+  overestimates by 7.2 times, and Flock is not dearer than Epoch for each AND: its measured rate
+  is 0.74 ns a bit, against about 4.6 ns for Epoch's recorded run. There are two causes. A
+  multiplication is priced at 119,560 ANDs (the cheapest of schoolbook, Karatsuba, and Toom-3,
+  with a Montgomery reduction at 1.5 times that), where Epoch's is about 32,000. And the counts
+  of multiplications are those of a prime-field circuit: seven for a Sinsemilla chunk, 1,590 for
+  a variable-base multiplication, 15 for a complete addition.
+- **Possible reductions in Epoch's circuit** were filed as ShieldedLabs/epoch-joinsplit#45, with
+  the script that counted them posted there. The main one is to carry each value's residues
+  between gadgets and to check an addition as three relations, which takes a chord addition from
+  95,047 rows to 80,841. The script's search over moduli returns Epoch's own configuration for
+  one multiplication, which supports its counts. They have not been compared with Epoch's
+  exporter.
+- **Tried and not worth it** (the issue has the figures): Karatsuba inside a residue leaf, other
+  moduli, a joint table for two Sinsemilla chunks, wider or staggered joint windows in the
+  variable-base loop, triple-and-add, applying the endomorphism in the loop, and a multiplier
+  such as 2 − ω.
+
+**To decide before Epoch goes into the model** (asked, not answered): the branch; whether to
+take the circuit's counts from Epoch's exporter and timings from a run on the study's machine,
+both of which need a build and the second a benchmark; whether to price Epoch only for the
+IronwoodJoinSplit or to extrapolate; whether to reprice Flock's Boolean circuits with the same
+counts; and the floor at which Epoch is shown. Its proved bound is 128 bits in the random-oracle
+model.
+
+### The review of zcash/pqzcash#60
+
+Tal Derei's review of 2026-12-15 was answered in three commits.
+
+- **The pins.** The halo2 and Orchard Lean packages move to later revisions of zcash/halo2#1036
+  and zcash/orchard#614, with no change to this package's files.
+- **The hash to the twist.** `rho_nodup` is deleted: it assumed that no collision exists, and
+  one always does. The census pins `collisionOfRhoEq` and `classify` with `assert_computable`.
+  The break structures say that they are data, and each terminal break gives its probability for
+  a random oracle and `q` queries. The book names the proof step that rests on the compiled
+  check, and the index states the theorem's hypothesis.
+- **Covering.** The condition compares the spends and the created notes of the same prefix, so
+  that a Sprout JoinSplit can spend a note of its own transaction. This is an interim form: see
+  the next subsection.
+
+Rulings (the user): the commit that combined a toolchain move with a theorem is not worth
+rewriting history for; the unused public declarations are for later; the order of merging is
+zcash/pqzcash#59, then #60, then the rest of that stack, which puts the conflicts in #63. The
+two branches both add `PQZcash/TrustBoundary.lean`, and both change `lakefile.toml`, the
+manifest, `PQZcash.lean`, and the verification plan.
+
+Still open from the review: the convention for fees in `transparentDelta`, which needs a
+ruling; tracking issues for what is not done; and three nits (the coverage script's Lake
+version, a citation of § 5.4.9.7 for `extractP`, and "the two bounds need no assumption" in the
+description).
+
+Two things are owed in CompElliptic, on the user's word, and need a branch there:
+
+- prove the order of the root of unity for Pallas's base field by `decide`, so that no entry of
+  the census needs `+native`. After a re-pin, the `import all` goes and the book's paragraph
+  about compiled code is deleted;
+- prove that `Pallas.mapToTwistX` sends at most 24 field elements to one value. `MapCollision`'s
+  docstring says "not proved here" until then.
+
+### The ledger's sequencing, to be modelled explicitly
+
+The user was not satisfied with a covering condition that does not order the descriptions
+within a transaction, although a cycle of spends cannot change a balance. The decision is to
+model the sequencing explicitly, since Spendability needs it anyway.
+
+The facts (the user):
+
+- A spend's note is created in an earlier block. No pool lets a spend use a note that another
+  transaction of the same block created.
+- Before NU7, a Sprout JoinSplit may also spend a note that an earlier JoinSplit of its own
+  transaction created. Its anchor is then an interstitial treestate, which never existed in the
+  sequential ordering of treestates. The IronwoodJoinSplit does not reintroduce this.
+- A model that is looser than consensus is safe for balance. It is not safe for Spendability,
+  which must not claim chains of spends that cannot occur.
+
+The design, as far as it is agreed:
+
+- Follow the structure of zcash/ironwood where there is no reason not to: `Model.lean` for the
+  annotated ledger and the consensus rules, `Effects.lean` for positioned outputs and positioned
+  spends read off the witnesses, then `Balance.lean`. Its Balance-subset is one inclusion of
+  multisets of positioned notes, and the edge from a spend to its output is the equality of two
+  positions. Keep that simplicity.
+- `Balance.lean` holds things that are not specific to balance (the ledger's shape, block
+  heights, lifetimes). They move out. The namespaces follow the files.
+- Diverge from zcash/ironwood where there is a reason: block heights and the earlier-block rule;
+  several pools, with a description as a view of an instance; and a spend of a note of its own
+  transaction, for the two Sprout JoinSplit statements.
+- Positions are two-dimensional (the user): "block then index-within-transaction". The path
+  position in an interstitial tree is not a chain position, so a spend's position cannot simply
+  be a leaf index.
+
+Not settled: what the two coordinates are. Two readings were put to the user: (transaction,
+index among that transaction's notes in the pool), which gives every note one name; or (leaf
+index as of an earlier block's final treestate, offset within the transaction), which keeps
+zcash/ironwood's leaf index and adds a dimension only for a Sprout chain. The Ironwood pool's
+own model has the same looseness as the old condition: its anchors are at the granularity of
+transactions.
+
+**Next:** the user's answer on the coordinates; then move the model out of `Balance.lean` with
+no change to any statement, add the effects with positions, restate Balance-subset and balance
+integrity over them, and bring the Ironwood pool's model to block heights.
