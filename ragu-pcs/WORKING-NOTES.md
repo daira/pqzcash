@@ -9913,3 +9913,94 @@ transactions.
 **Next:** the user's answer on the coordinates; then move the model out of `Balance.lean` with
 no change to any statement, add the effects with positions, restate Balance-subset and balance
 integrity over them, and bring the Ironwood pool's model to block heights.
+
+## 2026-12-19, later: the sequencing settled, an audit by the new skills, and Merkle paths defined
+
+zcash/pqzcash#59 merged, and the branch of zcash/pqzcash#60 was rebased onto it with no conflicts.
+The rebase changed no Lean file and no page.
+
+### The ledger's sequencing: Sprout's interstitial treestates are left out
+
+Decided (the user): the model does not have Sprout's interstitial treestates, and the gap is to be
+documented where the anchor rule is stated. Modelling them costs much more than first thought, and
+they matter only to the two historic Sprout JoinSplit statements, not to the four interim ones.
+
+So the model is zcash/ironwood's, with blocks where it has transactions:
+
+- a position is a leaf index, and an anchor is the pool's tree at the end of an earlier block;
+- Balance-subset is one inclusion: the spends of nonzero value of the first `i + 1` transactions are
+  among the positioned outputs of the blocks before transaction `i`'s block;
+- the covering condition that compares the same prefix was for Sprout, and this replaces it.
+
+What was learnt, in case they are modelled later:
+
+- A position would have two coordinates (the user): the position in the tree at a block anchor,
+  then an optional index among the commitments appended within the transaction. The second
+  coordinate is what tells the transaction's first appended commitment from the leaf that the chain
+  later puts at the same index.
+- Consensus resolves each JoinSplit's anchor separately. zcashd's `CheckShieldedRequirements`
+  (`src/coins.cpp`) looks first among the output treestates of the transaction's earlier JoinSplits,
+  and otherwise among the chain's anchors. A chain anchor is pushed once for a block, after all its
+  transactions, and the empty tree is always one. So a later JoinSplit may start again from a block
+  anchor, and two JoinSplits may build on the same earlier one. The interstitial treestates of a
+  transaction form a tree, as § 3.5 of the protocol specification says.
+- With them, no single inclusion works for a whole prefix. A spend of an earlier transaction of the
+  same block may be covered by a note that the later transaction must not see.
+
+### The skills from zcash/pqzcash#59, applied
+
+The three skills are `fv-preflight`, `proof-comment-style`, and `spec-fidelity-audit`. An audit of
+the branch with them found these, and they are fixed:
+
+- **`NoteCommitBreak` was inhabited by a degenerate witness.** A note's value and randomness were
+  naturals, and a commitment takes 64 bits of the one and uses the other as a scalar. `Note` now has
+  them in `Fin (2^64)` and `Fin q`.
+- **`KeyBindingBreak` dropped the key derivations**, so an adversary who can find discrete
+  logarithms could compute one from nothing, and the ported key-binding reduction could not consume
+  it. It now holds two `DerivedKeys`, each with its spending key and the statement's derivations.
+- **The collisions in the tree's hashes did not name their model.** Their docstrings now give it,
+  and `NoteCommitBreak`'s says that it is intermediate.
+- **`pinAt` and `RhoSource.rho`** had no census entry of their own.
+- **The statements' pages gave a path no absent sibling.** See below.
+
+Compliant: every module is built, there are no umbrella imports, and the sources have no `sorry`,
+`native_decide`, `noncomputable`, or `@[simp]`. Every theorem has a docstring, and every reduction
+is a plain `def`. The IronwoodJoinSplit statement matches its page condition by condition, and the
+hash to the twist matches its page's five steps.
+
+Left open by the audit:
+
+- `NoteCommitBreak` does not record how either note's randomness was derived. Which derivations
+  are available depends on where the entry's note came from, so this waits for the reduction that
+  needs it.
+- The four census entries with a compiled check wait on the proof owed in CompElliptic.
+- `Balance.lean` has one line over 100 columns, to be fixed when the ledger's shape moves out.
+- The module docstrings of `RhoUniqueness.lean` and `BalanceSubset.lean` are long and have no
+  sections.
+- The two ported files keep zcash/ironwood's prose, which names files that are not in this
+  package.
+- For the user to rule: whether a reduction's docstring should use the skill's italic *either* and
+  *or*. Also whether closed em-dashes stay in the Lean sources, where the skill's search flags them.
+- Not checked: the ported key-binding file against zcash/ironwood line by line; the steps of the
+  hash to the twist that are CompElliptic's; any mutation test.
+
+### A valid Merkle path, defined once
+
+The commitment tree's page has a new section, "Merkle paths". An entry of a path is a hash, or ⊥
+where the node on the path has no sibling. The user chose that over an input for the position of the
+tree's last leaf, since a path's ⊥ entries carry the same information where it matters. On the last
+leaf's own path they are the zero bits of that position. On another leaf's path that holds above the
+highest bit at which the two positions differ, and below it every node has a sibling. No statement
+checks the entries against the tree's size, because a wrong shape reaches the root only by a
+collision, which `leafOrCollision` proves.
+
+The page also gives a leaf the type of a hash. The four statements' pages use the optional entry
+and point to the section.
+
+Noticed and left: on the Sapling and Orchard pages, `pos` ranges over the original tree's depth,
+while the path has the rehashed depth's number of entries. No page says what the rehashed depths of
+the closed pools are, or how a cap would enter.
+
+**Next:** move the ledger's shape out of `Balance.lean` with no statement changed. Then add the
+effects with positions, and restate Balance-subset and balance integrity over them, with the gap for
+Sprout documented. Then bring the Ironwood pool's model to block heights.
