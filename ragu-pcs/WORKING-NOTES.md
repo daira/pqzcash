@@ -10018,3 +10018,69 @@ the closed pools are, or how a cap would enter.
 **Next:** move the ledger's shape out of `Balance.lean` with no statement changed. Then add the
 effects with positions, and restate Balance-subset and balance integrity over them, with the gap for
 Sprout documented. Then bring the Ironwood pool's model to block heights.
+
+## 2026-12-19, evening: a created note records how it was made
+
+The entry above left `NoteCommitBreak` open. It is fixed, and what was learnt on the way is here.
+The reasoning is in the module docstring of `PQZcash/Vocabulary/IronwoodJoinSplit.lean`.
+
+### Notes, note tuples, and plaintexts
+
+Three objects had two names between them.
+
+- A **note** is the protocol specification's: what a commitment opens to, with its randomness. It
+  is `Note`. zcash/ironwood calls this a note tuple, since its own type for a note leaves the
+  randomness out.
+- ZIP 2005's **note tuple** is `(rseed, noterepr)`, the input of $\mathsf{H^{rcm}}$. It is
+  `NoteTuple`, with $\text{ψ}$ computed, not stored.
+- A **note plaintext** is a third thing, and is not modelled. The IronwoodJoinSplit derives the
+  randomness only as for the lead byte `0x03`, so nothing here needs a lead byte. The user notes
+  that a Sapling plaintext from before ZIP 212, with lead byte `0x01`, holds `rcm` and no `rseed`.
+
+Each tuple is the input of what binds in its era: the commitment before a quantum adversary, and
+the hash after. A tuple gives a note, and forgetting the tuple is the bridge to zcash/ironwood's
+argument.
+
+### What a created note is
+
+`Entry` was described as an entry of the pool's tree. The pool has two trees, the original one and
+the rehashed one, and both are over the same list. So it is renamed `CreatedNote`: what the witness
+of a description holds for one of its outputs, with the x-coordinate of the output's commitment.
+
+That is well defined for an annotated ledger, relative to the annotation and not to the
+commitment. What a witness holds depends on which statements are accepted at the height:
+
+- an Action leaves the randomness free, so its witness holds a note;
+- a statement of the interim protocol derives the randomness, so its witness holds a tuple.
+
+A created note records which (`Creation`).
+
+### Why it records that
+
+A spend under the interim protocol needs the arguments of both eras. Take a spend that opens a
+created note's commitment to another note, with $\mathsf{H^{rcm}}$ as a random oracle.
+
+- If the created note was made under the interim protocol, the bound needs its tuple as well. Two
+  different tuples with one commitment is an event of the kind of a collision.
+- If it was made by an Action, and the spend's tuple was first hashed afterwards, the hash has to
+  hit a value that the commitment fixes. That is the case that ZIP 2005 bounds.
+- If it was made by an Action, and the spend's tuple was hashed before, two notes for one commitment
+  are computed from the adversary's run up to the Action. That is zcash/ironwood's break, which
+  gives a discrete-logarithm relation in the AGM.
+
+An earlier claim in this work, that the spend's derivation alone suffices, was wrong: it misses the
+first and the third cases. No reduction from the break is made yet.
+
+`NoteCommitBreak` now holds the created note and the spend's tuple, and that the two notes have
+one $\text{ρ}$, which the rehashed leaf fixes.
+
+### Rulings (the user)
+
+- The random oracle model is implicit in these arguments, and a use of the AGM is marked.
+- "Know" may be used informally. Where precision matters, say it in terms of the proving system's
+  extractor: what it returns, and what can be computed from the prover's run.
+- Say what a thing is before what it is not.
+- Do not add an abstraction because zcash/ironwood or ZIP 2005 has it, unless it is known to be
+  needed.
+
+**Next:** as in the entry above.
