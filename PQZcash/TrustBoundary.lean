@@ -48,6 +48,8 @@ assert_axioms PQZcash.ToIronwood.extractP_ne_hashToTwistX +native(
 /-! ## ρ-uniqueness across the statements (`ToIronwood/RhoUniqueness.lean`) -/
 
 assert_computable PQZcash.ToIronwood.RhoSource.key +choice
+assert_computable PQZcash.ToIronwood.RhoSource.rho +choice +native(
+  CompElliptic.Fields.Pasta.pallasBase)
 assert_computable PQZcash.ToIronwood.collisionOfRhoEq +choice +native(
   CompElliptic.Fields.Pasta.pallasBase)
 assert_computable PQZcash.Vocabulary.HashToTwist.HashToTwistCollision.classify +choice +native(
@@ -114,6 +116,7 @@ assert_axioms PQZcash.Security.KeyBinding.collision_mem_shifted_pm
 /-! ## Balance-subset for the Ironwood pool (`Ledger/IronwoodPool.lean`) -/
 
 assert_computable PQZcash.Ledger.IronwoodPool.pinSpend +choice
+assert_computable PQZcash.Ledger.IronwoodPool.pinAt +choice
 assert_computable PQZcash.Ledger.IronwoodPool.balanceSubsetOrBreak +choice
 assert_axioms PQZcash.Ledger.IronwoodPool.entriesBefore_eq_append
 assert_axioms PQZcash.Ledger.IronwoodPool.exists_anchor
