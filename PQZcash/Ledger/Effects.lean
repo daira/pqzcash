@@ -144,6 +144,18 @@ theorem takeWhile_prefix_take {α : Type} (q : α → Bool)
       · rw [ite_eq_right ha]
         exact List.nil_prefix
 
+/-- The longest prefix on which a test holds is a prefix of the one for a weaker test. -/
+theorem takeWhile_prefix_takeWhile {α : Type} {p q : α → Bool} (h : ∀ a, p a → q a)
+  : ∀ l : List α, l.takeWhile p <+: l.takeWhile q
+  | [] => List.prefix_rfl
+  | a :: l => by
+      rw [List.takeWhile_cons, List.takeWhile_cons]
+      by_cases ha : p a
+      · rw [ite_eq_left ha, ite_eq_left (h a ha)]
+        exact List.cons_prefix_cons.mpr ⟨rfl, takeWhile_prefix_takeWhile h l⟩
+      · rw [ite_eq_right ha]
+        exact List.nil_prefix
+
 /-- The transactions of the blocks before a transaction's block come before the
 transaction. -/
 theorem blocksBefore_prefix_take (ledger : TxLedger N NF) {i : ℕ} (hi : i < ledger.length)

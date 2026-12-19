@@ -10110,6 +10110,12 @@ one $\text{ρ}$, which the rehashed leaf fixes.
   says what that leaves out.
 - **Every break structure subscripts both fields of a pair.** `NodeCollision`, `LeafCollision`, and
   `KeyBindingBreak` follow `HashToTwistCollision` and `Clash` in that.
+- **The Ironwood pool's model is at block heights.** A transaction of it has the height of its
+  block, and heights do not decrease. An instance's anchor is the root of the pool's tree before
+  some height that is not above its transaction's height, so a note that another transaction of
+  the same block created is not in that tree. The conclusion is over the notes created before the
+  block of transaction `t`, which is the shape of `BalanceSubset`. The pool's ledger is its own,
+  and is not related to the model's ledger.
 
 On the pages:
 
@@ -10132,10 +10138,10 @@ On the pages:
 
 ### Next
 
-1. Bring the Ironwood pool's model to block heights. Its anchors are still at the granularity of
-   transactions, and they have to be at block boundaries.
-2. Connect the pool's result to `BalanceSubset` of the model, with a description as a view of an
-   instance.
+Connect the pool's result to `BalanceSubset` of the model, with a description as a view of an
+instance. The pool's ledger has only instances of the IronwoodJoinSplit. The model's ledger also
+has what else creates notes in the Ironwood pool or spends from it: the ToIronwood statements'
+outputs, and the Action statement in the Ironwood pool.
 
 Still open with the user:
 
