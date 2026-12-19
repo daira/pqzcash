@@ -57,7 +57,7 @@ bound $0 \le D_x \le E_x + \sqrt{nE_x} < Q_0 + \sqrt{nQ_0} < q$ from Cauchy–Sc
 ## 3. Kishu's statements
 
 **Lemma B3 (limbs).** Let $s \in \{0,1\}^n$ with $n \le 2^{31}$, and let $c_j \in \mathbb{Z}^n$
-have entries $2^{i - 29j}$ at positions $i \in [29j, 29j+29)$ and zero elsewhere. Then the
+have entries $2^{i - 29j}$ at positions $29j \leq i < 29j+29$ and zero elsewhere. Then the
 integer $v_j = \langle c_j, s \rangle$ satisfies $0 \le v_j < 2^{29}$, so its value in
 $\mathbb{F}_q$ is its integer value, $V = \sum_{j} 2^{29j} v_j$ is the integer whose bits are
 $s_0, \ldots, s_{254}$, and $V \bmod p$ is the Pasta value those bits encode.

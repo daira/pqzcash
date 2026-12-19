@@ -80,11 +80,11 @@ openings. The curve goes.
 
 ## Balance in the headers
 
-Amounts are range-checked to $[0, \mathsf{MAX\_MONEY}]$ and summed in the PCD headers in place of
-value commitments and the binding signature. A spend's bind step range-checks its amount, a merge
-sums its children's amounts, and the fee step range-checks the slack, the fee, and the change. The
-binding signature is not needed for non-malleability either, since every spend's authorization is
-proved inside the tree that the headers bind together.
+Amounts are range-checked to $\{ 0\,..\,\mathsf{MAX\_MONEY} \}$ and summed in the PCD headers in
+place of value commitments and the binding signature. A spend's bind step range-checks its amount, a
+merge sums its children's amounts, and the fee step range-checks the slack, the fee, and the change.
+The binding signature is not needed for non-malleability either, since every spend's authorization
+is proved inside the tree that the headers bind together.
 
 ## Pool accounting
 

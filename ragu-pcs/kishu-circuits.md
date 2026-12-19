@@ -91,10 +91,10 @@ held in digits of $\ell$ bits in all is below $2^\ell$ by construction.
 Since a word is a linear combination in certified digits, a relation holds over the integers
 whenever it holds in $\mathbb{F}_q$, provided that its two sides, as integers, both lie in a range
 no larger than $q$, so that they cannot differ by a multiple of $q$. That is how integer arithmetic
-is written. Adding a value in $[0, u]$ to one in $[0, v]$ is safe whenever $u + v < q$, for example.
-A 32-bit addition is $a + b = s + 2^{32} c$ with the sum and the carry committed, and a comparison
-is a subtraction's carry. A multiplication of two words costs one product term; a constant costs by
-its nonzeros.
+is written. Adding a value in $\{ 0\,..\,u \}$ to one in $\{ 0\,..\,v \}$ is safe whenever
+$u + v < q$, for example. A 32-bit addition is $a + b = s + 2^{32} c$ with the sum and the carry
+committed, and a comparison is a subtraction's carry. A multiplication of two words costs one
+product term; a constant costs by its nonzeros.
 
 ## Bit operations
 
