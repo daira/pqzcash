@@ -227,7 +227,7 @@ assert_axioms PQZcash.Security.KeyBinding.collision_mem_shifted_pm
 assert_computable PQZcash.Ledger.IronwoodPool.pinSpend +choice
 assert_computable PQZcash.Ledger.IronwoodPool.pinAt +choice
 assert_computable PQZcash.Ledger.IronwoodPool.balanceSubsetOrBreak +choice
-assert_axioms PQZcash.Ledger.IronwoodPool.entriesBefore_eq_append
+assert_axioms PQZcash.Ledger.IronwoodPool.createdBefore_eq_append
 assert_axioms PQZcash.Ledger.IronwoodPool.exists_anchor
 assert_axioms PQZcash.Ledger.IronwoodPool.nf_ne
 assert_axioms PQZcash.Ledger.IronwoodPool.balanceSubsetOrBreak

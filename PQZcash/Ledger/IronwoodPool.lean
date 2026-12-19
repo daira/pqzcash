@@ -20,9 +20,9 @@ with multiplicity, or the ledger computes a break (`balanceSubsetOrBreak`).
 
 ## The model
 
-A transaction is its list of instances. The pool's tree before transaction `s` has one
-entry for each note created so far: the entries given at the start, then the two outputs of
-each instance of the first `s` transactions, in order.
+A transaction is its list of instances. The pool's rehashed tree before transaction `s` is
+that of the notes created so far: the created notes given at the start, then the two
+outputs of each instance of the first `s` transactions, in order.
 
 Consensus is two rules (`Valid`).
 
@@ -32,7 +32,7 @@ Consensus is two rules (`Valid`).
 
 ## What is taken as given
 
-The entries at the start are the notes that the pool held before the first of these
+The created notes at the start are the notes that the pool held before the first of these
 transactions, with the x-coordinate of each one's commitment. They are annotations, as an
 instance's witness is. Nothing is assumed of them here beyond that.
 -/
@@ -60,14 +60,14 @@ structure Instance where
 
 variable {params}
 
-/-- The entry of an instance's output `j`. -/
-def Instance.output (inst : Instance params) (j : Fin 2) : Entry params where
+/-- The created note of an instance's output `j`. -/
+def Instance.output (inst : Instance params) (j : Fin 2) : CreatedNote params where
   note := createdNote params inst.pub inst.aux j
   cmx := inst.pub.cmxNew[j]
   opens := inst.sat.newNoteCommitment j
 
-/-- The entries of an instance's two outputs, in order. -/
-def Instance.outputs (inst : Instance params) : List (Entry params) :=
+/-- The created notes of an instance's two outputs, in order. -/
+def Instance.outputs (inst : Instance params) : List (CreatedNote params) :=
   [inst.output 0, inst.output 1]
 
 /-- A spend: an input of an instance. -/
@@ -89,10 +89,11 @@ def Spend.value (r : Spend params) : ℕ := r.inst.aux.vOld[r.i]
 /-- An instance's two spends, in order. -/
 def Instance.spends (inst : Instance params) : List (Spend params) := [⟨inst, 0⟩, ⟨inst, 1⟩]
 
-/-- The pool's entries before transaction `s`: the entries given at the start, then the
+/-- The notes created in the pool before transaction `s`: those given at the start, then the
 outputs of the first `s` transactions. -/
-def entriesBefore (initial : List (Entry params)) (txs : List (List (Instance params))) (s : ℕ)
-  : List (Entry params) :=
+def createdBefore (initial : List (CreatedNote params)) (txs : List (List (Instance params)))
+    (s : ℕ)
+  : List (CreatedNote params) :=
   initial ++ (txs.take s).flatMap fun tx => tx.flatMap Instance.outputs
 
 /-- The spends that the transactions of index at most `t` make, in order. -/
@@ -104,12 +105,14 @@ def nonzeroSpendsUpTo (txs : List (List (Instance params))) (t : ℕ) : List (Sp
   (spendsUpTo txs t).filter fun r => r.value ≠ 0
 
 /-- The root of the pool's tree before transaction `s`, if the pool holds a note. -/
-def rootBefore (initial : List (Entry params)) (txs : List (List (Instance params))) (s : ℕ)
+def rootBefore (initial : List (CreatedNote params)) (txs : List (List (Instance params)))
+    (s : ℕ)
   : Option MerkleRehash :=
-  treeRoot params.rehashNode 32 0 (leaves params (entriesBefore initial txs s))
+  treeRoot params.rehashNode 32 0 (rehashedLeaves params (createdBefore initial txs s))
 
 /-- The consensus rules for a ledger of instances of the IronwoodJoinSplit statement. -/
-structure Valid (initial : List (Entry params)) (txs : List (List (Instance params))) : Prop where
+structure Valid (initial : List (CreatedNote params)) (txs : List (List (Instance params)))
+  : Prop where
   /-- Every instance's anchor is the root of the pool's tree before some transaction that is
   not after its own. -/
   anchored : ∀ (u : ℕ) (hu : u < txs.length), ∀ inst ∈ txs[u],
@@ -117,20 +120,21 @@ structure Valid (initial : List (Entry params)) (txs : List (List (Instance para
   /-- The nullifiers that the instances reveal are all different. -/
   nullifiers_nodup : ((txs.flatMap fun tx => tx.flatMap Instance.spends).map Spend.nf).Nodup
 
-/-- The pool's entries before a transaction begin with its entries before an earlier one. -/
-theorem entriesBefore_eq_append (initial : List (Entry params))
+/-- The notes created before a transaction begin with those created before an earlier
+one. -/
+theorem createdBefore_eq_append (initial : List (CreatedNote params))
     (txs : List (List (Instance params))) {s t : ℕ} (hst : s ≤ t)
-  : ∃ rest, entriesBefore initial txs t = entriesBefore initial txs s ++ rest := by
+  : ∃ rest, createdBefore initial txs t = createdBefore initial txs s ++ rest := by
   refine ⟨((txs.take t).drop s).flatMap fun tx => tx.flatMap Instance.outputs, ?_⟩
   have h : txs.take t = txs.take s ++ (txs.take t).drop s := by
     conv_lhs => rw [← List.take_append_drop s (txs.take t)]
     rw [List.take_take, Nat.min_eq_left hst]
-  simp only [entriesBefore, List.append_assoc]
+  simp only [createdBefore, List.append_assoc]
   rw [← List.flatMap_append, ← h]
 
 /-- Every spend that the transactions of index at most `t` make has an anchor: the root of the
 pool's tree before some transaction of index at most `t`. -/
-theorem exists_anchor {initial : List (Entry params)} {txs : List (List (Instance params))}
+theorem exists_anchor {initial : List (CreatedNote params)} {txs : List (List (Instance params))}
     (valid : Valid initial txs) {t : ℕ} {r : Spend params} (hr : r ∈ spendsUpTo txs t)
   : ∃ s, s ≤ t ∧ rootBefore initial txs s = some r.inst.pub.rtRehashed := by
   simp only [spendsUpTo, List.mem_flatMap] at hr
@@ -153,35 +157,35 @@ inductive BalanceBreak (params : JoinSplitParams) where
 
 /-- A spend of nonzero value is pinned to a positioned note of the pool before transaction
 `t`, or computes a pinning break. -/
-def pinSpend {initial : List (Entry params)} {txs : List (List (Instance params))}
+def pinSpend {initial : List (CreatedNote params)} {txs : List (List (Instance params))}
     (valid : Valid initial txs) (t : ℕ) (r : Spend params) (hr : r ∈ nonzeroSpendsUpTo txs t)
   : PinBreak params ⊕
-      { j : Fin ((entriesBefore initial txs t).map Entry.note).length //
-        ((entriesBefore initial txs t).map Entry.note)[j] = r.note } :=
+      { j : Fin ((createdBefore initial txs t).map CreatedNote.note).length //
+        ((createdBefore initial txs t).map CreatedNote.note)[j] = r.note } :=
   have hmem : r ∈ spendsUpTo txs t ∧ r.value ≠ 0 := by
     simpa [nonzeroSpendsUpTo] using hr
   have hex := exists_anchor valid hmem.1
   let s := Nat.find hex
   have hs : s ≤ t ∧ rootBefore initial txs s = some r.inst.pub.rtRehashed := Nat.find_spec hex
   have hv : r.inst.aux.vOld[r.i] ≠ 0 := fun h => hmem.2 (by simp [Spend.value, h])
-  match pinOrBreak params (entriesBefore initial txs s) r.inst.sat r.i hv hs.2 with
+  match pinOrBreak params (createdBefore initial txs s) r.inst.sat r.i hv hs.2 with
   | .inl c => .inl c
   | .inr ⟨k, hk⟩ =>
-      have hlt : k.val < (entriesBefore initial txs t).length := by
-        obtain ⟨rest, hrest⟩ := entriesBefore_eq_append initial txs hs.1
+      have hlt : k.val < (createdBefore initial txs t).length := by
+        obtain ⟨rest, hrest⟩ := createdBefore_eq_append initial txs hs.1
         rw [hrest, List.length_append]
         omega
       .inr ⟨⟨k.val, by simpa using hlt⟩, by
-        obtain ⟨rest, hrest⟩ := entriesBefore_eq_append initial txs hs.1
-        have hget : (entriesBefore initial txs t)[k.val]'hlt
-            = (entriesBefore initial txs s)[k] := by
+        obtain ⟨rest, hrest⟩ := createdBefore_eq_append initial txs hs.1
+        have hget : (createdBefore initial txs t)[k.val]'hlt
+            = (createdBefore initial txs s)[k] := by
           simp [hrest, List.getElem_append_left k.isLt]
         simp only [List.getElem_map, Fin.getElem_fin]
         rw [hget]
         exact hk⟩
 
 /-- Two different spends of nonzero value reveal different nullifiers. -/
-theorem nf_ne {initial : List (Entry params)} {txs : List (List (Instance params))}
+theorem nf_ne {initial : List (CreatedNote params)} {txs : List (List (Instance params))}
     (valid : Valid initial txs) {t : ℕ} {i i' : Fin (nonzeroSpendsUpTo txs t).length}
     (hne : i ≠ i')
   : (nonzeroSpendsUpTo txs t)[i].nf ≠ (nonzeroSpendsUpTo txs t)[i'].nf := by
@@ -199,14 +203,15 @@ theorem nf_ne {initial : List (Entry params)} {txs : List (List (Instance params
 
 /-- The spend at a position of the list of spends of nonzero value is pinned, or computes a
 balance-subset break. -/
-def pinAt {initial : List (Entry params)} {txs : List (List (Instance params))}
+def pinAt {initial : List (CreatedNote params)} {txs : List (List (Instance params))}
     (valid : Valid initial txs) (t : ℕ) (i : Fin (nonzeroSpendsUpTo txs t).length)
   : BalanceBreak params ⊕
       MultiPool.Pinned Spend.note (nonzeroSpendsUpTo txs t)
-        ((entriesBefore initial txs t).map Entry.note) i :=
+        ((createdBefore initial txs t).map CreatedNote.note) i :=
   let pinned : PinBreak params ⊕
-      { j : Fin ((entriesBefore initial txs t).map Entry.note).length //
-        ((entriesBefore initial txs t).map Entry.note)[j] = (nonzeroSpendsUpTo txs t)[i].note } :=
+      { j : Fin ((createdBefore initial txs t).map CreatedNote.note).length //
+        ((createdBefore initial txs t).map CreatedNote.note)[j]
+          = (nonzeroSpendsUpTo txs t)[i].note } :=
     pinSpend valid t (nonzeroSpendsUpTo txs t)[i] (List.getElem_mem _)
   match pinned with
   | .inl c => .inl (.pin c)
@@ -216,13 +221,13 @@ def pinAt {initial : List (Entry params)} {txs : List (List (Instance params))}
 valid ledger, the notes of nonzero value that the transactions of index at most `t` spend
 are among the positioned notes that the pool held before transaction `t`, with multiplicity.
 Otherwise the ledger computes a pinning break, or two sets of keys for one address. -/
-def balanceSubsetOrBreak {initial : List (Entry params)} {txs : List (List (Instance params))}
+def balanceSubsetOrBreak {initial : List (CreatedNote params)} {txs : List (List (Instance params))}
     (valid : Valid initial txs) (t : ℕ)
   : BalanceBreak params ⊕'
       ((↑((nonzeroSpendsUpTo txs t).map Spend.note) : Multiset Note)
-        ≤ ↑((entriesBefore initial txs t).map Entry.note)) :=
+        ≤ ↑((createdBefore initial txs t).map CreatedNote.note)) :=
   MultiPool.balanceSubsetOrBreak Spend.note (nonzeroSpendsUpTo txs t)
-    ((entriesBefore initial txs t).map Entry.note)
+    ((createdBefore initial txs t).map CreatedNote.note)
     (pinAt valid t)
     (fun i i' a a' hne heq =>
       have hnote : (nonzeroSpendsUpTo txs t)[i].note = (nonzeroSpendsUpTo txs t)[i'].note :=

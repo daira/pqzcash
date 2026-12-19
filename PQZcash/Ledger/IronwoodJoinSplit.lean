@@ -12,22 +12,22 @@ public import PQZcash.Ledger.Merkle
 # Pinning a spend of the IronwoodJoinSplit, and one nullifier for one note
 
 A spend of nonzero value by an instance of the IronwoodJoinSplit statement is *pinned*: it
-is the note at its position in the pool's tree, or the instance and the tree compute a
-break. `pinOrBreak` is that reduction. Two spends of one note reveal one nullifier, or the
+is the created note at its position, or the instance and the pool's created notes compute
+a break. `pinOrBreak` is that reduction. Two spends of one note reveal one nullifier, or the
 two instances compute a break: `nullifierEqOrBreak`. These are the two steps that
 `PQZcash.Ledger.MultiPool.balanceSubsetOrBreak` asks of each statement.
 
 ## The tree
 
-The tree at an anchor is a list of entries, one for each note created in the pool, in
-order. An entry is a note with the x-coordinate of its commitment. A note here is what a
-commitment opens to: the address, the value, `ρ`, `ψ`, and the commitment's randomness.
-The leaf of the entry at position `k` is the hash of `k`, that x-coordinate, and the note's
-`ρ`.
+The pool's rehashed tree at an anchor is a function of the list of created notes, one for
+each note created in the pool, in order. A created note is a note with the x-coordinate of
+its commitment. A note here is what a commitment opens to: the address, the value, `ρ`,
+`ψ`, and the commitment's randomness. The leaf of the created note at position `k` is the
+hash of `k`, that x-coordinate, and the note's `ρ`.
 
-An entry is an annotation, like a description's witness. For a note that an IronwoodJoinSplit
-created it is that instance's output. For a note that was in the pool before, it is taken
-as given.
+A created note is an annotation, like a description's witness. For a note that an
+IronwoodJoinSplit created it is that instance's output. For a note that was in the pool
+before, it is taken as given.
 
 ## The breaks
 
@@ -79,9 +79,9 @@ def createdNote (pub : JoinSplitPrimaryInput) (aux : JoinSplitAuxiliaryInput) (j
   psi := psiNew params pub aux j
   rcm := ⟨rcmNew params pub aux j, prfExpandScalar_lt params _ _⟩
 
-/-- The leaves of the tree of a list of entries. -/
-def leaves (entries : List (Entry params)) : List MerkleRehash :=
-  entries.mapIdx fun k e => params.rehashLeaf k e.cmx e.note.rho
+/-- The leaves of the rehashed tree of a list of created notes. -/
+def rehashedLeaves (created : List (CreatedNote params)) : List MerkleRehash :=
+  created.mapIdx fun k e => params.rehashLeaf k e.cmx e.note.rho
 
 /-- A spent note's commitment has the x-coordinate of `cm^old`. -/
 theorem spentNote_cmx {pub : JoinSplitPrimaryInput} {aux : JoinSplitAuxiliaryInput}
@@ -91,37 +91,39 @@ theorem spentNote_cmx {pub : JoinSplitPrimaryInput} {aux : JoinSplitAuxiliaryInp
   rw [sat.oldNoteCommitment i]
   rfl
 
-/-- **A spend is pinned, or computes a break.** An input of nonzero value of an instance of
-the IronwoodJoinSplit statement, whose anchor is the root of the tree of a list of entries,
-spends the note of the entry at its position. Otherwise the instance and the entries compute
-a `PinBreak`. -/
-def pinOrBreak (entries : List (Entry params)) {pub : JoinSplitPrimaryInput}
+/-- **A spend is pinned, or computes a break.** Take an input of nonzero value of an instance
+of the IronwoodJoinSplit statement, and a list of created notes with the instance's anchor
+as the root of its rehashed tree. The input spends the created note at its position.
+Otherwise the instance and the list compute a `PinBreak`. -/
+def pinOrBreak (created : List (CreatedNote params)) {pub : JoinSplitPrimaryInput}
     {aux : JoinSplitAuxiliaryInput} {d : JoinSplitDerived}
     (sat : JoinSplitConditions params pub aux d) (i : Fin 2) (hv : aux.vOld[i] ≠ 0)
-    (hroot : treeRoot params.rehashNode 32 0 (leaves params entries) = some pub.rtRehashed)
+    (hroot : treeRoot params.rehashNode 32 0 (rehashedLeaves params created)
+      = some pub.rtRehashed)
   : PinBreak params ⊕
-      { k : Fin entries.length // entries[k].note = spentNote params aux d i } :=
+      { k : Fin created.length // created[k].note = spentNote params aux d i } :=
   have hpath : pathRoot params.rehashNode (fun level => aux.path[i][level]?.join)
       (0 + aux.pos[i].val) (params.rehashLeaf aux.pos[i] (extract d.cmOld[i]) aux.rhoOld[i]) 32
       = some pub.rtRehashed := by
     rw [Nat.zero_add]
     exact (sat.merklePath i).resolve_left hv
-  let opened : NodeCollision params.rehashNode ⊕' ((leaves params entries)[aux.pos[i].val]?
-      = some (params.rehashLeaf aux.pos[i] (extract d.cmOld[i]) aux.rhoOld[i])) :=
-    leafOrCollision params.rehashNode 32 0 (leaves params entries)
+  let opened : NodeCollision params.rehashNode
+      ⊕' ((rehashedLeaves params created)[aux.pos[i].val]?
+        = some (params.rehashLeaf aux.pos[i] (extract d.cmOld[i]) aux.rhoOld[i])) :=
+    leafOrCollision params.rehashNode 32 0 (rehashedLeaves params created)
       (fun level => aux.path[i][level]?.join) aux.pos[i].val
       (params.rehashLeaf aux.pos[i] (extract d.cmOld[i]) aux.rhoOld[i]) pub.rtRehashed
       (Nat.dvd_zero _) aux.pos[i].isLt hpath hroot
   match opened with
   | .inl c => .inl (.node c)
   | .inr hleaf =>
-      if hlt : aux.pos[i].val < entries.length then
-        let e := entries[aux.pos[i].val]
+      if hlt : aux.pos[i].val < created.length then
+        let e := created[aux.pos[i].val]
         have heq : params.rehashLeaf aux.pos[i] e.cmx e.note.rho
             = params.rehashLeaf aux.pos[i] (extract d.cmOld[i]) aux.rhoOld[i] := by
           have := hleaf
-          simp only [leaves, List.getElem?_mapIdx, List.getElem?_eq_getElem hlt, Option.map_some,
-            Option.some.injEq] at this
+          simp only [rehashedLeaves, List.getElem?_mapIdx, List.getElem?_eq_getElem hlt,
+            Option.map_some, Option.some.injEq] at this
           exact this
         if hin : e.cmx = extract d.cmOld[i] ∧ e.note.rho = aux.rhoOld[i] then
           if hn : e.note = spentNote params aux d i then .inr ⟨⟨aux.pos[i].val, hlt⟩, hn⟩
@@ -135,11 +137,11 @@ def pinOrBreak (entries : List (Entry params)) {pub : JoinSplitPrimaryInput}
               not_and_or.mp hin, heq⟩)
       else
         absurd hleaf (by
-          simp [leaves, List.getElem?_eq_none (Nat.le_of_not_lt (by simpa using hlt))])
+          simp [rehashedLeaves, List.getElem?_eq_none (Nat.le_of_not_lt (by simpa using hlt))])
 
 /-! ## One note, one nullifier
 
-Two spends that are pinned to one entry spend one note. Their nullifiers are then equal,
+Two spends that are pinned to one created note spend one note. Their nullifiers are then equal,
 which consensus forbids, unless their nullifier keys differ. In that case the two instances
 hold two sets of keys for one address. Each set is derived from a spending key, and has a
 commitment to an incoming viewing key. The nullifier keys differ, and the two incoming

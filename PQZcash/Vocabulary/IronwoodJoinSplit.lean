@@ -10,9 +10,52 @@ public import PQZcash.Statements.IronwoodJoinSplit
 /-!
 # Notes of the Ironwood pool, and the breaks of the IronwoodJoinSplit's arguments
 
-A note as a commitment opens to it, an entry of the pool's tree, and the breaks that the
+A note as a commitment opens to it, a note created in the pool, and the breaks that the
 arguments about the IronwoodJoinSplit statement compute. The reductions that produce the
 breaks are in `PQZcash/Ledger/IronwoodJoinSplit.lean`.
+
+## What a created note is
+
+A *created note* is what the witness of a description holds for one of its outputs, with the
+x-coordinate of that output's commitment. The commitment is public. The witness is the
+description's annotation.
+
+The pool has two trees over the list of its created notes, in the order of the outputs. A
+leaf of the original tree is the commitment's x-coordinate. A leaf of the rehashed tree is a
+hash of the position, that x-coordinate, and the note's `ρ`. A spend by an Action opens the
+first, and a spend by the IronwoodJoinSplit opens the second. So a created note is common to
+both trees, and each tree's leaf is a function of the created note and its position.
+
+Consensus computes both trees from public data: a note's `ρ` is the nullifier that the
+creating description reveals, or a hash of one. Here a leaf's `ρ` is read from the created
+note. That it is the public value is a condition of each statement that creates a note.
+
+## Why that is well defined
+
+A created note is defined by the annotation, and not by the commitment. A commitment may have
+other openings, and an adversary who can find discrete logarithms can compute them. None of
+them is the created note. For an annotated ledger the term is well defined: each output
+belongs to one description, and that description has one witness. It is not a function of the
+public ledger.
+
+What gives an annotation its meaning is the knowledge-soundness extractor of the proof system
+of the description's statement. The annotation is what that extractor returns from the
+prover's run. Which statements are accepted depends on the block height
+(`PQZcash/Ledger/Balance.lean`, "Statements, proof systems, and lifetimes"). So what a witness
+holds for an output depends on when the output was made.
+
+* **Before the interim protocol**, an Action creates a note. The Action statement leaves the
+  note's randomness free. So its witness holds the note as a commitment opens to it, and does
+  not hold anything that the randomness is derived from. The extractor is Halo 2's, and it is
+  assumed that no adversary can find discrete logarithms while Actions are accepted. A prover
+  who could compute another opening of the same commitment at that time would have a
+  discrete-logarithm relation, which is zcash/ironwood's argument.
+* **Under the interim protocol**, an IronwoodJoinSplit or a ToIronwood statement creates a
+  note. Those statements derive the note's `ψ` and randomness from an `rseed`, by hashing.
+
+An annotation does not change after its description is accepted. What a later adversary
+computes for an earlier commitment is in the witness of a later description: it is the note
+that a spend opens the commitment to.
 -/
 
 @[expose] public section
@@ -48,8 +91,10 @@ deriving DecidableEq
 def Note.cmx (n : Note) : Option Fp :=
   (noteCommit params.toParams n.rcm.val n.gd n.pkd n.v.val n.rho n.psi).map extract
 
-/-- An entry of the pool's tree: a note, with the x-coordinate of its commitment. -/
-structure Entry where
+/-- A created note: what the witness of a description holds for one of its outputs, with the
+x-coordinate of the output's commitment. Both of the pool's trees are over the list of
+created notes. The module's docstring says what a witness's contents are based on. -/
+structure CreatedNote where
   /-- The note. -/
   note : Note
   /-- The x-coordinate of its commitment. -/
