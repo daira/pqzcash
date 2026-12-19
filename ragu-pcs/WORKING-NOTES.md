@@ -10153,6 +10153,9 @@ On the pages:
   commitments, since it could prune them. For the Sapling and Orchard pools it would need the note
   ciphertexts as well, which their rehashed leaves hold. The index could be downloaded, but it would
   be undesirable to need that.
+- The rule on anchors is for every pool. The rehashing of a closed pool's tree drops everything
+  after the pool's closure. So it is not assumed that nothing is appended between closure and the
+  activation, and a closed pool's rehashed tree is static.
 - An empty tree has no root. The Ironwood pool is not empty when its tree is rehashed. A later
   protocol with a new pool would need an anchor field to be able to refer to the empty tree. Its
   encoding is left open, since it is not an issue for the interim protocol.

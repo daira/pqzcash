@@ -11,8 +11,10 @@ to reduce circuit size.
 
 The Sprout pool was *closed to note creation* at NU7, by [ZIP 2003](https://zips.z.cash/zip-2003).
 We assume that the Sapling and Orchard pools have also been closed to note creation before
-activation of the interim PQ shielded protocol. Therefore these rehashed trees are static, which
-allows additional optimizations such as a Merkle cap and reduced tree depth.
+activation of the interim PQ shielded protocol. The rehashing of a closed pool's tree drops
+everything that was appended after the pool's closure, so we do not assume that nothing is appended
+between closure and activation. Therefore these rehashed trees are static, which allows additional
+optimizations such as a Merkle cap and reduced tree depth.
 
 The Ironwood pool's note commitment tree is also rehashed but remains dynamic. This can be
 implemented as follows: immediately preceding the upgrade, nodes maintain a parallel
@@ -39,11 +41,12 @@ is not used. The reason is different for the trees of the pools that are closed 
 that still grows.
 
 - **The trees of the closed pools.** Once a pool is closed to note creation, nobody chooses a leaf
-  of its tree. So an attack on the tree has to find a second input for a hash that is already in it,
-  and a digest of 256 bits is as strong against that as it is for one hash. That holds because every
-  hash in the trees has an address of its own, in the key: its pool, its layer, and its position. So
-  the number of targets is not multiplied across positions, and an attack on one hash is no easier
-  for there being many hashes in the trees. That is why they are addressed so.
+  that can be spent from, since the rehashing drops everything that was appended after closure. So
+  an attack on the rehashed tree has to find a second input for a hash that is already in it, and a
+  digest of 256 bits is as strong against that as it is for one hash. That holds because every hash
+  in the trees has an address of its own, in the key: its pool, its layer, and its position. So the
+  number of targets is not multiplied across positions, and an attack on one hash is no easier for
+  there being many hashes in the trees. That is why they are addressed so.
 - **The Ironwood pool's tree**, which still grows. There whoever adds notes chooses leaves, so an
   attack can be a collision, and a digest of 256 bits gives about 128 bits against one. Addressing
   does not change that: a collision has no target, so there was no number of targets to multiply. A
