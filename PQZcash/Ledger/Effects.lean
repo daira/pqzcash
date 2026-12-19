@@ -117,6 +117,12 @@ theorem nodup_positioned (l : List N) : (positioned l).Nodup := by
   rw [getElem_positioned, getElem_positioned] at heq
   exact absurd (congrArg Positioned.pos heq) (Nat.ne_of_lt hlt)
 
+/-- A note at a position is among a list's positioned notes exactly when the list has the note
+at that position. -/
+theorem mem_positioned_iff (l : List N) (k : ℕ) (n : N)
+  : (⟨k, n⟩ : Positioned N) ∈ positioned l ↔ l[k]? = some n := by
+  simp [positioned, List.mem_map, List.mk_mem_zipIdx_iff_getElem?]
+
 /-- The positioned outputs of a ledger in a pool: each created note at its leaf index. -/
 def positionedOutputs (ledger : TxLedger N NF) (p : ShieldedPool) : List (Positioned N) :=
   positioned (createdNotes ledger p)

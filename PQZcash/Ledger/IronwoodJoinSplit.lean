@@ -15,7 +15,8 @@ A spend of nonzero value by an instance of the IronwoodJoinSplit statement is *p
 is the created note at its position, or the instance and the pool's created notes compute
 a break. `pinOrBreak` is that reduction. Two spends of one note reveal one nullifier, or the
 two instances compute a break: `nullifierEqOrBreak`. These are the two steps that
-`PQZcash.Ledger.Model.balanceSubsetOrBreak` asks of each statement.
+`PQZcash.Ledger.Model.balanceSubsetOrBreak` asks of each statement. The second has a form for
+a note that an Action spent and that an instance spends again: `actionNullifierEqOrBreak`.
 
 ## The tree
 
@@ -223,6 +224,37 @@ def nullifierEqOrBreak {pub₁ pub₂ : JoinSplitPrimaryInput} {aux₁ aux₂ : 
           show (ivk aux₁ d₁ i₁).val • (aux₁.gdOld[i₁] : Point)
             = (ivk aux₂ d₂ i₂).val • (aux₁.gdOld[i₁] : Point)
           rw [h, hgd]
+        ne := hnk }
+
+/-- **An Action's spend and an IronwoodJoinSplit's spend of one note reveal one nullifier, or
+two sets of keys.** If an Action's spend and an input of an instance of the IronwoodJoinSplit
+statement spend one note, then they reveal one nullifier, or they compute an
+`ActionKeyBindingBreak`. -/
+def actionNullifierEqOrBreak (a : ActionSpend params) {pub : JoinSplitPrimaryInput}
+    {aux : JoinSplitAuxiliaryInput} {d : JoinSplitDerived}
+    (sat : JoinSplitConditions params pub aux d) (i : Fin 2)
+    (hnote : a.note = spentNote params aux d i)
+  : ActionKeyBindingBreak params ⊕' (a.nf = pub.nfOld[i]) :=
+  if hnk : a.nk = d.nk then
+    .inr (by
+      have hcm : d.cmOld[i] = a.cm := a.commitment _ (by rw [hnote]; exact sat.oldNoteCommitment i)
+      have hrho : a.note.rho = aux.rhoOld[i] := by rw [hnote]; rfl
+      have hpsi : a.note.psi = psiOld params aux i := by rw [hnote]; rfl
+      rw [a.nullifier, sat.nullifier i, hnk, hrho, hpsi, hcm])
+  else
+    .inl
+      { gd := aux.gdOld[i]
+        gd_ne := aux.gdOld[i].property
+        pkd := pkdOld aux d i
+        ak := a.ak
+        nk := a.nk
+        rivk := a.rivk
+        address := fun ivk hivk => by
+          have h := a.address ivk hivk
+          rw [hnote] at h
+          exact h
+        derived := derivedKeys params sat i
+        derived_pkd := rfl
         ne := hnk }
 
 end PQZcash.Ledger.IronwoodJoinSplit

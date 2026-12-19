@@ -10121,7 +10121,16 @@ one $\text{ρ}$, which the rehashed leaf fixes.
   which the model has only the notes created, taken as given. There is no separate list of notes
   given at the start, so a position is counted from the pool's start. An anchor is the tree at
   the end of the block preceding the activation, or of a later block, and `Valid` takes the
-  activation height. The spends that Actions made are not in the model.
+  activation height.
+- **The Actions' spends are in the pool's model.** A description can be an Action, with its spend as
+  the Action's witness had it (`ActionSpend`: the position, the note, the nullifier, the keys, and
+  three conditions of the Action statement) and the note that it creates. Balance-subset for the
+  Actions' spends is a hypothesis (`ActionsBalanceSubset`), which the user agreed to take as given
+  for now. It corresponds to zcash/ironwood's result, and nothing here relates it to that. The
+  pool's reduction then extends Balance-subset to all the spends, or computes a break.
+- **A note that an Action spent and that an instance spends again** has two nullifiers only if the
+  nullifier keys differ. That computes an `ActionKeyBindingBreak`: the Action's keys and a set of
+  derived keys for one address. It is an intermediate break, and no bound on it is proved.
 
 On the pages:
 
@@ -10161,18 +10170,22 @@ On the pages:
   encoding is left open, since it is not an issue for the interim protocol.
 - "Statement lifetimes", where it would be ambiguous what has a lifetime.
 - Working notes do not need commit hashes. A hash in prose has at least 12 characters.
+- zcash/pqzcash#60 has become unwieldy to review, and stops here. The rest of the stack that
+  zcash/pqzcash#59 began merges first, and #60 is then rebased onto it. That replaces the order of
+  merging in the first entry of this date.
 
 ### Next
 
-First, the case of a note that an Action spent, and that the IronwoodJoinSplit spends again. The
-two spends have one note, so their nullifiers differ only if their nullifier keys differ.
-Excluding that needs what the Action's witness held for each such spend, and a break of two sets
-of keys for one address, of which only one is derived from a spending key. The user confirmed
-this analysis. The expectation is that both eras' arguments bound that break, as for
-`NoteCommitBreak`. That needs proof, and neither bound is proved.
+Once the rest of that stack has merged, rebase zcash/pqzcash#60 onto main. Both add
+`PQZcash/TrustBoundary.lean`, and both change `lakefile.toml`, the manifest, `PQZcash.lean`, and the
+verification plan, so those will conflict.
 
-Then connect the pool's result to `BalanceSubset` of the model, with a description as a view of an
-instance.
+Then, in a later pull request: connect the pool's result to `BalanceSubset` of the model, with a
+description as a view of an instance.
+
+No reduction is made from the three intermediate breaks: `NoteCommitBreak`, `KeyBindingBreak`, and
+`ActionKeyBindingBreak`. For the last, the expectation is that both eras' arguments bound it, as for
+`NoteCommitBreak`. That needs proof (the user).
 
 Still open with the user:
 

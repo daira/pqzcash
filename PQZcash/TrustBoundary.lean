@@ -176,6 +176,7 @@ assert_computable PQZcash.Ledger.Model.positionedOutputs
 assert_computable PQZcash.Ledger.Model.blocksBefore
 assert_computable PQZcash.Ledger.Model.nonZeroSpends
 assert_axioms PQZcash.Ledger.Model.nodup_positioned
+assert_axioms PQZcash.Ledger.Model.mem_positioned_iff
 assert_axioms PQZcash.Ledger.Model.takeWhile_prefix_takeWhile
 assert_axioms PQZcash.Ledger.Model.blocksBefore_prefix_take
 
@@ -222,6 +223,8 @@ assert_computable PQZcash.Ledger.IronwoodJoinSplit.derivedKeys +choice
 assert_computable PQZcash.Ledger.IronwoodJoinSplit.nullifierEqOrBreak +choice
 assert_axioms PQZcash.Ledger.IronwoodJoinSplit.commitIvk_rivk
 assert_axioms PQZcash.Ledger.IronwoodJoinSplit.nullifierEqOrBreak
+assert_computable PQZcash.Ledger.IronwoodJoinSplit.actionNullifierEqOrBreak +choice
+assert_axioms PQZcash.Ledger.IronwoodJoinSplit.actionNullifierEqOrBreak
 
 /-! ## Key binding, ported from the Ironwood formalization (`Security/KeyBinding/Basic.lean`)
 
@@ -245,8 +248,10 @@ assert_axioms PQZcash.Security.KeyBinding.collision_mem_shifted_pm
 
 assert_computable PQZcash.Ledger.IronwoodPool.pinSpend +choice
 assert_computable PQZcash.Ledger.IronwoodPool.pinAt +choice
+assert_computable PQZcash.Ledger.IronwoodPool.clashBreak +choice
 assert_computable PQZcash.Ledger.IronwoodPool.balanceSubsetOrBreak +choice
 assert_axioms PQZcash.Ledger.IronwoodPool.createdBefore_eq_append
 assert_axioms PQZcash.Ledger.IronwoodPool.exists_anchor
 assert_axioms PQZcash.Ledger.IronwoodPool.nf_ne
+assert_axioms PQZcash.Ledger.IronwoodPool.action_positioned_ne
 assert_axioms PQZcash.Ledger.IronwoodPool.balanceSubsetOrBreak

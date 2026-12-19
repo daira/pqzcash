@@ -104,6 +104,28 @@ oracle, there are three cases.
 
 So a spend under the interim protocol needs the arguments of both eras. Which one applies
 depends on how the created note was made, which is what a created note records.
+
+## A note that an Action spent
+
+An `ActionSpend` is what the witness of an Action holds for its spend, as far as the arguments
+here use it: the position, the note, the nullifier, and the keys `ak`, `nk`, and `rivk`, with
+the conditions of the Action statement that tie them together. It is an annotation, as a
+created note is.
+
+A note that an Action spent can be spent again by the IronwoodJoinSplit only with another
+nullifier. The two spends have one note, so their nullifiers differ only if their nullifier
+keys differ. Then there are two sets of keys for the note's address. The Action's keys are tied
+to the address by a commitment, and the Action statement leaves them free otherwise. The
+IronwoodJoinSplit's keys are derived from a spending key. That is an `ActionKeyBindingBreak`.
+
+An adversary who can find discrete logarithms computes keys that meet the Action's condition for
+any address. So this is a break only because the Action's keys are those of an Action's witness,
+from while discrete logarithms were hard. The expectation is that the arguments of both eras
+bound it, as for a `NoteCommitBreak`. If the spending key was first hashed after the Action, the
+derived keys have to hit an address that is already fixed, which is the case that ZIP 2005's key
+binding is about. If it was hashed before, the Action's keys are a second opening of a
+commitment, computed while discrete logarithms were hard, which is zcash/ironwood's case. That
+needs proof, and no reduction from the break is made here.
 -/
 
 @[expose] public section
@@ -311,5 +333,68 @@ structure KeyBindingBreak where
   same : keys₁.ivk.val • gd = keys₂.ivk.val • gd
   /-- The nullifier keys differ. -/
   ne : keys₁.nk ≠ keys₂.nk
+
+/-! ## An Action's spend -/
+
+/-- A spend that an Action made from the pool, as the Action's witness had it: the position,
+the note, the nullifier, and the keys, with three conditions of the Action statement on them.
+It is an annotation, taken as given. The conditions are those of § 4.18.4 ‘Action Statement
+(Orchard)’ of the protocol specification, with `ak` for `Extract_ℙ(ak^ℙ)`. -/
+structure ActionSpend where
+  /-- The position that the witness gives for the note. -/
+  pos : ℕ
+  /-- The note. -/
+  note : Note
+  /-- The nullifier that the Action reveals. -/
+  nf : Fp
+  /-- `ak`. -/
+  ak : Fp
+  /-- `nk`. -/
+  nk : Fp
+  /-- `rivk`. -/
+  rivk : ℕ
+  /-- `cm^old`. -/
+  cm : Point
+  /-- Old note commitment integrity: the note's commitment is `cm^old`, or `⊥`. -/
+  commitment : ∀ c, noteCommit params.toParams note.rcm.val note.gd note.pkd note.v.val
+    note.rho note.psi = some c → c = cm
+  /-- Nullifier integrity: `nf^old = DeriveNullifier_nk(ρ^old, ψ^old, cm^old)`. -/
+  nullifier : nf = deriveNullifier params.toParams nk note.rho note.psi cm
+  /-- Diversified address integrity: `ivk = ⊥`, or `pk_d = [ivk] g_d`, where `ivk` is the
+  commitment to `ak` and `nk` under `rivk`. -/
+  address : ∀ ivk, commitIvk params.toParams rivk ak nk = some ivk → note.pkd = ivk.val • note.gd
+
+/-- An Action's keys and a set of keys derived from a spending key, for one address, with
+different nullifier keys.
+
+The Action's keys are those of an `ActionSpend`, with the Action statement's condition that
+ties them to the address. An adversary who can find discrete logarithms computes such keys for
+any address, so the structure by itself is not a break. It is one for keys that an Action's
+witness held while discrete logarithms were hard.
+
+This is an intermediate break. "A note that an Action spent" in the module's docstring says
+what is expected to bound it. No reduction from it is made here. -/
+structure ActionKeyBindingBreak where
+  /-- The address's `g_d`. -/
+  gd : Point
+  /-- `g_d` is not the identity. -/
+  gd_ne : gd ≠ 0
+  /-- The address's `pk_d`. -/
+  pkd : Point
+  /-- The Action's `ak`. -/
+  ak : Fp
+  /-- The Action's `nk`. -/
+  nk : Fp
+  /-- The Action's `rivk`. -/
+  rivk : ℕ
+  /-- The Action statement's condition on its keys: their commitment is `⊥`, or it is an
+  incoming viewing key that takes `g_d` to `pk_d`. -/
+  address : ∀ ivk, commitIvk params.toParams rivk ak nk = some ivk → pkd = ivk.val • gd
+  /-- The keys derived from a spending key. -/
+  derived : DerivedKeys params
+  /-- The derived incoming viewing key takes `g_d` to `pk_d`. -/
+  derived_pkd : pkd = derived.ivk.val • gd
+  /-- The nullifier keys differ. -/
+  ne : nk ≠ derived.nk
 
 end PQZcash.Vocabulary.IronwoodJoinSplit
