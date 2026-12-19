@@ -34,7 +34,8 @@ Consensus is two rules (`Valid`).
 
 The created notes at the start are the notes that the pool held before the first of these
 transactions, with the x-coordinate of each one's commitment. They are annotations, as an
-instance's witness is. Nothing is assumed of them here beyond that.
+instance's witness is, and each records how it was made. Nothing is assumed of them here
+beyond that.
 -/
 
 @[expose] public section
@@ -62,7 +63,7 @@ variable {params}
 
 /-- The created note of an instance's output `j`. -/
 def Instance.output (inst : Instance params) (j : Fin 2) : CreatedNote params where
-  note := createdNote params inst.pub inst.aux j
+  creation := .interim (createdTuple inst.pub inst.aux j)
   cmx := inst.pub.cmxNew[j]
   opens := inst.sat.newNoteCommitment j
 

@@ -10,9 +10,27 @@ public import PQZcash.Statements.IronwoodJoinSplit
 /-!
 # Notes of the Ironwood pool, and the breaks of the IronwoodJoinSplit's arguments
 
-A note as a commitment opens to it, a note created in the pool, and the breaks that the
-arguments about the IronwoodJoinSplit statement compute. The reductions that produce the
-breaks are in `PQZcash/Ledger/IronwoodJoinSplit.lean`.
+A note as a commitment opens to it, ZIP 2005's note tuple, a note created in the pool, and
+the breaks that the arguments about the IronwoodJoinSplit statement compute. The reductions
+that produce the breaks are in `PQZcash/Ledger/IronwoodJoinSplit.lean`.
+
+## Notes and note tuples
+
+A `Note` is what a note commitment opens to: `g_d`, `pk_d`, the value, `ρ`, `ψ`, and the
+randomness. It is the protocol specification's note, with `g_d` where that has the
+diversifier. It is the object that the arguments of both eras have in common.
+
+A `NoteTuple` is ZIP 2005's note tuple: the input of the hash `H^rcm`. It has an `rseed`
+where a note has its randomness. A tuple gives a note, by `NoteTuple.note`: `ψ` and the
+randomness are hashes of the tuple, as the statements of the interim protocol derive them.
+A note's randomness may instead be free. The witness of a statement that leaves it free
+holds a note and no tuple.
+
+Each is the input of what binds in its era. Before a quantum adversary the commitment binds,
+and its input is a note. After, the commitment does not bind and the hash does, and the
+hash's input is a tuple. Forgetting the tuple leaves the note. That is the bridge from an
+argument about tuples to zcash/ironwood's argument, which is about notes. What zcash/ironwood
+calls a note tuple is a `Note` here, since its own type for a note leaves the randomness out.
 
 ## What a created note is
 
@@ -42,20 +60,50 @@ What gives an annotation its meaning is the knowledge-soundness extractor of the
 of the description's statement. The annotation is what that extractor returns from the
 prover's run. Which statements are accepted depends on the block height
 (`PQZcash/Ledger/Balance.lean`, "Statements, proof systems, and lifetimes"). So what a witness
-holds for an output depends on when the output was made.
+holds for an output depends on when the output was made, and `Creation` has a case for each.
 
-* **Before the interim protocol**, an Action creates a note. The Action statement leaves the
-  note's randomness free. So its witness holds the note as a commitment opens to it, and does
-  not hold anything that the randomness is derived from. The extractor is Halo 2's, and it is
-  assumed that no adversary can find discrete logarithms while Actions are accepted. A prover
-  who could compute another opening of the same commitment at that time would have a
-  discrete-logarithm relation, which is zcash/ironwood's argument.
+* **Before the interim protocol**, an Action creates a note (`Creation.action`). The Action
+  statement leaves the note's randomness free. So its witness holds the note, and does not
+  hold anything that the randomness is derived from. The extractor is Halo 2's, in the
+  algebraic group model (AGM), and that note is what it returns. It is assumed that no
+  adversary can find discrete logarithms while Actions are accepted. So if another opening
+  of the same commitment can be computed from the prover's run, the two give a
+  discrete-logarithm relation in the AGM, which is zcash/ironwood's argument.
 * **Under the interim protocol**, an IronwoodJoinSplit or a ToIronwood statement creates a
-  note. Those statements derive the note's `ψ` and randomness from an `rseed`, by hashing.
+  note (`Creation.interim`). Those statements derive the note's `ψ` and randomness by
+  hashing. So the witness holds a note tuple, and the note is the one that the tuple gives.
 
 An annotation does not change after its description is accepted. What a later adversary
 computes for an earlier commitment is in the witness of a later description: it is the note
 that a spend opens the commitment to.
+
+## Why a created note records how it was made
+
+The argument about a spend needs it. Take a spend by the IronwoodJoinSplit that opens a
+created note's commitment to another note. That is a `NoteCommitBreak`. An adversary who can
+find discrete logarithms computes a second note for any commitment, with randomness of its
+choice. So two notes with one commitment are not a break for that adversary. What the spend
+adds is its tuple: the randomness of the spend's note is `H^rcm` of the tuple.
+
+How that bounds the break depends on how the created note was made, and when the spend's
+tuple was first hashed. No reduction from the break is made here. With `H^rcm` as a random
+oracle, there are three cases.
+
+* **The created note was made under the interim protocol.** Then it has a tuple too. The two
+  tuples differ, and their hashes satisfy an equation that the two notes fix. That is an
+  event of the kind of a collision. It needs the created note's tuple: an adversary who could
+  make a commitment for one note with free randomness could then spend another.
+* **It was made by an Action, and the spend's tuple was first hashed after that.** Then the
+  hash has to equal a value that the commitment and the spend's note fix. That is an event of
+  the kind of a preimage, and it is the case that ZIP 2005 bounds.
+* **It was made by an Action, and the spend's tuple was hashed before that.** Then two notes
+  for one commitment are computed from the adversary's run up to the Action: the created
+  note, which Halo 2's extractor returns, and the note of the spend's tuple, which is among
+  the queries to the hash by then. Forgetting the tuple, that is zcash/ironwood's break of
+  the note commitment, which gives a discrete-logarithm relation in the AGM.
+
+So a spend under the interim protocol needs the arguments of both eras. Which one applies
+depends on how the created note was made, which is what a created note records.
 -/
 
 @[expose] public section
@@ -91,16 +139,78 @@ deriving DecidableEq
 def Note.cmx (n : Note) : Option Fp :=
   (noteCommit params.toParams n.rcm.val n.gd n.pkd n.v.val n.rho n.psi).map extract
 
+/-- A scalar that the statement derives by `ToScalar^Orchard` is below the order of the
+group. -/
+theorem prfExpandScalar_lt (key t : List Bool) : prfExpandScalar params key t < q :=
+  Nat.mod_lt _ (by decide)
+
+/-- ZIP 2005's note tuple, `(rseed, noterepr)`: the input of `H^rcm`. `ψ` is computed. In
+every statement that derives a note, `noterepr` has `ψ = H^ψ_rseed(ρ)`, which is
+`NoteTuple.psi`. -/
+structure NoteTuple where
+  /-- `rseed`. -/
+  rseed : Vector Bool 256
+  /-- `g_d`. -/
+  gd : Point
+  /-- `pk_d`. -/
+  pkd : Point
+  /-- `v`. -/
+  v : Fin (2^64)
+  /-- `ρ`. -/
+  rho : Fp
+
+/-- `ψ = H^ψ_rseed(ρ)`, of the byte sequence of `ρ`. -/
+def NoteTuple.psi (t : NoteTuple) : Fp := hPsi params t.rseed.toList (i2lebsp 256 t.rho.val)
+
+/-- `rcm = H^rcm_rseed(noterepr)`, as an integer. -/
+def NoteTuple.rcm (t : NoteTuple) : ℕ :=
+  hRcm params t.rseed.toList
+    (noteRepr t.gd t.pkd t.v.val (i2lebsp 256 t.rho.val) (t.psi params))
+
+/-- The note that a tuple gives: the tuple without its `rseed`, with the `ψ` and the
+randomness that the statement derives from it. This forgets the tuple, and it is the bridge
+to an argument about notes. -/
+def NoteTuple.note (t : NoteTuple) : Note where
+  gd := t.gd
+  pkd := t.pkd
+  v := t.v
+  rho := t.rho
+  psi := t.psi params
+  rcm := ⟨t.rcm params, prfExpandScalar_lt params _ _⟩
+
+/-- How a note was created: what the witness of the creating description holds for it. The
+cases are the two kinds of statement that create notes in the pool, and the module's
+docstring says why a created note records which. -/
+inductive Creation where
+  /-- By an Action, before the interim protocol. The witness holds the note, with randomness
+  that the statement leaves free. -/
+  | action (note : Note)
+  /-- By a statement of the interim protocol. The witness holds a note tuple. -/
+  | interim (tuple : NoteTuple)
+
+/-- The note that was created. -/
+def Creation.note : Creation → Note
+  | .action note => note
+  | .interim tuple => tuple.note params
+
 /-- A created note: what the witness of a description holds for one of its outputs, with the
-x-coordinate of the output's commitment. Both of the pool's trees are over the list of
-created notes. The module's docstring says what a witness's contents are based on. -/
+x-coordinate of the output's commitment.
+
+It holds how the note was created, and so the note. The note is what a spend is compared
+with. How it was created is what bounds a spend of another note with the same commitment.
+The module's docstring says what a witness's contents are based on, why the term is well
+defined, and why the creation is recorded. -/
 structure CreatedNote where
-  /-- The note. -/
-  note : Note
-  /-- The x-coordinate of its commitment. -/
+  /-- How the note was created. -/
+  creation : Creation
+  /-- The x-coordinate of the note's commitment, which is public. -/
   cmx : Fp
   /-- The note's commitment has that x-coordinate. -/
-  opens : note.cmx params = some cmx
+  opens : (creation.note params).cmx params = some cmx
+
+variable {params} in
+/-- The note of a created note. -/
+def CreatedNote.note (c : CreatedNote params) : Note := c.creation.note params
 
 /-! ## Breaks -/
 
@@ -125,26 +235,26 @@ structure LeafCollision where
   /-- The outputs are equal. -/
   eq : params.rehashLeaf pos cmx rho = params.rehashLeaf pos cmx' rho'
 
-/-- Two different notes with one commitment x-coordinate.
+/-- A created note and the note tuple of a spend, which give two different notes with one
+`ρ` and one commitment x-coordinate.
 
-This is an intermediate break, and not a terminal one. An adversary who can find discrete
-logarithms computes two such notes when the randomness is free. What makes that hard is that
-a statement derives a note's randomness by hashing the note. This structure does not record
-how either note's randomness was derived, and the reduction that uses the derivation is not
-made here. -/
+Forgetting the tuple, and how the note was created, leaves two different notes with one
+commitment x-coordinate: `created.note` and `spend.note`. That is zcash/ironwood's break.
+
+This is an intermediate break. What bounds it depends on how the created note was made, and
+"Why a created note records how it was made" in the module's docstring has the cases. No
+reduction from it is made here. -/
 structure NoteCommitBreak where
-  /-- The first note. -/
-  note : Note
-  /-- The second note. -/
-  note' : Note
-  /-- The x-coordinate of both commitments. -/
-  cmx : Fp
+  /-- The created note. -/
+  created : CreatedNote params
+  /-- The tuple of the spend's note. -/
+  spend : NoteTuple
+  /-- The two notes have one `ρ`, since the rehashed leaf holds `ρ`. -/
+  rho_eq : created.note.rho = spend.rho
   /-- The notes differ. -/
-  ne : note ≠ note'
-  /-- The first note's commitment has that x-coordinate. -/
-  opens : note.cmx params = some cmx
-  /-- The second note's commitment has that x-coordinate. -/
-  opens' : note'.cmx params = some cmx
+  ne : created.note ≠ spend.note params
+  /-- The spend's note's commitment has the x-coordinate of the created note's. -/
+  opens : (spend.note params).cmx params = some created.cmx
 
 /-- A pinning break: what a spend computes when it is not pinned. -/
 inductive PinBreak where
@@ -152,7 +262,8 @@ inductive PinBreak where
   | node (c : NodeCollision params.rehashNode)
   /-- A collision in the hash of a leaf. -/
   | leaf (c : LeafCollision params)
-  /-- Two different notes with one commitment x-coordinate. -/
+  /-- A created note and a spend's tuple, which give two notes with one commitment
+  x-coordinate. -/
   | noteCommit (c : NoteCommitBreak params)
 
 /-- A set of keys as the statement derives it from a spending key, with the incoming viewing

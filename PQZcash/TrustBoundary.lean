@@ -196,6 +196,10 @@ assert_axioms PQZcash.Ledger.Merkle.leafOrCollision
 
 /-! ## Pinning a spend of the IronwoodJoinSplit (`Ledger/IronwoodJoinSplit.lean`) -/
 
+assert_computable PQZcash.Vocabulary.IronwoodJoinSplit.NoteTuple.note +choice
+assert_computable PQZcash.Vocabulary.IronwoodJoinSplit.Creation.note +choice
+assert_computable PQZcash.Ledger.IronwoodJoinSplit.spentTuple +choice
+assert_computable PQZcash.Ledger.IronwoodJoinSplit.createdTuple +choice
 assert_computable PQZcash.Ledger.IronwoodJoinSplit.pinOrBreak +choice
 assert_axioms PQZcash.Ledger.IronwoodJoinSplit.spentNote_cmx
 assert_axioms PQZcash.Ledger.IronwoodJoinSplit.pinOrBreak

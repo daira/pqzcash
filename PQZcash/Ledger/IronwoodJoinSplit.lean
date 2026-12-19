@@ -20,14 +20,15 @@ two instances compute a break: `nullifierEqOrBreak`. These are the two steps tha
 ## The tree
 
 The pool's rehashed tree at an anchor is a function of the list of created notes, one for
-each note created in the pool, in order. A created note is a note with the x-coordinate of
-its commitment. A note here is what a commitment opens to: the address, the value, `ρ`,
-`ψ`, and the commitment's randomness. The leaf of the created note at position `k` is the
-hash of `k`, that x-coordinate, and the note's `ρ`.
+each note created in the pool, in order. A created note has a note and the x-coordinate of
+the note's commitment. A note here is what a commitment opens to: the address, the value,
+`ρ`, `ψ`, and the commitment's randomness. The leaf of the created note at position `k` is
+the hash of `k`, that x-coordinate, and the note's `ρ`.
 
-A created note is an annotation, like a description's witness. For a note that an
-IronwoodJoinSplit created it is that instance's output. For a note that was in the pool
-before, it is taken as given.
+A created note is an annotation, like a description's witness, and it records how the note
+was created (`PQZcash/Vocabulary/IronwoodJoinSplit.lean`). For a note that an
+IronwoodJoinSplit created, it is that instance's output, with its note tuple. For a note
+that was in the pool before, it is taken as given.
 
 ## The breaks
 
@@ -37,13 +38,13 @@ A spend that is not pinned computes one of three things.
   path does not open the tree's leaf at its position.
 * A collision in the hash of a leaf, when it opens that leaf with another x-coordinate or
   another `ρ`.
-* Two different notes with one commitment x-coordinate, when it opens that leaf with the
-  same x-coordinate and `ρ`, as another note.
+* A `NoteCommitBreak`, when it opens that leaf with the same x-coordinate and `ρ`, as
+  another note. It holds the created note and the spend's note tuple.
 
-The third is not a break of a standard assumption for an adversary who can find discrete
-logarithms. What makes it hard is that the statement derives each note's randomness by
-hashing the note. That argument is ZIP 2005's, and it is not here: this file computes the
-two notes.
+Two notes with one commitment are not a break for an adversary who can find discrete
+logarithms. What bounds the third depends on the spend's tuple, and on how the created note
+was made. The vocabulary's module has the cases. No reduction from it is made here: this
+file computes the break.
 -/
 
 @[expose] public section
@@ -55,29 +56,26 @@ open Orchard.Spec Halo2.Gadgets Halo2.Gadgets.Pasta Halo2.Gadgets.Ecc
 
 variable (params : JoinSplitParams)
 
-/-- A scalar that the statement derives by `ToScalar^Orchard` is below the order of the
-group. -/
-theorem prfExpandScalar_lt (key t : List Bool) : prfExpandScalar params key t < q :=
-  Nat.mod_lt _ (by decide)
-
-/-- The note that an instance's input `i` spends. -/
-def spentNote (aux : JoinSplitAuxiliaryInput) (d : JoinSplitDerived) (i : Fin 2) : Note where
+/-- The note tuple of an instance's input `i`. -/
+def spentTuple (aux : JoinSplitAuxiliaryInput) (d : JoinSplitDerived) (i : Fin 2) : NoteTuple where
+  rseed := aux.rseedOld[i]
   gd := aux.gdOld[i]
   pkd := pkdOld aux d i
   v := aux.vOld[i]
   rho := aux.rhoOld[i]
-  psi := psiOld params aux i
-  rcm := ⟨rcmOld params aux d i, prfExpandScalar_lt params _ _⟩
 
-/-- The note that an instance's output `j` creates. -/
-def createdNote (pub : JoinSplitPrimaryInput) (aux : JoinSplitAuxiliaryInput) (j : Fin 2)
-  : Note where
+/-- The note that an instance's input `i` spends: the note of its tuple. -/
+def spentNote (aux : JoinSplitAuxiliaryInput) (d : JoinSplitDerived) (i : Fin 2) : Note :=
+  (spentTuple aux d i).note params
+
+/-- The note tuple of an instance's output `j`. Its `ρ` is the nullifier of input `j`. -/
+def createdTuple (pub : JoinSplitPrimaryInput) (aux : JoinSplitAuxiliaryInput) (j : Fin 2)
+  : NoteTuple where
+  rseed := aux.rseedNew[j]
   gd := aux.gdNew[j]
   pkd := aux.pkdNew[j]
   v := aux.vNew[j]
   rho := pub.nfOld[j]
-  psi := psiNew params pub aux j
-  rcm := ⟨rcmNew params pub aux j, prfExpandScalar_lt params _ _⟩
 
 /-- The leaves of the rehashed tree of a list of created notes. -/
 def rehashedLeaves (created : List (CreatedNote params)) : List MerkleRehash :=
@@ -87,7 +85,8 @@ def rehashedLeaves (created : List (CreatedNote params)) : List MerkleRehash :=
 theorem spentNote_cmx {pub : JoinSplitPrimaryInput} {aux : JoinSplitAuxiliaryInput}
     {d : JoinSplitDerived} (sat : JoinSplitConditions params pub aux d) (i : Fin 2)
   : (spentNote params aux d i).cmx params = some (extract d.cmOld[i]) := by
-  simp only [Note.cmx, spentNote]
+  show (noteCommit params.toParams (rcmOld params aux d i) aux.gdOld[i] (pkdOld aux d i)
+    aux.vOld[i] aux.rhoOld[i] (psiOld params aux i)).map extract = some (extract d.cmOld[i])
   rw [sat.oldNoteCommitment i]
   rfl
 
@@ -129,8 +128,11 @@ def pinOrBreak (created : List (CreatedNote params)) {pub : JoinSplitPrimaryInpu
           if hn : e.note = spentNote params aux d i then .inr ⟨⟨aux.pos[i].val, hlt⟩, hn⟩
           else
             .inl (.noteCommit
-              ⟨e.note, spentNote params aux d i, e.cmx, hn, e.opens,
-                hin.1 ▸ spentNote_cmx params sat i⟩)
+              { created := e
+                spend := spentTuple aux d i
+                rho_eq := hin.2
+                ne := hn
+                opens := hin.1 ▸ spentNote_cmx params sat i })
         else
           .inl (.leaf
             ⟨aux.pos[i], e.cmx, e.note.rho, extract d.cmOld[i], aux.rhoOld[i],
