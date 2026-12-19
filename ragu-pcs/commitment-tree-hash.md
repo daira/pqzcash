@@ -48,8 +48,9 @@ that still grows.
   statements cannot make a note commitment longer. ZIP 2005's bounds for the binding of a note and
   for a nullifier are of the same size.
 
-The leaves of the closed pools' trees are bounded in the same way: a note commitment of those pools
-is 256 bits or one field element.
+The leaves of the closed pools' trees are bounded in the same way. A Sprout leaf is a note
+commitment of 256 bits. A Sapling or Orchard leaf is a hash of 256 bits, and the note
+commitment that it hashes is one field element.
 
 ### What has been analysed
 
@@ -71,7 +72,9 @@ proof system is the same for these statements as for any other.
 
 Define $\mathsf{MerkleRehashNode^{pool}} = \mathbb{B}^{{\kern-0.1em\tiny\mathbb{Y}}[32]}$.
 
-The type of a leaf is chosen by the pool-specific statement, and is assumed to be a byte sequence.
+A leaf has the same type, so a leaf is 32 bytes as a hash is. What a leaf holds is chosen by the
+pool-specific statement. It is a note commitment for the Sprout pool, and a hash for each of the
+other pools.
 
 We assume that $\mathsf{MerkleRehashDepth^{pool}} \leq 32$ for all pools, and so a 32-bit position
 is sufficient to address all leaves.
@@ -118,6 +121,49 @@ Note: $l$ is not the layer number as defined in §3.8 ‘Note Commitment Trees�
 from $0$ at the root. It is $\mathsf{MerkleRehashDepth^{pool}} - 1 - \mathsf{layer}$, which is
 the same encoding convention used in Sapling, Orchard, and Ironwood's original note commitment
 trees.
+
+## Merkle paths
+
+A *Merkle path* of depth $d$ is a sequence $\mathsf{path}_{0..d-1}$, with one entry for each layer
+of hashes. An entry is a value of type $\mathsf{MerkleRehashNode^{pool}}$, or $\bot$.
+
+Let $\mathsf{M}_0$ be a leaf at position $\mathsf{pos}$, where $\mathsf{pos} < 2^d$. A path gives a
+node $\mathsf{M}_l$ on each layer above it. The entry $\mathsf{path}_l$ is the sibling of
+$\mathsf{M}_l$, or $\bot$ if $\mathsf{M}_l$ has no sibling. At layer $0$ the sibling is a leaf,
+which has the type of a hash.
+
+Let $\mathsf{pos}_l = \lfloor \mathsf{pos} / 2^{l+1} \rfloor \cdot 2^{l+1}$. That is the position of
+the leftmost descendant leaf of the parent of $\mathsf{M}_l$. Bit $l$ of $\mathsf{pos}$, counting
+from the least significant, says whether $\mathsf{M}_l$ is a left child or a right child. Then
+$\mathsf{M}_{l+1}$ is:
+
+* $\mathsf{MerkleRehash^{pool}}(l, \mathsf{pos}_l, \mathsf{M}_l \,||\, \mathsf{path}_l)$, if the bit
+  is $0$ and $\mathsf{path}_l \neq \bot$;
+* $\mathsf{MerkleRehash^{pool}}(l, \mathsf{pos}_l, \mathsf{M}_l)$, if the bit is $0$ and
+  $\mathsf{path}_l = \bot$;
+* $\mathsf{MerkleRehash^{pool}}(l, \mathsf{pos}_l, \mathsf{path}_l \,||\, \mathsf{M}_l)$, if the bit
+  is $1$ and $\mathsf{path}_l \neq \bot$.
+
+A right child always has a sibling. So if the bit is $1$ and $\mathsf{path}_l = \bot$, then
+$\mathsf{M}_{l+1}$ is not defined.
+
+$(\mathsf{path}, \mathsf{pos})$ is a *valid Merkle path of depth $d$ from $\mathsf{M}_0$ to
+$\mathsf{rt}$* when every $\mathsf{M}_l$ is defined and $\mathsf{M}_d = \mathsf{rt}$.
+
+Which entries are $\bot$ follows from $\mathsf{pos}$ and the position of the tree's last leaf,
+$\mathsf{last}$. On the last leaf's own path, the entry of layer $l$ is $\bot$ exactly when bit $l$
+of $\mathsf{last}$ is $0$. For another leaf, let $k$ be the highest bit at which $\mathsf{pos}$ and
+$\mathsf{last}$ differ. Above layer $k$ the two positions have the same bits, and the entry of a
+layer is $\bot$ exactly when that bit is $0$. At layer $k$ and below, every node on the path has a
+sibling.
+
+A statement does not take $\mathsf{last}$ as an input, and does not check a path's $\bot$ entries
+against it. It does not need to. A node with a right child and a node without one hash inputs of
+different lengths. Suppose that a path has no sibling where the tree has one, or a sibling where the
+tree has none. Then it has the tree's root only if the hash has a collision. `leafOrCollision` in
+[`PQZcash/Ledger/Merkle.lean`](https://github.com/zcash/pqzcash/blob/main/PQZcash/Ledger/Merkle.lean)
+is that argument. A path that has the root of a tree opens the tree's leaf at its position, or
+computes a collision in the hash of a node.
 
 ## References
 
