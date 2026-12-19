@@ -29,7 +29,9 @@ commands are CompElliptic's, and its `TrustBoundary.lean` explains the tiers.
 Entries with no flag rest on Lean's three standard axioms alone. An entry with
 `+native(pallasBase)` also trusts one compiled check, about the order of the root of unity
 that the Pallas base field's square roots use. It enters through the definition of the
-simplified SWU map's parameters, not through any proof step in this repository.
+simplified SWU map's parameters. It also enters through one of CompElliptic's lemmas about
+that map, `sqrtRatio_true_iff`: the map's test for a square accepts every square. The proof
+that the map's other candidate is off the curve uses that lemma.
 -/
 
 /-! ## The hash to the twist (`ToIronwood/HashToTwist.lean`) -/
@@ -46,11 +48,9 @@ assert_axioms PQZcash.ToIronwood.extractP_ne_hashToTwistX +native(
 /-! ## ρ-uniqueness across the statements (`ToIronwood/RhoUniqueness.lean`) -/
 
 assert_computable PQZcash.ToIronwood.RhoSource.key +choice
-assert_axioms PQZcash.ToIronwood.collisionOfRhoEq +native(
+assert_computable PQZcash.ToIronwood.collisionOfRhoEq +choice +native(
   CompElliptic.Fields.Pasta.pallasBase)
-assert_axioms PQZcash.ToIronwood.rho_nodup +native(
-  CompElliptic.Fields.Pasta.pallasBase)
-assert_axioms PQZcash.Vocabulary.HashToTwist.HashToTwistCollision.classify +native(
+assert_computable PQZcash.Vocabulary.HashToTwist.HashToTwistCollision.classify +choice +native(
   CompElliptic.Fields.Pasta.pallasBase)
 
 /-! ## Multi-pool balance integrity (`Ledger/Balance.lean`) -/

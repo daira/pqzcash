@@ -29,8 +29,14 @@ sketches the security argument:
 
 `HashToTwistCollision.classify` then says what a collision is in terms of the hash to the
 field: two messages with one hash, a message whose hash is `0`, or two field elements with
-one image under `Pallas.mapToTwistX`. The first two are events about the hash to the field
-alone. The third is a property of the map, which is few-to-one.
+one image under `Pallas.mapToTwistX`. All three are events about the hash to the field. In
+the third, the two field elements are outputs of the hash that the map sends to one value.
+The map sends at most 24 field elements to one value, by the count on the book's page.
+
+No statement here assumes that a collision does not exist. One always exists, since the
+messages are unbounded and the field is finite. An argument that uses these reductions
+bounds the probability that an adversary computes one, and
+`PQZcash/Vocabulary/HashToTwist.lean` gives the bound for each event.
 
 This follows the convention of the Ironwood formalization: a violation computes a break, as
 data, and no probability or hardness assumption appears here.
@@ -83,17 +89,6 @@ def collisionOfRhoEq (hconst : ∀ pool, ConstantDefined hashToField pool)
       absurd heq.symm (extractP_ne_hashToTwistX (hconst pool) nf P)
   | .old pool₁ nf₁, .old pool₂ nf₂, hne, heq =>
       ⟨pool₁, nf₁, pool₂, nf₂, fun h => hne (congrArg Sum.inr h), heq⟩
-
-/-- **ρ-uniqueness.** If no collision in the hash to the twist exists, then spends with
-pairwise different keys give outputs with pairwise different ρ. -/
-theorem rho_nodup (hconst : ∀ pool, ConstantDefined hashToField pool)
-    (hno : IsEmpty (HashToTwistCollision hashToField)) {spends : List RhoSource}
-    (hkeys : (spends.map RhoSource.key).Nodup)
-  : (spends.map (RhoSource.rho hashToField)).Nodup := by
-  have hinj := List.inj_on_of_nodup_map hkeys
-  refine List.Nodup.map_on (fun x hx y hy hxy => hinj hx hy ?_) (List.Nodup.of_map _ hkeys)
-  by_contra hne
-  exact hno.false (collisionOfRhoEq hconst hne hxy)
 
 /-- **What a collision in the hash to the twist is.** One of its two messages hashes to
 `0`, or the two messages have one hash to the field, or their hashes are two different

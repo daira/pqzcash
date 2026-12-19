@@ -34,7 +34,9 @@ so neither follows from a curve's order.
 
 **One fact is checked by compiled code** and not by Lean's kernel: the order of the root of unity
 that square roots in Pallas's base field use. It enters through the definition of the simplified SWU
-map's parameters, and no proof step uses it.
+map's parameters. One step of the proof rests on it too, in CompElliptic: that the map's test for a
+square accepts every square. The proof that the map's other candidate is off the curve uses that
+step.
 [`PQZcash/TrustBoundary.lean`](https://github.com/zcash/pqzcash/blob/main/PQZcash/TrustBoundary.lean)
 states it, and the build fails if the theorem comes to rest on more.
 

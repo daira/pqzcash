@@ -80,7 +80,16 @@ def hashToTwistX (pool : OldPool) (nf : List UInt8) : PallasBaseField :=
 is not `0`, so that the constant is itself a value of the map at a nonzero input. -/
 def ConstantDefined (pool : OldPool) : Prop := hashToField pool.poolid ≠ 0
 
-/-! ## Breaks -/
+/-! ## Breaks
+
+A break is data, and a structure below is not a claim that its data cannot exist. Messages
+are unbounded and the field is finite, so each structure has inhabitants for every
+`hashToField`. What an argument assumes is that an adversary cannot compute one.
+
+The security sketch models the hash to the field as a random oracle. Let `p` be the size
+of the field, and consider an adversary that makes `q` queries to the oracle. The docstrings
+of the three terminal breaks give the probability of each event for that adversary. The lift
+of these bounds to a quantum adversary is not done. -/
 
 /-- A collision in the hash to the twist, as data: two different inputs with one result. -/
 structure HashToTwistCollision where
@@ -101,21 +110,29 @@ variable {hashToField} in
 def HashToTwistCollision.msg₂ (c : HashToTwistCollision hashToField) : List UInt8 :=
   c.pool₂.poolid ++ c.nf₂
 
-/-- Two messages with one hash to the field, as data. -/
+/-- Two messages with one hash to the field, as data. For a random oracle, the probability
+that two of the `q` queries have the same answer is at most `q (q - 1) / (2 p)`. -/
 structure FieldHashCollision where
   msg₁ : List UInt8
   msg₂ : List UInt8
   ne : msg₁ ≠ msg₂
   eq : hashToField msg₁ = hashToField msg₂
 
-/-- A message that a spend hashes, whose hash to the field is `0`, as data. -/
+/-- A message that a spend hashes, whose hash to the field is `0`, as data. For a random
+oracle, the probability that one of the `q` queries has the answer `0` is at most `q / p`. -/
 structure ZeroPreimage where
   pool : OldPool
   nf : List UInt8
   eq : hashToField (pool.poolid ++ nf) = 0
 
-/-- Two different field elements, neither `0`, with one image under the map to the twist,
-as data. Each is the hash to the field of a message. -/
+/-- Two messages whose hashes to the field are different, and neither `0`, with one image
+under the map to the twist, as data.
+
+This is an event about the hash to the field, and not only a property of the map, because
+both field elements are outputs of the hash. The map sends at most 24 field elements to one
+value. That count is from the book's page on ρ, and is not proved here. So for a random
+oracle, the probability that two of the `q` queries have different answers with one image is
+at most `23 q (q - 1) / (2 p)`. -/
 structure MapCollision where
   msg₁ : List UInt8
   msg₂ : List UInt8
