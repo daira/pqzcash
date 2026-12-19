@@ -14,8 +14,8 @@ import Mathlib.Data.Nat.Find
 
 A ledger of instances of the IronwoodJoinSplit statement, each annotated with a witness that
 satisfies the statement, on top of a pool whose earlier notes are taken as given. For such a
-ledger that is valid by consensus, the notes of nonzero value that the transactions of index
-at most `t` spend are among the positioned notes that the pool held before transaction `t`,
+ledger that is valid by consensus, the spends of nonzero value that the transactions of index
+at most `t` make are among the positioned notes that the pool held before transaction `t`,
 with multiplicity, or the ledger computes a break (`balanceSubsetOrBreak`).
 
 ## The model
@@ -80,6 +80,9 @@ structure Spend (params : JoinSplitParams) where
 
 /-- The note that a spend spends. -/
 def Spend.note (r : Spend params) : Note := spentNote params r.inst.aux r.inst.d r.i
+
+/-- The position that a spend's witness gives for its note. -/
+def Spend.pos (r : Spend params) : ℕ := r.inst.aux.pos[r.i].val
 
 /-- The nullifier that a spend reveals. -/
 def Spend.nf (r : Spend params) : Fp := r.inst.pub.nfOld[r.i]
@@ -156,13 +159,12 @@ inductive BalanceBreak (params : JoinSplitParams) where
   /-- Two spends of one note with two nullifiers. -/
   | key (c : KeyBindingBreak params)
 
-/-- A spend of nonzero value is pinned to a positioned note of the pool before transaction
-`t`, or computes a pinning break. -/
+/-- A spend of nonzero value is pinned among the notes created before transaction `t`, or
+computes a pinning break. -/
 def pinSpend {initial : List (CreatedNote params)} {txs : List (List (Instance params))}
     (valid : Valid initial txs) (t : ℕ) (r : Spend params) (hr : r ∈ nonzeroSpendsUpTo txs t)
-  : PinBreak params ⊕
-      { j : Fin ((createdBefore initial txs t).map CreatedNote.note).length //
-        ((createdBefore initial txs t).map CreatedNote.note)[j] = r.note } :=
+  : PinBreak params ⊕'
+      Model.Pinned Spend.pos Spend.note ((createdBefore initial txs t).map CreatedNote.note) r :=
   have hmem : r ∈ spendsUpTo txs t ∧ r.value ≠ 0 := by
     simpa [nonzeroSpendsUpTo] using hr
   have hex := exists_anchor valid hmem.1
@@ -171,19 +173,14 @@ def pinSpend {initial : List (CreatedNote params)} {txs : List (List (Instance p
   have hv : r.inst.aux.vOld[r.i] ≠ 0 := fun h => hmem.2 (by simp [Spend.value, h])
   match pinOrBreak params (createdBefore initial txs s) r.inst.sat r.i hv hs.2 with
   | .inl c => .inl c
-  | .inr ⟨k, hk⟩ =>
-      have hlt : k.val < (createdBefore initial txs t).length := by
+  | .inr hpin =>
+      .inr (by
         obtain ⟨rest, hrest⟩ := createdBefore_eq_append initial txs hs.1
-        rw [hrest, List.length_append]
-        omega
-      .inr ⟨⟨k.val, by simpa using hlt⟩, by
-        obtain ⟨rest, hrest⟩ := createdBefore_eq_append initial txs hs.1
-        have hget : (createdBefore initial txs t)[k.val]'hlt
-            = (createdBefore initial txs s)[k] := by
-          simp [hrest, List.getElem_append_left k.isLt]
-        simp only [List.getElem_map, Fin.getElem_fin]
-        rw [hget]
-        exact hk⟩
+        obtain ⟨hlt, _⟩ := List.getElem?_eq_some_iff.mp hpin
+        show ((createdBefore initial txs t).map CreatedNote.note)[r.inst.aux.pos[r.i].val]?
+          = some r.note
+        rw [hrest, List.map_append, List.getElem?_append_left hlt]
+        exact hpin)
 
 /-- Two different spends of nonzero value reveal different nullifiers. -/
 theorem nf_ne {initial : List (CreatedNote params)} {txs : List (List (Instance params))}
@@ -202,37 +199,38 @@ theorem nf_ne {initial : List (CreatedNote params)} {txs : List (List (Instance 
     (hi := by simp) (hj := by simp)).mp (by simpa using heq)
   exact Fin.ext h
 
-/-- The spend at a position of the list of spends of nonzero value is pinned, or computes a
+/-- The spend at an index of the list of spends of nonzero value is pinned, or computes a
 balance-subset break. -/
 def pinAt {initial : List (CreatedNote params)} {txs : List (List (Instance params))}
     (valid : Valid initial txs) (t : ℕ) (i : Fin (nonzeroSpendsUpTo txs t).length)
-  : BalanceBreak params ⊕
-      Model.Pinned Spend.note (nonzeroSpendsUpTo txs t)
-        ((createdBefore initial txs t).map CreatedNote.note) i :=
-  let pinned : PinBreak params ⊕
-      { j : Fin ((createdBefore initial txs t).map CreatedNote.note).length //
-        ((createdBefore initial txs t).map CreatedNote.note)[j]
-          = (nonzeroSpendsUpTo txs t)[i].note } :=
+  : BalanceBreak params ⊕'
+      Model.Pinned Spend.pos Spend.note ((createdBefore initial txs t).map CreatedNote.note)
+        (nonzeroSpendsUpTo txs t)[i] :=
+  let pinned : PinBreak params ⊕'
+      Model.Pinned Spend.pos Spend.note ((createdBefore initial txs t).map CreatedNote.note)
+        (nonzeroSpendsUpTo txs t)[i] :=
     pinSpend valid t (nonzeroSpendsUpTo txs t)[i] (List.getElem_mem _)
   match pinned with
   | .inl c => .inl (.pin c)
   | .inr a => .inr a
 
 /-- **Balance-subset for the Ironwood pool under the IronwoodJoinSplit, or a break.** For a
-valid ledger, the notes of nonzero value that the transactions of index at most `t` spend
-are among the positioned notes that the pool held before transaction `t`, with multiplicity.
-Otherwise the ledger computes a pinning break, or two sets of keys for one address. -/
-def balanceSubsetOrBreak {initial : List (CreatedNote params)} {txs : List (List (Instance params))}
-    (valid : Valid initial txs) (t : ℕ)
+valid ledger, *either* the spends of nonzero value that the transactions of index at most `t`
+make are among the positioned notes that the pool held before transaction `t`, with
+multiplicity, *or* the ledger computes a pinning break, or two sets of keys for one
+address. -/
+def balanceSubsetOrBreak {initial : List (CreatedNote params)}
+    {txs : List (List (Instance params))} (valid : Valid initial txs) (t : ℕ)
   : BalanceBreak params ⊕'
-      ((↑((nonzeroSpendsUpTo txs t).map Spend.note) : Multiset Note)
-        ≤ ↑((createdBefore initial txs t).map CreatedNote.note)) :=
-  Model.balanceSubsetOrBreak Spend.note (nonzeroSpendsUpTo txs t)
+      ((↑((nonzeroSpendsUpTo txs t).map fun r => (⟨r.pos, r.note⟩ : Model.Positioned Note))
+          : Multiset (Model.Positioned Note))
+        ≤ ↑(Model.positioned ((createdBefore initial txs t).map CreatedNote.note))) :=
+  Model.balanceSubsetOrBreak Spend.pos Spend.note (nonzeroSpendsUpTo txs t)
     ((createdBefore initial txs t).map CreatedNote.note)
     (pinAt valid t)
-    (fun i i' a a' hne heq =>
+    (fun i i' a a' hne hpos =>
       have hnote : (nonzeroSpendsUpTo txs t)[i].note = (nonzeroSpendsUpTo txs t)[i'].note :=
-        a.2.symm.trans (heq ▸ a'.2)
+        Option.some.inj (a.symm.trans ((congrArg _ hpos).trans a'))
       let nullifiers : KeyBindingBreak params ⊕'
           ((nonzeroSpendsUpTo txs t)[i].nf = (nonzeroSpendsUpTo txs t)[i'].nf) :=
         nullifierEqOrBreak params (nonzeroSpendsUpTo txs t)[i].inst.sat

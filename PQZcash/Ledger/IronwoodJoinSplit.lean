@@ -92,15 +92,15 @@ theorem spentNote_cmx {pub : JoinSplitPrimaryInput} {aux : JoinSplitAuxiliaryInp
 
 /-- **A spend is pinned, or computes a break.** Take an input of nonzero value of an instance
 of the IronwoodJoinSplit statement, and a list of created notes with the instance's anchor
-as the root of its rehashed tree. The input spends the created note at its position.
-Otherwise the instance and the list compute a `PinBreak`. -/
+as the root of its rehashed tree. Then *either* the note at the input's position in the list
+is the note that the input spends, *or* the instance and the list compute a `PinBreak`. -/
 def pinOrBreak (created : List (CreatedNote params)) {pub : JoinSplitPrimaryInput}
     {aux : JoinSplitAuxiliaryInput} {d : JoinSplitDerived}
     (sat : JoinSplitConditions params pub aux d) (i : Fin 2) (hv : aux.vOld[i] ≠ 0)
     (hroot : treeRoot params.rehashNode 32 0 (rehashedLeaves params created)
       = some pub.rtRehashed)
-  : PinBreak params ⊕
-      { k : Fin created.length // created[k].note = spentNote params aux d i } :=
+  : PinBreak params ⊕'
+      ((created.map CreatedNote.note)[aux.pos[i].val]? = some (spentNote params aux d i)) :=
   have hpath : pathRoot params.rehashNode (fun level => aux.path[i][level]?.join)
       (0 + aux.pos[i].val) (params.rehashLeaf aux.pos[i] (extract d.cmOld[i]) aux.rhoOld[i]) 32
       = some pub.rtRehashed := by
@@ -125,7 +125,10 @@ def pinOrBreak (created : List (CreatedNote params)) {pub : JoinSplitPrimaryInpu
             Option.map_some, Option.some.injEq] at this
           exact this
         if hin : e.cmx = extract d.cmOld[i] ∧ e.note.rho = aux.rhoOld[i] then
-          if hn : e.note = spentNote params aux d i then .inr ⟨⟨aux.pos[i].val, hlt⟩, hn⟩
+          if hn : e.note = spentNote params aux d i then
+            .inr (by
+              rw [List.getElem?_map, List.getElem?_eq_getElem hlt]
+              exact congrArg some hn)
           else
             .inl (.noteCommit
               { created := e

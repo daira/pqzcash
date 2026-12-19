@@ -8,6 +8,7 @@ module
 public import Mathlib.Data.List.FinRange
 public import Mathlib.Data.List.Perm.Subperm
 public import Mathlib.Data.Multiset.Defs
+public import PQZcash.Ledger.Effects
 import Mathlib.Data.List.Nodup
 import Mathlib.Data.List.ProdSigma
 import Mathlib.Data.Multiset.MapFold
@@ -15,25 +16,23 @@ import Mathlib.Data.Multiset.MapFold
 /-!
 # Balance-subset, from pinned spends
 
-`PQZcash.Ledger.Model.shieldedBalance_nonneg` needs a pool's spends to be *covered*: the
-notes spent are among the notes created by then, counted with multiplicity. The Ironwood
-formalization calls this conclusion Balance-subset.
+Balance-subset is the inclusion that the non-negativity of a pool's balance rests on
+(`PQZcash/Ledger/Balance.lean`): the pool's spends are among its positioned created notes,
+counted with multiplicity. The name is zcash/ironwood's.
 
-A *positioned note* is a created note together with its position in the list of created
-notes. Two positioned notes may have the same fields and the same note commitment, at two
-positions. This file reduces covering to two facts about the spends, with no cryptography:
+This file reduces that inclusion to two facts about the spends, with no cryptography:
 
-* each spend is *pinned* to a positioned note that is the note it spends;
-* each positioned note is spent only once: no two spends are pinned to the same one.
+* each spend is *pinned*: the created note at the spend's position is the note that it
+  spends;
+* no two spends have one position.
 
 Either fact may fail for a ledger, and then the argument for a statement computes a break.
 So the reduction is a computable function, `balanceSubsetOrBreak`. It takes a function that
-pins each spend or returns a break, and a function that returns a break from two spends
-pinned to one positioned note. It returns the covering or a break.
+shows each spend pinned or returns a break, and a function that returns a break from two
+pinned spends at one position. It returns the inclusion or a break.
 
-Spends are records in a list, each with the note that it spends. A record does not say
-which positioned note that is: pinning determines it. A record is whatever a statement's
-argument needs of a spend, such as the instance and the input.
+Spends are records in a list, each with its position and the note that it spends. A record
+is whatever a statement's argument needs of a spend, such as the instance and the input.
 -/
 
 @[expose] public section
@@ -60,14 +59,30 @@ theorem coe_map_le_of_injective {records : List S} {note : S → N} {created : L
   rw [Multiset.map_coe, Multiset.map_coe, List.map_get_finRange, ← hspent] at hle
   exact hle
 
-/-- What pinning a spend returns: a position in the list of created notes, at which the note
-is the one spent. -/
-abbrev Pinned (note : S → N) (records : List S) (created : List N) (i : Fin records.length)
-  : Type :=
-  { j : Fin created.length // created[j] = note records[i] }
+/-- A spend is pinned: the created note at the spend's position is the note that it
+spends. -/
+def Pinned (pos : S → ℕ) (note : S → N) (created : List N) (r : S) : Prop :=
+  created[pos r]? = some (note r)
+
+/-- Pinned spends at positions that do not repeat are among the positioned created notes,
+with multiplicity. -/
+theorem coe_map_positioned_le {pos : S → ℕ} {note : S → N} {records : List S}
+    {created : List N} (pins : ∀ i : Fin records.length, Pinned pos note created records[i])
+    (hinj : Function.Injective fun i : Fin records.length => pos records[i])
+  : (↑(records.map fun r => (⟨pos r, note r⟩ : Positioned N)) : Multiset (Positioned N))
+      ≤ ↑(positioned created) := by
+  have hlt : ∀ i : Fin records.length, pos records[i] < (positioned created).length := by
+    intro i
+    obtain ⟨h, _⟩ := List.getElem?_eq_some_iff.mp (pins i)
+    rw [length_positioned]
+    exact h
+  refine coe_map_le_of_injective (fun i => ⟨pos records[i], hlt i⟩)
+    (fun i i' h => hinj (Fin.mk.inj h)) fun i => ?_
+  obtain ⟨_, hget⟩ := List.getElem?_eq_some_iff.mp (pins i)
+  simpa [getElem_positioned] using hget
 
 /-- Gather the results for every index, or return the first break. -/
-def collect : {n : ℕ} → {α : Fin n → Type} → (∀ i, B ⊕ α i) → B ⊕ (∀ i, α i)
+def collect : {n : ℕ} → {p : Fin n → Prop} → (∀ i, B ⊕' p i) → B ⊕' (∀ i, p i)
   | 0, _, _ => .inr fun i => i.elim0
   | _ + 1, _, f =>
       match f 0, collect fun i => f i.succ with
@@ -75,14 +90,24 @@ def collect : {n : ℕ} → {α : Fin n → Type} → (∀ i, B ⊕ α i) → B 
       | .inr _, .inl b => .inl b
       | .inr a, .inr g => .inr (Fin.cases a g)
 
+/-- Two different indices that a function sends to one value. -/
+structure Clash {n : ℕ} {α : Type} (g : Fin n → α) where
+  /-- The first index. -/
+  index₁ : Fin n
+  /-- The second index. -/
+  index₂ : Fin n
+  /-- The indices differ. -/
+  ne : index₁ ≠ index₂
+  /-- The function has one value at both. -/
+  eq : g index₁ = g index₂
+
 /-- Two different indices that a function sends to one value, if there are any. -/
-def findClash {n m : ℕ} (g : Fin n → Fin m)
-  : Option { p : Fin n × Fin n // p.1 ≠ p.2 ∧ g p.1 = g p.2 } :=
-  (List.finRange n ×ˢ List.finRange n).findSome? fun p =>
-    if h : p.1 ≠ p.2 ∧ g p.1 = g p.2 then some ⟨p, h⟩ else none
+def findClash {n : ℕ} {α : Type} [DecidableEq α] (g : Fin n → α) : Option (Clash g) :=
+  (List.finRange n ×ˢ List.finRange n).findSome? fun (i₁, i₂) =>
+    if h : i₁ ≠ i₂ ∧ g i₁ = g i₂ then some ⟨i₁, i₂, h.left, h.right⟩ else none
 
 /-- A function with no clash is injective. -/
-theorem injective_of_findClash_eq_none {n m : ℕ} {g : Fin n → Fin m}
+theorem injective_of_findClash_eq_none {n : ℕ} {α : Type} [DecidableEq α] {g : Fin n → α}
     (h : findClash g = none)
   : Function.Injective g := by
   intro i i' hii'
@@ -90,22 +115,23 @@ theorem injective_of_findClash_eq_none {n m : ℕ} {g : Fin n → Fin m}
   have := List.findSome?_eq_none_iff.mp h (i, i') (by simp)
   simp [hne, hii'] at this
 
-/-- **Balance-subset, or a break.** The spends are a list of records, each with the note
-that it spends. Given a function that pins each record or returns a break, and a function
-that returns a break from two records pinned to one positioned note, return a break or the fact
-that the notes spent are among the created notes, with multiplicity. -/
-def balanceSubsetOrBreak (note : S → N) (records : List S) (created : List N)
-    (pin : ∀ i : Fin records.length, B ⊕ Pinned note records created i)
-    (clash : ∀ (i i' : Fin records.length) (a : Pinned note records created i)
-      (a' : Pinned note records created i'), i ≠ i' → a.1 = a'.1 → B)
-  : B ⊕' ((↑(records.map note) : Multiset N) ≤ ↑created) :=
+/-- **Balance-subset, or a break.** The spends are a list of records, each with its position
+and the note that it spends. Take a function that shows each record pinned or returns a
+break, and a function that returns a break from two pinned records at one position. Then
+*either* the positioned spends are among the positioned created notes, with multiplicity,
+*or* one of the two functions returns a break. -/
+def balanceSubsetOrBreak (pos : S → ℕ) (note : S → N) (records : List S) (created : List N)
+    (pin : ∀ i : Fin records.length, B ⊕' Pinned pos note created records[i])
+    (clash : ∀ i i' : Fin records.length, Pinned pos note created records[i] →
+      Pinned pos note created records[i'] → i ≠ i' → pos records[i] = pos records[i'] → B)
+  : B ⊕' ((↑(records.map fun r => (⟨pos r, note r⟩ : Positioned N)) : Multiset (Positioned N))
+      ≤ ↑(positioned created)) :=
   match collect pin with
   | .inl b => .inl b
   | .inr pins =>
-      match h : findClash fun i => (pins i).1 with
-      | some ⟨(i, i'), hne, heq⟩ => .inl (clash i i' (pins i) (pins i') hne heq)
-      | none =>
-          .inr (coe_map_le_of_injective (fun i => (pins i).1)
-            (injective_of_findClash_eq_none h) fun i => (pins i).2)
+      let posAt : Fin records.length → ℕ := fun i => pos records[i]
+      match h : findClash posAt with
+      | some c => .inl (clash c.index₁ c.index₂ (pins c.index₁) (pins c.index₂) c.ne c.eq)
+      | none => .inr (coe_map_positioned_le pins (injective_of_findClash_eq_none h))
 
 end PQZcash.Ledger.Model

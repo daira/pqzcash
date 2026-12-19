@@ -150,18 +150,26 @@ def Statement.outputPool : Statement → Option ShieldedPool
   | .ironwoodAction | .ironwoodJoinSplit | .sproutToIronwood | .saplingToIronwood
   | .orchardToIronwood => some .ironwood
 
+/-- A note at a position of its pool's note commitment tree: a leaf index. -/
+structure Positioned (N : Type) where
+  /-- The position. -/
+  pos : ℕ
+  /-- The note. -/
+  note : N
+
 /-- A description, annotated: the statement of which it is an accepted instance, the notes
 that it spends and the notes that it creates, as the witness that annotates it has them, and
-the nullifiers that it reveals, which are public. The notes spent are in the statement's
-input pool and the notes created in its output pool. A statement with no input pool spends
-none, and one with no output pool creates none.
+the nullifiers that it reveals, which are public. Each note spent is at the position that
+the witness gives for it, which is the position of its path in the tree at the anchor. The
+notes spent are in the statement's input pool and the notes created in its output pool. A
+statement with no input pool spends none, and one with no output pool creates none.
 
-This is the view of an instance and its witness that balance consumes. A statement's
-instance and witness have more in them, and what it means for the witness to satisfy the
-statement is specified with each statement. -/
+This is the view of an instance and its witness that the arguments about the ledger
+consume. A statement's instance and witness have more in them, and what it means for the
+witness to satisfy the statement is specified with each statement. -/
 structure Description (N NF : Type) where
   statement : Statement
-  spends : List N
+  spends : List (Positioned N)
   nullifiers : List NF
   outputs : List N
 

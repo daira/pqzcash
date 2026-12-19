@@ -170,6 +170,13 @@ assert_computable PQZcash.Vocabulary.HashToTwist.HashToTwistCollision.classify +
 
 assert_axioms PQZcash.Ledger.Model.heightsMonotone_of_heightsStep
 
+/-! ## Effects (`Ledger/Effects.lean`) -/
+
+assert_computable PQZcash.Ledger.Model.positionedOutputs
+assert_computable PQZcash.Ledger.Model.blocksBefore
+assert_computable PQZcash.Ledger.Model.nonZeroSpends
+assert_axioms PQZcash.Ledger.Model.blocksBefore_prefix_take
+
 /-! ## Multi-pool balance integrity (`Ledger/Balance.lean`) -/
 
 assert_computable PQZcash.Ledger.Model.shieldedBalance
@@ -180,7 +187,7 @@ assert_axioms PQZcash.Ledger.Model.sum_creditsFrom_none
 assert_axioms PQZcash.Ledger.Model.sum_balances_eq_issuance
 assert_axioms PQZcash.Ledger.Model.Tx.conserves_of_bundles
 assert_axioms PQZcash.Ledger.Model.shieldedBalance_nonneg
-assert_axioms PQZcash.Ledger.Model.balanceIntegrityAt_of_covered
+assert_axioms PQZcash.Ledger.Model.balanceIntegrityAt_of_balanceSubset
 
 /-! ## Balance-subset, from pinned spends (`Ledger/BalanceSubset.lean`) -/
 
@@ -188,6 +195,7 @@ assert_computable PQZcash.Ledger.Model.collect
 assert_computable PQZcash.Ledger.Model.findClash
 assert_computable PQZcash.Ledger.Model.balanceSubsetOrBreak
 assert_axioms PQZcash.Ledger.Model.coe_map_le_of_injective
+assert_axioms PQZcash.Ledger.Model.coe_map_positioned_le
 assert_axioms PQZcash.Ledger.Model.injective_of_findClash_eq_none
 
 /-! ## A path in a rehashed tree (`Ledger/Merkle.lean`) -/
