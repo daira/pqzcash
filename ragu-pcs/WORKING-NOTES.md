@@ -10116,6 +10116,12 @@ one $\text{ρ}$, which the rehashed leaf fixes.
   the same block created is not in that tree. The conclusion is over the notes created before the
   block of transaction `t`, which is the shape of `BalanceSubset`. The pool's ledger is its own,
   and is not related to the model's ledger.
+- **The pool's ledger runs from the pool's start.** A transaction of it holds descriptions. A
+  description is an instance of the IronwoodJoinSplit, or a description of another statement, of
+  which the model has only the notes created, taken as given. There is no separate list of notes
+  given at the start, so a position is counted from the pool's start. An anchor is the tree at
+  the end of the block preceding the activation, or of a later block, and `Valid` takes the
+  activation height. The spends that Actions made are not in the model.
 
 On the pages:
 
@@ -10133,15 +10139,37 @@ On the pages:
   positioned notes do not repeat (`nodup_positioned`), so the inclusion of multisets says that each
   spend is among them and that no positioned note is spent twice.
 - A structure with named fields, in place of numeric accessors into a pair.
+- Actions and the interim statements are unlikely to be accepted at one height. The design of the
+  IronwoodJoinSplit assumes that pre-quantum Actions do not add to the pool once the interim
+  protocol is activated. A wallet that does not support the interim protocol then cannot migrate
+  from Sapling or Orchard to Ironwood. It could send the funds to post-quantum transparent
+  addresses. But it would partly defeat the point of activating the IronwoodJoinSplit if a
+  discrete-logarithm-breaking adversary could still drain the Sapling and Orchard pools.
+- An anchor in the interim protocol must be for the end of the block preceding the activation, or
+  later. This is an explicit consensus rule. The rehashed tree is well defined at the end of any
+  earlier block, but a full node will not have an index of those roots and should not need one.
+  Computing it would take a number of hashes linear in the number of leaves, and up to one more for
+  each level of the tree at each earlier block. A node might not even have all the earlier note
+  commitments, since it could prune them. For the Sapling and Orchard pools it would need the note
+  ciphertexts as well, which their rehashed leaves hold. The index could be downloaded, but it would
+  be undesirable to need that.
+- An empty tree has no root. The Ironwood pool is not empty when its tree is rehashed. A later
+  protocol with a new pool would need an anchor field to be able to refer to the empty tree. Its
+  encoding is left open, since it is not an issue for the interim protocol.
 - "Statement lifetimes", where it would be ambiguous what has a lifetime.
 - Working notes do not need commit hashes. A hash in prose has at least 12 characters.
 
 ### Next
 
-Connect the pool's result to `BalanceSubset` of the model, with a description as a view of an
-instance. The pool's ledger has only instances of the IronwoodJoinSplit. The model's ledger also
-has what else creates notes in the Ironwood pool or spends from it: the ToIronwood statements'
-outputs, and the Action statement in the Ironwood pool.
+First, the case of a note that an Action spent, and that the IronwoodJoinSplit spends again. The
+two spends have one note, so their nullifiers differ only if their nullifier keys differ.
+Excluding that needs what the Action's witness held for each such spend, and a break of two sets
+of keys for one address, of which only one is derived from a spending key. The user confirmed
+this analysis. The expectation is that both eras' arguments bound that break, as for
+`NoteCommitBreak`. That needs proof, and neither bound is proved.
+
+Then connect the pool's result to `BalanceSubset` of the model, with a description as a view of an
+instance.
 
 Still open with the user:
 

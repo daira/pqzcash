@@ -130,6 +130,11 @@ room for the notes to come. So we choose it to
 be <!--fig:ironwood_joinsplit_tree_height-->32<!--/fig-->, the same depth as the Orchard and
 Ironwood commitment trees.
 
+Consensus accepts as $\mathsf{rt^{rehashed}}$ the root of that tree at the end of the block
+preceding activation of the interim PQ shielded protocol, or at the end of a later block that
+precedes the transaction's own. [Commitment tree rehashing](commitment-tree-hash.md) gives the
+reason for the first bound.
+
 A level costs the circuit one hash for each
 input, <!--fig:ijs_tree_level_pct-->1.0<!--/fig-->% of the circuit in Kishu at the 147-bit floor,
 and doubles the tree's capacity. As a very conservative bound on how long the levels last: if blocks

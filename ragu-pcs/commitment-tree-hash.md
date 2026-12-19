@@ -19,6 +19,17 @@ implemented as follows: immediately preceding the upgrade, nodes maintain a para
 Ironwood-pool commitment tree using the new hash. That allows them to immediately switch over to
 this rehashed tree at activation of the interim PQ shielded protocol.
 
+An anchor in the interim PQ shielded protocol must be the root of a pool's rehashed tree at the end
+of the block preceding activation, or of a later block. For a pool that is closed to note creation,
+that is the root of its static tree.
+
+A rehashed tree is well defined at the end of each earlier block as well, but a full node has no
+index of those roots. Computing one would take $O(n)$ hashes for the $n$ leaves, and up to
+$\mathsf{MerkleRehashDepth^{pool}}$ more for each earlier block. A full node also need not have kept
+the earlier note commitments, or the note ciphertexts that the leaves of the Sapling and Orchard
+pools' rehashed trees hold. Without them it could not compute the index at all. The index could be
+downloaded, but it would be undesirable to need that.
+
 The Merkle tree hash is BLAKE3, at every security level. It is the most efficient well-trusted hash
 function to prove in a circuit, and its keyed mode takes a key with no additional compression,
 which allows unique addressing of each hash.
@@ -109,8 +120,10 @@ where:
   have a left child and no right child, and then $\mathsf{input}$ is the left child alone. The two
   cases are separated by the length of $\mathsf{input}$. A node with no children is not part of the
   tree, so no hash of an empty leaf or of an empty subtree is defined. Since an empty subtree has no
-  root, a completely empty tree has none either (this case does not occur for the existing pools,
-  but might for a new pool).
+  root, a completely empty tree has none either. This case does not occur for the existing pools:
+  the Ironwood pool is not empty when its tree is rehashed. It might occur for a new pool. A
+  protocol for such a pool would need an anchor field to be able to refer to the empty tree, and the
+  encoding of that is not specified here.
 
 The optional right child is there because of the position in each hash's key. In a tree whose hashes
 are personalized only by level, the roots of the empty subtrees of each depth can be cached. With a
