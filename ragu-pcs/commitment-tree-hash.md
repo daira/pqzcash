@@ -79,6 +79,12 @@ other pools.
 We assume that $\mathsf{MerkleRehashDepth^{pool}} \leq 32$ for all pools, and so a 32-bit position
 is sufficient to address all leaves.
 
+For each pool that is closed to note creation, we assume that
+$\{ 0\,..\,2^{\mathsf{MerkleRehashDepth^{pool}}}-1 \}$ covers the positions used until the pool was
+closed. For the Sapling and Orchard pools, that is at the activation of the interim PQ shielded
+protocol if it is not earlier. The Ironwood pool is not closed, and its rehashed tree has the depth
+of its original tree.
+
 It is used as follows:
 
 $$
