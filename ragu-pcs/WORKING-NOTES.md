@@ -9535,10 +9535,10 @@ To do (the user): update the performance model's selection from a table.
   in `pareto-model.py` counts limb constraints of `2^(w // 2) - 1` terms, so a Sinsemilla chunk
   of ten bits is split 5 + 5.
 - Hinoki now splits the ten bits 3 + 3 + 4, which is more efficient. At zcash/halo2#1021's head
-  `15752abd`, `hinoki/circuit/relation/split_lookup.rs` has `SIDE_BITS = 3` twice and
+  `15752abd5e2a`, `hinoki/circuit/relation/split_lookup.rs` has `SIDE_BITS = 3` twice and
   `HIGH_BITS = 4`. The witness holds the subset monomials of each group, and each query gives
   two coordinate equations that share one fixed coefficient matrix.
-- The same revision has no lookup argument: commit `ef10e505` removed LogUp, and the writeup
+- The same revision has no lookup argument: commit `ef10e505fc3b` removed LogUp, and the writeup
   says the split Sinsemilla lookup is lowered to factored Pallas equations. Check what the
   pages and the model still say about LogUp when the selection is updated.
 
@@ -9598,7 +9598,7 @@ Ironwood formalization is ported across. We do not try to make this work with Cl
 
 **The bridge to the proof system.** It runs from "the compiled relation is satisfied" to "the
 transcription's root proposition holds". That is the correctness of the compiler from a Halo 2
-circuit to the proof system's relation. For Hinoki at zcash/halo2#1021's head `15752abd`:
+circuit to the proof system's relation. For Hinoki at zcash/halo2#1021's head `15752abd5e2a`:
 
 - a gate is specialized at each row where it is active, and a copy cycle becomes one variable,
   both of which correspond directly to the transcription;
@@ -9808,7 +9808,7 @@ change to what is proved or to the list of what is next.
 
 ### Epoch
 
-Shielded Labs published Epoch on 2026-12-18 (ShieldedLabs/epoch-joinsplit, read at `ade2e39c`).
+Shielded Labs published Epoch on 2026-12-18 (ShieldedLabs/epoch-joinsplit, read at `ade2e39c9514`).
 It is not in the model yet.
 
 - **What it is.** R1CS over 𝔽₂ on 64-bit words: a packet is 64 lanes of one AND, and XOR,
