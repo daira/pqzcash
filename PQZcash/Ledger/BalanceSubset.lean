@@ -15,7 +15,7 @@ import Mathlib.Data.Multiset.MapFold
 /-!
 # Balance-subset, from pinned spends
 
-`PQZcash.Ledger.MultiPool.shieldedBalance_nonneg` needs a pool's spends to be *covered*: the
+`PQZcash.Ledger.Model.shieldedBalance_nonneg` needs a pool's spends to be *covered*: the
 notes spent are among the notes created by then, counted with multiplicity. The Ironwood
 formalization calls this conclusion Balance-subset.
 
@@ -38,7 +38,7 @@ argument needs of a spend, such as the instance and the input.
 
 @[expose] public section
 
-namespace PQZcash.Ledger.MultiPool
+namespace PQZcash.Ledger.Model
 
 variable {S N B : Type}
 
@@ -108,4 +108,4 @@ def balanceSubsetOrBreak (note : S → N) (records : List S) (created : List N)
           .inr (coe_map_le_of_injective (fun i => (pins i).1)
             (injective_of_findClash_eq_none h) fun i => (pins i).2)
 
-end PQZcash.Ledger.MultiPool
+end PQZcash.Ledger.Model

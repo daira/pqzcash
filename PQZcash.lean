@@ -1,6 +1,8 @@
 module
 
 public import PQZcash.ToIronwood.HashToTwist
+public import PQZcash.Ledger.Model
+public import PQZcash.Ledger.Effects
 public import PQZcash.Ledger.Balance
 public import PQZcash.Ledger.BalanceSubset
 public import PQZcash.Ledger.IronwoodJoinSplit

@@ -56,11 +56,11 @@ them is the created note. For an annotated ledger the term is well defined: each
 belongs to one description, and that description has one witness. It is not a function of the
 public ledger.
 
-What gives an annotation its meaning is the knowledge-soundness extractor of the proof system
-of the description's statement. The annotation is what that extractor returns from the
-prover's run. Which statements are accepted depends on the block height
-(`PQZcash/Ledger/Balance.lean`, "Statements, proof systems, and lifetimes"). So what a witness
-holds for an output depends on when the output was made, and `Creation` has a case for each.
+What gives an annotation its meaning is the knowledge-soundness extractor of the proof system of
+the description's statement. The annotation is what that extractor returns from the prover's
+run. Which statements are accepted depends on the block height (`PQZcash/Ledger/Model.lean`,
+"Statements, proof systems, and statement lifetimes"). So what a witness holds for an output
+depends on when the output was made, and `Creation` has a case for each.
 
 * **Before the interim protocol**, an Action creates a note (`Creation.action`). The Action
   statement leaves the note's randomness free. So its witness holds the note, and does not

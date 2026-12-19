@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.BigOperators.Group.List.Basic
 public import Mathlib.Algebra.BigOperators.Group.Multiset.Basic
 public import Mathlib.Algebra.BigOperators.Intervals
+public import PQZcash.Ledger.Effects
 import Mathlib.Tactic.Linarith
 
 /-!
@@ -16,26 +17,11 @@ import Mathlib.Tactic.Linarith
 The ledger has a transparent pool and four shielded pools. *Balance integrity* after a
 prefix of the ledger says three things: each shielded pool's balance is non-negative, the
 transparent pool's balance is non-negative, and all the balances sum to the issuance so
-far, less the value removed from circulation. It generalizes the two-pool property of the Ironwood formalization, which has one
-shielded pool.
+far, less the value removed from circulation. It generalizes the two-pool property of
+zcash/ironwood, which has one shielded pool.
 
-## A witness-annotated ledger
-
-The model is the one that the Ironwood formalization uses for its ledger games. A
-transaction has bundles, and a bundle is a list of descriptions. A description is an instance
-of a statement that a verifier accepted, annotated with a witness that satisfies the
-statement at that instance. The annotations are not part of the
-public ledger, and they are not a function of it: a commitment hides its opening. They are
-what the knowledge-soundness extractor of the statement's proof system returns from the
-prover's run. So the property here is stated for ledgers that already carry their
-witnesses, and it says nothing by itself about ledgers that carry only proofs.
-
-Connecting the two is knowledge soundness, and not soundness: the arguments use the
-witness, and not only that one exists. An extractor is a computable function from a
-prover's run to a witness or to a failure. The arguments about this model are computable
-reductions too, from a violation to a break as data. So the connection is made by composing
-functions, one proof system at a time, and the probabilities are taken once, at the end.
-That composition is not here.
+The ledger is the witness-annotated one of `PQZcash/Ledger/Model.lean`. The notes that it
+creates and spends are its effects, in `PQZcash/Ledger/Effects.lean`.
 
 ## Which balances
 
@@ -57,50 +43,24 @@ among the notes created in it by then, with multiplicity. It is the condition un
 arguments for each statement have to establish it, and balance integrity needs conservation
 as well.
 
-## Statements, proof systems, and lifetimes
+## Value balances
 
-Each description is an instance of a `Statement`. A statement here is a statement
-as deployed: it has one proof system, at most one pool that it spends notes from, at most
-one that it creates notes in, and a `Lifetime`, the block heights from which it is accepted
-and, if applicable, from which it is turned off. Every statement has a height at which it is
-turned on, as in Zcash's history. `LifetimesRespected` is the consensus rule that each description
-is an instance of a statement, and the transaction's height occurs within that statement's
-lifetime.
-
-The lifetimes matter to the arguments and not to this definition. What an extractor's
-annotation certifies depends on the proof system, as does the adversary against which it
-certifies it. A discrete-logarithm-breaking adversary is assumed to exist only after the
-statements whose proof systems it breaks are turned off.
-
-## Bundles and value balances
-
-The structure is that of the extensible transaction format of ZIP 248. A bundle declares a
-balance value for each shielded pool that it involves: the net value that leaves that pool.
-A Sapling, Orchard, or Ironwood bundle involves one pool. A bundle of a ToIronwood statement
-involves two, the pool that it spends from and the Ironwood pool. A bundle's value pool
-delta is the sum of its balance values, and a transaction balances when the net value that
-it adds to the transparent pool is the sum of its bundles' deltas (`Tx.Balances`).
-
-How a ToIronwood bundle's two balance values are encoded in that format is not settled.
+A bundle declares a balance value for each shielded pool that it involves: the net value that
+leaves that pool. A bundle's value pool delta is the sum of its balance values, and a
+transaction balances when the net value that it adds to the transparent pool is the sum of its
+bundles' deltas (`Tx.Balances`).
 
 Balance integrity is about how much value each pool holds, and not about who holds it within
-a pool. So the format's transparent, coinbase, and fee bundles are not modelled as bundles:
-the transparent pool's delta is one declared value for the transaction. What is modelled is
-ZIP 233's `zip233_amount`, the value that a transaction removes from circulation, since it
-enters no pool and so changes the total.
+a pool. So one declared value for the transaction's transparent delta is enough. The value
+that a transaction removes from circulation enters no pool, and so it changes the total.
 
-## Block heights and issuance
-
-A transaction has the height of its block. From one transaction to the next the height
-stays the same or goes up by one (`HeightsStep`), so heights do not decrease
-(`heightsMonotone_of_heightsStep`). Every block has a transaction, its coinbase, so no
-height is skipped.
+## Issuance
 
 Issuance is a function from a block height to the value issued in that block. Value removed
-from circulation is subtracted from the total, and is not netted against issuance here. It is
-credited to the transparent pool at the transactions where the height goes up, and the
-first transaction of the ledger counts as one. So each block's issuance is credited once,
-and the issuance so far is that of the blocks so far (`sum_creditsFrom_none`).
+from circulation is subtracted from the total, and is not netted against issuance here.
+Issuance is credited to the transparent pool at the transactions where the height goes up,
+and the first transaction of the ledger counts as one. So each block's issuance is credited
+once, and the issuance so far is that of the blocks so far (`sum_creditsFrom_none`).
 
 ## What is here
 
@@ -116,174 +76,11 @@ and they are not here.
 
 @[expose] public section
 
-namespace PQZcash.Ledger.MultiPool
-
-/-- A shielded pool. -/
-inductive ShieldedPool where
-  | sprout
-  | sapling
-  | orchard
-  | ironwood
-deriving DecidableEq, Repr
-
-/-- The shielded pools, as a list, so that a sum over them is a sum of a list. -/
-def ShieldedPool.all : List ShieldedPool := [.sprout, .sapling, .orchard, .ironwood]
-
-/-- Every shielded pool is in the list. -/
-theorem ShieldedPool.mem_all (p : ShieldedPool) : p ∈ ShieldedPool.all := by
-  cases p <;> simp [ShieldedPool.all]
-
-/-- A proof system, in the ordinary sense. It says which knowledge-soundness extractor
-returns a description's annotation, and for which adversaries. -/
-inductive ProofSystem where
-  | bctv14
-  | groth16
-  | halo2
-  /-- The interim protocol's proof system. -/
-  | interim
-deriving DecidableEq, Repr
-
-/-- A statement as deployed: each has one proof system and a lifetime, and at most one pool
-that it spends notes from and one that it creates notes in. A statement that was deployed
-under two proof systems, or for two pools, is two entries: the Sprout JoinSplit under BCTV14
-and under Groth16, and the Action statement in the Orchard pool and in the Ironwood pool. -/
-inductive Statement where
-  /-- The Sprout JoinSplit statement, proved with BCTV14. -/
-  | sproutJoinSplitBCTV14
-  /-- The Sprout JoinSplit statement, proved with Groth16. -/
-  | sproutJoinSplitGroth16
-  /-- Sapling's Spend statement, which spends one note and creates none. -/
-  | saplingSpend
-  /-- Sapling's Output statement, which creates one note and spends none. -/
-  | saplingOutput
-  /-- The Action statement in the Orchard pool. -/
-  | orchardAction
-  /-- The Action statement in the Ironwood pool. -/
-  | ironwoodAction
-  | ironwoodJoinSplit
-  | sproutToIronwood
-  | saplingToIronwood
-  | orchardToIronwood
-deriving DecidableEq, Repr
-
-/-- A statement's proof system. -/
-def Statement.proofSystem : Statement → ProofSystem
-  | .sproutJoinSplitBCTV14 => .bctv14
-  | .sproutJoinSplitGroth16 | .saplingSpend | .saplingOutput => .groth16
-  | .orchardAction | .ironwoodAction => .halo2
-  | .ironwoodJoinSplit | .sproutToIronwood | .saplingToIronwood | .orchardToIronwood => .interim
-
-/-- A statement's input pool: the pool that it spends notes from, if it spends any. Sapling's
-Output statement spends none. -/
-def Statement.inputPool : Statement → Option ShieldedPool
-  | .sproutJoinSplitBCTV14 | .sproutJoinSplitGroth16 | .sproutToIronwood => some .sprout
-  | .saplingSpend | .saplingToIronwood => some .sapling
-  | .saplingOutput => none
-  | .orchardAction | .orchardToIronwood => some .orchard
-  | .ironwoodAction | .ironwoodJoinSplit => some .ironwood
-
-/-- A statement's output pool: the pool that it creates notes in, if it creates any. It is
-the input pool, except that Sapling's Spend statement creates none, and that a ToIronwood
-statement's output pool is the Ironwood pool. -/
-def Statement.outputPool : Statement → Option ShieldedPool
-  | .sproutJoinSplitBCTV14 | .sproutJoinSplitGroth16 => some .sprout
-  | .saplingOutput => some .sapling
-  | .saplingSpend => none
-  | .orchardAction => some .orchard
-  | .ironwoodAction | .ironwoodJoinSplit | .sproutToIronwood | .saplingToIronwood
-  | .orchardToIronwood => some .ironwood
-
-/-- A description, annotated: the statement of which it is an accepted instance, the notes
-that it spends and the notes that it creates, as the witness that annotates it has them, and
-the nullifiers that it reveals, which are public. The notes spent are in the statement's
-input pool and the notes created in its output pool. A statement with no input pool spends
-none, and one with no output pool creates none.
-
-This is the view of an instance and its witness that balance consumes. A statement's
-instance and witness have more in them, and what it means for the witness to satisfy the
-statement is specified with each statement. -/
-structure Description (N NF : Type) where
-  statement : Statement
-  spends : List N
-  nullifiers : List NF
-  outputs : List N
-
-/-- A bundle: a list of descriptions, with the pool balance values that it declares. The
-descriptions need not be instances of one statement: a Sapling bundle has Spend descriptions
-and Output descriptions. A pool's balance value is the net value that leaves that pool, as
-in the protocol specification, and it is zero for a pool that the bundle does not touch. -/
-structure Bundle (N NF : Type) where
-  descriptions : List (Description N NF)
-  poolBalance : ShieldedPool → ℤ
-
-/-- A transaction: the height of the block that holds it, its bundles, the net value that it
-adds to the transparent pool, which is declared, and the value that it removes from
-circulation, which is ZIP 233's `zip233_amount`. Issuance is not in it. -/
-structure Tx (N NF : Type) where
-  height : ℕ
-  bundles : List (Bundle N NF)
-  transparentDelta : ℤ
-  zip233Amount : ℕ
-
-/-- A ledger: a list of transactions. -/
-abbrev TxLedger (N NF : Type) := List (Tx N NF)
+namespace PQZcash.Ledger.Model
 
 variable {N NF : Type}
 
-/-- The notes that a bundle spends from a pool. -/
-def Bundle.spentNotes (b : Bundle N NF) (p : ShieldedPool) : List N :=
-  b.descriptions.flatMap fun d => if d.statement.inputPool = some p then d.spends else []
-
-/-- The nullifiers that a bundle reveals for a pool. -/
-def Bundle.nullifiers (b : Bundle N NF) (p : ShieldedPool) : List NF :=
-  b.descriptions.flatMap fun d => if d.statement.inputPool = some p then d.nullifiers else []
-
-/-- The notes that a bundle creates in a pool. -/
-def Bundle.createdNotes (b : Bundle N NF) (p : ShieldedPool) : List N :=
-  b.descriptions.flatMap fun d => if d.statement.outputPool = some p then d.outputs else []
-
-/-- The notes that a transaction spends from a pool. -/
-def Tx.spentNotes (tx : Tx N NF) (p : ShieldedPool) : List N :=
-  tx.bundles.flatMap fun b => b.spentNotes p
-
-/-- The nullifiers that a transaction reveals for a pool. -/
-def Tx.nullifiers (tx : Tx N NF) (p : ShieldedPool) : List NF :=
-  tx.bundles.flatMap fun b => b.nullifiers p
-
-/-- The notes that a transaction creates in a pool. -/
-def Tx.createdNotes (tx : Tx N NF) (p : ShieldedPool) : List N :=
-  tx.bundles.flatMap fun b => b.createdNotes p
-
-/-- The notes that a ledger spends from a pool, in order. -/
-def spentNotes (ledger : TxLedger N NF) (p : ShieldedPool) : List N :=
-  ledger.flatMap fun tx => tx.spentNotes p
-
-/-- The nullifiers that a ledger reveals for a pool, in order: the pool's nullifier set. -/
-def nullifiers (ledger : TxLedger N NF) (p : ShieldedPool) : List NF :=
-  ledger.flatMap fun tx => tx.nullifiers p
-
-/-- The notes that a ledger creates in a pool, in order. -/
-def createdNotes (ledger : TxLedger N NF) (p : ShieldedPool) : List N :=
-  ledger.flatMap fun tx => tx.createdNotes p
-
-/-! ## Block heights and issuance -/
-
-/-- The block heights of a ledger's transactions, in order. -/
-def heights (ledger : TxLedger N NF) : List ℕ := ledger.map fun tx => tx.height
-
-/-- The consensus rule on block heights: from one transaction to the next, the height stays
-the same or goes up by one. -/
-def HeightsStep (ledger : TxLedger N NF) : Prop :=
-  (heights ledger).IsChain fun a b => b = a ∨ b = a+1
-
-/-- Block heights do not decrease along the ledger. -/
-def HeightsMonotone (ledger : TxLedger N NF) : Prop :=
-  (heights ledger).Pairwise (· ≤ ·)
-
-/-- Heights that step by zero or one do not decrease. -/
-theorem heightsMonotone_of_heightsStep {ledger : TxLedger N NF} (h : HeightsStep ledger)
-  : HeightsMonotone ledger :=
-  List.IsChain.pairwise (h.imp fun a b hab => by omega)
+/-! ## Issuance -/
 
 /-- The issuance credited at a transaction of height `h`, given the height of the transaction
 before it, if there is one. It is the issuance of block `h` if `h` is the first height or is
@@ -444,25 +241,6 @@ structure BalanceIntegrityAt (issuance : ℕ → ℕ) (ledger : TxLedger N NF) (
 
 end Value
 
-/-- The block heights between which a statement is accepted: from `on`, and before `off` if
-it is turned off. -/
-structure Lifetime where
-  on : ℕ
-  off : Option ℕ
-
-/-- Whether a block height occurs within a lifetime. -/
-def Lifetime.Contains (lifetime : Lifetime) (h : ℕ) : Prop :=
-  lifetime.on ≤ h ∧ ∀ k, lifetime.off = some k → h < k
-
-/-- The lifetime of each statement. -/
-abbrev Lifetimes := Statement → Lifetime
-
-/-- The consensus rule for the lifetimes: each description of a transaction is an instance of
-a statement, and the transaction's height occurs within that statement's lifetime. -/
-def LifetimesRespected (lifetimes : Lifetimes) (ledger : TxLedger N NF) : Prop :=
-  ∀ tx ∈ ledger, ∀ b ∈ tx.bundles, ∀ d ∈ b.descriptions,
-    (lifetimes d.statement).Contains tx.height
-
 /-! ## The sum clause -/
 
 /-- What a list of transactions adds to the pools sums to zero, when each of them conserves
@@ -588,4 +366,4 @@ theorem balanceIntegrityAt_of_covered (value : N → ℕ) (issuance : ℕ → �
   ⟨fun p => shieldedBalance_nonneg value ledger i (hsub p), htrans,
     sum_balances_eq_issuance value issuance hcons i⟩
 
-end PQZcash.Ledger.MultiPool
+end PQZcash.Ledger.Model

@@ -207,7 +207,7 @@ balance-subset break. -/
 def pinAt {initial : List (CreatedNote params)} {txs : List (List (Instance params))}
     (valid : Valid initial txs) (t : ℕ) (i : Fin (nonzeroSpendsUpTo txs t).length)
   : BalanceBreak params ⊕
-      MultiPool.Pinned Spend.note (nonzeroSpendsUpTo txs t)
+      Model.Pinned Spend.note (nonzeroSpendsUpTo txs t)
         ((createdBefore initial txs t).map CreatedNote.note) i :=
   let pinned : PinBreak params ⊕
       { j : Fin ((createdBefore initial txs t).map CreatedNote.note).length //
@@ -227,7 +227,7 @@ def balanceSubsetOrBreak {initial : List (CreatedNote params)} {txs : List (List
   : BalanceBreak params ⊕'
       ((↑((nonzeroSpendsUpTo txs t).map Spend.note) : Multiset Note)
         ≤ ↑((createdBefore initial txs t).map CreatedNote.note)) :=
-  MultiPool.balanceSubsetOrBreak Spend.note (nonzeroSpendsUpTo txs t)
+  Model.balanceSubsetOrBreak Spend.note (nonzeroSpendsUpTo txs t)
     ((createdBefore initial txs t).map CreatedNote.note)
     (pinAt valid t)
     (fun i i' a a' hne heq =>

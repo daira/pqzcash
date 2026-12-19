@@ -8,6 +8,8 @@ public import PQZcash.Hinoki.Transcript
 public import PQZcash.Meta.AxiomCheck
 public import PQZcash.Polynomial.SchwartzZippel
 public import PQZcash.ToIronwood.HashToTwist
+public import PQZcash.Ledger.Model
+public import PQZcash.Ledger.Effects
 public import PQZcash.Ledger.Balance
 public import PQZcash.Ledger.BalanceSubset
 public import PQZcash.Ledger.IronwoodJoinSplit
@@ -164,26 +166,29 @@ assert_computable PQZcash.ToIronwood.collisionOfRhoEq +choice +native(
 assert_computable PQZcash.Vocabulary.HashToTwist.HashToTwistCollision.classify +choice +native(
   CompElliptic.Fields.Pasta.pallasBase)
 
+/-! ## The ledger (`Ledger/Model.lean`) -/
+
+assert_axioms PQZcash.Ledger.Model.heightsMonotone_of_heightsStep
+
 /-! ## Multi-pool balance integrity (`Ledger/Balance.lean`) -/
 
-assert_computable PQZcash.Ledger.MultiPool.shieldedBalance
-assert_computable PQZcash.Ledger.MultiPool.transparentBalance
-assert_computable PQZcash.Ledger.MultiPool.issuanceTotal
-assert_computable PQZcash.Ledger.MultiPool.removedTotal
-assert_axioms PQZcash.Ledger.MultiPool.heightsMonotone_of_heightsStep
-assert_axioms PQZcash.Ledger.MultiPool.sum_creditsFrom_none
-assert_axioms PQZcash.Ledger.MultiPool.sum_balances_eq_issuance
-assert_axioms PQZcash.Ledger.MultiPool.Tx.conserves_of_bundles
-assert_axioms PQZcash.Ledger.MultiPool.shieldedBalance_nonneg
-assert_axioms PQZcash.Ledger.MultiPool.balanceIntegrityAt_of_covered
+assert_computable PQZcash.Ledger.Model.shieldedBalance
+assert_computable PQZcash.Ledger.Model.transparentBalance
+assert_computable PQZcash.Ledger.Model.issuanceTotal
+assert_computable PQZcash.Ledger.Model.removedTotal
+assert_axioms PQZcash.Ledger.Model.sum_creditsFrom_none
+assert_axioms PQZcash.Ledger.Model.sum_balances_eq_issuance
+assert_axioms PQZcash.Ledger.Model.Tx.conserves_of_bundles
+assert_axioms PQZcash.Ledger.Model.shieldedBalance_nonneg
+assert_axioms PQZcash.Ledger.Model.balanceIntegrityAt_of_covered
 
 /-! ## Balance-subset, from pinned spends (`Ledger/BalanceSubset.lean`) -/
 
-assert_computable PQZcash.Ledger.MultiPool.collect
-assert_computable PQZcash.Ledger.MultiPool.findClash
-assert_computable PQZcash.Ledger.MultiPool.balanceSubsetOrBreak
-assert_axioms PQZcash.Ledger.MultiPool.coe_map_le_of_injective
-assert_axioms PQZcash.Ledger.MultiPool.injective_of_findClash_eq_none
+assert_computable PQZcash.Ledger.Model.collect
+assert_computable PQZcash.Ledger.Model.findClash
+assert_computable PQZcash.Ledger.Model.balanceSubsetOrBreak
+assert_axioms PQZcash.Ledger.Model.coe_map_le_of_injective
+assert_axioms PQZcash.Ledger.Model.injective_of_findClash_eq_none
 
 /-! ## A path in a rehashed tree (`Ledger/Merkle.lean`) -/
 
