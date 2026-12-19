@@ -276,9 +276,13 @@ theorem sum_balances_eq_issuance (value : N → ℕ) (issuance : ℕ → ℕ) {l
 A pool's balance is non-negative when the pool has *Balance-subset*. For each transaction,
 the spends of nonzero value that the ledger makes from the pool, up to and including that
 transaction, are among the positioned outputs of the blocks before the transaction's block,
-counted with multiplicity. This is zcash/ironwood's Balance-subset, with blocks where that
-has transactions. A note of value zero is left out because a statement need not tie it to the
-pool's tree. Multiplicity is counted so that a double spend is not covered.
+without repeats. This is zcash/ironwood's Balance-subset, with blocks where that has
+transactions. A note of value zero is left out because a statement need not tie it to the
+pool's tree.
+
+The condition is stated as an inclusion of multisets. The positioned outputs do not repeat,
+since each position occurs once (`nodup_positioned`). So the inclusion says that each spend is
+among them, and that the spends do not repeat. A repeat among the spends is a double spend.
 
 The inclusion is of positioned notes. So it says where each spent note was created: at the
 spend's own position, in an earlier block. That is what consensus allows, except for the two
@@ -294,7 +298,7 @@ not here. -/
 
 /-- **Balance-subset** for a pool. For each transaction, the spends of nonzero value that the
 ledger makes from the pool, up to and including that transaction, are among the positioned
-outputs of the blocks before the transaction's block, with multiplicity. -/
+outputs of the blocks before the transaction's block, without repeats. -/
 def BalanceSubset (value : N → ℕ) (ledger : TxLedger N NF) (p : ShieldedPool) : Prop :=
   ∀ (i : ℕ) (hi : i < ledger.length),
     nonZeroSpends value ledger p (i+1)

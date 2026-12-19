@@ -175,6 +175,7 @@ assert_axioms PQZcash.Ledger.Model.heightsMonotone_of_heightsStep
 assert_computable PQZcash.Ledger.Model.positionedOutputs
 assert_computable PQZcash.Ledger.Model.blocksBefore
 assert_computable PQZcash.Ledger.Model.nonZeroSpends
+assert_axioms PQZcash.Ledger.Model.nodup_positioned
 assert_axioms PQZcash.Ledger.Model.blocksBefore_prefix_take
 
 /-! ## Multi-pool balance integrity (`Ledger/Balance.lean`) -/

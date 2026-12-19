@@ -18,7 +18,7 @@ import Mathlib.Data.Multiset.MapFold
 
 Balance-subset is the inclusion that the non-negativity of a pool's balance rests on
 (`PQZcash/Ledger/Balance.lean`): the pool's spends are among its positioned created notes,
-counted with multiplicity. The name is zcash/ironwood's.
+without repeats. The name is zcash/ironwood's.
 
 This file reduces that inclusion to two facts about the spends, with no cryptography:
 
@@ -65,7 +65,7 @@ def Pinned (pos : S → ℕ) (note : S → N) (created : List N) (r : S) : Prop 
   created[pos r]? = some (note r)
 
 /-- Pinned spends at positions that do not repeat are among the positioned created notes,
-with multiplicity. -/
+without repeats. -/
 theorem coe_map_positioned_le {pos : S → ℕ} {note : S → N} {records : List S}
     {created : List N} (pins : ∀ i : Fin records.length, Pinned pos note created records[i])
     (hinj : Function.Injective fun i : Fin records.length => pos records[i])
@@ -118,7 +118,7 @@ theorem injective_of_findClash_eq_none {n : ℕ} {α : Type} [DecidableEq α] {g
 /-- **Balance-subset, or a break.** The spends are a list of records, each with its position
 and the note that it spends. Take a function that shows each record pinned or returns a
 break, and a function that returns a break from two pinned records at one position. Then
-*either* the positioned spends are among the positioned created notes, with multiplicity,
+*either* the positioned spends are among the positioned created notes, without repeats,
 *or* one of the two functions returns a break. -/
 def balanceSubsetOrBreak (pos : S → ℕ) (note : S → N) (records : List S) (created : List N)
     (pin : ∀ i : Fin records.length, B ⊕' Pinned pos note created records[i])

@@ -16,7 +16,11 @@ A ledger of instances of the IronwoodJoinSplit statement, each annotated with a 
 satisfies the statement, on top of a pool whose earlier notes are taken as given. For such a
 ledger that is valid by consensus, the spends of nonzero value that the transactions of index
 at most `t` make are among the positioned notes that the pool held before transaction `t`,
-with multiplicity, or the ledger computes a break (`balanceSubsetOrBreak`).
+without repeats, or the ledger computes a break (`balanceSubsetOrBreak`).
+
+The conclusion is an inclusion of multisets. The pool's positioned notes do not repeat, since
+each position occurs once. So the inclusion says that each spend is among them, and that the
+spends do not repeat: no positioned note is spent twice.
 
 ## The model
 
@@ -216,9 +220,8 @@ def pinAt {initial : List (CreatedNote params)} {txs : List (List (Instance para
 
 /-- **Balance-subset for the Ironwood pool under the IronwoodJoinSplit, or a break.** For a
 valid ledger, *either* the spends of nonzero value that the transactions of index at most `t`
-make are among the positioned notes that the pool held before transaction `t`, with
-multiplicity, *or* the ledger computes a pinning break, or two sets of keys for one
-address. -/
+make are among the positioned notes that the pool held before transaction `t`, without repeats,
+*or* the ledger computes a pinning break, or two sets of keys for one address. -/
 def balanceSubsetOrBreak {initial : List (CreatedNote params)}
     {txs : List (List (Instance params))} (valid : Valid initial txs) (t : ℕ)
   : BalanceBreak params ⊕'

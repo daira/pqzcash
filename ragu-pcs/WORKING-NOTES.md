@@ -10121,8 +10121,11 @@ On the pages:
 
 ### Rulings (the user)
 
-- The second of a pair of fields takes a subscript, as in `msg₁` and `msg₂`. A prime is easy to
-  misread.
+- Both of a pair take subscripts, as in `msg₁` and `msg₂`, whether they are fields or variables. A
+  prime is easy to misread.
+- "Without repeats", and not "with multiplicity", where the notes are positioned. A pool's
+  positioned notes do not repeat (`nodup_positioned`), so the inclusion of multisets says that each
+  spend is among them and that no positioned note is spent twice.
 - A structure with named fields, in place of numeric accessors into a pair.
 - "Statement lifetimes", where it would be ambiguous what has a lifetime.
 - Working notes do not need commit hashes. A hash in prose has at least 12 characters.

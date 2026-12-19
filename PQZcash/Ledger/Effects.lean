@@ -110,6 +110,13 @@ theorem getElem_positioned (l : List N) (k : ℕ) (h : k < (positioned l).length
 theorem map_note_positioned (l : List N) : (positioned l).map Positioned.note = l := by
   simp [positioned, List.map_map, Function.comp_def]
 
+/-- The positioned notes of a list do not repeat, since each position occurs once. -/
+theorem nodup_positioned (l : List N) : (positioned l).Nodup := by
+  rw [List.Nodup, List.pairwise_iff_getElem]
+  intro i j hi hj hlt heq
+  rw [getElem_positioned, getElem_positioned] at heq
+  exact absurd (congrArg Positioned.pos heq) (Nat.ne_of_lt hlt)
+
 /-- The positioned outputs of a ledger in a pool: each created note at its leaf index. -/
 def positionedOutputs (ledger : TxLedger N NF) (p : ShieldedPool) : List (Positioned N) :=
   positioned (createdNotes ledger p)
