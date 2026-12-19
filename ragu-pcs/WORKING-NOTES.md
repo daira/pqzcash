@@ -10108,6 +10108,8 @@ one $\text{ρ}$, which the rehashed leaf fixes.
   reduction follows it.
 - **Sprout's interstitial treestates** are not modelled, as decided. The effects' module docstring
   says what that leaves out.
+- **Every break structure subscripts both fields of a pair.** `NodeCollision`, `LeafCollision`, and
+  `KeyBindingBreak` follow `HashToTwistCollision` and `Clash` in that.
 
 On the pages:
 
@@ -10127,11 +10129,9 @@ On the pages:
 
 ### Next
 
-1. Give the three structures that still prime their second field subscripts: `NodeCollision`,
-   `LeafCollision`, and `KeyBindingBreak`. This was promised and is not done.
-2. Bring the Ironwood pool's model to block heights. Its anchors are still at the granularity of
+1. Bring the Ironwood pool's model to block heights. Its anchors are still at the granularity of
    transactions, and they have to be at block boundaries.
-3. Connect the pool's result to `BalanceSubset` of the model, with a description as a view of an
+2. Connect the pool's result to `BalanceSubset` of the model, with a description as a view of an
    instance.
 
 Still open with the user:

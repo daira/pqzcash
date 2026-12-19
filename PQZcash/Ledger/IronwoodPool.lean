@@ -184,9 +184,9 @@ def pinSpend {initial : List (CreatedNote params)} {txs : List (List (Instance p
 
 /-- Two different spends of nonzero value reveal different nullifiers. -/
 theorem nf_ne {initial : List (CreatedNote params)} {txs : List (List (Instance params))}
-    (valid : Valid initial txs) {t : ℕ} {i i' : Fin (nonzeroSpendsUpTo txs t).length}
-    (hne : i ≠ i')
-  : (nonzeroSpendsUpTo txs t)[i].nf ≠ (nonzeroSpendsUpTo txs t)[i'].nf := by
+    (valid : Valid initial txs) {t : ℕ} {i₁ i₂ : Fin (nonzeroSpendsUpTo txs t).length}
+    (hne : i₁ ≠ i₂)
+  : (nonzeroSpendsUpTo txs t)[i₁].nf ≠ (nonzeroSpendsUpTo txs t)[i₂].nf := by
   have hsub : (spendsUpTo txs t).Sublist
       (txs.flatMap fun tx => tx.flatMap Instance.spends) := by
     conv_rhs => rw [← List.take_append_drop (t+1) txs, List.flatMap_append]
@@ -195,7 +195,7 @@ theorem nf_ne {initial : List (CreatedNote params)} {txs : List (List (Instance 
     valid.nullifiers_nodup.sublist ((List.filter_sublist.trans hsub).map Spend.nf)
   intro heq
   apply hne
-  have h := (List.Nodup.getElem_inj_iff hnodup (i := i.val) (j := i'.val)
+  have h := (List.Nodup.getElem_inj_iff hnodup (i := i₁.val) (j := i₂.val)
     (hi := by simp) (hj := by simp)).mp (by simpa using heq)
   exact Fin.ext h
 
@@ -228,14 +228,14 @@ def balanceSubsetOrBreak {initial : List (CreatedNote params)}
   Model.balanceSubsetOrBreak Spend.pos Spend.note (nonzeroSpendsUpTo txs t)
     ((createdBefore initial txs t).map CreatedNote.note)
     (pinAt valid t)
-    (fun i i' a a' hne hpos =>
-      have hnote : (nonzeroSpendsUpTo txs t)[i].note = (nonzeroSpendsUpTo txs t)[i'].note :=
-        Option.some.inj (a.symm.trans ((congrArg _ hpos).trans a'))
+    (fun i₁ i₂ a₁ a₂ hne hpos =>
+      have hnote : (nonzeroSpendsUpTo txs t)[i₁].note = (nonzeroSpendsUpTo txs t)[i₂].note :=
+        Option.some.inj (a₁.symm.trans ((congrArg _ hpos).trans a₂))
       let nullifiers : KeyBindingBreak params ⊕'
-          ((nonzeroSpendsUpTo txs t)[i].nf = (nonzeroSpendsUpTo txs t)[i'].nf) :=
-        nullifierEqOrBreak params (nonzeroSpendsUpTo txs t)[i].inst.sat
-          (nonzeroSpendsUpTo txs t)[i'].inst.sat (nonzeroSpendsUpTo txs t)[i].i
-          (nonzeroSpendsUpTo txs t)[i'].i hnote
+          ((nonzeroSpendsUpTo txs t)[i₁].nf = (nonzeroSpendsUpTo txs t)[i₂].nf) :=
+        nullifierEqOrBreak params (nonzeroSpendsUpTo txs t)[i₁].inst.sat
+          (nonzeroSpendsUpTo txs t)[i₂].inst.sat (nonzeroSpendsUpTo txs t)[i₁].i
+          (nonzeroSpendsUpTo txs t)[i₂].i hnote
       match nullifiers with
       | .inl c => .key c
       | .inr hnf => absurd hnf (nf_ne valid hne))

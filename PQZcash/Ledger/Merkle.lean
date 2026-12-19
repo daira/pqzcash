@@ -93,7 +93,8 @@ def leafOrCollision [DecidableEq H] (node : ℕ → ℕ → H → Option H → H
               | .inl c => .inl c
               | .inr h => .inr (by rwa [List.getElem?_take_of_lt hlt] at h)
             else
-              .inl ⟨d, base, x, sibling d, L, _, .inl hxL, hnode.trans hr.symm⟩
+              .inl ⟨d, base, x, sibling d, L, _, fun h => hxL (Prod.mk.inj h).1,
+                hnode.trans hr.symm⟩
           else
             have hbit : (base + q).testBit d = true := by
               rw [testBit_add hbase hq]; simpa using Nat.le_of_not_lt hlt
@@ -113,6 +114,7 @@ def leafOrCollision [DecidableEq H] (node : ℕ → ℕ → H → Option H → H
                       rw [List.getElem?_drop] at h
                       rwa [show 2^d + (q - 2^d) = q by omega] at h)
                 else
-                  .inl ⟨d, base, l, some x, L, _, .inr (Ne.symm hR), hnode.trans hr.symm⟩
+                  .inl ⟨d, base, l, some x, L, _, fun h => hR (Prod.mk.inj h).2.symm,
+                    hnode.trans hr.symm⟩
 
 end PQZcash.Ledger.Merkle

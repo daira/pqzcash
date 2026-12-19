@@ -59,10 +59,10 @@ theorem poolid_injective : Function.Injective OldPool.poolid := by
 /-- **The message determines the pool and the nullifier.** The identifiers all have 8
 bytes, so the message of step 1 splits in one way only. Two outputs with different pools or
 different nullifiers therefore give different inputs to the hash to the field. -/
-theorem message_injective {pool pool' : OldPool} {nf nf' : List UInt8}
-    (h : pool.poolid ++ nf = pool'.poolid ++ nf')
-  : pool = pool' ∧ nf = nf' := by
-  obtain ⟨h1, h2⟩ := List.append_inj h (by rw [poolid_length pool, poolid_length pool'])
+theorem message_injective {pool₁ pool₂ : OldPool} {nf₁ nf₂ : List UInt8}
+    (h : pool₁.poolid ++ nf₁ = pool₂.poolid ++ nf₂)
+  : pool₁ = pool₂ ∧ nf₁ = nf₂ := by
+  obtain ⟨h1, h2⟩ := List.append_inj h (by rw [poolid_length pool₁, poolid_length pool₂])
   exact ⟨poolid_injective h1, h2⟩
 
 section

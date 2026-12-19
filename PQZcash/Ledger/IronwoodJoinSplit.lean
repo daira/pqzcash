@@ -139,7 +139,7 @@ def pinOrBreak (created : List (CreatedNote params)) {pub : JoinSplitPrimaryInpu
         else
           .inl (.leaf
             ⟨aux.pos[i], e.cmx, e.note.rho, extract d.cmOld[i], aux.rhoOld[i],
-              not_and_or.mp hin, heq⟩)
+              fun h => hin (Prod.mk.inj h), heq⟩)
       else
         absurd hleaf (by
           simp [rehashedLeaves, List.getElem?_eq_none (Nat.le_of_not_lt (by simpa using hlt))])
@@ -191,37 +191,37 @@ def derivedKeys {pub : JoinSplitPrimaryInput} {aux : JoinSplitAuxiliaryInput}
 /-- **One note has one nullifier, or two sets of keys.** If two inputs of instances of the
 IronwoodJoinSplit statement spend one note, then they reveal one nullifier, or the two
 instances compute a `KeyBindingBreak`. -/
-def nullifierEqOrBreak {pub pub' : JoinSplitPrimaryInput} {aux aux' : JoinSplitAuxiliaryInput}
-    {d d' : JoinSplitDerived} (sat : JoinSplitConditions params pub aux d)
-    (sat' : JoinSplitConditions params pub' aux' d') (i i' : Fin 2)
-    (hnote : spentNote params aux d i = spentNote params aux' d' i')
-  : KeyBindingBreak params ⊕' (pub.nfOld[i] = pub'.nfOld[i']) :=
-  have hgd : (aux.gdOld[i] : Point) = aux'.gdOld[i'] := congrArg Note.gd hnote
-  have hpkd : pkdOld aux d i = pkdOld aux' d' i' := congrArg Note.pkd hnote
-  if hnk : d.nk = d'.nk then
+def nullifierEqOrBreak {pub₁ pub₂ : JoinSplitPrimaryInput} {aux₁ aux₂ : JoinSplitAuxiliaryInput}
+    {d₁ d₂ : JoinSplitDerived} (sat₁ : JoinSplitConditions params pub₁ aux₁ d₁)
+    (sat₂ : JoinSplitConditions params pub₂ aux₂ d₂) (i₁ i₂ : Fin 2)
+    (hnote : spentNote params aux₁ d₁ i₁ = spentNote params aux₂ d₂ i₂)
+  : KeyBindingBreak params ⊕' (pub₁.nfOld[i₁] = pub₂.nfOld[i₂]) :=
+  have hgd : (aux₁.gdOld[i₁] : Point) = aux₂.gdOld[i₂] := congrArg Note.gd hnote
+  have hpkd : pkdOld aux₁ d₁ i₁ = pkdOld aux₂ d₂ i₂ := congrArg Note.pkd hnote
+  if hnk : d₁.nk = d₂.nk then
     .inr (by
-      have hrho : aux.rhoOld[i] = aux'.rhoOld[i'] := congrArg Note.rho hnote
-      have hpsi : psiOld params aux i = psiOld params aux' i' := congrArg Note.psi hnote
-      have hcm : d.cmOld[i] = d'.cmOld[i'] := by
-        have h := sat.oldNoteCommitment i
-        have h' := sat'.oldNoteCommitment i'
-        have hv : (aux.vOld[i] : ℕ) = aux'.vOld[i'] := congrArg (fun n => n.v.val) hnote
-        have hrcm : rcmOld params aux d i = rcmOld params aux' d' i' :=
+      have hrho : aux₁.rhoOld[i₁] = aux₂.rhoOld[i₂] := congrArg Note.rho hnote
+      have hpsi : psiOld params aux₁ i₁ = psiOld params aux₂ i₂ := congrArg Note.psi hnote
+      have hcm : d₁.cmOld[i₁] = d₂.cmOld[i₂] := by
+        have h₁ := sat₁.oldNoteCommitment i₁
+        have h₂ := sat₂.oldNoteCommitment i₂
+        have hv : (aux₁.vOld[i₁] : ℕ) = aux₂.vOld[i₂] := congrArg (fun n => n.v.val) hnote
+        have hrcm : rcmOld params aux₁ d₁ i₁ = rcmOld params aux₂ d₂ i₂ :=
           congrArg (fun n => n.rcm.val) hnote
-        rw [hgd, hpkd, hv, hrho, hpsi, hrcm, h'] at h
-        exact (Option.some.inj h).symm
-      rw [sat.nullifier i, sat'.nullifier i', hnk, hrho, hpsi, hcm])
+        rw [hgd, hpkd, hv, hrho, hpsi, hrcm, h₂] at h₁
+        exact (Option.some.inj h₁).symm
+      rw [sat₁.nullifier i₁, sat₂.nullifier i₂, hnk, hrho, hpsi, hcm])
   else
     .inl
-      { gd := aux.gdOld[i]
-        gd_ne := aux.gdOld[i].property
-        keys := derivedKeys params sat i
-        keys' := derivedKeys params sat' i'
+      { gd := aux₁.gdOld[i₁]
+        gd_ne := aux₁.gdOld[i₁].property
+        keys₁ := derivedKeys params sat₁ i₁
+        keys₂ := derivedKeys params sat₂ i₂
         same := by
           have h := hpkd
           simp only [pkdOld] at h
-          show (ivk aux d i).val • (aux.gdOld[i] : Point)
-            = (ivk aux' d' i').val • (aux.gdOld[i] : Point)
+          show (ivk aux₁ d₁ i₁).val • (aux₁.gdOld[i₁] : Point)
+            = (ivk aux₂ d₂ i₂).val • (aux₁.gdOld[i₁] : Point)
           rw [h, hgd]
         ne := hnk }
 

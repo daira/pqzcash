@@ -77,7 +77,7 @@ theorem coe_map_positioned_le {pos : S → ℕ} {note : S → N} {records : List
     rw [length_positioned]
     exact h
   refine coe_map_le_of_injective (fun i => ⟨pos records[i], hlt i⟩)
-    (fun i i' h => hinj (Fin.mk.inj h)) fun i => ?_
+    (fun _ _ h => hinj (Fin.mk.inj h)) fun i => ?_
   obtain ⟨_, hget⟩ := List.getElem?_eq_some_iff.mp (pins i)
   simpa [getElem_positioned] using hget
 
@@ -110,10 +110,10 @@ def findClash {n : ℕ} {α : Type} [DecidableEq α] (g : Fin n → α) : Option
 theorem injective_of_findClash_eq_none {n : ℕ} {α : Type} [DecidableEq α] {g : Fin n → α}
     (h : findClash g = none)
   : Function.Injective g := by
-  intro i i' hii'
+  intro i₁ i₂ heq
   by_contra hne
-  have := List.findSome?_eq_none_iff.mp h (i, i') (by simp)
-  simp [hne, hii'] at this
+  have := List.findSome?_eq_none_iff.mp h (i₁, i₂) (by simp)
+  simp [hne, heq] at this
 
 /-- **Balance-subset, or a break.** The spends are a list of records, each with its position
 and the note that it spends. Take a function that shows each record pinned or returns a
@@ -122,8 +122,9 @@ break, and a function that returns a break from two pinned records at one positi
 *or* one of the two functions returns a break. -/
 def balanceSubsetOrBreak (pos : S → ℕ) (note : S → N) (records : List S) (created : List N)
     (pin : ∀ i : Fin records.length, B ⊕' Pinned pos note created records[i])
-    (clash : ∀ i i' : Fin records.length, Pinned pos note created records[i] →
-      Pinned pos note created records[i'] → i ≠ i' → pos records[i] = pos records[i'] → B)
+    (clash : ∀ i₁ i₂ : Fin records.length, Pinned pos note created records[i₁] →
+      Pinned pos note created records[i₂] → i₁ ≠ i₂ →
+      pos records[i₁] = pos records[i₂] → B)
   : B ⊕' ((↑(records.map fun r => (⟨pos r, note r⟩ : Positioned N)) : Multiset (Positioned N))
       ≤ ↑(positioned created)) :=
   match collect pin with

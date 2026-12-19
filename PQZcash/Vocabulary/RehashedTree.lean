@@ -71,16 +71,16 @@ structure NodeCollision (node : ℕ → ℕ → H → Option H → H) where
   /-- The position of the two nodes. -/
   pos : ℕ
   /-- The left child of the first. -/
-  left : H
+  left₁ : H
   /-- The right child of the first, if it has one. -/
-  right : Option H
+  right₁ : Option H
   /-- The left child of the second. -/
-  left' : H
+  left₂ : H
   /-- The right child of the second, if it has one. -/
-  right' : Option H
+  right₂ : Option H
   /-- The inputs differ. -/
-  ne : left ≠ left' ∨ right ≠ right'
+  ne : (left₁, right₁) ≠ (left₂, right₂)
   /-- The outputs are equal. -/
-  eq : node level pos left right = node level pos left' right'
+  eq : node level pos left₁ right₁ = node level pos left₂ right₂
 
 end PQZcash.Vocabulary.RehashedTree

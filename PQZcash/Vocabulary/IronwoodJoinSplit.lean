@@ -223,17 +223,17 @@ structure LeafCollision where
   /-- The position of the two leaves. -/
   pos : ℕ
   /-- The commitment x-coordinate of the first. -/
-  cmx : Fp
+  cmx₁ : Fp
   /-- The `ρ` of the first. -/
-  rho : Fp
+  rho₁ : Fp
   /-- The commitment x-coordinate of the second. -/
-  cmx' : Fp
+  cmx₂ : Fp
   /-- The `ρ` of the second. -/
-  rho' : Fp
+  rho₂ : Fp
   /-- The inputs differ. -/
-  ne : cmx ≠ cmx' ∨ rho ≠ rho'
+  ne : (cmx₁, rho₁) ≠ (cmx₂, rho₂)
   /-- The outputs are equal. -/
-  eq : params.rehashLeaf pos cmx rho = params.rehashLeaf pos cmx' rho'
+  eq : params.rehashLeaf pos cmx₁ rho₁ = params.rehashLeaf pos cmx₂ rho₂
 
 /-- A created note and the note tuple of a spend, which give two different notes with one
 `ρ` and one commitment x-coordinate.
@@ -304,12 +304,12 @@ structure KeyBindingBreak where
   /-- `g_d` is not the identity. -/
   gd_ne : gd ≠ 0
   /-- The first set of keys. -/
-  keys : DerivedKeys params
+  keys₁ : DerivedKeys params
   /-- The second set of keys. -/
-  keys' : DerivedKeys params
+  keys₂ : DerivedKeys params
   /-- The two incoming viewing keys give one `pk_d`. -/
-  same : keys.ivk.val • gd = keys'.ivk.val • gd
+  same : keys₁.ivk.val • gd = keys₂.ivk.val • gd
   /-- The nullifier keys differ. -/
-  ne : keys.nk ≠ keys'.nk
+  ne : keys₁.nk ≠ keys₂.nk
 
 end PQZcash.Vocabulary.IronwoodJoinSplit
