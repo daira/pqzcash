@@ -13,7 +13,7 @@ public import CompElliptic.Hashing.PastaSSWU
 The definition of `HashToTwist_x(pool^old, nf^old)`, by which the SproutToIronwood,
 SaplingToIronwood, and OrchardToIronwood statements take an output's ρ from the nullifier of
 the note that is spent, and the breaks that the arguments about it compute. The book's page
-"ρ for the ToIronwood statements' outputs" defines the hash in five steps.
+"ρ for outputs of the ToIronwood statements" defines the hash in five steps.
 
 Steps 2 to 4 are a map on field elements with nothing of this protocol in it:
 `Pallas.mapToTwistX` of CompElliptic. The hash to the field of step 1, `hashToField`, is a
@@ -55,9 +55,9 @@ example : OldPool.sprout.poolid = ascii ['S', 'p', 'r', 'o', 'u', 't'] ++ [0, 0]
 example : OldPool.sapling.poolid = ascii ['S', 'a', 'p', 'l', 'i', 'n', 'g'] ++ [0] := by decide
 example : OldPool.orchard.poolid = ascii ['O', 'r', 'c', 'h', 'a', 'r', 'd'] ++ [0] := by decide
 
-/-- `Extract_ℙ`: a Pallas point's x-coordinate, and `0` for the identity. A nullifier of the
-Ironwood pool is a value of this function. CompElliptic stores the identity as the pair
-`(0, 0)`, so this is the point's first coordinate. -/
+/-- `Extract_ℙ` (protocol specification, § 5.4.9.7): a Pallas point's x-coordinate, and `0`
+for the identity. A nullifier of the Ironwood pool is a value of this function. CompElliptic
+stores the identity as the pair `(0, 0)`, so this is the point's first coordinate. -/
 def extractP (P : SWPoint Pallas.curve) : PallasBaseField := P.x
 
 section

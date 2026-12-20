@@ -12,8 +12,8 @@ public import PQZcash.Vocabulary.HashToTwist
 
 The SproutToIronwood, SaplingToIronwood, and OrchardToIronwood statements take an output's ρ
 from the nullifier of the note that is spent, by
-`ρ = HashToTwist_x(pool^old, nf^old)`. The book's page "ρ for the ToIronwood statements'
-outputs" defines it in five steps. The definition is in `PQZcash/Vocabulary/HashToTwist.lean`.
+`ρ = HashToTwist_x(pool^old, nf^old)`. The book's page "ρ for outputs of the ToIronwood
+statements" defines it in five steps. The definition is in `PQZcash/Vocabulary/HashToTwist.lean`.
 This module has its first claim: ρ is not a nullifier of the Ironwood pool.
 
 A nullifier of the Ironwood pool is `Extract_ℙ` of a point of Pallas: the point's
