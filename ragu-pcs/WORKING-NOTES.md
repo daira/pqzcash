@@ -10139,6 +10139,16 @@ one $\text{ρ}$, which the rehashed leaf fixes.
   chain value pool balance is its annotated balance. If the pool has Balance-subset, that is
   non-negative. Neither premiss is proved for the model's ledger yet. The sum clause follows from
   the public rule that a transaction balances.
+- **The Ironwood pool in the model's ledger** (`PQZcash/Ledger/IronwoodBalance.lean`). The model's
+  ledger and the pool's *agree on the Ironwood pool* when they have the same transactions at the
+  same heights, which spend and create the same notes in the pool. That is a hypothesis. If they
+  agree, the model's ledger has Balance-subset for the Ironwood pool, or the pool's ledger computes
+  a break. The other hypotheses are the pool's: validity, and Balance-subset for the Actions'
+  spends.
+- **A bundle of IronwoodJoinSplit descriptions conserves value** (`joinSplitBundle_conserves`), by
+  the statement's balance condition. The bundle declares the sum of its instances' balance values
+  for the Ironwood pool, and zero for the others. How the transaction format gives a bundle its
+  balance value is not settled.
 
 On the pages:
 
@@ -10189,10 +10199,6 @@ On the pages:
 
 ### Next
 
-Two more pieces go into zcash/pqzcash#60 first (the user): conservation for the IronwoodJoinSplit,
-and the connection of the pool's result to `BalanceSubset` of the model, with a description as a
-view of an instance.
-
 Once the rest of that stack has merged, rebase zcash/pqzcash#60 onto main. Both add
 `PQZcash/TrustBoundary.lean`, and both change `lakefile.toml`, the manifest, `PQZcash.lean`, and the
 verification plan, so those will conflict.
@@ -10200,7 +10206,9 @@ verification plan, so those will conflict.
 Then, in a later pull request (the user): factor the Ironwood pool's composition over what a
 statement supplies. It is written for one statement: the pinning, the cases of a clash, and the
 hypothesis for the earlier era. Each further statement then adds its statement, its two reductions,
-and its break structures. The three ToIronwood statements come after that.
+and its break structures. The three ToIronwood statements come after that. Balance integrity of a
+ledger of the interim protocol needs them: their bundles create notes in the Ironwood pool and spend
+from the others.
 
 No reduction is made from the three intermediate breaks: `NoteCommitBreak`, `KeyBindingBreak`, and
 `ActionKeyBindingBreak`. For the last, the expectation is that both eras' arguments bound it, as for

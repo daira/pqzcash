@@ -13,6 +13,7 @@ public import PQZcash.Ledger.Effects
 public import PQZcash.Ledger.Balance
 public import PQZcash.Ledger.BalanceSubset
 public import PQZcash.Ledger.IronwoodJoinSplit
+public import PQZcash.Ledger.IronwoodBalance
 public import PQZcash.Ledger.IronwoodPool
 public import PQZcash.Ledger.Merkle
 public import PQZcash.Security.KeyBinding.Basic
@@ -256,3 +257,12 @@ assert_axioms PQZcash.Ledger.IronwoodPool.exists_anchor
 assert_axioms PQZcash.Ledger.IronwoodPool.nf_ne
 assert_axioms PQZcash.Ledger.IronwoodPool.action_positioned_ne
 assert_axioms PQZcash.Ledger.IronwoodPool.balanceSubsetOrBreak
+
+/-! ## The Ironwood pool in the model's ledger (`Ledger/IronwoodBalance.lean`) -/
+
+assert_computable PQZcash.Ledger.IronwoodBalance.balanceSubsetOrBreak +choice
+assert_computable PQZcash.Ledger.IronwoodBalance.joinSplitBundle +choice
+assert_axioms PQZcash.Ledger.IronwoodBalance.Agrees.nonZeroSpends
+assert_axioms PQZcash.Ledger.IronwoodBalance.Agrees.positionedOutputs
+assert_axioms PQZcash.Ledger.IronwoodBalance.balanceSubsetOrBreak
+assert_axioms PQZcash.Ledger.IronwoodBalance.joinSplitBundle_conserves

@@ -5,6 +5,7 @@ public import PQZcash.Ledger.Model
 public import PQZcash.Ledger.Effects
 public import PQZcash.Ledger.Balance
 public import PQZcash.Ledger.BalanceSubset
+public import PQZcash.Ledger.IronwoodBalance
 public import PQZcash.Ledger.IronwoodJoinSplit
 public import PQZcash.Ledger.IronwoodPool
 public import PQZcash.Ledger.Merkle
