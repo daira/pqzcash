@@ -51,10 +51,19 @@ premisses.
 Neither premiss is proved here for any statement. The arguments for each statement have to
 establish them.
 
-Balance integrity does not by itself exclude a spend of a counterfeit note. Such a spend
-lowers the pool's balance by the note's value, and the balance stays non-negative while the
-pool has enough left. Balance-subset is the stronger condition that excludes the spend when
-it is made.
+## Counterfeit notes
+
+A spend of a counterfeit note does not make a pool's balance negative at once. It lowers the
+balance by the note's value, and the balance stays non-negative while the pool has enough left.
+
+Balance integrity excludes such a spend all the same, because it is required of every ledger.
+In the model, no honest user's keys are hidden from the adversary. So an adversary who can
+create a note of nonzero value illegitimately, or raise a note's value by even one zatoshi, can
+go on to spend every note in the pool, and that makes the pool's balance negative. An attack
+that balance integrity does not exclude could only lower the value of some notes.
+
+Balance-subset is the condition on one ledger that excludes a counterfeit spend when it is
+made.
 
 ## Value balances
 
