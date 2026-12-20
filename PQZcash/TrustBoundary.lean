@@ -187,8 +187,9 @@ assert_computable PQZcash.Ledger.Model.transparentBalance
 assert_computable PQZcash.Ledger.Model.issuanceTotal
 assert_computable PQZcash.Ledger.Model.removedTotal
 assert_axioms PQZcash.Ledger.Model.sum_creditsFrom_none
-assert_axioms PQZcash.Ledger.Model.sum_balances_eq_issuance
-assert_axioms PQZcash.Ledger.Model.Tx.conserves_of_bundles
+assert_computable PQZcash.Ledger.Model.chainValuePoolBalance
+assert_axioms PQZcash.Ledger.Model.sum_chainValuePoolBalances_eq_issuance
+assert_axioms PQZcash.Ledger.Model.chainValuePoolBalance_eq_shieldedBalance
 assert_axioms PQZcash.Ledger.Model.shieldedBalance_nonneg
 assert_axioms PQZcash.Ledger.Model.balanceIntegrityAt_of_balanceSubset
 
