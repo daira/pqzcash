@@ -10222,3 +10222,61 @@ Still open with the user:
 - closed em-dashes in the Lean sources, and the italic *either* and *or* of the new skill;
 - the five decisions for Epoch; and
 - a branch and a fetch for the two proofs owed in CompElliptic.
+
+## 2026-12-20: where zcash/pqzcash#60 stands, and the rulings of the day
+
+The entry above was kept up to date as the work went, and has what was done. This one has the
+state, the rulings that it does not have, and what is next.
+
+### Where it stands
+
+- **No more code goes into zcash/pqzcash#60.** It has the Ironwood pool's Balance-subset or a
+  break, for the IronwoodJoinSplit's spends and for a note that an Action also spent. It has that
+  result carried to the model's ledger, under a hypothesis that the two ledgers agree on the pool.
+  It has conservation for a bundle of IronwoodJoinSplit descriptions. Balance integrity is stated
+  over the chain value pool balances.
+- **Its description is rewritten** and is current. It is about two thirds of its earlier length.
+- **The review of 2026-12-15 is not answered on the pull request yet.** A reply is drafted, with a
+  reply to the one unresolved thread. Three points in it wait for the user: the convention for
+  fees in `transparentDelta`, whether tracking issues are filed for what is not done, and three
+  nits that are not done (the coverage script's Lake version, a citation of § 5.4.9.7 for
+  `extractP`, and the page's title in `HashToTwist.lean`).
+- **The module docstring of `Balance.lean` has a section on counterfeit notes.** One spend of a
+  counterfeit note does not make a pool's balance negative at once. Balance integrity excludes it
+  all the same, as the ruling below says.
+
+### What was learnt about zcash/ironwood
+
+Its balance integrity is stated with the shielded balance read off the witnesses, beside a
+transparent balance that is public. With its one shielded pool, the clause that the two sum to
+the issuance makes the witness-read balance equal the public one, so its statement implies the
+property over public balances. The fact that links a transaction's witnesses to its declared
+value balance is a parameter of its generic results, and its `ValueShape.premissOrBreakFallible`
+discharges it from the binding signature. With four shielded pools the same form of statement
+does not imply the public property, which is why it was restated here.
+
+### Rulings (the user)
+
+- Balance integrity is required of every ledger, and in the model no honest user's keys are
+  hidden from the adversary. So an adversary who can create a note of nonzero value illegitimately,
+  or raise a note's value by one zatoshi, can go on to spend every note in the pool, which makes
+  the balance negative. An attack that balance integrity does not exclude could only lower the
+  value of some notes.
+- A premiss that is not proved is written as a condition, and not as a reason. "By conservation,
+  the two balances are equal" reads as if conservation were proved.
+- A sentence or a clause does not open with a preposition of one syllable and a bare pronoun,
+  where a pause or a clause that could stand alone follows. Name the referent, or use a longer
+  preposition. Other such openings are fine where the referent is plain.
+- Inline math in a description or a comment on GitHub is written in the form with a code span
+  inside the dollar signs.
+- The three commit subjects that are over 72 characters stay as they are.
+
+### Next
+
+1. Post the replies to the review, once the three points are ruled on.
+2. Once the rest of the stack that zcash/pqzcash#59 began has merged, rebase zcash/pqzcash#60 onto
+   main. The entry above lists the files that will conflict.
+3. In a later pull request: factor the Ironwood pool's composition over what a statement
+   supplies, and then the three ToIronwood statements. The estimate given to the user was three
+   to five working sessions for the four interim statements, with breaks as computed data. Bounds
+   for the intermediate breaks are a separate and larger piece.
