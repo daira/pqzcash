@@ -32,13 +32,13 @@ That is what is to be proved.
 
 ## The annotated balance, which is for the proof
 
-The argument is made over the witness-annotated ledger of `PQZcash/Ledger/Model.lean`, which
-is an abstraction for the proof. The notes that it creates and spends are its effects, in
-`PQZcash/Ledger/Effects.lean`. In it a pool also has an *annotated balance*: the values of the
-notes created in the pool, less the values of the notes spent from it, where the values are
-those in the annotations (`shieldedBalance`). Nobody can observe that quantity, and balance
-integrity is not stated in it. A pool's non-negativity is to be proved through it, from two
-premisses.
+The argument is made over the witness-annotated ledger of `PQZcash/Ledger/Model.lean`, which is
+an abstraction for the proof. The notes that it creates and spends are its effects, in
+`PQZcash/Ledger/Effects.lean`. In the annotated ledger, a pool also has an *annotated balance*:
+the values of the notes created in the pool, less the values of the notes spent from it, where
+the values are those in the annotations (`shieldedBalance`). Nobody can observe that quantity,
+and balance integrity is not stated in it. A pool's non-negativity is to be proved through it,
+from two premisses.
 
 * **Conservation**: each bundle takes from each pool, in annotated values, the balance value
   that it declares for that pool (`Bundle.Conserves`). If every bundle does, then a pool's

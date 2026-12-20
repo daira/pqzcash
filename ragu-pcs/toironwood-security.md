@@ -28,8 +28,8 @@ a later note to have zero value.
 To see why, suppose that a note could still be added to a pool after the adversary can find discrete
 logarithms, provided that the earlier circuit shows its value to be zero. What the earlier circuit
 constrains is its witness. For that to say anything about the note commitment on the chain, the
-commitment has to bind the witness. For that, the commitment scheme must be binding, and the proof
-system must be knowledge sound. Neither holds against a discrete-logarithm-breaking adversary in the
+commitment has to bind the witness. That needs the commitment scheme to be binding, and the proof
+system to be knowledge sound. Neither holds against a discrete-logarithm-breaking adversary in the
 earlier protocol. It does not matter which of them fails, since the argument is the same either way:
 the commitment does not bind the witness in which the value was zero.
 

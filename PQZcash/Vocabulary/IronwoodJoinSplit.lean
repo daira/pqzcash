@@ -316,10 +316,11 @@ structure DerivedKeys where
 /-- Two sets of keys for one address, with different nullifier keys, each derived from a
 spending key as the statement derives it.
 
-The derivations are part of the break. Without them, an adversary who can find discrete
-logarithms computes two openings of one commitment to an incoming viewing key, and they
-would be a break. With them, the two sets of keys are what ZIP 2005's key-binding theorem
-is about. The reduction from this break to a collision of a random oracle is not made here. -/
+The derivations are part of the break. Without those derivations, an adversary who can find
+discrete logarithms computes two openings of one commitment to an incoming viewing key, and they
+would be a break. With the derivations, the two sets of keys are what ZIP 2005's key-binding
+theorem is about. The reduction from this break to a collision of a random oracle is not made
+here. -/
 structure KeyBindingBreak where
   /-- The address's `g_d`. -/
   gd : Point

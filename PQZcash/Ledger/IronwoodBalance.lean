@@ -14,8 +14,9 @@ public import Mathlib.Data.List.Forall2
 
 `PQZcash/Ledger/IronwoodPool.lean` has a ledger of the Ironwood pool's own, whose descriptions
 carry instances and witnesses. `PQZcash/Ledger/Model.lean` has the ledger that balance integrity
-is stated over. In it a description is a view: its statement, the notes that it spends and
-creates, and its nullifiers. This file relates the two for the Ironwood pool, in two results.
+is stated over. A description of the model's ledger is a view: its statement, the notes that it
+spends and creates, and its nullifiers. This file relates the two for the Ironwood pool, in two
+results.
 
 ## Balance-subset
 
