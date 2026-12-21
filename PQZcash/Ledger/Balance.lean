@@ -193,7 +193,7 @@ def Tx.poolBalance (tx : Tx N NF) (p : ShieldedPool) : ℤ :=
 def Tx.shieldedDelta (tx : Tx N NF) (p : ShieldedPool) : ℤ :=
   (((tx.createdNotes p).map value).sum : ℤ) - ((tx.spentNotes p).map value).sum
 
-/-- What a list of bundles adds to a pool is the sum of what each adds. -/
+/-- What a list of bundles adds to a pool, in annotated values, is the sum of what each adds. -/
 theorem sum_shieldedDelta (L : List (Bundle N NF)) (p : ShieldedPool)
   : (((L.flatMap fun b => b.createdNotes p).map value).sum : ℤ)
       - ((L.flatMap fun b => b.spentNotes p).map value).sum
@@ -206,8 +206,8 @@ theorem sum_shieldedDelta (L : List (Bundle N NF)) (p : ShieldedPool)
       push_cast
       linarith
 
-/-- A transaction whose bundles conserve value takes from each pool, in annotated values, what
-its bundles declare for that pool. -/
+/-- If a transaction's bundles conserve value, then the net annotated value that the transaction
+takes from each pool is the value that its bundles declare for that pool. -/
 theorem Tx.shieldedDelta_eq_neg_poolBalance {tx : Tx N NF}
     (h : ∀ b ∈ tx.bundles, b.Conserves value) (p : ShieldedPool)
   : tx.shieldedDelta value p = -tx.poolBalance p := by
@@ -227,7 +227,8 @@ theorem Tx.shieldedDelta_eq_neg_poolBalance {tx : Tx N NF}
   exact hsum tx.bundles h
 
 /-- The annotated balance of a shielded pool after the first `i` transactions. It is a quantity
-of the annotated ledger, which nobody can observe, and balance integrity is not stated in it. -/
+of the annotated ledger, which nobody can observe. So balance integrity is not stated in terms
+of it. -/
 def shieldedBalance (ledger : TxLedger N NF) (p : ShieldedPool) (i : ℕ) : ℤ :=
   ((ledger.take i).map fun tx => tx.shieldedDelta value p).sum
 
@@ -286,8 +287,8 @@ theorem Tx.sum_valuePoolDelta (tx : Tx N NF)
       simp only [List.map_cons, List.sum_cons] at ih ⊢
       linarith
 
-/-- What the transactions of a list declare as leaving the shielded pools is what they add to
-the transparent pool and remove from circulation, when each of them balances. -/
+/-- If all transactions in a list balance, then what they declare as leaving the shielded
+pools is what they add to the transparent pool and remove from circulation. -/
 theorem sum_poolBalances_eq
   : ∀ (L : List (Tx N NF)), (∀ tx ∈ L, tx.Balances) →
       (ShieldedPool.all.map fun p => (L.map fun tx => tx.poolBalance p).sum).sum
@@ -319,10 +320,25 @@ theorem sum_chainValuePoolBalances_eq_issuance (issuance : ℕ → ℕ) {ledger 
     List.map_cons, List.map_nil, List.sum_cons, List.sum_nil] at h₀ ⊢
   linarith
 
-/-! ## Conservation -/
+/-! ## Conservation
 
-/-- **A pool's chain value pool balance is its annotated balance**, when every bundle conserves
-value. Conservation is for each pool separately, and so is this. -/
+A bundle *conserves value* when, for each shielded pool, the net annotated value that it takes
+from the pool is what it declares for that pool (`Bundle.Conserves`).
+
+Precisely, let `value` give each note's annotated value. For a bundle `b` and a shielded pool
+`p`, write `spent` for the total of `value` over the notes that `b` spends from `p`, and
+`created` for the total over the notes that `b` creates in `p`. Then `b` conserves value when,
+for every `p`, `spent - created = b.poolBalance p` as an equation of integers.
+
+The note values on the left-hand side are those of the witness annotations. The right-hand
+side is the pool balance value that the bundle declares for `p`, which is public. Either side
+can be negative.
+
+Conservation is a condition on each bundle, and for each pool separately. It is a hypothesis
+in this file. The argument for a bundle's statements has to establish it. -/
+
+/-- **If every bundle conserves value, then a pool's chain value pool balance is its
+annotated balance.** Conservation is for each pool separately, and so is this. -/
 theorem chainValuePoolBalance_eq_shieldedBalance (value : N → ℕ) {ledger : TxLedger N NF}
     (h : ∀ tx ∈ ledger, ∀ b ∈ tx.bundles, b.Conserves value) (p : ShieldedPool) (i : ℕ)
   : chainValuePoolBalance ledger p i = shieldedBalance value ledger p i := by
@@ -342,12 +358,12 @@ theorem chainValuePoolBalance_eq_shieldedBalance (value : N → ℕ) {ledger : T
 
 /-! ## Non-negativity
 
-A pool's balance is non-negative when the pool has *Balance-subset*. For each transaction,
-the spends of nonzero value that the ledger makes from the pool, up to and including that
-transaction, are among the positioned outputs of the blocks before the transaction's block,
-without repeats. This is zcash/ironwood's Balance-subset, with blocks where that has
-transactions. A note of value zero is left out because a statement need not tie it to the
-pool's tree.
+A pool's annotated balance is non-negative when the pool has *Balance-subset*. That is the
+condition that, for each transaction, the spends of nonzero value that the ledger makes from
+the pool, up to and including that transaction, are among the positioned outputs of the
+blocks before the transaction's block, without repeats. It is zcash/ironwood's Balance-subset,
+with blocks where that has transactions. A note of value zero is left out because a statement
+need not tie it to the pool's tree.
 
 The condition is stated as an inclusion of multisets. The positioned outputs do not repeat,
 since each position occurs once (`nodup_positioned`). So the inclusion says that each spend is
@@ -359,21 +375,24 @@ Sprout JoinSplit statements, which could also spend a note of their own transact
 (`PQZcash/Ledger/Effects.lean`, "What is not modelled"). An argument for Spendability needs
 the condition to be exact, since it claims that spends can occur.
 
-Balance-subset is where the security arguments are. For each statement, a spend that is not
-among the positioned outputs has to compute a break, and of what kind depends on the
+Balance-subset is where the main security arguments are. For each statement, a spend that is
+not among the positioned outputs has to compute a break, and of what kind depends on the
 statement's proof system and on when it was accepted. `PQZcash/Ledger/BalanceSubset.lean`
 reduces the inclusion to two facts about the spends. The reductions for each statement are
 not here. -/
 
 /-- **Balance-subset** for a pool. For each transaction, the spends of nonzero value that the
 ledger makes from the pool, up to and including that transaction, are among the positioned
-outputs of the blocks before the transaction's block, without repeats. -/
+outputs of the blocks before the transaction's block, without repeats. It is a condition on
+the annotated ledger: the notes and their values are those of the annotations, and so is each
+spend's position. -/
 def BalanceSubset (value : N → ℕ) (ledger : TxLedger N NF) (p : ShieldedPool) : Prop :=
   ∀ (i : ℕ) (hi : i < ledger.length),
     nonZeroSpends value ledger p (i+1)
       ≤ ↑(positionedOutputs (blocksBefore ledger ledger[i].height) p)
 
-/-- A balance, in terms of the notes created and spent. -/
+/-- An annotated balance, in terms of the notes created and spent on the annotated
+ledger. -/
 theorem shieldedBalance_eq (value : N → ℕ) (ledger : TxLedger N NF) (p : ShieldedPool) (i : ℕ)
   : shieldedBalance value ledger p i
       = (((createdNotes (ledger.take i) p).map value).sum : ℤ)
@@ -397,7 +416,7 @@ theorem sum_filter_value_ne_zero (value : N → ℕ) (l : List N)
       · simpa [h] using ih
       · simpa [h] using ih
 
-/-- A multiset that is contained in another, with multiplicity, has no greater a total. -/
+/-- A multiset that is contained in another, with multiplicity, has no greater total. -/
 theorem sum_map_le_of_le (value : N → ℕ) {l₁ l₂ : List N}
     (h : (↑l₁ : Multiset N) ≤ ↑l₂)
   : (l₁.map value).sum ≤ (l₂.map value).sum := by
@@ -406,9 +425,9 @@ theorem sum_map_le_of_le (value : N → ℕ) {l₁ l₂ : List N}
   simp only [Multiset.map_coe, Multiset.sum_coe, Multiset.map_add, Multiset.sum_add] at hsum
   omega
 
-/-- A pool's balance after the first `i` transactions is non-negative when the notes of
+/-- A pool's annotated balance after the first `i` transactions is non-negative when the notes of
 nonzero value that they spend from it are among the notes that they create in it, with
-multiplicity. This is the arithmetic of non-negativity, with the positions forgotten. -/
+multiplicity. The positions are forgotten. -/
 theorem shieldedBalance_nonneg_of_covered (value : N → ℕ) (ledger : TxLedger N NF)
     {p : ShieldedPool} (i : ℕ)
     (hsub : (↑((spentNotes (ledger.take i) p).filter fun n => value n ≠ 0) : Multiset N)
@@ -422,9 +441,10 @@ theorem shieldedBalance_nonneg_of_covered (value : N → ℕ) (ledger : TxLedger
     exact_mod_cast h₁
   linarith
 
-/-- With Balance-subset, the notes of nonzero value that the first `i + 1` transactions spend
-from a pool are among the notes that they create in it. The positions are forgotten, and the
-notes of the earlier blocks are among those of the first `i + 1` transactions. -/
+/-- With Balance-subset, the notes of nonzero value on the annotated ledger that the
+first `i + 1` transactions spend from a pool are among the notes that they create in it.
+The positions are forgotten, and the notes of the earlier blocks are among those of the
+first `i + 1` transactions. -/
 theorem covered_of_balanceSubset {value : N → ℕ} {ledger : TxLedger N NF} {p : ShieldedPool}
     (hsub : BalanceSubset value ledger p) {i : ℕ} (hi : i < ledger.length)
   : (↑((spentNotes (ledger.take (i+1)) p).filter fun n => value n ≠ 0) : Multiset N)
@@ -445,7 +465,7 @@ theorem covered_of_balanceSubset {value : N → ℕ} {ledger : TxLedger N NF} {p
   rw [hcreated]
   exact h₁.trans (Multiset.coe_le.mpr (List.sublist_append_left _ _).subperm)
 
-/-- **Each pool's balance is non-negative**, when the pool has Balance-subset. -/
+/-- **Each pool's annotated balance is non-negative**, when the pool has Balance-subset. -/
 theorem shieldedBalance_nonneg (value : N → ℕ) {ledger : TxLedger N NF} {p : ShieldedPool}
     (hsub : BalanceSubset value ledger p) (i : ℕ)
   : 0 ≤ shieldedBalance value ledger p i := by
@@ -458,9 +478,9 @@ theorem shieldedBalance_nonneg (value : N → ℕ) {ledger : TxLedger N NF} {p :
       (covered_of_balanceSubset hsub hlt)
     simpa [shieldedBalance, htake, hj] using h
 
-/-- **Multi-pool balance integrity from conservation and Balance-subset**: after the first
-`i` transactions it holds when every bundle conserves value, every transaction balances, every
-pool has Balance-subset, and consensus keeps the transparent balance non-negative. -/
+/-- **Multi-pool balance integrity after the first `i` transactions** holds when every annotated
+bundle conserves value, every transaction balances, every pool has Balance-subset, and
+consensus keeps the transparent chain value pool balance non-negative. -/
 theorem balanceIntegrityAt_of_balanceSubset (value : N → ℕ) (issuance : ℕ → ℕ)
     {ledger : TxLedger N NF}
     (hcons : ∀ tx ∈ ledger, ∀ b ∈ tx.bundles, b.Conserves value)
