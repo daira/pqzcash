@@ -16,8 +16,8 @@ import Mathlib.Data.Multiset.MapFold
 /-!
 # Balance-subset, from pinned spends
 
-Balance-subset is the inclusion that the non-negativity of a pool's balance rests on
-(`PQZcash/Ledger/Balance.lean`): the pool's spends are among its positioned created notes,
+Balance-subset is the inclusion that the non-negativity of a pool's annotated balance rests
+on (`PQZcash/Ledger/Balance.lean`): the pool's spends are among its positioned created notes,
 without repeats. The name is zcash/ironwood's.
 
 This file reduces that inclusion to two facts about the spends, with no cryptography:
@@ -26,9 +26,9 @@ This file reduces that inclusion to two facts about the spends, with no cryptogr
   spends;
 * no two spends have one position.
 
-Either fact may fail for a ledger, and then the argument for a statement computes a break.
-So the reduction is a computable function, `balanceSubsetOrBreak`. It takes a function that
-shows each spend pinned or returns a break, and a function that returns a break from two
+Either fact may fail for a ledger, and the argument for a statement then has to compute a
+break. So the reduction is a computable function, `balanceSubsetOrBreak`. It takes a function
+that shows each spend pinned or returns a break, and a function that returns a break from two
 pinned spends at one position. It returns the inclusion or a break.
 
 Spends are records in a list, each with its position and the note that it spends. A record
@@ -118,8 +118,10 @@ theorem injective_of_findClash_eq_none {n : ℕ} {α : Type} [DecidableEq α] {g
 /-- **Balance-subset, or a break.** The spends are a list of records, each with its position
 and the note that it spends. Take a function that shows each record pinned or returns a
 break, and a function that returns a break from two pinned records at one position. Then
-*either* the positioned spends are among the positioned created notes, without repeats,
-*or* one of the two functions returns a break. -/
+either:
+
+* the positioned spends are among the positioned created notes, without repeats; or
+* one of the two functions returns a break. -/
 def balanceSubsetOrBreak (pos : S → ℕ) (note : S → N) (records : List S) (created : List N)
     (pin : ∀ i : Fin records.length, B ⊕' Pinned pos note created records[i])
     (clash : ∀ i₁ i₂ : Fin records.length, Pinned pos note created records[i₁] →

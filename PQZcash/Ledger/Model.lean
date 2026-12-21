@@ -46,10 +46,10 @@ on, as in Zcash's history. `LifetimesRespected` is the consensus rule that each 
 an instance of a statement, and the transaction's height occurs within that statement's
 lifetime.
 
-Statement lifetimes matter to the arguments. What an extractor's annotation certifies depends on the
-proof system, as does the adversary against which it certifies it. A
-discrete-logarithm-breaking adversary is assumed to exist only after the statements whose
-proof systems it breaks are turned off.
+Statement lifetimes matter to the arguments. What an extractor's annotation certifies depends
+on the proof system, and so does the adversary against which it is certified. A
+discrete-logarithm-breaking adversary is assumed to exist only after every statement with a
+proof system that it breaks is turned off.
 
 ## Bundles
 
@@ -176,7 +176,8 @@ structure Description (N NF : Type) where
 /-- A bundle: a list of descriptions, with the pool balance values that it declares. The
 descriptions need not be instances of one statement: a Sapling bundle has Spend descriptions
 and Output descriptions. A pool's balance value is the net value that leaves that pool, as
-in the protocol specification, and it is zero for a pool that the bundle does not touch. -/
+in the protocol specification, and it is zero for a pool that the bundle does not touch. The
+balance values are public, and the notes of the descriptions are annotations. -/
 structure Bundle (N NF : Type) where
   descriptions : List (Description N NF)
   poolBalance : ShieldedPool → ℤ

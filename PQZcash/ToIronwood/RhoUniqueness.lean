@@ -28,15 +28,21 @@ sketches the security argument:
 * two ToIronwood spends: the collision.
 
 `HashToTwistCollision.classify` then says what a collision is in terms of the hash to the
-field: two messages with one hash, a message whose hash is `0`, or two field elements with
-one image under `Pallas.mapToTwistX`. All three are events about the hash to the field. In
-the third, the two field elements are outputs of the hash that the map sends to one value.
-The map sends at most 24 field elements to one value, by the count on the book's page.
+field. It is one of:
+
+* two messages with one hash;
+* a message with the hash `0`; or
+* two field elements with one image under `Pallas.mapToTwistX`.
+
+All three are events about the hash to the field. In the third, the two field elements are
+outputs of the hash that the map sends to one value. The map sends at most 24 field elements
+to one value, by the count on the book's page.
 
 No statement here assumes that a collision does not exist. One always exists, since the
-messages are unbounded and the field is finite. An argument that uses these reductions
-bounds the probability that an adversary computes one, and
-`PQZcash/Vocabulary/HashToTwist.lean` gives the bound for each event.
+messages are unbounded and the field is finite. An argument that uses these reductions has to
+bound the probability that an adversary computes one. The docstrings of
+`PQZcash/Vocabulary/HashToTwist.lean` state a bound for each event, for a random oracle. Those
+bounds are not proved here.
 
 This follows the convention of the Ironwood formalization: a violation computes a break, as
 data, and no probability or hardness assumption appears here.
@@ -90,9 +96,12 @@ def collisionOfRhoEq (hconst : ∀ pool, ConstantDefined hashToField pool)
   | .old pool₁ nf₁, .old pool₂ nf₂, hne, heq =>
       ⟨pool₁, nf₁, pool₂, nf₂, fun h => hne (congrArg Sum.inr h), heq⟩
 
-/-- **What a collision in the hash to the twist is.** One of its two messages hashes to
-`0`, or the two messages have one hash to the field, or their hashes are two different
-nonzero field elements with one image under the map to the twist. -/
+/-- **What a collision in the hash to the twist is.** It is one of three cases:
+
+* one of its two messages hashes to `0`;
+* the two messages have one hash to the field; or
+* their hashes are two different nonzero field elements with one image under the map to the
+  twist. -/
 def _root_.PQZcash.Vocabulary.HashToTwist.HashToTwistCollision.classify
     (c : HashToTwistCollision hashToField)
   : FieldHashCollision hashToField ⊕' (ZeroPreimage hashToField ⊕' MapCollision hashToField) :=

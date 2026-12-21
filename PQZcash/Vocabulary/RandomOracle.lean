@@ -7,6 +7,9 @@ Ported from the Ironwood formalization, `Zcash/Security/Common/RandomOracle.lean
 eafe23bb4fd33382157a0020cbe0bef66dd37ec2, the branch of zcash/ironwood#243.
 The changes are the file's place and namespace, which are this package's for the
 vocabulary of breaks, and the header's name for the convention.
+
+The docstrings are zcash/ironwood's. The ledger-model games and the nullifier argument that they
+name are parts of that formalization, and this package does not have them.
 -/
 module
 

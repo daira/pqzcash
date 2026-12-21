@@ -11,12 +11,15 @@ import Mathlib.Tactic.Ring
 /-!
 # A path in a rehashed tree opens a leaf, or computes a collision
 
-`leafOrCollision`: if a path from a leaf at a position has the root of a tree, then that
-leaf is the tree's leaf at that position, or the path and the tree compute a collision in
-the hash of a node. A collision is two different inputs to that hash, at one level and one
-position, with one output. A node with a right child and a node without one are different
-inputs, so the case that a path claims a missing sibling where the tree has one is a
-collision like any other.
+If a path from a leaf at a position has the root of a tree, then either:
+
+* that leaf is the tree's leaf at that position; or
+* the path and the tree compute a collision in the hash of a node.
+
+This is `leafOrCollision`. A collision is two different inputs to that hash, at one level and
+one position, with one output. A node with a right child and a node without one are different
+inputs, so the case that a path claims a missing sibling where the tree has one is a collision
+like any other.
 
 It is a computable function, by recursion from the root down. At each level it compares the
 path's node with the tree's, and either they differ, which is a collision, or it descends.
@@ -57,8 +60,10 @@ theorem testBit_add {d base q : ℕ} (hbase : 2^(d+1) ∣ base) (hq : q < 2^(d+1
   omega
 
 /-- **A path opens a leaf, or computes a collision.** If a path from a leaf at a position of
-a subtree has the subtree's root, then that leaf is the subtree's leaf at that position, or
-the hash of a node has a collision. -/
+a subtree has the subtree's root, then either:
+
+* that leaf is the subtree's leaf at that position; or
+* the path and the subtree compute a collision in the hash of a node. -/
 def leafOrCollision [DecidableEq H] (node : ℕ → ℕ → H → Option H → H)
   : (d base : ℕ) → (leaves : List H) → (sibling : ℕ → Option H) → (q : ℕ) → (leaf r : H) →
     2^d ∣ base → q < 2^d →

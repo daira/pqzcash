@@ -26,10 +26,10 @@ notes.
 
 ## Blocks
 
-A spend's anchor is the pool's tree at the end of an earlier block. So the notes that a
-transaction can spend are the positioned outputs of the blocks before its own
-(`blocksBefore`). A note that another transaction of the same block created is not among
-them.
+Consensus requires a spend's anchor to be the pool's tree at the end of an earlier block. So
+the notes that a transaction is allowed to spend are the positioned outputs of the blocks
+before its own (`blocksBefore`). A note that another transaction of the same block created is
+not among them.
 
 ## What is not modelled
 
@@ -59,7 +59,7 @@ def Bundle.spends (b : Bundle N NF) (p : ShieldedPool) : List (Positioned N) :=
 def Tx.spends (tx : Tx N NF) (p : ShieldedPool) : List (Positioned N) :=
   tx.bundles.flatMap fun b => b.spends p
 
-/-- The spends that a ledger makes from a pool, in order. -/
+/-- The spends that a ledger makes from a pool, in order, as its annotations have them. -/
 def spends (ledger : TxLedger N NF) (p : ShieldedPool) : List (Positioned N) :=
   ledger.flatMap fun tx => tx.spends p
 
@@ -90,7 +90,7 @@ def Bundle.createdNotes (b : Bundle N NF) (p : ShieldedPool) : List N :=
 def Tx.createdNotes (tx : Tx N NF) (p : ShieldedPool) : List N :=
   tx.bundles.flatMap fun b => b.createdNotes p
 
-/-- The notes that a ledger creates in a pool, in order. -/
+/-- The notes that a ledger creates in a pool, in order, as its annotations have them. -/
 def createdNotes (ledger : TxLedger N NF) (p : ShieldedPool) : List N :=
   ledger.flatMap fun tx => tx.createdNotes p
 
@@ -171,8 +171,9 @@ theorem blocksBefore_prefix_take (ledger : TxLedger N NF) {i : ℕ} (hi : i < le
 /-! ## The spends of nonzero value -/
 
 /-- The spends of nonzero value that the first `i` transactions make from a pool, as a
-multiset of positioned notes. A note of value zero is left out, because a statement need not
-tie it to the pool's tree. It is a multiset so that a double spend is counted twice. -/
+multiset of positioned notes. The values are those of the annotated notes. A note of value
+zero is left out, because a statement need not tie it to the pool's tree. It is a multiset so
+that a double spend is counted twice. -/
 def nonZeroSpends (value : N → ℕ) (ledger : TxLedger N NF) (p : ShieldedPool) (i : ℕ)
   : Multiset (Positioned N) :=
   ↑((spends (ledger.take i) p).filter fun s => value s.note ≠ 0)

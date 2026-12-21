@@ -85,9 +85,9 @@ find discrete logarithms computes a second note for any commitment, with randomn
 choice. So two notes with one commitment are not a break for that adversary. What the spend
 adds is its tuple: the randomness of the spend's note is `H^rcm` of the tuple.
 
-How that bounds the break depends on how the created note was made, and when the spend's
-tuple was first hashed. No reduction from the break is made here. With `H^rcm` as a random
-oracle, there are three cases.
+How that is expected to bound the break depends on how the created note was made, and on when
+the spend's tuple was first hashed. No reduction from the break is made here. With `H^rcm` as
+a random oracle, there are three cases.
 
 * **The created note was made under the interim protocol.** Then it has a tuple too. The two
   tuples differ, and their hashes satisfy an equation that the two notes fix. That is an
@@ -219,9 +219,9 @@ def Creation.note : Creation → Note
 x-coordinate of the output's commitment.
 
 It holds how the note was created, and so the note. The note is what a spend is compared
-with. How it was created is what bounds a spend of another note with the same commitment.
-The module's docstring says what a witness's contents are based on, why the term is well
-defined, and why the creation is recorded. -/
+with. How it was created decides which argument is expected to bound a spend of another note
+with the same commitment. The module's docstring says what a witness's contents are based on,
+why the term is well defined, and why the creation is recorded. -/
 structure CreatedNote where
   /-- How the note was created. -/
   creation : Creation
@@ -263,9 +263,9 @@ structure LeafCollision where
 Forgetting the tuple, and how the note was created, leaves two different notes with one
 commitment x-coordinate: `created.note` and `spend.note`. That is zcash/ironwood's break.
 
-This is an intermediate break. What bounds it depends on how the created note was made, and
-"Why a created note records how it was made" in the module's docstring has the cases. No
-reduction from it is made here. -/
+This is an intermediate break. What is expected to bound it depends on how the created note
+was made, and "Why a created note records how it was made" in the module's docstring has the
+cases. No reduction from it is made here. -/
 structure NoteCommitBreak where
   /-- The created note. -/
   created : CreatedNote params

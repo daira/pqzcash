@@ -12,11 +12,11 @@ public import Mathlib.Data.List.Forall2
 /-!
 # The Ironwood pool in the model's ledger
 
-`PQZcash/Ledger/IronwoodPool.lean` has a ledger of the Ironwood pool's own, whose descriptions
-carry instances and witnesses. `PQZcash/Ledger/Model.lean` has the ledger that balance integrity
-is stated over. A description of the model's ledger is a view: its statement, the notes that it
-spends and creates, and its nullifiers. This file relates the two for the Ironwood pool, in two
-results.
+`PQZcash/Ledger/IronwoodPool.lean` has a ledger of the Ironwood pool's own. Its descriptions
+carry instances and witnesses. `PQZcash/Ledger/Model.lean` has the ledger that balance
+integrity is stated over. A description of the model's ledger is a view: its statement, the
+notes that it spends and creates, and its nullifiers. This file relates the two for the
+Ironwood pool, in two results.
 
 ## Balance-subset
 
@@ -26,9 +26,9 @@ pool in both. Agreement is a hypothesis. It says that the model's descriptions f
 are views of the pool's descriptions.
 
 If the ledgers agree, the pool's result carries over. The model's ledger has Balance-subset
-for the Ironwood pool, or the pool's ledger computes a break (`balanceSubsetOrBreak`). The
-hypotheses are those of the pool's result: its ledger is valid by consensus, and its Actions'
-spends have Balance-subset.
+for the Ironwood pool, or the pool's ledger computes a break. This is `balanceSubsetOrBreak`.
+The hypotheses are those of the pool's result: its ledger is valid by consensus, and its
+Actions' spends have Balance-subset.
 
 ## Conservation
 
@@ -60,7 +60,8 @@ open Orchard.Spec Halo2.Gadgets Halo2.Gadgets.Pasta Halo2.Gadgets.Ecc
 
 variable {params : JoinSplitParams}
 
-/-- The value of a note. -/
+/-- The value of a note. The notes here are those of the witnesses, so it is an annotated
+value. -/
 def noteValue (n : Note) : ℕ := n.v.val
 
 /-- A spend as a positioned note: the note that it spends, at the position that its witness
@@ -169,9 +170,12 @@ theorem Agrees.positionedOutputs (h : Agrees ledger txs) (k : ℕ)
   rfl
 
 /-- **Balance-subset of the model's ledger for the Ironwood pool, or a break.** Take a ledger
-of the pool's model that is valid by consensus and whose Actions' spends have Balance-subset,
-and a ledger of the model that agrees with it on the Ironwood pool. *Either* the model's
-ledger has Balance-subset for the Ironwood pool, *or* the pool's ledger computes a break. -/
+of the pool's model, and a ledger of the model that agrees with it on the Ironwood pool.
+Suppose that the pool's ledger is valid by consensus, and that its Actions' spends have
+Balance-subset. Then either:
+
+* the model's ledger has Balance-subset for the Ironwood pool; or
+* the pool's ledger computes a break. -/
 def balanceSubsetOrBreak {activation : ℕ} (valid : Valid activation txs)
     (hactions : ActionsBalanceSubset txs) (hagree : Agrees ledger txs)
   : BalanceBreak params ⊕' Model.BalanceSubset noteValue ledger .ironwood :=

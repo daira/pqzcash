@@ -11,12 +11,13 @@ public import PQZcash.Ledger.Merkle
 /-!
 # Pinning a spend of the IronwoodJoinSplit, and one nullifier for one note
 
-A spend of nonzero value by an instance of the IronwoodJoinSplit statement is *pinned*: it
-is the created note at its position, or the instance and the pool's created notes compute
-a break. `pinOrBreak` is that reduction. Two spends of one note reveal one nullifier, or the
-two instances compute a break: `nullifierEqOrBreak`. These are the two steps that
-`PQZcash.Ledger.Model.balanceSubsetOrBreak` asks of each statement. The second has a form for
-a note that an Action spent and that an instance spends again: `actionNullifierEqOrBreak`.
+A spend is *pinned* when the created note at its position is the note that it spends. A spend
+of nonzero value by an instance of the IronwoodJoinSplit statement is pinned, or the instance
+and the pool's created notes compute a break. `pinOrBreak` is that reduction. Two spends of
+one note reveal one nullifier, or the two instances compute a break. `nullifierEqOrBreak` is
+that reduction. These are the two steps that `PQZcash.Ledger.Model.balanceSubsetOrBreak` asks
+of each statement. The second has a form for a note that an Action spent and that an instance
+spends again, which is `actionNullifierEqOrBreak`.
 
 ## The tree
 
@@ -43,9 +44,9 @@ A spend that is not pinned computes one of three things.
   another note. It holds the created note and the spend's note tuple.
 
 Two notes with one commitment are not a break for an adversary who can find discrete
-logarithms. What bounds the third depends on the spend's tuple, and on how the created note
-was made. The vocabulary's module has the cases. No reduction from it is made here: this
-file computes the break.
+logarithms. What is expected to bound the third depends on the spend's tuple, and on how the
+created note was made. The vocabulary's module has the cases. No reduction from it is made
+here: this file computes the break.
 -/
 
 @[expose] public section
@@ -93,8 +94,10 @@ theorem spentNote_cmx {pub : JoinSplitPrimaryInput} {aux : JoinSplitAuxiliaryInp
 
 /-- **A spend is pinned, or computes a break.** Take an input of nonzero value of an instance
 of the IronwoodJoinSplit statement, and a list of created notes with the instance's anchor
-as the root of its rehashed tree. Then *either* the note at the input's position in the list
-is the note that the input spends, *or* the instance and the list compute a `PinBreak`. -/
+as the root of its rehashed tree. Then either:
+
+* the note at the input's position in the list is the note that the input spends; or
+* the instance and the list compute a `PinBreak`. -/
 def pinOrBreak (created : List (CreatedNote params)) {pub : JoinSplitPrimaryInput}
     {aux : JoinSplitAuxiliaryInput} {d : JoinSplitDerived}
     (sat : JoinSplitConditions params pub aux d) (i : Fin 2) (hv : aux.vOld[i] ≠ 0)
@@ -190,8 +193,10 @@ def derivedKeys {pub : JoinSplitPrimaryInput} {aux : JoinSplitAuxiliaryInput}
     · simpa [ivk, h] using sat.ivkExtNonzero
 
 /-- **One note has one nullifier, or two sets of keys.** If two inputs of instances of the
-IronwoodJoinSplit statement spend one note, then they reveal one nullifier, or the two
-instances compute a `KeyBindingBreak`. -/
+IronwoodJoinSplit statement spend one note, then either:
+
+* they reveal one nullifier; or
+* the two instances compute a `KeyBindingBreak`. -/
 def nullifierEqOrBreak {pub₁ pub₂ : JoinSplitPrimaryInput} {aux₁ aux₂ : JoinSplitAuxiliaryInput}
     {d₁ d₂ : JoinSplitDerived} (sat₁ : JoinSplitConditions params pub₁ aux₁ d₁)
     (sat₂ : JoinSplitConditions params pub₂ aux₂ d₂) (i₁ i₂ : Fin 2)
@@ -228,8 +233,10 @@ def nullifierEqOrBreak {pub₁ pub₂ : JoinSplitPrimaryInput} {aux₁ aux₂ : 
 
 /-- **An Action's spend and an IronwoodJoinSplit's spend of one note reveal one nullifier, or
 two sets of keys.** If an Action's spend and an input of an instance of the IronwoodJoinSplit
-statement spend one note, then they reveal one nullifier, or they compute an
-`ActionKeyBindingBreak`. -/
+statement spend one note, then either:
+
+* they reveal one nullifier; or
+* they compute an `ActionKeyBindingBreak`. -/
 def actionNullifierEqOrBreak (a : ActionSpend params) {pub : JoinSplitPrimaryInput}
     {aux : JoinSplitAuxiliaryInput} {d : JoinSplitDerived}
     (sat : JoinSplitConditions params pub aux d) (i : Fin 2)

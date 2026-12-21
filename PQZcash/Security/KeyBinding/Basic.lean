@@ -6,6 +6,10 @@ as described in the files LICENSE-APACHE and LICENSE-MIT.
 Ported from the Ironwood formalization, `Zcash/Security/KeyBinding/Basic.lean` of zcash/ironwood at
 eafe23bb4fd33382157a0020cbe0bef66dd37ec2, the branch of zcash/ironwood#243.
 The changes are the namespace, and the import of the random-oracle vocabulary.
+
+The docstrings are zcash/ironwood's. They name other parts of that formalization: `Birthday.lean`,
+`Security/Ledger/Statement.lean`, the games, and the probabilistic capstones. This package does
+not have those.
 -/
 module
 

@@ -17,11 +17,20 @@ the pool's start. Each is an instance of the IronwoodJoinSplit statement, annota
 witness that satisfies the statement, or an Action, or a description of another statement. What
 the model has of the last two is taken as given.
 
-Take such a ledger that is valid by consensus, and whose Actions' spends have Balance-subset,
-and a transaction `t` of it. The spends of nonzero value that the transactions of index at most
-`t` make are among the positioned notes that the pool held before the block of transaction `t`,
-without repeats. Otherwise the ledger computes a break (`balanceSubsetOrBreak`). So
-Balance-subset for the Actions' spends extends to all the spends, or there is a break.
+A spend from the pool is of one of two kinds: an input of an instance of the IronwoodJoinSplit
+statement, or an Action's spend. The model does not have any spend from the pool by another
+statement.
+
+Take such a ledger and one of its transactions `t`. Suppose that the ledger is valid by consensus,
+and that its Actions' spends have Balance-subset. Then either:
+
+* the spends of nonzero value, of both kinds, that the transactions of index at most `t` make
+  are among the positioned notes that the pool held before the block of transaction `t`,
+  without repeats; or
+* the ledger computes a break.
+
+This is `balanceSubsetOrBreak`. So Balance-subset for the Actions' spends is a hypothesis, and
+the result is Balance-subset for the spends of both kinds together, or a break.
 
 The conclusion is an inclusion of multisets, with the shape of `Model.BalanceSubset` in
 `PQZcash/Ledger/Balance.lean`. The pool's positioned notes do not repeat, since each position
@@ -84,11 +93,11 @@ note's address.
 * If both spends are by instances, each set is derived from a spending key. That is a
   `KeyBindingBreak`.
 * If one is an Action's spend, only the instance's set is derived from a spending key. That is
-  an `ActionKeyBindingBreak`. It is how this file excludes a spend, by the IronwoodJoinSplit,
-  of a note that an Action has spent.
+  an `ActionKeyBindingBreak`. It is what this file computes from a spend, by the
+  IronwoodJoinSplit, of a note that an Action has spent.
 * If both are Actions' spends, there is no break: what is taken as given excludes it.
 
-What bounds each break is said where it is defined, in
+What is expected to bound each break is said where it is defined, in
 `PQZcash/Vocabulary/IronwoodJoinSplit.lean`. No bound is proved.
 
 ## What the model does not enforce
@@ -138,7 +147,7 @@ inductive Spend (params : JoinSplitParams) where
   /-- An Action's spend. -/
   | action (a : ActionSpend params)
 
-/-- The note that a spend spends. -/
+/-- The note that a spend spends, as its witness has it. -/
 def Spend.note : Spend params → Note
   | .joinSplit inst i => spentNote params inst.aux inst.d i
   | .action a => a.note
@@ -153,7 +162,7 @@ def Spend.nf : Spend params → Fp
   | .joinSplit inst i => inst.pub.nfOld[i]
   | .action a => a.nf
 
-/-- The value of the note that a spend spends. -/
+/-- The value of the note that a spend spends, as its witness has it. -/
 def Spend.value : Spend params → ℕ
   | .joinSplit inst i => inst.aux.vOld[i]
   | .action a => a.note.v
@@ -339,7 +348,7 @@ def pinSpend {activation : ℕ} {txs : List (Tx params)} (valid : Valid activati
             rw [hrest, List.map_append, List.getElem?_append_left hlt]
             exact hpin)
 
-/-- Two different spends of nonzero value reveal different nullifiers. -/
+/-- In a valid ledger, two different spends of nonzero value reveal different nullifiers. -/
 theorem nf_ne {activation : ℕ} {txs : List (Tx params)} (valid : Valid activation txs) {t : ℕ}
     {i₁ i₂ : Fin (nonzeroSpendsUpTo txs t).length} (hne : i₁ ≠ i₂)
   : (nonzeroSpendsUpTo txs t)[i₁].nf ≠ (nonzeroSpendsUpTo txs t)[i₂].nf := by
@@ -426,10 +435,12 @@ def pinAt {activation : ℕ} {txs : List (Tx params)} (valid : Valid activation 
   | .inr a => .inr a
 
 /-- **Balance-subset for the Ironwood pool under the IronwoodJoinSplit, or a break.** Take a
-valid ledger whose Actions' spends have Balance-subset, and a transaction `t` of it. *Either*
-the spends of nonzero value that the transactions of index at most `t` make are among the
-positioned notes that the pool held before the block of transaction `t`, without repeats,
-*or* the ledger computes a pinning break, or two sets of keys for one address. -/
+ledger and one of its transactions `t`. Suppose that the ledger is valid, and that its
+Actions' spends have Balance-subset. Then either:
+
+* the spends of nonzero value that the transactions of index at most `t` make are among the
+  positioned notes that the pool held before the block of transaction `t`, without repeats; or
+* the ledger computes a pinning break, or two sets of keys for one address. -/
 def balanceSubsetOrBreak {activation : ℕ} {txs : List (Tx params)}
     (valid : Valid activation txs) (hactions : ActionsBalanceSubset txs) {t : ℕ}
     (ht : t < txs.length)
