@@ -10280,3 +10280,91 @@ does not imply the public property, which is why it was restated here.
    supplies, and then the three ToIronwood statements. The estimate given to the user was three
    to five working sessions for the four interim statements, with breaks as computed data. Bounds
    for the intermediate breaks are a separate and larger piece.
+
+## 2026-12-21: the review answered in the tree, fees, and two changes to the statements
+
+### What was done
+
+- **The three nits** of the review of 2026-12-15 are fixed: the coverage script names the
+  toolchain's version of Lake, `extractP` cites § 5.4.9.7, and two module docstrings give the page's
+  title as it is.
+- **Tracking issues** are filed for the description's "Not done" list: zcash/pqzcash#71 (the three
+  ToIronwood statements), zcash/pqzcash#72 (Balance-subset and conservation for the statements
+  before the interim protocol), zcash/pqzcash#73 (the intermediate breaks), and zcash/pqzcash#74
+  (the proportions that the hash to the twist reaches).
+- **The docstrings of every Lean file of zcash/pqzcash#60** follow the user's review of
+  `PQZcash/Ledger/Balance.lean`. The rulings below have the rules. The heading "Conservation" has a
+  definition under it. The two ported files keep zcash/ironwood's docstrings, and each has a header
+  note that says which files and results of zcash/ironwood those name that this package does not
+  have.
+- **Fees are modelled explicitly**, as the v7 transaction format of ZIP 248 has them. A transaction
+  has the value of its fee bundle, its block subsidy if it is a coinbase transaction, and the value
+  that it removes from circulation. Its transparent delta is its outputs less its inputs, and
+  lockboxes are treated as part of the transparent pool. `Tx.Balances` is the format's rule that a
+  transaction's value pool deltas sum to zero. `SubsidiesIssued` and `FeesBalance` are the rules
+  for a block's subsidy and for its fee bundles.
+- **Balance integrity is stated at the end of each block** (`BalanceIntegrityBefore`). The
+  transparent balance is the sum of the transparent deltas, with no separate credit of issuance.
+- **The SaplingToIronwood statement allows two key derivations**: the protocol specification's, from
+  a spending key, and one ZIP 32 step from a parent's key. An auxiliary input says which.
+- **A rehashed leaf of the Sapling or the Orchard pool does not hold a digest** of the rest of the
+  note's ciphertext. Its hash is two compressions of BLAKE3 where it was three. By the model, that
+  lowers the SaplingToIronwood and OrchardToIronwood circuits by a little under 1% in Kishu's
+  digits.
+
+### What was learnt
+
+- **The transparent delta.** It was documented as the net value that a transaction adds to the
+  transparent pool. Read that way, a transaction that paid a fee did not balance, and a coinbase
+  transaction's subsidy was counted twice, once in the credit of issuance and once in its outputs.
+  No proof failed, since the rule that a transaction balances is a hypothesis. The effect was that
+  the hypothesis was false of every real ledger.
+- **The middle of a block.** A coinbase transaction is the first of its block, and it collects fees
+  that the later transactions pay. So no accounting for each transaction is exact within a block.
+  With explicit fees, the balances after a prefix sum to the issuance, less the value removed, plus
+  the fee bundles' values so far, and that last term is zero at the end of a block.
+- **The ZIPs.** In ZIP 248 every flow of value is a value pool delta, and a transaction's deltas sum
+  to zero. The fee bundle's value is the negation of a transaction's fee, and for a coinbase
+  transaction it is the block's fees. The coinbase bundle's value is the block subsidy, less the
+  deposits into lockboxes, less the part of the fees that ZIP 235 removes. ZIP 233's amount is a
+  transaction's own, and is separate from ZIP 235's, which is a block's.
+
+### Rulings (the user)
+
+- Fees are modelled explicitly. That matches the v7 format, and is a clearer model for the earlier
+  formats too. Fee handling matches v7.
+- Balance integrity is stated for each block. Blocks balance exactly from NU6, by ZIP 236. Before
+  that a miner could claim less, and what was not claimed is modelled as value removed, as ZIP 233's
+  amount is.
+- Lockboxes are treated as part of the transparent pool.
+- ZIP 235's rule is left out of the model. It does not affect a balance, and only fixes how much of
+  the fees is removed.
+- A mandatory payment is not called a contribution or a donation.
+- In a docstring, a result that holds under a condition is written "If P, then Q", with the whole
+  conditional in bold. A balance, a value, a note, or a spend that is the witnesses' is called
+  annotated, and a public rule is not. A bound that is not proved is "expected to bound" its break.
+- A long sentence with alternative arms is a bulleted list, and a reference to an identifier is
+  scoped to one arm or to the whole. The either and or of such a list are not emphasized.
+- A heading for a notion has a precise definition of the notion under it.
+- The SaplingToIronwood statement allows the derivation of § 4.2.2 of the protocol specification
+  for `ask` and `nsk`, as well as ZIP 32's. The auxiliary input is `derivation`, with the values
+  `ZIP32` and `PROTOCOL_SPEC_422`, encoded as 0 and 1. Both derivations use PRF^expand, so a circuit
+  can use the same instance of BLAKE2b-512 for both. The two derivations are written with the
+  `cases` environment.
+- The digest of the rest of a ciphertext is dropped from the Sapling and Orchard leaves. It took
+  the leaf's hash from two compressions of BLAKE3 to three, and it is not needed.
+
+### Next
+
+1. Post the replies to the review. The drafts are current.
+2. The description of zcash/pqzcash#60 does not have the fee model, the statement of balance
+   integrity for each block, or the two changes to the statements. It says "after a prefix of the
+   ledger", which is no longer how balance integrity is stated.
+3. Once the rest of the stack that zcash/pqzcash#59 began has merged, rebase zcash/pqzcash#60 onto
+   main.
+4. In a later pull request: factor the Ironwood pool's composition over what a statement supplies,
+   and then the three ToIronwood statements.
+
+Still open with the user: closed em-dashes in the Lean sources; the five decisions for Epoch; and a
+branch and a fetch for the two proofs owed in CompElliptic. The proof-comment-style skill italicizes
+the either and or of a reduction's dichotomy, and the bulleted lists here do not.
