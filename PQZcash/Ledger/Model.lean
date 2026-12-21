@@ -59,9 +59,10 @@ or Ironwood bundle involves one pool. A bundle of a ToIronwood statement involve
 that it spends from and the Ironwood pool. How a ToIronwood bundle's two balance values are
 encoded in that format is not settled.
 
-The format's transparent, coinbase, and fee bundles are not modelled as bundles. A transaction
-has one declared value for the transparent pool, and the value that it removes from
-circulation, which is ZIP 233's `zip233_amount`.
+The format's other bundles hold no notes, and they are not modelled as bundles. A transaction
+has their values, which are public: the net value that it adds to the transparent pool, the
+value of its fee bundle, the block subsidy if it is a coinbase transaction, and the value that
+it removes from circulation. `PQZcash/Ledger/Balance.lean` says how they balance.
 
 ## Block heights
 
@@ -182,14 +183,32 @@ structure Bundle (N NF : Type) where
   descriptions : List (Description N NF)
   poolBalance : ShieldedPool → ℤ
 
-/-- A transaction: the height of the block that holds it, its bundles, the net value that it
-adds to the transparent pool, which is declared, and the value that it removes from
-circulation, which is ZIP 233's `zip233_amount`. Issuance is not in it. -/
+/-- A transaction: the height of the block that holds it, its bundles, and the values of the
+format's bundles that hold no notes. Those values are public, and they are named as the v7
+transaction format of ZIP 248 has them.
+
+A transaction of an earlier format has the same values. Its fee is implicit: the value that
+remains in its transparent transaction value pool. -/
 structure Tx (N NF : Type) where
+  /-- The height of the block that holds the transaction. -/
   height : ℕ
+  /-- The bundles that hold descriptions. -/
   bundles : List (Bundle N NF)
+  /-- The net value that the transaction adds to the transparent pool: its transparent outputs
+  less its transparent inputs. A lockbox is treated as part of the transparent pool, so a
+  coinbase transaction's deposit into one counts as an output. -/
   transparentDelta : ℤ
-  zip233Amount : ℕ
+  /-- The value of the fee bundle. For a coinbase transaction it is the fees that the
+  transaction collects. For any other transaction it is the negation of the fee that the
+  transaction pays. -/
+  feeDelta : ℤ
+  /-- The block subsidy, if this is a coinbase transaction, and zero otherwise. -/
+  subsidy : ℕ
+  /-- The value that the transaction removes from circulation. It is ZIP 233's
+  `zip233_amount`. For a coinbase transaction it is also the part of the block's fees that
+  ZIP 235 removes, and, before ZIP 236, whatever the miner did not claim of the subsidy and
+  the fees. -/
+  valueRemoved : ℕ
 
 /-- A ledger: a list of transactions. -/
 abbrev TxLedger (N NF : Type) := List (Tx N NF)

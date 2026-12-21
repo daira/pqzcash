@@ -14,21 +14,23 @@ import Mathlib.Tactic.Linarith
 /-!
 # Multi-pool balance integrity
 
-The ledger has a transparent pool and four shielded pools. *Balance integrity* after a prefix of
-the ledger says three things about their chain value pool balances: each shielded pool's balance
-is non-negative, the transparent pool's balance is non-negative, and all the balances sum to the
-issuance so far, less the value removed from circulation (`BalanceIntegrityAt`). Each of those
-balances is computed from public data. The property generalizes the two-pool property of
+The ledger has a transparent pool and four shielded pools. *Balance integrity* at the end of a
+block says three things about their chain value pool balances: each shielded pool's balance is
+non-negative, the transparent pool's balance is non-negative, and all the balances sum to the
+issuance so far, less the value removed from circulation (`BalanceIntegrityBefore`). Each of
+those balances is computed from public data. The property generalizes the two-pool property of
 zcash/ironwood, which has one shielded pool.
 
 ## Which balances
 
 A shielded pool's chain value pool balance is the net value that has entered it, by the pool
-balance values that transactions declare (`chainValuePoolBalance`). The transparent balance is
-the issuance credited so far, plus what the transactions declare that they add.
+balance values that transactions declare (`chainValuePoolBalance`). The transparent pool's is
+the net value that transactions have added to it (`transparentBalance`). Lockboxes are treated
+as part of the transparent pool.
 
-The model does not have the consensus rule that a chain value pool balance is non-negative.
-That is what is to be proved.
+The model does not have the consensus rule that a shielded pool's chain value pool balance is
+non-negative. That is what is to be proved. The non-negativity of the transparent pool's
+balance is a hypothesis here.
 
 ## The annotated balance, which is for the proof
 
@@ -68,34 +70,55 @@ made.
 ## Value balances
 
 A bundle declares a balance value for each shielded pool that it involves: the net value that
-leaves that pool. A bundle's value pool delta is the sum of its balance values. A transaction
-balances when the net value that it adds to the transparent pool, and the value that it removes
-from circulation, sum to its bundles' deltas (`Tx.Balances`). That is a public rule of
-consensus, and the sum clause follows from it alone (`sum_chainValuePoolBalances_eq_issuance`).
+leaves that pool. A bundle's value pool delta is the sum of its balance values. A transaction's
+other values are as the v7 transaction format of ZIP 248 has them. In that format every flow of
+value is a value pool delta, and a transaction's deltas sum to zero.
+
+* The fee bundle's value is the negation of the fee that a transaction pays. For a coinbase
+  transaction, it is the fees that the transaction collects.
+* A coinbase transaction has the block subsidy.
+* A transaction can remove value from circulation. That is ZIP 233's amount, and for a coinbase
+  transaction also the part of the block's fees that ZIP 235 removes. Before ZIP 236 a miner
+  could claim less than the subsidy and the fees, and what was not claimed counts as removed.
+
+A transaction *balances* when its bundles' deltas, its subsidy, and its fee bundle's value sum
+to the net value that it adds to the transparent pool and the value that it removes
+(`Tx.Balances`). That is a public rule of consensus. ZIP 235's rule for how much of the fees is
+removed is not in the model, since no balance depends on it.
 
 Balance integrity is about how much value each pool holds, and not about who holds it within
-a pool. So one declared value for the transaction's transparent delta is enough. The value
-that a transaction removes from circulation enters no pool, and so it changes the total.
+a pool. So one value for the transaction's transparent delta is enough. A deposit into a
+lockbox is in that delta, since lockboxes are treated as part of the transparent pool. The
+value that a transaction removes from circulation enters no pool, and so it changes the total.
 
-## Issuance
+## Blocks, issuance, and fees
 
-Issuance is a function from a block height to the value issued in that block. Value removed
-from circulation is subtracted from the total, and is not netted against issuance here.
-Issuance is credited to the transparent pool at the transactions where the height goes up,
-and the first transaction of the ledger counts as one. So each block's issuance is credited
-once, and the issuance so far is that of the blocks so far (`sum_creditsFrom_none`).
+Issuance is a function from a block height to the value issued in that block, which is the
+block subsidy. The rule on subsidies is that the first transaction of each block, its coinbase
+transaction, has that subsidy, and that no other transaction has one (`SubsidiesIssued`). So
+each block's issuance enters once, and the issuance so far is that of the blocks so far
+(`sum_creditsFrom_none`). Value removed from circulation is subtracted from the total, and is
+not netted against issuance here.
+
+The rule on fees is that the fee bundles' values of each block sum to zero (`FeesBalance`). A
+block's coinbase transaction is its first, and it collects fees that the block's later
+transactions pay. So within a block the balances do not sum to the issuance, and balance
+integrity is stated at the end of each block. ZIP 209's rule is about the chain at the end of a
+block as well.
 
 ## What is here
 
 The definitions, and the deterministic steps.
 
-* If every transaction balances, the balances sum as required.
+* If every transaction balances, and the subsidies and the fees are as their rules have them,
+  then the balances sum as required at the end of each block
+  (`sum_chainValuePoolBalances_eq_issuance`). That is about public data only.
 * If every bundle conserves value, each pool's chain value pool balance is its annotated
   balance.
 * If a pool has Balance-subset, its annotated balance is non-negative
   (`shieldedBalance_nonneg`).
 
-`balanceIntegrityAt_of_balanceSubset` puts them together. That each statement's bundles
+`balanceIntegrityBefore_of_balanceSubset` puts them together. That each statement's bundles
 conserve value, and that its spends have Balance-subset or compute a break, are what the
 security arguments have to show, and they are not here.
 -/
@@ -179,11 +202,14 @@ def Bundle.Conserves (b : Bundle N NF) : Prop :=
 value pool, which is the sum of the pool balance values that it declares. -/
 def Bundle.valuePoolDelta (b : Bundle N NF) : ℤ := (ShieldedPool.all.map b.poolBalance).sum
 
-/-- The consensus rule that a transaction balances: the net value that it adds to the
-transparent pool, and the value that it removes from circulation, sum to its bundles' value
-pool deltas. -/
+/-- The consensus rule that a transaction balances. What enters the transaction is its bundles'
+value pool deltas, its block subsidy, and the value of its fee bundle. That equals what leaves
+it: the net value that it adds to the transparent pool, and the value that it removes from
+circulation. This is the v7 transaction format's rule that a transaction's value pool deltas
+sum to zero, and it reads public data only. -/
 def Tx.Balances (tx : Tx N NF) : Prop :=
-  tx.transparentDelta + tx.zip233Amount = (tx.bundles.map Bundle.valuePoolDelta).sum
+  (tx.bundles.map Bundle.valuePoolDelta).sum + tx.subsidy + tx.feeDelta
+    = tx.transparentDelta + tx.valueRemoved
 
 /-- The net value that a transaction's bundles declare as leaving a shielded pool. -/
 def Tx.poolBalance (tx : Tx N NF) (p : ShieldedPool) : ℤ :=
@@ -249,24 +275,52 @@ def issuanceTotal (issuance : ℕ → ℕ) (ledger : TxLedger N NF) (i : ℕ) : 
 
 /-- The value that the first `i` transactions remove from circulation. -/
 def removedTotal (ledger : TxLedger N NF) (i : ℕ) : ℤ :=
-  (((ledger.take i).map fun tx => tx.zip233Amount).sum : ℕ)
+  (((ledger.take i).map fun tx => tx.valueRemoved).sum : ℕ)
 
-/-- The balance of the transparent pool after the first `i` transactions: the issuance
-credited so far, plus what the transactions added. -/
-def transparentBalance (issuance : ℕ → ℕ) (ledger : TxLedger N NF) (i : ℕ) : ℤ :=
-  issuanceTotal issuance ledger i + ((ledger.take i).map fun tx => tx.transparentDelta).sum
+/-- The chain value pool balance of the transparent pool after the first `i` transactions: the
+net value that they have added to it. A coinbase transaction's outputs hold what it receives of
+its block's subsidy, so issuance enters here through the transactions. Lockboxes are treated as
+part of this pool. It is computed from public data. -/
+def transparentBalance (ledger : TxLedger N NF) (i : ℕ) : ℤ :=
+  ((ledger.take i).map fun tx => tx.transparentDelta).sum
 
-/-- **Multi-pool balance integrity** after the first `i` transactions. It is stated over the
-chain value pool balances, which are computed from public data. -/
-structure BalanceIntegrityAt (issuance : ℕ → ℕ) (ledger : TxLedger N NF) (i : ℕ) : Prop where
+/-! ## Blocks
+
+Balance integrity is stated at the end of each block. Within a block, the balances do not sum
+to the issuance: the coinbase transaction comes first, and it collects fees that the block's
+later transactions have not yet paid. -/
+
+/-- The number of transactions in the blocks before height `h`. -/
+def blockEnd (ledger : TxLedger N NF) (h : ℕ) : ℕ := (blocksBefore ledger h).length
+
+/-- The first `blockEnd ledger h` transactions are those of the blocks before height `h`. -/
+theorem take_blockEnd (ledger : TxLedger N NF) (h : ℕ)
+  : ledger.take (blockEnd ledger h) = blocksBefore ledger h :=
+  (List.prefix_iff_eq_take.mp (List.takeWhile_prefix _)).symm
+
+/-- The consensus rule on subsidies: the first transaction of each block, which is its
+coinbase transaction, has the block's issuance as its subsidy, and no other transaction has a
+subsidy. -/
+def SubsidiesIssued (issuance : ℕ → ℕ) (ledger : TxLedger N NF) : Prop :=
+  (ledger.map fun tx => tx.subsidy) = creditsFrom issuance none (heights ledger)
+
+/-- The consensus rule on fees: in each block, the values of the fee bundles sum to zero. So
+the fees that a block's coinbase transaction collects are the fees that the block's other
+transactions pay. -/
+def FeesBalance (ledger : TxLedger N NF) : Prop :=
+  ∀ h, ((ledger.filter fun tx => tx.height = h).map fun tx => tx.feeDelta).sum = 0
+
+/-- **Multi-pool balance integrity** of the chain of the blocks before height `h`. It is stated
+over the chain value pool balances, which are computed from public data. -/
+structure BalanceIntegrityBefore (issuance : ℕ → ℕ) (ledger : TxLedger N NF) (h : ℕ) : Prop where
   /-- Each shielded pool's chain value pool balance is non-negative. -/
-  shielded_nonneg : ∀ p : ShieldedPool, 0 ≤ chainValuePoolBalance ledger p i
-  /-- The transparent pool's balance is non-negative. -/
-  transparent_nonneg : 0 ≤ transparentBalance issuance ledger i
+  shielded_nonneg : ∀ p : ShieldedPool, 0 ≤ chainValuePoolBalance ledger p (blockEnd ledger h)
+  /-- The transparent pool's chain value pool balance is non-negative. -/
+  transparent_nonneg : 0 ≤ transparentBalance ledger (blockEnd ledger h)
   /-- The balances sum to the issuance so far, less the value removed from circulation. -/
-  sum_eq : (ShieldedPool.all.map fun p => chainValuePoolBalance ledger p i).sum
-    + transparentBalance issuance ledger i
-      = issuanceTotal issuance ledger i - removedTotal ledger i
+  sum_eq : (ShieldedPool.all.map fun p => chainValuePoolBalance ledger p (blockEnd ledger h)).sum
+    + transparentBalance ledger (blockEnd ledger h)
+      = issuanceTotal issuance ledger (blockEnd ledger h) - removedTotal ledger (blockEnd ledger h)
 
 /-! ## The sum clause -/
 
@@ -288,17 +342,19 @@ theorem Tx.sum_valuePoolDelta (tx : Tx N NF)
       linarith
 
 /-- If all transactions in a list balance, then what they declare as leaving the shielded
-pools is what they add to the transparent pool and remove from circulation. -/
+pools, with their subsidies and the values of their fee bundles, is what they add to the
+transparent pool and remove from circulation. -/
 theorem sum_poolBalances_eq
   : ∀ (L : List (Tx N NF)), (∀ tx ∈ L, tx.Balances) →
       (ShieldedPool.all.map fun p => (L.map fun tx => tx.poolBalance p).sum).sum
+        + ((L.map fun tx => tx.subsidy).sum : ℕ) + (L.map fun tx => tx.feeDelta).sum
         = (L.map fun tx => tx.transparentDelta).sum
-          + ((L.map fun tx => tx.zip233Amount).sum : ℕ)
+          + ((L.map fun tx => tx.valueRemoved).sum : ℕ)
   | [], _ => by simp [ShieldedPool.all]
   | tx :: L, h => by
       have ih := sum_poolBalances_eq L fun t ht => h t (List.mem_cons_of_mem _ ht)
-      have htx : tx.transparentDelta + tx.zip233Amount
-          = (ShieldedPool.all.map tx.poolBalance).sum := by
+      have htx : (ShieldedPool.all.map tx.poolBalance).sum + tx.subsidy + tx.feeDelta
+          = tx.transparentDelta + tx.valueRemoved := by
         rw [← Tx.sum_valuePoolDelta]
         exact h tx List.mem_cons_self
       simp only [ShieldedPool.all, List.map_cons, List.map_nil, List.sum_cons,
@@ -306,16 +362,105 @@ theorem sum_poolBalances_eq
       push_cast
       linarith
 
-/-- **The balances sum to the issuance, less what is removed.** If every transaction balances,
-then after every prefix the shielded pools' chain value pool balances and the transparent pool's
-balance sum to the issuance so far, less the value removed from circulation. This is about
-public data only. -/
+/-- The credits for a prefix of a list of heights are a prefix of the credits for the list. -/
+theorem creditsFrom_take (issuance : ℕ → ℕ)
+  : ∀ (prev : Option ℕ) (hs : List ℕ) (i : ℕ),
+      creditsFrom issuance prev (hs.take i) = (creditsFrom issuance prev hs).take i
+  | _, [], _ => by simp [creditsFrom]
+  | _, _ :: _, 0 => by simp [creditsFrom]
+  | prev, h :: hs, i+1 => by
+      simp only [List.take_succ_cons, creditsFrom]
+      rw [creditsFrom_take issuance (some h) hs i]
+
+/-- If the subsidies are as the rule on subsidies has them, then the subsidies of the first `i`
+transactions sum to the issuance credited at those transactions. -/
+theorem sum_subsidy_take {issuance : ℕ → ℕ} {ledger : TxLedger N NF}
+    (hsubsidy : SubsidiesIssued issuance ledger) (i : ℕ)
+  : ((((ledger.take i).map fun tx => tx.subsidy).sum : ℕ) : ℤ)
+      = issuanceTotal issuance ledger i := by
+  have hheights : heights (ledger.take i) = (heights ledger).take i := List.map_take
+  have hcredits : ((ledger.take i).map fun tx => tx.subsidy)
+      = (creditsFrom issuance none (heights ledger)).take i := by
+    rw [← hsubsidy, List.map_take]
+  rw [issuanceTotal, hheights, creditsFrom_take, hcredits]
+
+/-- In a list of transactions with heights that do not decrease, the longest prefix with
+heights below `h` has all the transactions with heights below `h`. -/
+theorem takeWhile_eq_filter_of_pairwise (h : ℕ)
+  : ∀ L : List (Tx N NF), (L.Pairwise fun a b => a.height ≤ b.height) →
+      (L.takeWhile fun tx => tx.height < h) = L.filter fun tx => tx.height < h
+  | [], _ => rfl
+  | a :: L, hp => by
+      have hL := List.pairwise_cons.mp hp
+      have ih := takeWhile_eq_filter_of_pairwise h L hL.2
+      by_cases ha : a.height < h
+      · simp [ha, ih]
+      · have hnil : (L.filter fun tx => tx.height < h) = [] :=
+          List.filter_eq_nil_iff.mpr fun b hb => by
+            have := hL.1 b hb
+            simp only [decide_eq_true_eq]
+            omega
+        simp [ha, hnil]
+
+/-- The transactions of the blocks before height `h` are those with heights below `h`, when
+heights do not decrease along the ledger. -/
+theorem blocksBefore_eq_filter {ledger : TxLedger N NF} (hmono : HeightsMonotone ledger) (h : ℕ)
+  : blocksBefore ledger h = ledger.filter fun tx => tx.height < h :=
+  takeWhile_eq_filter_of_pairwise h ledger (List.pairwise_map.mp hmono)
+
+/-- A sum over the transactions with heights below `h + 1` is the sum over those with heights
+below `h`, plus the sum over those of height `h`. -/
+theorem sum_filter_lt_succ (f : Tx N NF → ℤ) (h : ℕ)
+  : ∀ L : List (Tx N NF),
+      ((L.filter fun tx => tx.height < h+1).map f).sum
+        = ((L.filter fun tx => tx.height < h).map f).sum
+          + ((L.filter fun tx => tx.height = h).map f).sum
+  | [] => by simp
+  | a :: L => by
+      have ih := sum_filter_lt_succ f h L
+      rcases Nat.lt_trichotomy a.height h with hlt | heq | hgt
+      · have h₁ : a.height < h+1 := by omega
+        have h₂ : a.height ≠ h := by omega
+        simp only [List.filter_cons, hlt, h₁, h₂, decide_true, decide_false, ite_true,
+          Bool.false_eq_true, ite_false, List.map_cons, List.sum_cons, ih]
+        omega
+      · subst heq
+        simp only [List.filter_cons, Nat.lt_add_one, Nat.lt_irrefl, decide_true, decide_false,
+          ite_true, Bool.false_eq_true, ite_false, List.map_cons, List.sum_cons, ih]
+        omega
+      · have h₁ : ¬ a.height < h+1 := by omega
+        have h₂ : ¬ a.height < h := by omega
+        have h₃ : a.height ≠ h := by omega
+        simp only [List.filter_cons, h₁, h₂, h₃, decide_false, Bool.false_eq_true, ite_false, ih]
+
+/-- If the fee bundles' values of each block sum to zero, and heights do not decrease, then the
+fee bundles' values of the blocks before any height sum to zero. -/
+theorem sum_feeDelta_blocksBefore {ledger : TxLedger N NF} (hmono : HeightsMonotone ledger)
+    (hfees : FeesBalance ledger)
+  : ∀ h : ℕ, ((blocksBefore ledger h).map fun tx => tx.feeDelta).sum = 0
+  | 0 => by simp [blocksBefore_eq_filter hmono]
+  | h+1 => by
+      have ih := sum_feeDelta_blocksBefore hmono hfees h
+      rw [blocksBefore_eq_filter hmono] at ih ⊢
+      rw [sum_filter_lt_succ, ih, hfees h, add_zero]
+
+/-- **The balances sum to the issuance, less what is removed, at the end of each block.**
+Suppose that every transaction balances, that the subsidies and the fees are as their rules
+have them, and that heights do not decrease. Then after the blocks before any height, the
+shielded pools' chain value pool balances and the transparent pool's sum to the issuance so
+far, less the value removed from circulation. This is about public data only. -/
 theorem sum_chainValuePoolBalances_eq_issuance (issuance : ℕ → ℕ) {ledger : TxLedger N NF}
-    (h : ∀ tx ∈ ledger, tx.Balances) (i : ℕ)
-  : (ShieldedPool.all.map fun p => chainValuePoolBalance ledger p i).sum
-      + transparentBalance issuance ledger i
-        = issuanceTotal issuance ledger i - removedTotal ledger i := by
-  have h₀ := sum_poolBalances_eq (ledger.take i) fun tx htx => h tx (List.mem_of_mem_take htx)
+    (hbal : ∀ tx ∈ ledger, tx.Balances) (hsubsidy : SubsidiesIssued issuance ledger)
+    (hmono : HeightsMonotone ledger) (hfees : FeesBalance ledger) (h : ℕ)
+  : (ShieldedPool.all.map fun p => chainValuePoolBalance ledger p (blockEnd ledger h)).sum
+      + transparentBalance ledger (blockEnd ledger h)
+        = issuanceTotal issuance ledger (blockEnd ledger h)
+          - removedTotal ledger (blockEnd ledger h) := by
+  have h₀ := sum_poolBalances_eq (ledger.take (blockEnd ledger h))
+    fun tx htx => hbal tx (List.mem_of_mem_take htx)
+  have hissued := sum_subsidy_take hsubsidy (blockEnd ledger h)
+  have hfee := sum_feeDelta_blocksBefore hmono hfees h
+  rw [← take_blockEnd] at hfee
   simp only [chainValuePoolBalance, transparentBalance, removedTotal, ShieldedPool.all,
     List.map_cons, List.map_nil, List.sum_cons, List.sum_nil] at h₀ ⊢
   linarith
@@ -478,19 +623,22 @@ theorem shieldedBalance_nonneg (value : N → ℕ) {ledger : TxLedger N NF} {p :
       (covered_of_balanceSubset hsub hlt)
     simpa [shieldedBalance, htake, hj] using h
 
-/-- **Multi-pool balance integrity after the first `i` transactions** holds when every annotated
-bundle conserves value, every transaction balances, every pool has Balance-subset, and
-consensus keeps the transparent chain value pool balance non-negative. -/
-theorem balanceIntegrityAt_of_balanceSubset (value : N → ℕ) (issuance : ℕ → ℕ)
+/-- **Multi-pool balance integrity of the chain of the blocks before height `h`** holds when
+every annotated bundle conserves value, every pool has Balance-subset, the public rules hold,
+and consensus keeps the transparent chain value pool balance non-negative. The public rules are
+that every transaction balances, that the subsidies and the fees are as their rules have them,
+and that heights do not decrease. -/
+theorem balanceIntegrityBefore_of_balanceSubset (value : N → ℕ) (issuance : ℕ → ℕ)
     {ledger : TxLedger N NF}
     (hcons : ∀ tx ∈ ledger, ∀ b ∈ tx.bundles, b.Conserves value)
-    (hbal : ∀ tx ∈ ledger, tx.Balances)
-    (hsub : ∀ p : ShieldedPool, BalanceSubset value ledger p) (i : ℕ)
-    (htrans : 0 ≤ transparentBalance issuance ledger i)
-  : BalanceIntegrityAt issuance ledger i :=
+    (hsub : ∀ p : ShieldedPool, BalanceSubset value ledger p)
+    (hbal : ∀ tx ∈ ledger, tx.Balances) (hsubsidy : SubsidiesIssued issuance ledger)
+    (hmono : HeightsMonotone ledger) (hfees : FeesBalance ledger) (h : ℕ)
+    (htrans : 0 ≤ transparentBalance ledger (blockEnd ledger h))
+  : BalanceIntegrityBefore issuance ledger h :=
   ⟨fun p => by
-      rw [chainValuePoolBalance_eq_shieldedBalance value hcons p i]
-      exact shieldedBalance_nonneg value (hsub p) i,
-    htrans, sum_chainValuePoolBalances_eq_issuance issuance hbal i⟩
+      rw [chainValuePoolBalance_eq_shieldedBalance value hcons p]
+      exact shieldedBalance_nonneg value (hsub p) _,
+    htrans, sum_chainValuePoolBalances_eq_issuance issuance hbal hsubsidy hmono hfees h⟩
 
 end PQZcash.Ledger.Model

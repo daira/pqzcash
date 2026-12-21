@@ -44,7 +44,7 @@ The sum of the instances' values is what this file takes.
 ## What this does not give
 
 Balance integrity of a ledger needs Balance-subset for every shielded pool, and conservation for
-every bundle (`Model.balanceIntegrityAt_of_balanceSubset`). For the Ironwood pool, this file has
+every bundle (`Model.balanceIntegrityBefore_of_balanceSubset`). For the Ironwood pool, this file has
 the first or a break, under the hypotheses above. It has the second for bundles of
 IronwoodJoinSplit descriptions. A ledger of the interim protocol also has bundles of the
 ToIronwood statements, which create notes in the Ironwood pool and spend from the other pools.

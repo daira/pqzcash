@@ -189,10 +189,15 @@ assert_computable PQZcash.Ledger.Model.issuanceTotal
 assert_computable PQZcash.Ledger.Model.removedTotal
 assert_axioms PQZcash.Ledger.Model.sum_creditsFrom_none
 assert_computable PQZcash.Ledger.Model.chainValuePoolBalance
+assert_computable PQZcash.Ledger.Model.blockEnd
+assert_axioms PQZcash.Ledger.Model.take_blockEnd
+assert_axioms PQZcash.Ledger.Model.sum_subsidy_take
+assert_axioms PQZcash.Ledger.Model.blocksBefore_eq_filter
+assert_axioms PQZcash.Ledger.Model.sum_feeDelta_blocksBefore
 assert_axioms PQZcash.Ledger.Model.sum_chainValuePoolBalances_eq_issuance
 assert_axioms PQZcash.Ledger.Model.chainValuePoolBalance_eq_shieldedBalance
 assert_axioms PQZcash.Ledger.Model.shieldedBalance_nonneg
-assert_axioms PQZcash.Ledger.Model.balanceIntegrityAt_of_balanceSubset
+assert_axioms PQZcash.Ledger.Model.balanceIntegrityBefore_of_balanceSubset
 
 /-! ## Balance-subset, from pinned spends (`Ledger/BalanceSubset.lean`) -/
 
