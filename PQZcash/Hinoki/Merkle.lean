@@ -425,7 +425,8 @@ def collisionOfClimbs (O : blake3.Tables) {root : Digest} :
               List.mem_append, List.mem_flatMap, List.mem_singleton]
             exact Or.inr (Or.inl ⟨p₂.1, p₂.2.1, rfl⟩) }
       else
-        (collisionOfClimbs O height (List.mem_map_of_mem (f := Parent.node O) p₁.2.1)
+        (collisionOfClimbs O (root := root) height (siblings₁ := rest₁) (siblings₂ := rest₂)
+          (List.mem_map_of_mem (f := Parent.node O) p₁.2.1)
           (List.mem_map_of_mem (f := Parent.node O) p₂.2.1)
           (p₁.2.2.1.trans ((congrArg (· / 2) hpos).trans p₂.2.2.1.symm)) heq
           (by obtain ⟨_, _, h, hreach⟩ := hreach₁.next; cases h₁.symm.trans h; exact hreach)
