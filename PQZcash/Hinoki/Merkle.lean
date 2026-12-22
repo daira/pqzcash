@@ -132,7 +132,7 @@ def Node.parent (n : Node) (sibling : Digest) : Parent :=
   if n.position % 2 = 0 then ⟨n.position / 2, n.digest, sibling⟩
   else ⟨n.position / 2, sibling, n.digest⟩
 
-/-- One height of `walk`: pair every node with its sibling. The sibling is the next node if that is
+/-- One height of `climb`: pair every node with its sibling. The sibling is the next node if that is
 at the position to the right, and the next digest in the proof if not. Returns the parents and the
 rest of the proof, or `none` if the proof runs out. -/
 def pairUp : List Node → List Digest → Option (List Parent × List Digest)
