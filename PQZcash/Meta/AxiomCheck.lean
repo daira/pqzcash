@@ -1,12 +1,14 @@
-import Lean.Util.CollectAxioms
-import Lean.Elab.Command
-import Lean.DeclarationRange
-import Lean.Compiler.ImplementedByAttr
-import Lean.Compiler.ExternAttr
-import Lean.Compiler.CSimpAttr
-import Lean.Compiler.NoncomputableAttr
-import Mathlib.Util.AssertNoSorry
-import PQZcash.Meta.EndpointCensus
+module
+
+public meta import Lean.Util.CollectAxioms
+public meta import Lean.Elab.Command
+public meta import Lean.DeclarationRange
+public meta import Lean.Compiler.ImplementedByAttr
+public meta import Lean.Compiler.ExternAttr
+public meta import Lean.Compiler.CSimpAttr
+public meta import Lean.Compiler.NoncomputableAttr
+public import Mathlib.Util.AssertNoSorry
+public meta import PQZcash.Meta.EndpointCensus
 
 /-!
 # `assert_axioms` — a concise, build-checked trust-boundary bound
@@ -42,6 +44,8 @@ These commands are ported from Ironwood (`Zcash/Meta/AxiomCheck.lean`), which sh
 CompElliptic (`CompElliptic/Meta/AxiomCheck.lean`); changes here should be reflected there and
 vice versa.
 -/
+
+public meta section
 
 open Lean Elab Command
 

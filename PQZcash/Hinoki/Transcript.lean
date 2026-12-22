@@ -1,7 +1,11 @@
-import CompPoly.Data.Bytes.Delimited
-import Mathlib.Data.Nat.Size
-import PQZcash.Hinoki.Blake3
-import PQZcash.Oracle.Random
+module
+
+public import CompPoly.Data.Bytes.Delimited
+public import Mathlib.Data.Nat.Size
+public import PQZcash.Hinoki.Blake3
+public import PQZcash.Oracle.Random
+
+@[expose] public section
 
 /-!
 # The Fiat–Shamir transcript

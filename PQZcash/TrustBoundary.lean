@@ -1,10 +1,12 @@
-import CompElliptic.Fields.Pasta
-import PQZcash.Fields.Binary128
-import PQZcash.Fields.Fp64
-import PQZcash.Hinoki.Merkle
-import PQZcash.Hinoki.Transcript
-import PQZcash.Meta.AxiomCheck
-import PQZcash.Polynomial.SchwartzZippel
+module
+
+public import CompElliptic.Fields.Pasta
+public import PQZcash.Fields.Binary128
+public import PQZcash.Fields.Fp64
+public import PQZcash.Hinoki.Merkle
+public import PQZcash.Hinoki.Transcript
+public import PQZcash.Meta.AxiomCheck
+public import PQZcash.Polynomial.SchwartzZippel
 
 /-!
 # Trust boundary, build-checked

@@ -1,4 +1,8 @@
-import PQZcash.TrustBoundary
+module
+
+public import PQZcash.TrustBoundary
+
+@[expose] public section
 
 /-!
 # Endpoint-census completeness at the elaborated environment

@@ -1,4 +1,11 @@
-import PQZcash.Meta.AxiomCheck
+module
+
+public import PQZcash.Meta.AxiomCheck
+
+-- Checks below execute compiled code from these modules.
+public meta import PQZcash.Meta.AxiomCheck
+
+@[expose] public section
 
 /-!
 # Regression tests for `PQZcash.Meta.AxiomCheck`

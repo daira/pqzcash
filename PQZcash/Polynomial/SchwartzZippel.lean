@@ -1,6 +1,10 @@
-import CompPoly.Multilinear.Basic
-import Mathlib.Algebra.MvPolynomial.CommRing
-import Mathlib.Algebra.MvPolynomial.SchwartzZippel
+module
+
+public import CompPoly.Multilinear.Basic
+public import Mathlib.Algebra.MvPolynomial.CommRing
+public import Mathlib.Algebra.MvPolynomial.SchwartzZippel
+
+@[expose] public section
 
 /-!
 # Schwartz–Zippel for multilinear extensions
