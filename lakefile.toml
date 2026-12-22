@@ -2,10 +2,6 @@ name = "PQZcash"
 version = "0.1.0"
 keywords = ["cryptography", "math", "protocols"]
 defaultTargets = ["PQZcash", "MetaCheck", "CensusCheck"]
-# Mathlib declares that it requires the Lean module system, so Lake warns when a file without a
-# `module` header imports one of its modules. The files here are ported from Ironwood, which does
-# not use the module system, so the mixture is deliberate.
-allowNonModules = true
 
 [leanOptions]
 pp.unicode.fun = true # pretty-prints `fun a ↦ b`
