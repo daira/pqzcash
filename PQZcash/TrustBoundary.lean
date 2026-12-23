@@ -173,40 +173,40 @@ assert_axioms PQZcash.Ledger.Model.heightsMonotone_of_heightsStep
 
 /-! ## Effects (`Ledger/Effects.lean`) -/
 
-assert_computable PQZcash.Ledger.Model.positionedOutputs
-assert_computable PQZcash.Ledger.Model.blocksBefore
-assert_computable PQZcash.Ledger.Model.nonZeroSpends
-assert_axioms PQZcash.Ledger.Model.nodup_positioned
-assert_axioms PQZcash.Ledger.Model.mem_positioned_iff
-assert_axioms PQZcash.Ledger.Model.takeWhile_prefix_takeWhile
-assert_axioms PQZcash.Ledger.Model.blocksBefore_prefix_take
+assert_computable PQZcash.Ledger.Effects.positionedOutputs
+assert_computable PQZcash.Ledger.Effects.blocksBefore
+assert_computable PQZcash.Ledger.Effects.nonZeroSpends
+assert_axioms PQZcash.Ledger.Effects.nodup_positioned
+assert_axioms PQZcash.Ledger.Effects.mem_positioned_iff
+assert_axioms PQZcash.Ledger.Effects.takeWhile_prefix_takeWhile
+assert_axioms PQZcash.Ledger.Effects.blocksBefore_prefix_take
 
 /-! ## Multi-pool balance integrity (`Ledger/Balance.lean`) -/
 
-assert_computable PQZcash.Ledger.Model.shieldedBalance
-assert_computable PQZcash.Ledger.Model.transparentBalance
-assert_computable PQZcash.Ledger.Model.issuanceTotal
-assert_computable PQZcash.Ledger.Model.removedTotal
-assert_axioms PQZcash.Ledger.Model.sum_creditsFrom_none
-assert_computable PQZcash.Ledger.Model.chainValuePoolBalance
-assert_computable PQZcash.Ledger.Model.blockEnd
-assert_axioms PQZcash.Ledger.Model.take_blockEnd
-assert_axioms PQZcash.Ledger.Model.sum_subsidy_take
-assert_axioms PQZcash.Ledger.Model.blocksBefore_eq_filter
-assert_axioms PQZcash.Ledger.Model.sum_feeDelta_blocksBefore
-assert_axioms PQZcash.Ledger.Model.sum_chainValuePoolBalances_eq_issuance
-assert_axioms PQZcash.Ledger.Model.chainValuePoolBalance_eq_shieldedBalance
-assert_axioms PQZcash.Ledger.Model.shieldedBalance_nonneg
-assert_axioms PQZcash.Ledger.Model.balanceIntegrityBefore_of_balanceSubset
+assert_computable PQZcash.Ledger.Balance.shieldedBalance
+assert_computable PQZcash.Ledger.Balance.transparentBalance
+assert_computable PQZcash.Ledger.Balance.issuanceTotal
+assert_computable PQZcash.Ledger.Balance.removedTotal
+assert_axioms PQZcash.Ledger.Balance.sum_creditsFrom_none
+assert_computable PQZcash.Ledger.Balance.chainValuePoolBalance
+assert_computable PQZcash.Ledger.Balance.blockEnd
+assert_axioms PQZcash.Ledger.Balance.take_blockEnd
+assert_axioms PQZcash.Ledger.Balance.sum_subsidy_take
+assert_axioms PQZcash.Ledger.Balance.blocksBefore_eq_filter
+assert_axioms PQZcash.Ledger.Balance.sum_feeDelta_blocksBefore
+assert_axioms PQZcash.Ledger.Balance.sum_chainValuePoolBalances_eq_issuance
+assert_axioms PQZcash.Ledger.Balance.chainValuePoolBalance_eq_shieldedBalance
+assert_axioms PQZcash.Ledger.Balance.shieldedBalance_nonneg
+assert_axioms PQZcash.Ledger.Balance.balanceIntegrityBefore_of_balanceSubset
 
 /-! ## Balance-subset, from pinned spends (`Ledger/BalanceSubset.lean`) -/
 
-assert_computable PQZcash.Ledger.Model.collect
-assert_computable PQZcash.Ledger.Model.findClash
-assert_computable PQZcash.Ledger.Model.balanceSubsetOrBreak
-assert_axioms PQZcash.Ledger.Model.coe_map_le_of_injective
-assert_axioms PQZcash.Ledger.Model.coe_map_positioned_le
-assert_axioms PQZcash.Ledger.Model.injective_of_findClash_eq_none
+assert_computable PQZcash.Ledger.BalanceSubset.collect
+assert_computable PQZcash.Ledger.BalanceSubset.findClash
+assert_computable PQZcash.Ledger.BalanceSubset.balanceSubsetOrBreak
+assert_axioms PQZcash.Ledger.BalanceSubset.coe_map_le_of_injective
+assert_axioms PQZcash.Ledger.BalanceSubset.coe_map_positioned_le
+assert_axioms PQZcash.Ledger.BalanceSubset.injective_of_findClash_eq_none
 
 /-! ## A path in a rehashed tree (`Ledger/Merkle.lean`) -/
 

@@ -40,11 +40,17 @@ A position in that tree is not a position in the chain's tree. This model does n
 interstitial treestates, so a ledger with such a spend is outside it. That concerns the two
 Sprout JoinSplit statements only. The statements of the interim protocol do not use
 interstitial treestates.
+
+The declarations here are in the namespace `PQZcash.Ledger.Effects`. The exceptions are the
+functions that are called by dot notation on a bundle or a transaction, such as
+`Bundle.spends`. Those are in the namespace of their type, under `PQZcash.Ledger.Model`.
 -/
 
 @[expose] public section
 
-namespace PQZcash.Ledger.Model
+namespace PQZcash.Ledger.Effects
+
+open PQZcash.Ledger.Model
 
 variable {N NF : Type}
 
@@ -52,11 +58,12 @@ variable {N NF : Type}
 
 /-- The spends that a bundle makes from a pool: the notes, each at the position that its
 witness gives. -/
-def Bundle.spends (b : Bundle N NF) (p : ShieldedPool) : List (Positioned N) :=
+def _root_.PQZcash.Ledger.Model.Bundle.spends (b : Bundle N NF) (p : ShieldedPool)
+  : List (Positioned N) :=
   b.descriptions.flatMap fun d => if d.statement.inputPool = some p then d.spends else []
 
 /-- The spends that a transaction makes from a pool. -/
-def Tx.spends (tx : Tx N NF) (p : ShieldedPool) : List (Positioned N) :=
+def _root_.PQZcash.Ledger.Model.Tx.spends (tx : Tx N NF) (p : ShieldedPool) : List (Positioned N) :=
   tx.bundles.flatMap fun b => b.spends p
 
 /-- The spends that a ledger makes from a pool, in order, as its annotations have them. -/
@@ -64,11 +71,11 @@ def spends (ledger : TxLedger N NF) (p : ShieldedPool) : List (Positioned N) :=
   ledger.flatMap fun tx => tx.spends p
 
 /-- The notes that a bundle spends from a pool. -/
-def Bundle.spentNotes (b : Bundle N NF) (p : ShieldedPool) : List N :=
+def _root_.PQZcash.Ledger.Model.Bundle.spentNotes (b : Bundle N NF) (p : ShieldedPool) : List N :=
   (b.spends p).map Positioned.note
 
 /-- The notes that a transaction spends from a pool. -/
-def Tx.spentNotes (tx : Tx N NF) (p : ShieldedPool) : List N :=
+def _root_.PQZcash.Ledger.Model.Tx.spentNotes (tx : Tx N NF) (p : ShieldedPool) : List N :=
   tx.bundles.flatMap fun b => b.spentNotes p
 
 /-- The notes that a ledger spends from a pool, in order. -/
@@ -83,11 +90,11 @@ theorem spentNotes_eq_map (ledger : TxLedger N NF) (p : ShieldedPool)
 /-! ## Outputs -/
 
 /-- The notes that a bundle creates in a pool. -/
-def Bundle.createdNotes (b : Bundle N NF) (p : ShieldedPool) : List N :=
+def _root_.PQZcash.Ledger.Model.Bundle.createdNotes (b : Bundle N NF) (p : ShieldedPool) : List N :=
   b.descriptions.flatMap fun d => if d.statement.outputPool = some p then d.outputs else []
 
 /-- The notes that a transaction creates in a pool. -/
-def Tx.createdNotes (tx : Tx N NF) (p : ShieldedPool) : List N :=
+def _root_.PQZcash.Ledger.Model.Tx.createdNotes (tx : Tx N NF) (p : ShieldedPool) : List N :=
   tx.bundles.flatMap fun b => b.createdNotes p
 
 /-- The notes that a ledger creates in a pool, in order, as its annotations have them. -/
@@ -178,4 +185,4 @@ def nonZeroSpends (value : N → ℕ) (ledger : TxLedger N NF) (p : ShieldedPool
   : Multiset (Positioned N) :=
   ↑((spends (ledger.take i) p).filter fun s => value s.note ≠ 0)
 
-end PQZcash.Ledger.Model
+end PQZcash.Ledger.Effects

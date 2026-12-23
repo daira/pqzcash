@@ -44,8 +44,8 @@ The sum of the instances' values is what this file takes.
 ## What this does not give
 
 Balance integrity of a ledger needs Balance-subset for every shielded pool, and conservation for
-every bundle (`Model.balanceIntegrityBefore_of_balanceSubset`). For the Ironwood pool, this file has
-the first or a break, under the hypotheses above. It has the second for bundles of
+every bundle (`Balance.balanceIntegrityBefore_of_balanceSubset`). For the Ironwood pool, this file
+has the first or a break, under the hypotheses above. It has the second for bundles of
 IronwoodJoinSplit descriptions. A ledger of the interim protocol also has bundles of the
 ToIronwood statements, which create notes in the Ironwood pool and spend from the other pools.
 Nothing here is about those, or about the other pools.
@@ -110,7 +110,7 @@ theorem Agrees.height_eq (h : Agrees ledger txs) {i : ℕ} (hi : i < ledger.leng
 
 /-- Ledgers that agree spend the same positioned notes from the Ironwood pool. -/
 theorem Agrees.spends (h : Agrees ledger txs)
-  : Model.spends ledger .ironwood
+  : Effects.spends ledger .ironwood
       = (txs.flatMap fun tx => tx.descriptions.flatMap Description.spends).map
         positionedSpend := by
   have h₂ : List.Forall₂ TxAgrees ledger txs := h
@@ -118,12 +118,12 @@ theorem Agrees.spends (h : Agrees ledger txs)
   induction h₂ with
   | nil => rfl
   | cons hab _ ih =>
-      simp only [Model.spends, List.flatMap_cons, List.map_append] at ih ⊢
+      simp only [Effects.spends, List.flatMap_cons, List.map_append] at ih ⊢
       rw [hab.spends, ih]
 
 /-- Ledgers that agree create the same notes in the Ironwood pool. -/
 theorem Agrees.createdNotes (h : Agrees ledger txs)
-  : Model.createdNotes ledger .ironwood
+  : Effects.createdNotes ledger .ironwood
       = (txs.flatMap fun tx => tx.descriptions.flatMap Description.outputs).map
         CreatedNote.note := by
   have h₂ : List.Forall₂ TxAgrees ledger txs := h
@@ -131,18 +131,18 @@ theorem Agrees.createdNotes (h : Agrees ledger txs)
   induction h₂ with
   | nil => rfl
   | cons hab _ ih =>
-      simp only [Model.createdNotes, List.flatMap_cons, List.map_append] at ih ⊢
+      simp only [Effects.createdNotes, List.flatMap_cons, List.map_append] at ih ⊢
       rw [hab.created, ih]
 
 /-- The blocks before a height, of ledgers that agree, also agree. -/
 theorem Agrees.blocksBefore (h : Agrees ledger txs) (k : ℕ)
-  : Agrees (Model.blocksBefore ledger k) (blocksBefore txs k) := by
+  : Agrees (Effects.blocksBefore ledger k) (blocksBefore txs k) := by
   have h₂ : List.Forall₂ TxAgrees ledger txs := h
   clear h
   induction h₂ with
   | nil => exact List.Forall₂.nil
   | cons hab _ ih =>
-      simp only [Agrees, Model.blocksBefore, IronwoodPool.blocksBefore, List.takeWhile_cons,
+      simp only [Agrees, Effects.blocksBefore, IronwoodPool.blocksBefore, List.takeWhile_cons,
         hab.height] at ih ⊢
       split
       · exact List.Forall₂.cons hab ih
@@ -151,22 +151,22 @@ theorem Agrees.blocksBefore (h : Agrees ledger txs) (k : ℕ)
 /-- For ledgers that agree, the model's spends of nonzero value from the Ironwood pool are
 the pool's. -/
 theorem Agrees.nonZeroSpends (h : Agrees ledger txs) (i : ℕ)
-  : Model.nonZeroSpends noteValue ledger .ironwood (i+1)
+  : Effects.nonZeroSpends noteValue ledger .ironwood (i+1)
       = ↑((nonzeroSpendsUpTo txs i).map positionedSpend) := by
   have hpred
     : ((fun s : Model.Positioned Note => decide (noteValue s.note ≠ 0)) ∘ positionedSpend)
       = fun r : Spend params => decide (r.value ≠ 0) := by
     funext r
     simp [positionedSpend, noteValue_note]
-  rw [Model.nonZeroSpends, (h.take (i+1)).spends, List.filter_map, hpred]
+  rw [Effects.nonZeroSpends, (h.take (i+1)).spends, List.filter_map, hpred]
   rfl
 
 /-- For ledgers that agree, the model's positioned outputs of the blocks before a height are
 the pool's created notes before that height, at their positions. -/
 theorem Agrees.positionedOutputs (h : Agrees ledger txs) (k : ℕ)
-  : Model.positionedOutputs (Model.blocksBefore ledger k) .ironwood
-      = Model.positioned ((createdBefore txs k).map CreatedNote.note) := by
-  rw [Model.positionedOutputs, (h.blocksBefore k).createdNotes]
+  : Effects.positionedOutputs (Effects.blocksBefore ledger k) .ironwood
+      = Effects.positioned ((createdBefore txs k).map CreatedNote.note) := by
+  rw [Effects.positionedOutputs, (h.blocksBefore k).createdNotes]
   rfl
 
 /-- **Balance-subset of the model's ledger for the Ironwood pool, or a break.** Take a ledger
@@ -178,8 +178,8 @@ Balance-subset. Then either:
 * the pool's ledger computes a break. -/
 def balanceSubsetOrBreak {activation : ℕ} (valid : Valid activation txs)
     (hactions : ActionsBalanceSubset txs) (hagree : Agrees ledger txs)
-  : BalanceBreak params ⊕' Model.BalanceSubset noteValue ledger .ironwood :=
-  match Model.collect (B := BalanceBreak params)
+  : BalanceBreak params ⊕' BalanceSubset noteValue ledger .ironwood :=
+  match BalanceSubset.collect (B := BalanceBreak params)
       (fun t : Fin txs.length => IronwoodPool.balanceSubsetOrBreak valid hactions t.isLt) with
   | .inl b => .inl b
   | .inr hall =>

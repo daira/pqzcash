@@ -15,9 +15,9 @@ A spend is *pinned* when the created note at its position is the note that it sp
 of nonzero value by an instance of the IronwoodJoinSplit statement is pinned, or the instance
 and the pool's created notes compute a break. `pinOrBreak` is that reduction. Two spends of
 one note reveal one nullifier, or the two instances compute a break. `nullifierEqOrBreak` is
-that reduction. These are the two steps that `PQZcash.Ledger.Model.balanceSubsetOrBreak` asks
-of each statement. The second has a form for a note that an Action spent and that an instance
-spends again, which is `actionNullifierEqOrBreak`.
+that reduction. These are the two steps that `PQZcash.Ledger.BalanceSubset.balanceSubsetOrBreak`
+asks of each statement. The second has a form for a note that an Action spent and that an
+instance spends again, which is `actionNullifierEqOrBreak`.
 
 ## The tree
 

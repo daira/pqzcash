@@ -32,8 +32,8 @@ and that its Actions' spends have Balance-subset. Then either:
 This is `balanceSubsetOrBreak`. So Balance-subset for the Actions' spends is a hypothesis, and
 the result is Balance-subset for the spends of both kinds together, or a break.
 
-The conclusion is an inclusion of multisets, with the shape of `Model.BalanceSubset` in
-`PQZcash/Ledger/Balance.lean`. The pool's positioned notes do not repeat, since each position
+The conclusion is an inclusion of multisets, with the shape of `BalanceSubset` in
+`PQZcash/Ledger/BalanceSubset.lean`. The pool's positioned notes do not repeat, since each position
 occurs once. So the inclusion says that each spend is among them, and that the spends do not
 repeat: no positioned note is spent twice.
 
@@ -260,13 +260,13 @@ def ActionsBalanceSubset (txs : List (Tx params)) : Prop :=
   ∀ (t : ℕ) (ht : t < txs.length),
     (↑((actionSpendsUpTo txs t).map fun a => (⟨a.pos, a.note⟩ : Model.Positioned Note))
         : Multiset (Model.Positioned Note))
-      ≤ ↑(Model.positioned ((createdBefore txs txs[t].height).map CreatedNote.note))
+      ≤ ↑(Effects.positioned ((createdBefore txs txs[t].height).map CreatedNote.note))
 
 /-- The notes created before a height begin with those created before a lower one. -/
 theorem createdBefore_eq_append (txs : List (Tx params)) {h₁ h₂ : ℕ} (hle : h₁ ≤ h₂)
   : ∃ rest, createdBefore txs h₂ = createdBefore txs h₁ ++ rest := by
   obtain ⟨rest, hrest⟩ : blocksBefore txs h₁ <+: blocksBefore txs h₂ :=
-    Model.takeWhile_prefix_takeWhile
+    Effects.takeWhile_prefix_takeWhile
       (fun _ hlt => decide_eq_true (Nat.lt_of_lt_of_le (of_decide_eq_true hlt) hle)) txs
   refine ⟨rest.flatMap fun tx => tx.descriptions.flatMap Description.outputs, ?_⟩
   simp only [createdBefore]
@@ -319,16 +319,16 @@ def pinSpend {activation : ℕ} {txs : List (Tx params)} (valid : Valid activati
     (hactions : ActionsBalanceSubset txs) {t : ℕ} (ht : t < txs.length)
   : (r : Spend params) → r ∈ nonzeroSpendsUpTo txs t →
       PinBreak params ⊕'
-        Model.Pinned Spend.pos Spend.note
+        BalanceSubset.Pinned Spend.pos Spend.note
           ((createdBefore txs txs[t].height).map CreatedNote.note) r
   | .action a, hr =>
       .inr (by
         have hmem : a ∈ actionSpendsUpTo txs t := List.mem_filterMap.mpr ⟨_, hr, rfl⟩
         have hpos : (⟨a.pos, a.note⟩ : Model.Positioned Note)
-            ∈ Model.positioned ((createdBefore txs txs[t].height).map CreatedNote.note) :=
+            ∈ Effects.positioned ((createdBefore txs txs[t].height).map CreatedNote.note) :=
           Multiset.mem_coe.mp (Multiset.mem_of_le (hactions t ht)
             (Multiset.mem_coe.mpr (List.mem_map.mpr ⟨a, hmem, rfl⟩)))
-        exact (Model.mem_positioned_iff _ _ _).mp hpos)
+        exact (Effects.mem_positioned_iff _ _ _).mp hpos)
   | .joinSplit inst i, hr =>
       have hmem : Spend.joinSplit inst i ∈ spendsUpTo txs t
           ∧ (Spend.joinSplit inst i).value ≠ 0 := by
@@ -378,7 +378,7 @@ theorem action_positioned_ne {txs : List (Tx params)} (hactions : ActionsBalance
   have hnodup : ((actionSpendsUpTo txs t).map
       fun a => (⟨a.pos, a.note⟩ : Model.Positioned Note)).Nodup :=
     Multiset.coe_nodup.mp (Multiset.nodup_of_le (hactions t ht)
-      (Multiset.coe_nodup.mpr (Model.nodup_positioned _)))
+      (Multiset.coe_nodup.mpr (Effects.nodup_positioned _)))
   -- The Actions' spends are the list of all spends with the others filtered out. So "do not
   -- repeat" is a statement about the whole list: of two spends at indices `i < j`, if both are
   -- Actions' spends, then their positioned notes differ.
@@ -423,11 +423,11 @@ def pinAt {activation : ℕ} {txs : List (Tx params)} (valid : Valid activation 
     (hactions : ActionsBalanceSubset txs) {t : ℕ} (ht : t < txs.length)
     (i : Fin (nonzeroSpendsUpTo txs t).length)
   : BalanceBreak params ⊕'
-      Model.Pinned Spend.pos Spend.note
+      BalanceSubset.Pinned Spend.pos Spend.note
         ((createdBefore txs txs[t].height).map CreatedNote.note)
         (nonzeroSpendsUpTo txs t)[i] :=
   let pinned : PinBreak params ⊕'
-      Model.Pinned Spend.pos Spend.note
+      BalanceSubset.Pinned Spend.pos Spend.note
         ((createdBefore txs txs[t].height).map CreatedNote.note)
         (nonzeroSpendsUpTo txs t)[i] :=
     pinSpend valid hactions ht (nonzeroSpendsUpTo txs t)[i] (List.getElem_mem _)
@@ -448,8 +448,8 @@ def balanceSubsetOrBreak {activation : ℕ} {txs : List (Tx params)}
   : BalanceBreak params ⊕'
       ((↑((nonzeroSpendsUpTo txs t).map fun r => (⟨r.pos, r.note⟩ : Model.Positioned Note))
           : Multiset (Model.Positioned Note))
-        ≤ ↑(Model.positioned ((createdBefore txs txs[t].height).map CreatedNote.note))) :=
-  Model.balanceSubsetOrBreak Spend.pos Spend.note (nonzeroSpendsUpTo txs t)
+        ≤ ↑(Effects.positioned ((createdBefore txs txs[t].height).map CreatedNote.note))) :=
+  BalanceSubset.balanceSubsetOrBreak Spend.pos Spend.note (nonzeroSpendsUpTo txs t)
     ((createdBefore txs txs[t].height).map CreatedNote.note)
     (pinAt valid hactions ht)
     (fun i₁ i₂ p₁ p₂ hne hpos =>

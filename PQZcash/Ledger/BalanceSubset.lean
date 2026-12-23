@@ -20,7 +20,8 @@ Balance-subset is the inclusion that the non-negativity of a pool's annotated ba
 on (`PQZcash/Ledger/Balance.lean`): the pool's spends are among its positioned created notes,
 without repeats. The name is zcash/ironwood's.
 
-This file reduces that inclusion to two facts about the spends, with no cryptography:
+This file defines it for a ledger, and reduces such an inclusion to two facts about the
+spends, with no cryptography:
 
 * each spend is *pinned*: the created note at the spend's position is the note that it
   spends;
@@ -37,7 +38,44 @@ is whatever a statement's argument needs of a spend, such as the instance and th
 
 @[expose] public section
 
-namespace PQZcash.Ledger.Model
+namespace PQZcash.Ledger
+
+open PQZcash.Ledger.Model PQZcash.Ledger.Effects
+
+/-! ## The condition
+
+The condition is zcash/ironwood's Balance-subset, with blocks where that has transactions. A
+note of value zero is left out because a statement need not tie it to the pool's tree.
+
+The condition is stated as an inclusion of multisets. The positioned outputs do not repeat,
+since each position occurs once (`nodup_positioned`). So the inclusion says that each spend is
+among them, and that the spends do not repeat. A repeat among the spends is a double spend.
+
+The inclusion is of positioned notes. So it says where each spent note was created: at the
+spend's own position, in an earlier block. That is what consensus allows, except for the two
+Sprout JoinSplit statements, which could also spend a note of their own transaction
+(`PQZcash/Ledger/Effects.lean`, "What is not modelled"). An argument for Spendability needs
+the condition to be exact, since it claims that spends can occur.
+
+Balance-subset is where the main security arguments are. For each statement, a spend that is
+not among the positioned outputs has to compute a break, and of what kind depends on the
+statement's proof system and on when it was accepted. The reduction below takes the inclusion
+to two facts about the spends. The reductions for each statement are not here. -/
+
+/-- **Balance-subset** for a pool. For each transaction, the spends of nonzero value that the
+ledger makes from the pool, up to and including that transaction, are among the positioned
+outputs of the blocks before the transaction's block, without repeats. It is a condition on
+the annotated ledger: the notes and their values are those of the annotations, and so is each
+spend's position. -/
+def BalanceSubset {N NF : Type} (value : N → ℕ) (ledger : TxLedger N NF) (p : ShieldedPool)
+  : Prop :=
+  ∀ (i : ℕ) (hi : i < ledger.length),
+    nonZeroSpends value ledger p (i+1)
+      ≤ ↑(positionedOutputs (blocksBefore ledger ledger[i].height) p)
+
+namespace BalanceSubset
+
+/-! ## The reduction from pinned spends -/
 
 variable {S N B : Type}
 
@@ -137,4 +175,6 @@ def balanceSubsetOrBreak (pos : S → ℕ) (note : S → N) (records : List S) (
       | some c => .inl (clash c.index₁ c.index₂ (pins c.index₁) (pins c.index₂) c.ne c.eq)
       | none => .inr (coe_map_positioned_le pins (injective_of_findClash_eq_none h))
 
-end PQZcash.Ledger.Model
+end BalanceSubset
+
+end PQZcash.Ledger

@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.BigOperators.Group.List.Basic
 public import Mathlib.Algebra.BigOperators.Group.Multiset.Basic
 public import Mathlib.Algebra.BigOperators.Intervals
+public import PQZcash.Ledger.BalanceSubset
 public import PQZcash.Ledger.Effects
 import Mathlib.Tactic.Linarith
 
@@ -121,11 +122,17 @@ The definitions, and the deterministic steps.
 `balanceIntegrityBefore_of_balanceSubset` puts them together. That each statement's bundles
 conserve value, and that its spends have Balance-subset or compute a break, are what the
 security arguments have to show, and they are not here.
+
+The declarations here are in the namespace `PQZcash.Ledger.Balance`. The exceptions are the
+functions that are called by dot notation on a bundle or a transaction, such as
+`Tx.Balances`. Those are in the namespace of their type, under `PQZcash.Ledger.Model`.
 -/
 
 @[expose] public section
 
-namespace PQZcash.Ledger.Model
+namespace PQZcash.Ledger.Balance
+
+open PQZcash.Ledger.Model PQZcash.Ledger.Effects
 
 variable {N NF : Type}
 
@@ -189,34 +196,35 @@ section Value
 variable (value : N → ℕ)
 
 /-- The net value that a bundle adds to a shielded pool, in annotated values. -/
-def Bundle.shieldedDelta (b : Bundle N NF) (p : ShieldedPool) : ℤ :=
+def _root_.PQZcash.Ledger.Model.Bundle.shieldedDelta (b : Bundle N NF) (p : ShieldedPool) : ℤ :=
   (((b.createdNotes p).map value).sum : ℤ) - ((b.spentNotes p).map value).sum
 
 /-- A bundle conserves value: for each shielded pool, the net value that it takes from the
 pool, in annotated values, is the pool balance value that it declares. This is what the
 argument for a bundle's statements has to establish. -/
-def Bundle.Conserves (b : Bundle N NF) : Prop :=
+def _root_.PQZcash.Ledger.Model.Bundle.Conserves (b : Bundle N NF) : Prop :=
   ∀ p : ShieldedPool, b.shieldedDelta value p = -b.poolBalance p
 
 /-- A bundle's value pool delta: the net value that it adds to the transparent transaction
 value pool, which is the sum of the pool balance values that it declares. -/
-def Bundle.valuePoolDelta (b : Bundle N NF) : ℤ := (ShieldedPool.all.map b.poolBalance).sum
+def _root_.PQZcash.Ledger.Model.Bundle.valuePoolDelta (b : Bundle N NF) : ℤ :=
+  (ShieldedPool.all.map b.poolBalance).sum
 
 /-- The consensus rule that a transaction balances. What enters the transaction is its bundles'
 value pool deltas, its block subsidy, and the value of its fee bundle. That equals what leaves
 it: the net value that it adds to the transparent pool, and the value that it removes from
 circulation. This is the v7 transaction format's rule that a transaction's value pool deltas
 sum to zero, and it reads public data only. -/
-def Tx.Balances (tx : Tx N NF) : Prop :=
+def _root_.PQZcash.Ledger.Model.Tx.Balances (tx : Tx N NF) : Prop :=
   (tx.bundles.map Bundle.valuePoolDelta).sum + tx.subsidy + tx.feeDelta
     = tx.transparentDelta + tx.valueRemoved
 
 /-- The net value that a transaction's bundles declare as leaving a shielded pool. -/
-def Tx.poolBalance (tx : Tx N NF) (p : ShieldedPool) : ℤ :=
+def _root_.PQZcash.Ledger.Model.Tx.poolBalance (tx : Tx N NF) (p : ShieldedPool) : ℤ :=
   (tx.bundles.map fun b => b.poolBalance p).sum
 
 /-- The net value that a transaction adds to a shielded pool, in annotated values. -/
-def Tx.shieldedDelta (tx : Tx N NF) (p : ShieldedPool) : ℤ :=
+def _root_.PQZcash.Ledger.Model.Tx.shieldedDelta (tx : Tx N NF) (p : ShieldedPool) : ℤ :=
   (((tx.createdNotes p).map value).sum : ℤ) - ((tx.spentNotes p).map value).sum
 
 /-- What a list of bundles adds to a pool, in annotated values, is the sum of what each adds. -/
@@ -234,7 +242,7 @@ theorem sum_shieldedDelta (L : List (Bundle N NF)) (p : ShieldedPool)
 
 /-- If a transaction's bundles conserve value, then the net annotated value that the transaction
 takes from each pool is the value that its bundles declare for that pool. -/
-theorem Tx.shieldedDelta_eq_neg_poolBalance {tx : Tx N NF}
+theorem _root_.PQZcash.Ledger.Model.Tx.shieldedDelta_eq_neg_poolBalance {tx : Tx N NF}
     (h : ∀ b ∈ tx.bundles, b.Conserves value) (p : ShieldedPool)
   : tx.shieldedDelta value p = -tx.poolBalance p := by
   have hsum : ∀ L : List (Bundle N NF), (∀ b ∈ L, b.Conserves value) →
@@ -326,7 +334,7 @@ structure BalanceIntegrityBefore (issuance : ℕ → ℕ) (ledger : TxLedger N N
 
 /-- A transaction's value pool deltas sum to the pool balance values that it declares, over the
 pools. -/
-theorem Tx.sum_valuePoolDelta (tx : Tx N NF)
+theorem _root_.PQZcash.Ledger.Model.Tx.sum_valuePoolDelta (tx : Tx N NF)
   : (tx.bundles.map Bundle.valuePoolDelta).sum = (ShieldedPool.all.map tx.poolBalance).sum := by
   simp only [Tx.poolBalance, ShieldedPool.all, List.map_cons, List.map_nil, List.sum_cons,
     List.sum_nil]
@@ -503,38 +511,11 @@ theorem chainValuePoolBalance_eq_shieldedBalance (value : N → ℕ) {ledger : T
 
 /-! ## Non-negativity
 
-A pool's annotated balance is non-negative when the pool has *Balance-subset*. That is the
-condition that, for each transaction, the spends of nonzero value that the ledger makes from
-the pool, up to and including that transaction, are among the positioned outputs of the
-blocks before the transaction's block, without repeats. It is zcash/ironwood's Balance-subset,
-with blocks where that has transactions. A note of value zero is left out because a statement
-need not tie it to the pool's tree.
-
-The condition is stated as an inclusion of multisets. The positioned outputs do not repeat,
-since each position occurs once (`nodup_positioned`). So the inclusion says that each spend is
-among them, and that the spends do not repeat. A repeat among the spends is a double spend.
-
-The inclusion is of positioned notes. So it says where each spent note was created: at the
-spend's own position, in an earlier block. That is what consensus allows, except for the two
-Sprout JoinSplit statements, which could also spend a note of their own transaction
-(`PQZcash/Ledger/Effects.lean`, "What is not modelled"). An argument for Spendability needs
-the condition to be exact, since it claims that spends can occur.
-
-Balance-subset is where the main security arguments are. For each statement, a spend that is
-not among the positioned outputs has to compute a break, and of what kind depends on the
-statement's proof system and on when it was accepted. `PQZcash/Ledger/BalanceSubset.lean`
-reduces the inclusion to two facts about the spends. The reductions for each statement are
-not here. -/
-
-/-- **Balance-subset** for a pool. For each transaction, the spends of nonzero value that the
-ledger makes from the pool, up to and including that transaction, are among the positioned
-outputs of the blocks before the transaction's block, without repeats. It is a condition on
-the annotated ledger: the notes and their values are those of the annotations, and so is each
-spend's position. -/
-def BalanceSubset (value : N → ℕ) (ledger : TxLedger N NF) (p : ShieldedPool) : Prop :=
-  ∀ (i : ℕ) (hi : i < ledger.length),
-    nonZeroSpends value ledger p (i+1)
-      ≤ ↑(positionedOutputs (blocksBefore ledger ledger[i].height) p)
+A pool's annotated balance is non-negative when the pool has *Balance-subset*
+(`PQZcash/Ledger/BalanceSubset.lean`). That is the condition that, for each transaction, the
+spends of nonzero value that the ledger makes from the pool, up to and including that
+transaction, are among the positioned outputs of the blocks before the transaction's block,
+without repeats. -/
 
 /-- An annotated balance, in terms of the notes created and spent on the annotated
 ledger. -/
@@ -641,4 +622,4 @@ theorem balanceIntegrityBefore_of_balanceSubset (value : N → ℕ) (issuance : 
       exact shieldedBalance_nonneg value (hsub p) _,
     htrans, sum_chainValuePoolBalances_eq_issuance issuance hbal hsubsidy hmono hfees h⟩
 
-end PQZcash.Ledger.Model
+end PQZcash.Ledger.Balance
