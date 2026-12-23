@@ -53,8 +53,8 @@ data, and no probability or hardness assumption appears here.
 open CompElliptic.CurveForms.ShortWeierstrass CompElliptic.Fields.Pasta
 open CompElliptic.Curves.Pasta
 
-namespace PQZcash.ToIronwood
-open PQZcash.Vocabulary.HashToTwist
+namespace PQZcash.ToIronwood.RhoUniqueness
+open PQZcash.Vocabulary.HashToTwist PQZcash.ToIronwood.HashToTwist
 
 /-- Where an output note of the Ironwood pool takes its ρ from. -/
 inductive RhoSource where
@@ -119,4 +119,4 @@ def _root_.PQZcash.Vocabulary.HashToTwist.HashToTwistCollision.classify
 
 end
 
-end PQZcash.ToIronwood
+end PQZcash.ToIronwood.RhoUniqueness

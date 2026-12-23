@@ -149,20 +149,20 @@ assert_axioms PQZcash.Hinoki.Merkle.binding_prob_le
 /-! ## The hash to the twist (`ToIronwood/HashToTwist.lean`) -/
 
 assert_computable PQZcash.Vocabulary.HashToTwist.OldPool.poolid
-assert_axioms PQZcash.ToIronwood.poolid_length
-assert_axioms PQZcash.ToIronwood.poolid_injective
-assert_axioms PQZcash.ToIronwood.message_injective
+assert_axioms PQZcash.ToIronwood.HashToTwist.poolid_length
+assert_axioms PQZcash.ToIronwood.HashToTwist.poolid_injective
+assert_axioms PQZcash.ToIronwood.HashToTwist.message_injective
 assert_computable PQZcash.Vocabulary.HashToTwist.hashToTwistX +choice +native(
   CompElliptic.Fields.Pasta.pallasBase)
-assert_axioms PQZcash.ToIronwood.extractP_ne_hashToTwistX +native(
+assert_axioms PQZcash.ToIronwood.HashToTwist.extractP_ne_hashToTwistX +native(
   CompElliptic.Fields.Pasta.pallasBase)
 
 /-! ## ρ-uniqueness across the statements (`ToIronwood/RhoUniqueness.lean`) -/
 
-assert_computable PQZcash.ToIronwood.RhoSource.key +choice
-assert_computable PQZcash.ToIronwood.RhoSource.rho +choice +native(
+assert_computable PQZcash.ToIronwood.RhoUniqueness.RhoSource.key +choice
+assert_computable PQZcash.ToIronwood.RhoUniqueness.RhoSource.rho +choice +native(
   CompElliptic.Fields.Pasta.pallasBase)
-assert_computable PQZcash.ToIronwood.collisionOfRhoEq +choice +native(
+assert_computable PQZcash.ToIronwood.RhoUniqueness.collisionOfRhoEq +choice +native(
   CompElliptic.Fields.Pasta.pallasBase)
 assert_computable PQZcash.Vocabulary.HashToTwist.HashToTwistCollision.classify +choice +native(
   CompElliptic.Fields.Pasta.pallasBase)

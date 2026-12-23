@@ -44,7 +44,7 @@ not `0` (`Pallas.x_ne_mapToTwistX`).
 open CompElliptic.CurveForms.ShortWeierstrass CompElliptic.Fields.Pasta
 open CompElliptic.Curves.Pasta
 
-namespace PQZcash.ToIronwood
+namespace PQZcash.ToIronwood.HashToTwist
 open PQZcash.Vocabulary.HashToTwist
 
 /-- Every pool's identifier is 8 bytes. -/
@@ -85,4 +85,4 @@ theorem extractP_ne_hashToTwistX {pool : OldPool} (hconst : ConstantDefined hash
 
 end
 
-end PQZcash.ToIronwood
+end PQZcash.ToIronwood.HashToTwist
