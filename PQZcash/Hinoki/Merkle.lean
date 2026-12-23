@@ -1,8 +1,12 @@
-import CompPoly.Data.Bytes.Vector
-import CompPoly.Fields.Binary.BF128Ghash.Bytes
-import PQZcash.Fields.Binary128
-import PQZcash.Hinoki.Blake3
-import PQZcash.Oracle.Random
+module
+
+public import CompPoly.Data.Bytes.Vector
+public import CompPoly.Fields.Binary.BF128Ghash.Bytes
+public import PQZcash.Fields.Binary128
+public import PQZcash.Hinoki.Blake3
+public import PQZcash.Oracle.Random
+
+@[expose] public section
 
 /-!
 # Merkle trees
@@ -132,7 +136,7 @@ def Node.parent (n : Node) (sibling : Digest) : Parent :=
   if n.position % 2 = 0 then ⟨n.position / 2, n.digest, sibling⟩
   else ⟨n.position / 2, sibling, n.digest⟩
 
-/-- One height of `walk`: pair every node with its sibling. The sibling is the next node if that is
+/-- One height of `climb`: pair every node with its sibling. The sibling is the next node if that is
 at the position to the right, and the next digest in the proof if not. Returns the parents and the
 rest of the proof, or `none` if the proof runs out. -/
 def pairUp : List Node → List Digest → Option (List Parent × List Digest)
@@ -425,7 +429,8 @@ def collisionOfClimbs (O : blake3.Tables) {root : Digest} :
               List.mem_append, List.mem_flatMap, List.mem_singleton]
             exact Or.inr (Or.inl ⟨p₂.1, p₂.2.1, rfl⟩) }
       else
-        (collisionOfClimbs O height (List.mem_map_of_mem (f := Parent.node O) p₁.2.1)
+        (collisionOfClimbs O (root := root) height (siblings₁ := rest₁) (siblings₂ := rest₂)
+          (List.mem_map_of_mem (f := Parent.node O) p₁.2.1)
           (List.mem_map_of_mem (f := Parent.node O) p₂.2.1)
           (p₁.2.2.1.trans ((congrArg (· / 2) hpos).trans p₂.2.2.1.symm)) heq
           (by obtain ⟨_, _, h, hreach⟩ := hreach₁.next; cases h₁.symm.trans h; exact hreach)

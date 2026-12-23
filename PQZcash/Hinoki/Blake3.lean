@@ -1,5 +1,9 @@
-import CompPoly.Data.Bytes.Bias
-import PQZcash.Oracle.Comp
+module
+
+public import CompPoly.Data.Bytes.Bias
+public import PQZcash.Oracle.Comp
+
+@[expose] public section
 
 /-!
 # BLAKE3 as independent oracles

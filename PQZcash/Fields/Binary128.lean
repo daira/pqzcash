@@ -1,5 +1,9 @@
-import CompPoly.Fields.Binary.BF128Ghash.Impl
-import Mathlib.SetTheory.Cardinal.Finite
+module
+
+public import CompPoly.Fields.Binary.BF128Ghash.Impl
+public import Mathlib.SetTheory.Cardinal.Finite
+
+@[expose] public section
 
 /-!
 # The 128-bit binary field

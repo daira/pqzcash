@@ -1,7 +1,11 @@
-import CompPoly.Fields.Extension.Field
-import CompPoly.Fields.PrattCertificate
-import Mathlib.FieldTheory.KummerPolynomial
-import Mathlib.NumberTheory.LegendreSymbol.QuadraticReciprocity
+module
+
+public import CompPoly.Fields.Extension.Field
+public import CompPoly.Fields.PrattCertificate
+public import Mathlib.FieldTheory.KummerPolynomial
+public import Mathlib.NumberTheory.LegendreSymbol.QuadraticReciprocity
+
+@[expose] public section
 
 /-!
 # The fp64 field and its quadratic extension

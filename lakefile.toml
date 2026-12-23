@@ -2,21 +2,10 @@ name = "PQZcash"
 version = "0.1.0"
 keywords = ["cryptography", "math", "protocols"]
 defaultTargets = ["PQZcash", "MetaCheck", "CensusCheck"]
-# Mathlib and Clean declare that they require the Lean module system, so Lake warns when a file
-# without a `module` header imports one of their modules. The files here are ported from Ironwood,
-# which does not use the module system, so the mixture is deliberate.
-allowNonModules = true
 
 [leanOptions]
 pp.unicode.fun = true # pretty-prints `fun a ↦ b`
 autoImplicit = false
-
-[[require]]
-name = "Clean"
-git = "https://github.com/Verified-zkEVM/clean"
-# Clean main, at the merge of the module docstring cleanup (PR #535). The `v4.35.0` release tag
-# predates the Halo 2 library.
-rev = "5555f218821b9c0555d63a8710a03141282a87de"
 
 [[require]]
 name = "CompElliptic"

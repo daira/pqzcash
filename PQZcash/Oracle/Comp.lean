@@ -1,5 +1,9 @@
-import Mathlib.Data.Nat.Notation
-import Mathlib.Logic.Function.Basic
+module
+
+public import Mathlib.Data.Nat.Notation
+public import Mathlib.Logic.Function.Basic
+
+@[expose] public section
 
 /-!
 # Computations with an indexed family of oracles

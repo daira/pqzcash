@@ -1,8 +1,12 @@
-import Mathlib.Algebra.BigOperators.Intervals
-import Mathlib.Data.List.Sigma
-import Mathlib.Data.Set.Card
-import Mathlib.Probability.ProbabilityMassFunction.Constructions
-import PQZcash.Oracle.Comp
+module
+
+public import Mathlib.Algebra.BigOperators.Intervals
+public import Mathlib.Data.List.Sigma
+public import Mathlib.Data.Set.Card
+public import Mathlib.Probability.ProbabilityMassFunction.Constructions
+public import PQZcash.Oracle.Comp
+
+@[expose] public section
 
 /-!
 # Random oracles

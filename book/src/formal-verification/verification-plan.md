@@ -70,8 +70,7 @@ of that order, or concurrently, where it makes sense.
   changes that are needed to the statements in order to make their knowledge soundness
   sufficient for their intended roles in the protocol.
 - [x] Decide which Lean and Mathlib toolchain version to pin.
-- [x] Add the dependencies on that toolchain: Mathlib, CompElliptic, and Clean for the Halo 2
-  gadgets.
+- [x] Add the dependencies on that toolchain: Mathlib and CompElliptic.
 - [ ] Add Ironwood's `Zcash` package for the specifications that the Circuit track reuses, or a
   copy of them.
 - [x] Port the trust discipline: `assert_axioms` and `assert_computable`, a `TrustBoundary`
@@ -146,9 +145,9 @@ of that order, or concurrently, where it makes sense.
 
 - [ ] The compiler bridge: if Hinoki's compiled bit and limb relation is satisfied, then so are
   the Halo 2 constraint system and the binary circuit.
-  - **The binary relation and the compiler bridge have no analogue in Ironwood.** Clean models
-    PLONKish Halo 2 circuits, not Hinoki's binary gates or `require_binary_binding`, so these need
-    a model of their own.
+  - **The binary relation and the compiler bridge have no analogue in Ironwood.** Ironwood's
+    circuit layer models PLONKish Halo 2 circuits, not Hinoki's binary gates or
+    `require_binary_binding`, so the latter need a model of their own.
 
 ### Ledger track
 
@@ -206,5 +205,6 @@ The book is to be kept up-to-date in parallel with other changes.
   - [ ] the advantage function: $\varepsilon$ at the pinned parameters, term by term;
   - [ ] a proof map from the capstone down to each reduction lemma;
   - [ ] a source map from each Lean definition to the Rust that it mirrors;
-  - [ ] the binary-relation boundary: what Clean models, and what needs a model of its own;
+  - [ ] the binary-relation boundary: what the model of PLONKish circuits covers, and what
+    needs a model of its own;
   - [ ] the CI checks.
