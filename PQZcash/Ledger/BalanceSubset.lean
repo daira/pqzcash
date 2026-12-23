@@ -128,8 +128,10 @@ def collect : {n : ℕ} → {p : Fin n → Prop} → (∀ i, B ⊕' p i) → B �
       | .inr _, .inl b => .inl b
       | .inr a, .inr g => .inr (Fin.cases a g)
 
-/-- Two different indices that a function sends to one value. -/
-structure Clash {n : ℕ} {α : Type} (g : Fin n → α) where
+/-- A repeat among a function's values: two different indices that the function sends to one
+value. It is a fact about a list, which a search finds, and it is not a break. So it is not
+called a collision, which in this package is always a break. -/
+structure Repeat {n : ℕ} {α : Type} (g : Fin n → α) where
   /-- The first index. -/
   index₁ : Fin n
   /-- The second index. -/
@@ -139,14 +141,14 @@ structure Clash {n : ℕ} {α : Type} (g : Fin n → α) where
   /-- The function has one value at both. -/
   eq : g index₁ = g index₂
 
-/-- Two different indices that a function sends to one value, if there are any. -/
-def findClash {n : ℕ} {α : Type} [DecidableEq α] (g : Fin n → α) : Option (Clash g) :=
+/-- A repeat among a function's values, if there is one. -/
+def findRepeat {n : ℕ} {α : Type} [DecidableEq α] (g : Fin n → α) : Option (Repeat g) :=
   (List.finRange n ×ˢ List.finRange n).findSome? fun (i₁, i₂) =>
     if h : i₁ ≠ i₂ ∧ g i₁ = g i₂ then some ⟨i₁, i₂, h.left, h.right⟩ else none
 
-/-- A function with no clash is injective. -/
-theorem injective_of_findClash_eq_none {n : ℕ} {α : Type} [DecidableEq α] {g : Fin n → α}
-    (h : findClash g = none)
+/-- A function with no repeat is injective. -/
+theorem injective_of_findRepeat_eq_none {n : ℕ} {α : Type} [DecidableEq α] {g : Fin n → α}
+    (h : findRepeat g = none)
   : Function.Injective g := by
   intro i₁ i₂ heq
   by_contra hne
@@ -162,7 +164,7 @@ either:
 * one of the two functions returns a break. -/
 def balanceSubsetOrBreak (pos : S → ℕ) (note : S → N) (records : List S) (created : List N)
     (pin : ∀ i : Fin records.length, B ⊕' Pinned pos note created records[i])
-    (clash : ∀ i₁ i₂ : Fin records.length, Pinned pos note created records[i₁] →
+    (repeated : ∀ i₁ i₂ : Fin records.length, Pinned pos note created records[i₁] →
       Pinned pos note created records[i₂] → i₁ ≠ i₂ →
       pos records[i₁] = pos records[i₂] → B)
   : B ⊕' ((↑(records.map fun r => (⟨pos r, note r⟩ : Positioned N)) : Multiset (Positioned N))
@@ -171,9 +173,9 @@ def balanceSubsetOrBreak (pos : S → ℕ) (note : S → N) (records : List S) (
   | .inl b => .inl b
   | .inr pins =>
       let posAt : Fin records.length → ℕ := fun i => pos records[i]
-      match h : findClash posAt with
-      | some c => .inl (clash c.index₁ c.index₂ (pins c.index₁) (pins c.index₂) c.ne c.eq)
-      | none => .inr (coe_map_positioned_le pins (injective_of_findClash_eq_none h))
+      match h : findRepeat posAt with
+      | some c => .inl (repeated c.index₁ c.index₂ (pins c.index₁) (pins c.index₂) c.ne c.eq)
+      | none => .inr (coe_map_positioned_le pins (injective_of_findRepeat_eq_none h))
 
 end BalanceSubset
 

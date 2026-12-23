@@ -399,7 +399,7 @@ theorem action_positioned_ne {txs : List (Tx params)} (hactions : ActionsBalance
 /-- Two different spends of one note, with different nullifiers, compute a break, unless both
 are Actions' spends. Two spends by the IronwoodJoinSplit give two sets of derived keys. An
 Action's spend and an IronwoodJoinSplit's give the Action's keys and a set of derived keys. -/
-def clashBreak (r₁ r₂ : Spend params) (hnote : r₁.note = r₂.note) (hnf : r₁.nf ≠ r₂.nf)
+def repeatBreak (r₁ r₂ : Spend params) (hnote : r₁.note = r₂.note) (hnf : r₁.nf ≠ r₂.nf)
     (hactions : ∀ a₁ a₂, r₁ = .action a₁ → r₂ = .action a₂ → False)
   : BalanceBreak params :=
   match r₁, r₂, hnote, hnf, hactions with
@@ -455,7 +455,7 @@ def balanceSubsetOrBreak {activation : ℕ} {txs : List (Tx params)}
     (fun i₁ i₂ p₁ p₂ hne hpos =>
       have hnote : (nonzeroSpendsUpTo txs t)[i₁].note = (nonzeroSpendsUpTo txs t)[i₂].note :=
         Option.some.inj (p₁.symm.trans ((congrArg _ hpos).trans p₂))
-      clashBreak (nonzeroSpendsUpTo txs t)[i₁] (nonzeroSpendsUpTo txs t)[i₂] hnote
+      repeatBreak (nonzeroSpendsUpTo txs t)[i₁] (nonzeroSpendsUpTo txs t)[i₂] hnote
         (nf_ne valid hne)
         (fun a₁ a₂ h₁ h₂ =>
           action_positioned_ne hactions ht hne h₁ h₂ (by

@@ -202,11 +202,11 @@ assert_axioms PQZcash.Ledger.Balance.balanceIntegrityBefore_of_balanceSubset
 /-! ## Balance-subset, from pinned spends (`Ledger/BalanceSubset.lean`) -/
 
 assert_computable PQZcash.Ledger.BalanceSubset.collect
-assert_computable PQZcash.Ledger.BalanceSubset.findClash
+assert_computable PQZcash.Ledger.BalanceSubset.findRepeat
 assert_computable PQZcash.Ledger.BalanceSubset.balanceSubsetOrBreak
 assert_axioms PQZcash.Ledger.BalanceSubset.coe_map_le_of_injective
 assert_axioms PQZcash.Ledger.BalanceSubset.coe_map_positioned_le
-assert_axioms PQZcash.Ledger.BalanceSubset.injective_of_findClash_eq_none
+assert_axioms PQZcash.Ledger.BalanceSubset.injective_of_findRepeat_eq_none
 
 /-! ## A path in a rehashed tree (`Ledger/Merkle.lean`) -/
 
@@ -255,7 +255,7 @@ assert_axioms PQZcash.Security.KeyBinding.collision_mem_shifted_pm
 
 assert_computable PQZcash.Ledger.IronwoodPool.pinSpend +choice
 assert_computable PQZcash.Ledger.IronwoodPool.pinAt +choice
-assert_computable PQZcash.Ledger.IronwoodPool.clashBreak +choice
+assert_computable PQZcash.Ledger.IronwoodPool.repeatBreak +choice
 assert_computable PQZcash.Ledger.IronwoodPool.balanceSubsetOrBreak +choice
 assert_axioms PQZcash.Ledger.IronwoodPool.createdBefore_eq_append
 assert_axioms PQZcash.Ledger.IronwoodPool.exists_anchor
