@@ -59,7 +59,7 @@ for the reason above.
 
 @[expose] public section
 
-namespace PQZcash.Statements
+namespace PQZcash.Statements.IronwoodJoinSplit
 open Orchard.Spec Halo2.Gadgets Halo2.Gadgets.Pasta Halo2.Gadgets.Ecc
 
 /-! ## Parameters -/
@@ -297,4 +297,4 @@ and the conditions hold of them. -/
 def JoinSplitStatement (pub : JoinSplitPrimaryInput) (aux : JoinSplitAuxiliaryInput) : Prop :=
   ∃ d : JoinSplitDerived, JoinSplitConditions params pub aux d
 
-end PQZcash.Statements
+end PQZcash.Statements.IronwoodJoinSplit

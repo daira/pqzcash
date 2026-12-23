@@ -109,7 +109,8 @@ interim protocol is activated. The model does not enforce that.
 @[expose] public section
 
 namespace PQZcash.Ledger.IronwoodPool
-open PQZcash.Statements PQZcash.Vocabulary.RehashedTree PQZcash.Vocabulary.IronwoodJoinSplit
+open PQZcash.Statements.IronwoodJoinSplit
+open PQZcash.Vocabulary.RehashedTree PQZcash.Vocabulary.IronwoodJoinSplit
 open PQZcash.Ledger.IronwoodJoinSplit
 open Orchard.Spec Halo2.Gadgets Halo2.Gadgets.Pasta Halo2.Gadgets.Ecc
 

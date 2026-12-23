@@ -54,7 +54,7 @@ Nothing here is about those, or about the other pools.
 @[expose] public section
 
 namespace PQZcash.Ledger.IronwoodBalance
-open PQZcash.Statements PQZcash.Vocabulary.IronwoodJoinSplit
+open PQZcash.Statements.IronwoodJoinSplit PQZcash.Vocabulary.IronwoodJoinSplit
 open PQZcash.Ledger.IronwoodJoinSplit PQZcash.Ledger.IronwoodPool
 open Orchard.Spec Halo2.Gadgets Halo2.Gadgets.Pasta Halo2.Gadgets.Ecc
 

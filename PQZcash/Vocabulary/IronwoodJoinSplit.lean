@@ -131,7 +131,7 @@ needs proof, and no reduction from the break is made here.
 @[expose] public section
 
 namespace PQZcash.Vocabulary.IronwoodJoinSplit
-open PQZcash.Statements PQZcash.Vocabulary.RehashedTree
+open PQZcash.Statements.IronwoodJoinSplit PQZcash.Vocabulary.RehashedTree
 open Orchard.Spec Halo2.Gadgets Halo2.Gadgets.Pasta Halo2.Gadgets.Ecc
 
 variable (params : JoinSplitParams)

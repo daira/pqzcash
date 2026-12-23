@@ -52,7 +52,8 @@ here: this file computes the break.
 @[expose] public section
 
 namespace PQZcash.Ledger.IronwoodJoinSplit
-open PQZcash.Statements PQZcash.Vocabulary.RehashedTree PQZcash.Vocabulary.IronwoodJoinSplit
+open PQZcash.Statements.IronwoodJoinSplit
+open PQZcash.Vocabulary.RehashedTree PQZcash.Vocabulary.IronwoodJoinSplit
 open PQZcash.Ledger.Merkle
 open Orchard.Spec Halo2.Gadgets Halo2.Gadgets.Pasta Halo2.Gadgets.Ecc
 
