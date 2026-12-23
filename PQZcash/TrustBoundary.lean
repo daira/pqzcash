@@ -266,8 +266,8 @@ assert_axioms PQZcash.Ledger.IronwoodPool.balanceSubsetOrBreak
 /-! ## The Ironwood pool in the model's ledger (`Ledger/IronwoodBalance.lean`) -/
 
 assert_computable PQZcash.Ledger.IronwoodBalance.balanceSubsetOrBreak +choice
-assert_computable PQZcash.Ledger.IronwoodBalance.joinSplitBundle +choice
+assert_computable PQZcash.Ledger.IronwoodBalance.ironwoodJoinSplitBundle +choice
 assert_axioms PQZcash.Ledger.IronwoodBalance.Agrees.nonZeroSpends
 assert_axioms PQZcash.Ledger.IronwoodBalance.Agrees.positionedOutputs
 assert_axioms PQZcash.Ledger.IronwoodBalance.balanceSubsetOrBreak
-assert_axioms PQZcash.Ledger.IronwoodBalance.joinSplitBundle_conserves
+assert_axioms PQZcash.Ledger.IronwoodBalance.ironwoodJoinSplitBundle_conserves

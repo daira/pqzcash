@@ -32,11 +32,11 @@ Actions' spends have Balance-subset.
 
 ## Conservation
 
-`joinSplitDescription` is the model's view of an instance of the IronwoodJoinSplit statement.
-A bundle of such descriptions (`joinSplitBundle`) declares, for the Ironwood pool, the sum of
-its instances' balance values, and zero for every other pool. Such a bundle conserves value
-(`joinSplitBundle_conserves`), because the statement has balance over the integers as a
-condition.
+`ironwoodJoinSplitDescription` is the model's view of an instance of the IronwoodJoinSplit
+statement. A bundle of such descriptions (`ironwoodJoinSplitBundle`) declares, for the Ironwood
+pool, the sum of its instances' balance values, and zero for every other pool. Such a bundle
+conserves value (`ironwoodJoinSplitBundle_conserves`), because the statement has balance over
+the integers as a condition.
 
 How the interim protocol's transaction format gives a bundle its balance value is not settled.
 The sum of the instances' values is what this file takes.
@@ -193,7 +193,7 @@ def balanceSubsetOrBreak {activation : ℕ} (valid : Valid activation txs)
 
 /-- The model's view of an instance of the IronwoodJoinSplit statement: its statement, its
 two spends at their positions, its two nullifiers, and its two created notes. -/
-def joinSplitDescription (inst : Instance params) : Model.Description Note Fp where
+def ironwoodJoinSplitDescription (inst : Instance params) : Model.Description Note Fp where
   statement := .ironwoodJoinSplit
   spends := inst.spends.map positionedSpend
   nullifiers := inst.spends.map Spend.nf
@@ -202,41 +202,42 @@ def joinSplitDescription (inst : Instance params) : Model.Description Note Fp wh
 /-- A bundle of IronwoodJoinSplit descriptions: the views of a list of instances. For the
 Ironwood pool it declares the sum of the instances' balance values, and for every other pool
 it declares zero. -/
-def joinSplitBundle (insts : List (Instance params)) : Model.Bundle Note Fp where
-  descriptions := insts.map joinSplitDescription
+def ironwoodJoinSplitBundle (insts : List (Instance params)) : Model.Bundle Note Fp where
+  descriptions := insts.map ironwoodJoinSplitDescription
   poolBalance
     | .ironwood => (insts.map fun inst => (inst.pub.ironwoodPoolBalance : ℤ)).sum
     | _ => 0
 
 /-- The notes that a bundle of IronwoodJoinSplit descriptions creates in a pool: its instances'
 created notes for the Ironwood pool, and none for any other pool. -/
-theorem createdNotes_joinSplitBundle (insts : List (Instance params)) (p : Model.ShieldedPool)
-  : (joinSplitBundle insts).createdNotes p
+theorem createdNotes_ironwoodJoinSplitBundle (insts : List (Instance params))
+    (p : Model.ShieldedPool)
+  : (ironwoodJoinSplitBundle insts).createdNotes p
       = if p = .ironwood then insts.flatMap fun inst => inst.outputs.map CreatedNote.note
         else [] := by
   induction insts with
-  | nil => simp [joinSplitBundle, Model.Bundle.createdNotes]
+  | nil => simp [ironwoodJoinSplitBundle, Model.Bundle.createdNotes]
   | cons inst L ih =>
-      have hstep : (joinSplitBundle (inst :: L)).createdNotes p
+      have hstep : (ironwoodJoinSplitBundle (inst :: L)).createdNotes p
           = (if some Model.ShieldedPool.ironwood = some p then inst.outputs.map CreatedNote.note
               else [])
-            ++ (joinSplitBundle L).createdNotes p := rfl
+            ++ (ironwoodJoinSplitBundle L).createdNotes p := rfl
       rw [hstep, ih]
       cases p <;> simp
 
 /-- The spends that a bundle of IronwoodJoinSplit descriptions makes from a pool: its instances'
 spends for the Ironwood pool, and none for any other pool. -/
-theorem spends_joinSplitBundle (insts : List (Instance params)) (p : Model.ShieldedPool)
-  : (joinSplitBundle insts).spends p
+theorem spends_ironwoodJoinSplitBundle (insts : List (Instance params)) (p : Model.ShieldedPool)
+  : (ironwoodJoinSplitBundle insts).spends p
       = if p = .ironwood then insts.flatMap fun inst => inst.spends.map positionedSpend
         else [] := by
   induction insts with
-  | nil => simp [joinSplitBundle, Model.Bundle.spends]
+  | nil => simp [ironwoodJoinSplitBundle, Model.Bundle.spends]
   | cons inst L ih =>
-      have hstep : (joinSplitBundle (inst :: L)).spends p
+      have hstep : (ironwoodJoinSplitBundle (inst :: L)).spends p
           = (if some Model.ShieldedPool.ironwood = some p then inst.spends.map positionedSpend
               else [])
-            ++ (joinSplitBundle L).spends p := rfl
+            ++ (ironwoodJoinSplitBundle L).spends p := rfl
       rw [hstep, ih]
       cases p <;> simp
 
@@ -254,23 +255,23 @@ theorem sum_noteValue_spends (inst : Instance params)
 net value that it takes from the pool, in annotated values, is the balance value that it
 declares. For the Ironwood pool that is the statement's balance condition, summed over the
 instances. The bundle does not spend from any other pool or create notes in one. -/
-theorem joinSplitBundle_conserves (insts : List (Instance params))
-  : (joinSplitBundle insts).Conserves noteValue := by
+theorem ironwoodJoinSplitBundle_conserves (insts : List (Instance params))
+  : (ironwoodJoinSplitBundle insts).Conserves noteValue := by
   intro p
-  rw [Model.Bundle.shieldedDelta, Model.Bundle.spentNotes, createdNotes_joinSplitBundle,
-    spends_joinSplitBundle]
+  rw [Model.Bundle.shieldedDelta, Model.Bundle.spentNotes, createdNotes_ironwoodJoinSplitBundle,
+    spends_ironwoodJoinSplitBundle]
   cases p
   case ironwood =>
     rw [ite_eq_left rfl, ite_eq_left rfl]
     induction insts with
-    | nil => simp [joinSplitBundle]
+    | nil => simp [ironwoodJoinSplitBundle]
     | cons inst L ih =>
         have hbal := inst.sat.balance
-        simp only [joinSplitBundle, List.flatMap_cons, List.map_append, List.sum_append,
+        simp only [ironwoodJoinSplitBundle, List.flatMap_cons, List.map_append, List.sum_append,
           List.map_cons, List.sum_cons] at ih ⊢
         rw [sum_noteValue_outputs, sum_noteValue_spends]
         push_cast at ih ⊢
         linarith
-  all_goals simp [joinSplitBundle]
+  all_goals simp [ironwoodJoinSplitBundle]
 
 end PQZcash.Ledger.IronwoodBalance
