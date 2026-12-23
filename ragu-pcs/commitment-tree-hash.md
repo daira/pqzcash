@@ -11,13 +11,26 @@ to reduce circuit size.
 
 The Sprout pool was *closed to note creation* at NU7, by [ZIP 2003](https://zips.z.cash/zip-2003).
 We assume that the Sapling and Orchard pools have also been closed to note creation before
-activation of the interim PQ shielded protocol. Therefore these rehashed trees are static, which
-allows additional optimizations such as a Merkle cap and reduced tree depth.
+activation of the interim PQ shielded protocol. The rehashing of a closed pool's tree drops
+everything that was appended after the pool's closure, so we do not assume that nothing is appended
+between closure and activation. Therefore these rehashed trees are static, which allows additional
+optimizations such as a Merkle cap and reduced tree depth.
 
 The Ironwood pool's note commitment tree is also rehashed but remains dynamic. This can be
 implemented as follows: immediately preceding the upgrade, nodes maintain a parallel
 Ironwood-pool commitment tree using the new hash. That allows them to immediately switch over to
 this rehashed tree at activation of the interim PQ shielded protocol.
+
+An anchor in the interim PQ shielded protocol must be the root of a pool's rehashed tree at the end
+of the block preceding activation, or of a later block. For a pool that is closed to note creation,
+that is the root of its static tree.
+
+A rehashed tree is well defined at the end of each earlier block as well, but a full node has no
+index of those roots. Computing one would take $O(n)$ hashes for the $n$ leaves, and up to
+$\mathsf{MerkleRehashDepth^{pool}}$ more for each earlier block. A full node also need not have kept
+the earlier note commitments, or the note ciphertexts that the leaves of the Sapling and Orchard
+pools' rehashed trees hold. Without those commitments and ciphertexts, it could not compute the
+index at all. The index could be downloaded, but it would be undesirable to need that.
 
 The Merkle tree hash is BLAKE3, at every security level. It is the most efficient well-trusted hash
 function to prove in a circuit, and its keyed mode takes a key with no additional compression,
@@ -28,11 +41,12 @@ is not used. The reason is different for the trees of the pools that are closed 
 that still grows.
 
 - **The trees of the closed pools.** Once a pool is closed to note creation, nobody chooses a leaf
-  of its tree. So an attack on the tree has to find a second input for a hash that is already in it,
-  and a digest of 256 bits is as strong against that as it is for one hash. That holds because every
-  hash in the trees has an address of its own, in the key: its pool, its layer, and its position. So
-  the number of targets is not multiplied across positions, and an attack on one hash is no easier
-  for there being many hashes in the trees. That is why they are addressed so.
+  that can be spent from, since the rehashing drops everything that was appended after closure. So
+  an attack on the rehashed tree has to find a second input for a hash that is already in it, and a
+  digest of 256 bits is as strong against that as it is for one hash. That holds because every hash
+  in the trees has an address of its own, in the key: its pool, its layer, and its position. So the
+  number of targets is not multiplied across positions, and an attack on one hash is no easier for
+  there being many hashes in the trees. That is why they are addressed so.
 - **The Ironwood pool's tree**, which still grows. There whoever adds notes chooses leaves, so an
   attack can be a collision, and a digest of 256 bits gives about 128 bits against one. Addressing
   does not change that: a collision has no target, so there was no number of targets to multiply. A
@@ -48,8 +62,9 @@ that still grows.
   statements cannot make a note commitment longer. ZIP 2005's bounds for the binding of a note and
   for a nullifier are of the same size.
 
-The leaves of the closed pools' trees are bounded in the same way: a note commitment of those pools
-is 256 bits or one field element.
+The leaves of the closed pools' trees are bounded in the same way. A Sprout leaf is a note
+commitment of 256 bits. A Sapling or Orchard leaf is a hash of 256 bits, and the note
+commitment that it hashes is one field element.
 
 ### What has been analysed
 
@@ -71,17 +86,27 @@ proof system is the same for these statements as for any other.
 
 Define $\mathsf{MerkleRehashNode^{pool}} = \mathbb{B}^{{\kern-0.1em\tiny\mathbb{Y}}[32]}$.
 
-The type of a leaf is chosen by the pool-specific statement, and is assumed to be a byte sequence.
+A leaf has the same type, so a leaf is 32 bytes as a hash is. What a leaf holds is chosen by the
+pool-specific statement. It is a note commitment for the Sprout pool, and a hash for each of the
+other pools.
 
 We assume that $\mathsf{MerkleRehashDepth^{pool}} \leq 32$ for all pools, and so a 32-bit position
 is sufficient to address all leaves.
 
+For each pool that is closed to note creation, we assume that
+$\{ 0\,..\,2^{\mathsf{MerkleRehashDepth^{pool}}}-1 \}$ covers the positions used until the pool was
+closed. For the Sapling and Orchard pools, that is at the activation of the interim PQ shielded
+protocol if it is not earlier. The Ironwood pool is not closed, and its rehashed tree has the depth
+of its original tree.
+
 It is used as follows:
 
 $$
-\mathsf{MerkleRehash^{pool}}(l, \mathsf{pos}, \mathsf{input}) =
-    \textsf{BLAKE3.keyed\_hash}(\texttt{“Zcash ZIP XXXX ”} \;||\; \mathsf{poolid} \;||\;
-      \mathsf{I2LEOSP}_{32}(l) \;||\; \mathsf{I2LEOSP}_{32}(\mathsf{pos}), \mathsf{input}, 32)
+\begin{array}{l}
+\mathsf{MerkleRehash^{pool}}(l, \mathsf{pos}, \mathsf{input}) = \\
+\qquad \textsf{BLAKE3.keyed\_hash}(\texttt{“Zcash ZIP XXXX ”} \;||\; \mathsf{poolid} \;||\; \\
+\qquad\qquad \mathsf{I2LEOSP}_{32}(l) \;||\; \mathsf{I2LEOSP}_{32}(\mathsf{pos}),\; \mathsf{input},\; 32)
+\end{array}
 $$
 
 where:
@@ -91,10 +116,24 @@ where:
 * $\mathsf{poolid}$ is a US-ASCII-encoded string $\texttt{“Sprout”}$, $\texttt{“Sapling”}$,
   $\texttt{“Orchard”}$, or $\texttt{“Ironwood”}$ padded to 9 bytes with zero bytes.
 * $l$ is the height of the hash layer, counting from $0$ for the bottom layer of hashes that
-  take two leaves as input, up to $\mathsf{MerkleRehashDepth^{pool}} - 1$ for the root hash.
-* $\mathsf{pos}$ is the zero-based position of the node's leftmost descendant leaf, and
-  $\mathsf{input}$ is the concatenation of the left and right child hashes (or leaves in the
-  case of the bottom layer).
+  take leaves as input, up to $\mathsf{MerkleRehashDepth^{pool}} - 1$ for the root hash.
+* $\mathsf{pos}$ is the zero-based position of the node's leftmost descendant leaf.
+* $\mathsf{input}$ is the concatenation of the left and right child hashes (or leaves in the case of
+  the bottom layer), for a node that has both children. A tree fills from the left, so a node may
+  have a left child and no right child, and then $\mathsf{input}$ is the left child alone. The two
+  cases are separated by the length of $\mathsf{input}$. A node with no children is not part of the
+  tree, so no hash of an empty leaf or of an empty subtree is defined. Since an empty subtree has no
+  root, a completely empty tree has none either. This case does not occur for the existing pools:
+  the Ironwood pool is not empty when its tree is rehashed. It might occur for a new pool. A
+  protocol for such a pool would need an anchor field to be able to refer to the empty tree, and the
+  encoding of that is not specified here.
+
+The optional right child is there because of the position in each hash's key. In a tree whose hashes
+are personalized only by level, the roots of the empty subtrees of each depth can be cached. With a
+position as well, every empty subtree would have a root of its own. So that optimization does not
+work, and the empty part of the tree would have to be hashed explicitly. With an optional right
+child, no node of the empty part is hashed at all. This approach also avoids needing to define an
+$\mathsf{Uncommitted}$ sentinel.
 
 We also define the constant $\textsf{LEAF\_TAG} = \mathtt{0xFF}$, which is distinct from any
 $l$ at a nonleaf node. This may be used as the $l$ input to $\mathsf{MerkleRehash}$ in order
@@ -104,6 +143,49 @@ Note: $l$ is not the layer number as defined in §3.8 ‘Note Commitment Trees�
 from $0$ at the root. It is $\mathsf{MerkleRehashDepth^{pool}} - 1 - \mathsf{layer}$, which is
 the same encoding convention used in Sapling, Orchard, and Ironwood's original note commitment
 trees.
+
+## Merkle paths
+
+A *Merkle path* of depth $d$ is a sequence $\mathsf{path}_{0..d-1}$, with one entry for each layer
+of hashes. An entry is a value of type $\mathsf{MerkleRehashNode^{pool}}$, or $\bot$.
+
+Let $\mathsf{M}_0$ be a leaf at position $\mathsf{pos}$, where $\mathsf{pos} < 2^d$. A path gives a
+node $\mathsf{M}_l$ on each layer above it. The entry $\mathsf{path}_l$ is the sibling of
+$\mathsf{M}_l$, or $\bot$ if $\mathsf{M}_l$ has no sibling. At layer $0$ the sibling is a leaf,
+which has the type of a hash.
+
+Let $\mathsf{pos}_l = \lfloor \mathsf{pos} / 2^{l+1} \rfloor \cdot 2^{l+1}$. That is the position of
+the leftmost descendant leaf of the parent of $\mathsf{M}_l$. Bit $l$ of $\mathsf{pos}$, counting
+from the least significant, says whether $\mathsf{M}_l$ is a left child or a right child. Then
+$\mathsf{M}_{l+1}$ is:
+
+* $\mathsf{MerkleRehash^{pool}}(l, \mathsf{pos}_l, \mathsf{M}_l \,||\, \mathsf{path}_l)$, if the bit
+  is $0$ and $\mathsf{path}_l \neq \bot$;
+* $\mathsf{MerkleRehash^{pool}}(l, \mathsf{pos}_l, \mathsf{M}_l)$, if the bit is $0$ and
+  $\mathsf{path}_l = \bot$;
+* $\mathsf{MerkleRehash^{pool}}(l, \mathsf{pos}_l, \mathsf{path}_l \,||\, \mathsf{M}_l)$, if the bit
+  is $1$ and $\mathsf{path}_l \neq \bot$.
+
+A right child always has a sibling. So if the bit is $1$ and $\mathsf{path}_l = \bot$, then
+$\mathsf{M}_{l+1}$ is not defined.
+
+$(\mathsf{path}, \mathsf{pos})$ is a *valid Merkle path of depth $d$ from $\mathsf{M}_0$ to
+$\mathsf{rt}$* when every $\mathsf{M}_l$ is defined and $\mathsf{M}_d = \mathsf{rt}$.
+
+Which entries are $\bot$ follows from $\mathsf{pos}$ and the position of the tree's last leaf,
+$\mathsf{last}$. On the last leaf's own path, the entry of layer $l$ is $\bot$ exactly when bit $l$
+of $\mathsf{last}$ is $0$. For another leaf, let $k$ be the highest bit at which $\mathsf{pos}$ and
+$\mathsf{last}$ differ. Above layer $k$ the two positions have the same bits, and the entry of a
+layer is $\bot$ exactly when that bit is $0$. At layer $k$ and below, every node on the path has a
+sibling.
+
+A statement does not take $\mathsf{last}$ as an input, and does not check a path's $\bot$ entries
+against it. It does not need to. A node with a right child and a node without one hash inputs of
+different lengths. Suppose that a path has no sibling where the tree has one, or a sibling where the
+tree has none. Then it has the tree's root only if the hash has a collision. `leafOrCollision` in
+[`PQZcash/Ledger/Merkle.lean`](https://github.com/zcash/pqzcash/blob/main/PQZcash/Ledger/Merkle.lean)
+is that argument. A path that has the root of a tree opens the tree's leaf at its position, or
+computes a collision in the hash of a node.
 
 ## References
 

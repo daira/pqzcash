@@ -143,11 +143,11 @@ other.
 parts of them, are compiled with the step's merge into one circuit in the same arithmetization, the
 **step circuit**. The threshold $\theta$ is chosen for the compiled step circuit: it is the number
 of tribits that the step uses. The step circuit's positions are ordered by width, as [the circuit's
-definition](kishu-arithmetization.md#the-arithmetization) has them: tribits at $[0, \theta)$, and
-bits at $[\theta, N\mkern-1.5mu)$. Without loss of generality, the description below takes the
-number of positions to be a power of two, $N = 2^n$. If it is not, then we can virtually zero-pad
-the committed witness vector $\mathbf{w}'$ to a power of two (it does not matter what this makes
-$\mathbf{w}$ for those positions, because they are never accessed).
+definition](kishu-arithmetization.md#the-arithmetization) has them: tribits at positions
+$0 \leq i < \theta$, and bits at $\theta \leq i < N$. Without loss of generality, the description
+below takes the number of positions to be a power of two, $N = 2^n$. If it is not, then we can
+virtually zero-pad the committed witness vector $\mathbf{w}'$ to a power of two (it does not matter
+what this makes $\mathbf{w}$ for those positions, because they are never accessed).
 
 **The vanishing polynomials.** The check works on each digit's committed value $\mathbf{w}'_i$,
 which is in $\{0, 1\}$ for a bit and $\{-4, \ldots, 3\}$ for a tribit. Write $w'(x)$ for the

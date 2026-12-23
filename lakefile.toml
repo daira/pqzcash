@@ -1,6 +1,9 @@
 name = "PQZcash"
 version = "0.1.0"
 keywords = ["cryptography", "math", "protocols"]
+license = "MIT OR Apache-2.0"
+licenseFiles = ["LICENSE-MIT", "LICENSE-APACHE"]
+reservoir = true
 defaultTargets = ["PQZcash", "MetaCheck", "CensusCheck"]
 
 [leanOptions]
@@ -10,8 +13,8 @@ autoImplicit = false
 [[require]]
 name = "CompElliptic"
 git = "https://github.com/daira/CompElliptic"
-# CompElliptic main, at the merge of the module-system port (PR #41).
-rev = "0e4ea9b77811f0e1996a8105ec021a37ad275b26"
+# Its main branch, which has the map to the x-coordinates of Pallas's twist.
+rev = "591847ab73459b64f1098f3205fd3b5e8b43f64f"
 
 [[require]]
 name = "CompPoly"
@@ -19,6 +22,23 @@ git = "https://github.com/Verified-zkEVM/CompPoly.git"
 # The `v4.35.0` release, which is the revision that CompElliptic requires. It is named here as well
 # because `PQZcash/Fields/` builds directly on its definitions, so a bump should show in this file.
 rev = "06686e4c70939af82203af21516f8ab8a21a8051"
+
+# The halo2 Lean library, for the Pallas curve and the specifications of Sinsemilla and
+# Poseidon that the Orchard package's statements are written over. It is the revision that
+# the Orchard package below requires, on the branch of zcash/halo2#1036.
+[[require]]
+name = "Halo2"
+git = "https://github.com/zcash/halo2"
+rev = "b5794258ee7be15ada6ae6aca6e2b2274ef73a12"
+subDir = "lean"
+
+# The Orchard Lean package, for the Action statement's definitions (`Orchard.Spec`), which
+# the IronwoodJoinSplit statement shares. It is a revision of zcash/orchard#614.
+[[require]]
+name = "Orchard"
+git = "https://github.com/zcash/orchard"
+rev = "5c6375ee42c5cc0c6b1ebc3494d08fb442de73c6"
+subDir = "lean"
 
 # mathlib last, so that its pinned versions of the common transitive dependencies
 # (batteries, aesop, Qq, proofwidgets, ...) take precedence over CompPoly's.

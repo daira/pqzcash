@@ -81,8 +81,8 @@ deterministic rerandomization that the earlier checkout had
 An Ajtai commitment is $\mathrm{Com}(w) = A w \bmod q$, where $A$ is a public matrix over the ring
 $R_q = \mathbb{Z}_q[X]/(X^d+1)$ and $w \in R_q^m$ is the committed vector. Here $q$ is the field
 prime, for Ragu the Pasta prime, and $d$ is the ring dimension. A vector in $R_q^m$ is also an
-integer vector with $N = md$ coordinates once each coefficient is lifted to $(-q/2, q/2]$; $\|w\|_2$
-and $\|w\|_\infty$ are the norms of that integer vector.
+integer vector with $N = md$ coordinates once each coefficient is lifted to an integer $x$ with
+$-q/2 < x \leq q/2$; $\|w\|_2$ and $\|w\|_\infty$ are the norms of that integer vector.
 
 The map $w \mapsto Aw$ is linear, so a preimage of arbitrary size is found by linear algebra.
 Binding applies only to short openings. Module-SIS says it is hard to find a nonzero $z$ with
@@ -100,9 +100,9 @@ $p \mapsto \mathrm{digits}(p)$ is not linear.
 Fold the user's digit vector $s$ with a random vector $y$ under a challenge $c$: $z = y + cs$ in the
 ring. Then $Az = Ay + c \cdot As$, so the verifier checks the folded commitment from the two inputs.
 Because $z$ must be a short opening, $y$ and $c$ must be short too. But a short $y$ cannot pad $cs$.
-In one dimension, a uniform $y$ on $[-\gamma, \gamma]$ gives $z = y + v$ uniform on
-$[-\gamma + v, \gamma + v]$, and a $z$ near either end reveals $v$. A Gaussian $y$ of width $\sigma$
-gives a Gaussian shifted by $v$, distinguishable from an unshifted one with advantage about
+In one dimension, a uniform $y$ on $\{ -\gamma\,..\,\gamma \}$ gives $z = y + v$ uniform on
+$\{ -\gamma + v\,..\,\gamma + v \}$, and a $z$ near either end reveals $v$. A Gaussian $y$ of width
+$\sigma$ gives a Gaussian shifted by $v$, distinguishable from an unshifted one with advantage about
 $|v|/\sigma$ per coordinate, over millions of coordinates. The handed-over witness depends on $s$,
 and rejection sampling is the standard remedy.
 

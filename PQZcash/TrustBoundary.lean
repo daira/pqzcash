@@ -7,6 +7,20 @@ public import PQZcash.Hinoki.Merkle
 public import PQZcash.Hinoki.Transcript
 public import PQZcash.Meta.AxiomCheck
 public import PQZcash.Polynomial.SchwartzZippel
+public import PQZcash.ToIronwood.HashToTwist
+public import PQZcash.Ledger.Model
+public import PQZcash.Ledger.Effects
+public import PQZcash.Ledger.Balance
+public import PQZcash.Ledger.BalanceSubset
+public import PQZcash.Ledger.IronwoodJoinSplit
+public import PQZcash.Ledger.IronwoodBalance
+public import PQZcash.Ledger.IronwoodPool
+public import PQZcash.Ledger.Merkle
+public import PQZcash.Security.KeyBinding.Basic
+public import PQZcash.ToIronwood.RhoUniqueness
+-- The module that owns the one `native_decide` certificate named below: `+native` checks where
+-- its auxiliary axiom was emitted, which needs that module's private declaration ranges.
+import all CompElliptic.Fields.Pasta
 
 /-!
 # Trust boundary, build-checked
@@ -55,6 +69,13 @@ markers `_error_bound`, `_finite_security`, `_prob_le` (or its other spellings `
 `_prob_le_of_<premise>`, `_prob_le_at_<instance>`, `_measure_le_for` — never retires its pin.
 
 Entries are grouped under a heading for the layer they belong to as that layer lands.
+
+Entries with no flag rest on Lean's three standard axioms alone. An entry with
+`+native(pallasBase)` also trusts one compiled check, about the order of the root of unity
+that the Pallas base field's square roots use. It enters through the definition of the
+simplified SWU map's parameters. It also enters through one of CompElliptic's lemmas about
+that map, `sqrtRatio_true_iff`: the map's test for a square accepts every square. The proof
+that the map's other candidate is off the curve uses that lemma.
 -/
 
 /-! ## Fields (`PQZcash/Fields/`) -/
@@ -124,3 +145,129 @@ assert_axioms PQZcash.Hinoki.Transcript.chain_prob_le
 assert_computable PQZcash.Hinoki.Merkle.collisionOfClimbs +choice
 assert_computable PQZcash.Hinoki.Merkle.collisionOfOpenings +choice
 assert_axioms PQZcash.Hinoki.Merkle.binding_prob_le
+
+/-! ## The hash to the twist (`ToIronwood/HashToTwist.lean`) -/
+
+assert_computable PQZcash.Vocabulary.HashToTwist.OldPool.poolid
+assert_axioms PQZcash.ToIronwood.HashToTwist.poolid_length
+assert_axioms PQZcash.ToIronwood.HashToTwist.poolid_injective
+assert_axioms PQZcash.ToIronwood.HashToTwist.message_injective
+assert_computable PQZcash.Vocabulary.HashToTwist.hashToTwistX +choice +native(
+  CompElliptic.Fields.Pasta.pallasBase)
+assert_axioms PQZcash.ToIronwood.HashToTwist.extractP_ne_hashToTwistX +native(
+  CompElliptic.Fields.Pasta.pallasBase)
+
+/-! ## ρ-uniqueness across the statements (`ToIronwood/RhoUniqueness.lean`) -/
+
+assert_computable PQZcash.ToIronwood.RhoUniqueness.RhoSource.key +choice
+assert_computable PQZcash.ToIronwood.RhoUniqueness.RhoSource.rho +choice +native(
+  CompElliptic.Fields.Pasta.pallasBase)
+assert_computable PQZcash.ToIronwood.RhoUniqueness.collisionOfRhoEq +choice +native(
+  CompElliptic.Fields.Pasta.pallasBase)
+assert_computable PQZcash.Vocabulary.HashToTwist.HashToTwistCollision.classify +choice +native(
+  CompElliptic.Fields.Pasta.pallasBase)
+
+/-! ## The ledger (`Ledger/Model.lean`) -/
+
+assert_axioms PQZcash.Ledger.Model.heightsMonotone_of_heightsStep
+
+/-! ## Effects (`Ledger/Effects.lean`) -/
+
+assert_computable PQZcash.Ledger.Effects.positionedOutputs
+assert_computable PQZcash.Ledger.Effects.blocksBefore
+assert_computable PQZcash.Ledger.Effects.nonZeroSpends
+assert_axioms PQZcash.Ledger.Effects.nodup_positioned
+assert_axioms PQZcash.Ledger.Effects.mem_positioned_iff
+assert_axioms PQZcash.Ledger.Effects.takeWhile_prefix_takeWhile
+assert_axioms PQZcash.Ledger.Effects.blocksBefore_prefix_take
+
+/-! ## Multi-pool balance integrity (`Ledger/Balance.lean`) -/
+
+assert_computable PQZcash.Ledger.Balance.shieldedBalance
+assert_computable PQZcash.Ledger.Balance.transparentBalance
+assert_computable PQZcash.Ledger.Balance.issuanceTotal
+assert_computable PQZcash.Ledger.Balance.removedTotal
+assert_axioms PQZcash.Ledger.Balance.sum_creditsFrom_none
+assert_computable PQZcash.Ledger.Balance.chainValuePoolBalance
+assert_computable PQZcash.Ledger.Balance.blockEnd
+assert_axioms PQZcash.Ledger.Balance.take_blockEnd
+assert_axioms PQZcash.Ledger.Balance.sum_subsidy_take
+assert_axioms PQZcash.Ledger.Balance.blocksBefore_eq_filter
+assert_axioms PQZcash.Ledger.Balance.sum_feeDelta_blocksBefore
+assert_axioms PQZcash.Ledger.Balance.sum_chainValuePoolBalances_eq_issuance
+assert_axioms PQZcash.Ledger.Balance.chainValuePoolBalance_eq_shieldedBalance
+assert_axioms PQZcash.Ledger.Balance.shieldedBalance_nonneg
+assert_axioms PQZcash.Ledger.Balance.balanceIntegrityBefore_of_balanceSubset
+
+/-! ## Balance-subset, from pinned spends (`Ledger/BalanceSubset.lean`) -/
+
+assert_computable PQZcash.Ledger.BalanceSubset.collect
+assert_computable PQZcash.Ledger.BalanceSubset.findRepeat
+assert_computable PQZcash.Ledger.BalanceSubset.balanceSubsetOrBreak
+assert_axioms PQZcash.Ledger.BalanceSubset.coe_map_le_of_injective
+assert_axioms PQZcash.Ledger.BalanceSubset.coe_map_positioned_le
+assert_axioms PQZcash.Ledger.BalanceSubset.injective_of_findRepeat_eq_none
+
+/-! ## A path in a rehashed tree (`Ledger/Merkle.lean`) -/
+
+assert_computable PQZcash.Vocabulary.RehashedTree.pathRoot
+assert_computable PQZcash.Vocabulary.RehashedTree.treeRoot
+assert_computable PQZcash.Ledger.Merkle.leafOrCollision +choice
+assert_axioms PQZcash.Ledger.Merkle.nodePos_add
+assert_axioms PQZcash.Ledger.Merkle.testBit_add
+assert_axioms PQZcash.Ledger.Merkle.leafOrCollision
+
+/-! ## Pinning a spend of the IronwoodJoinSplit (`Ledger/IronwoodJoinSplit.lean`) -/
+
+assert_computable PQZcash.Vocabulary.IronwoodJoinSplit.NoteTuple.note +choice
+assert_computable PQZcash.Vocabulary.IronwoodJoinSplit.Creation.note +choice
+assert_computable PQZcash.Ledger.IronwoodJoinSplit.spentTuple +choice
+assert_computable PQZcash.Ledger.IronwoodJoinSplit.createdTuple +choice
+assert_computable PQZcash.Ledger.IronwoodJoinSplit.pinOrBreak +choice
+assert_axioms PQZcash.Ledger.IronwoodJoinSplit.spentNote_cmx
+assert_axioms PQZcash.Ledger.IronwoodJoinSplit.pinOrBreak
+assert_computable PQZcash.Ledger.IronwoodJoinSplit.derivedKeys +choice
+assert_computable PQZcash.Ledger.IronwoodJoinSplit.nullifierEqOrBreak +choice
+assert_axioms PQZcash.Ledger.IronwoodJoinSplit.commitIvk_rivk
+assert_axioms PQZcash.Ledger.IronwoodJoinSplit.nullifierEqOrBreak
+assert_computable PQZcash.Ledger.IronwoodJoinSplit.actionNullifierEqOrBreak +choice
+assert_axioms PQZcash.Ledger.IronwoodJoinSplit.actionNullifierEqOrBreak
+
+/-! ## Key binding, ported from the Ironwood formalization (`Security/KeyBinding/Basic.lean`)
+
+The entries are the Ironwood formalization's own, for the declarations ported. -/
+
+assert_computable PQZcash.Vocabulary.RandomOracle.CollisionUpToSign.ofOpeningBreak +choice
+assert_computable PQZcash.Vocabulary.RandomOracle.CollisionUpToSign.ofBreak +choice
+assert_axioms PQZcash.Security.KeyBinding.Extractor.card_ivk_ge
+assert_axioms PQZcash.Security.KeyBinding.commit_scalar_pm
+assert_axioms PQZcash.Security.KeyBinding.rivk_eq_finalOracle
+assert_axioms PQZcash.Security.KeyBinding.sameIvk_finalOracle_pm
+assert_axioms PQZcash.Security.KeyBinding.openingBreak_finalOracle_pm
+assert_axioms PQZcash.Security.KeyBinding.break_finalOracle_pm
+assert_axioms PQZcash.Security.KeyBinding.residual_of_finalQuery_eq
+assert_axioms PQZcash.Security.KeyBinding.nk_pinned
+assert_axioms PQZcash.Security.KeyBinding.ak_pinned
+assert_axioms PQZcash.Security.KeyBinding.qk_or_sk_pinned
+assert_axioms PQZcash.Security.KeyBinding.collision_mem_shifted_pm
+
+/-! ## Balance-subset for the Ironwood pool (`Ledger/IronwoodPool.lean`) -/
+
+assert_computable PQZcash.Ledger.IronwoodPool.pinSpend +choice
+assert_computable PQZcash.Ledger.IronwoodPool.pinAt +choice
+assert_computable PQZcash.Ledger.IronwoodPool.repeatBreak +choice
+assert_computable PQZcash.Ledger.IronwoodPool.balanceSubsetOrBreak +choice
+assert_axioms PQZcash.Ledger.IronwoodPool.createdBefore_eq_append
+assert_axioms PQZcash.Ledger.IronwoodPool.exists_anchor
+assert_axioms PQZcash.Ledger.IronwoodPool.nf_ne
+assert_axioms PQZcash.Ledger.IronwoodPool.action_positioned_ne
+assert_axioms PQZcash.Ledger.IronwoodPool.balanceSubsetOrBreak
+
+/-! ## The Ironwood pool in the model's ledger (`Ledger/IronwoodBalance.lean`) -/
+
+assert_computable PQZcash.Ledger.IronwoodBalance.balanceSubsetOrBreak +choice
+assert_computable PQZcash.Ledger.IronwoodBalance.ironwoodJoinSplitBundle +choice
+assert_axioms PQZcash.Ledger.IronwoodBalance.Agrees.nonZeroSpends
+assert_axioms PQZcash.Ledger.IronwoodBalance.Agrees.positionedOutputs
+assert_axioms PQZcash.Ledger.IronwoodBalance.balanceSubsetOrBreak
+assert_axioms PQZcash.Ledger.IronwoodBalance.ironwoodJoinSplitBundle_conserves
