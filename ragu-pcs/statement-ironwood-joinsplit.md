@@ -399,7 +399,7 @@ moved to another shielded pool.
 The tree's hashes carry domain separators: one for the leaf of a note, which hashes the note's
 $\mathsf{cm}_x$ and $\text{ρ}$, and one for the nodes of each level, which hash their children. So a
 leaf cannot be taken for a node, nor a node of one level for a node of another. The separators cost
-nothing under BLAKE3 or BLAKE2b, which take them outside the message.
+nothing under BLAKE2s or BLAKE2b, which take them outside the message.
 
 A node hashes the roots of its two subtrees, and the root of an empty subtree is the empty byte
 sequence. So a node with no right child hashes its left child alone, and the length of the input
@@ -499,7 +499,7 @@ one arithmetization as its example, and its counts are in digits: Kishu's as its
 with multiplications by <!--fig:ijs_kishu_route-->fingerprint<!--/fig-->. In Kishu the circuit
 is <!--fig:app_ironwood_joinsplit_kishu-->2.25 million<!--/fig--> digits. It is the same at every
 [security floor](security-floors.md), since the [rehashed trees' hash](commitment-tree-hash.md) is
-BLAKE3 at each.
+BLAKE2s at each.
 
 | Part | Operations | Digits |
 |---|---|---|

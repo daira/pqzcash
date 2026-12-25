@@ -599,7 +599,7 @@ The model counts the circuit from its operations, as it counts the
 [IronwoodJoinSplit](statement-ironwood-joinsplit.md#what-the-model-charges). The table below is in
 the same digits: Kishu's as its one proof has it, with multiplications
 by <!--fig:ijs_kishu_route-->fingerprint<!--/fig-->. It is the same at every [security
-floor](security-floors.md), since the [rehashed trees' hash](commitment-tree-hash.md) is BLAKE3 at
+floor](security-floors.md), since the [rehashed trees' hash](commitment-tree-hash.md) is BLAKE2s at
 each.
 
 | Part | Operations | Digits |

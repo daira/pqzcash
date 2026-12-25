@@ -33,9 +33,13 @@ trees hold: each note's ephemeral key and the first 52 bytes of its ciphertext,
 note its $\text{ρ}$, the nullifier that the note's action revealed. Without those, it could not
 compute the index at all. The index could be downloaded, but it would be undesirable to need that.
 
-The Merkle tree hash is BLAKE3, at every security level. It is the most efficient well-trusted hash
-function to prove in a circuit, and its keyed mode takes a key with no additional compression,
-which allows unique addressing of each hash.
+The Merkle tree hash is BLAKE2s-256, at every security level. It is chosen as a hedge against
+advances in cryptanalysis. BLAKE2s and BLAKE3 have the same round function, and BLAKE2s has ten
+rounds where BLAKE3 has seven. Recent attacks break up to three rounds: a full collision for BLAKE3
+reduced to three rounds has been computed [\[Goldzweig2026\]](#ref-goldzweig2026). So BLAKE3 would
+be cheaper to prove in a circuit, and BLAKE2s has the larger security margin. The personalization
+of BLAKE2s takes no additional compression, which allows unique addressing of each hash. It is only
+8 bytes, which requires a compact encoding of the level and position into the personalization.
 
 A hash with a longer digest, such as BLAKE2b-384, was considered for the higher security levels and
 is not used. The reason is different for the trees of the pools that are closed and for the tree
@@ -45,9 +49,9 @@ that still grows.
   that can be spent from, since the rehashing drops everything that was appended after closure. So
   an attack on the rehashed tree has to find a second input for a hash that is already in it, and a
   digest of 256 bits is as strong against that as it is for one hash. That holds because every hash
-  in the trees has an address of its own, in the key: its pool, its layer, and its position. So the
-  number of targets is not multiplied across positions, and an attack on one hash is no easier for
-  there being many hashes in the trees. That is why they are addressed so.
+  in the trees has an address of its own, in the personalization: its pool, its layer, and its
+  position. So the number of targets is not multiplied across positions, and an attack on one hash
+  is no easier for there being many hashes in the trees. That is why they are addressed so.
 - **The Ironwood pool's tree**, which still grows. There whoever adds notes chooses leaves, so an
   attack can be a collision, and a digest of 256 bits gives about 128 bits against one. Addressing
   does not change that: a collision has no target, so there was no number of targets to multiply. A
@@ -78,7 +82,7 @@ trees whose every node is made honestly, which is the closed pools' case.
 
 For a tree whose leaves an adversary chooses, the position of a leaf is bound by the collision
 resistance of the hash, which is the standard argument for a Merkle tree as a vector commitment. We
-know of no exact analysis of a tree that is both keyed by position and still growing with chosen
+know of no exact analysis of a tree that is both addressed by position and still growing with chosen
 leaves. The claim here needs none beyond that standard argument, since for the Ironwood pool's tree
 it is only that the tree is no weaker than its leaves.
 
@@ -107,19 +111,22 @@ It is used as follows:
 $$
 \begin{array}{l}
 \mathsf{MerkleRehash^{pool}}(l, \mathsf{pos}, \mathsf{input}) = \\
-\qquad \textsf{BLAKE3.keyed\_hash}(\texttt{“Zcash ZIP XXXX ”} \;||\; \mathsf{poolid} \;||\; \\
-\qquad\qquad \mathsf{I2LEOSP}_{32}(l) \;||\; \mathsf{I2LEOSP}_{32}(\mathsf{pos}),\; \mathsf{input},\; 32)
+\qquad \textsf{BLAKE2s-256}\big(\texttt{“ZM”} \;||\; \mathsf{poolletter} \;||\; [l] \;||\;
+  \mathsf{I2LEOSP}_{32}(\mathsf{pos}),\; \mathsf{input}\big)
 \end{array}
 $$
 
 where:
 
-* $\texttt{XXXX}$ is to be filled in with the relevant ZIP number (four digits with leading
-  zeros as necessary).
-* $\mathsf{poolid}$ is a US-ASCII-encoded string $\texttt{“Sprout”}$, $\texttt{“Sapling”}$,
-  $\texttt{“Orchard”}$, or $\texttt{“Ironwood”}$ padded to 9 bytes with zero bytes.
+* $\textsf{BLAKE2s-256}(p, x)$ is as defined in § 5.4.1.2 ‘BLAKE2 Hash Functions’ of the protocol
+  specification [\[protocol-concreteblake2\]](#ref-protocol-concreteblake2). That is unkeyed BLAKE2s
+  in sequential mode, with a digest of 32 bytes, the 8-byte personalization $p$, and the input $x$.
+* $\mathsf{poolletter}$ is one byte, the US-ASCII encoding of a letter for the pool: $\texttt{“T”}$
+  for Sprout, $\texttt{“S”}$ for Sapling, $\texttt{“O”}$ for Orchard, and $\texttt{“I”}$ for
+  Ironwood.
 * $l$ is the height of the hash layer, counting from $0$ for the bottom layer of hashes that
-  take leaves as input, up to $\mathsf{MerkleRehashDepth^{pool}} - 1$ for the root hash.
+  take leaves as input, up to $\mathsf{MerkleRehashDepth^{pool}} - 1$ for the root hash. $[l]$ is
+  the one byte that holds it.
 * $\mathsf{pos}$ is the zero-based position of the node's leftmost descendant leaf.
 * $\mathsf{input}$ is the concatenation of the roots of the node's left and right subtrees. The root
   of a subtree that is one leaf is the leaf. The root of an empty subtree is defined to be the empty
@@ -132,12 +139,12 @@ where:
   It might occur for a new pool. A protocol for such a pool would need an anchor field that can hold
   the empty byte sequence, and the encoding of that is not specified here.
 
-An empty subtree's root is not a hash because of the position in each hash's key. In a tree whose
-hashes are personalized only by level, the roots of the empty subtrees of each depth can be cached.
-With a position as well, every empty subtree would have a hash of its own. So that optimization does
-not work, and the empty part of the tree would have to be hashed explicitly. With the empty byte
-sequence as the root of an empty subtree, no node of the empty part is hashed at all. This approach
-also avoids needing to define an $\mathsf{Uncommitted}$ sentinel.
+An empty subtree's root is not a hash because of the position in each hash's personalization. In a
+tree whose hashes are personalized only by level, the roots of the empty subtrees of each depth can
+be cached. With a position as well, every empty subtree would have a hash of its own. So that
+optimization does not work, and the empty part of the tree would have to be hashed explicitly. With
+the empty byte sequence as the root of an empty subtree, no node of the empty part is hashed at all.
+This approach also avoids needing to define an $\mathsf{Uncommitted}$ sentinel.
 
 We also define the constant $\textsf{LEAF\_TAG} = \mathtt{0xFF}$, which is distinct from any
 $l$ at a nonleaf node. This may be used as the $l$ input to $\mathsf{MerkleRehash}$ in order
@@ -147,6 +154,11 @@ Note: $l$ is not the layer number as defined in §3.8 ‘Note Commitment Trees�
 from $0$ at the root. It is $\mathsf{MerkleRehashDepth^{pool}} - 1 - \mathsf{layer}$, which is
 the same encoding convention used in Sapling, Orchard, and Ironwood's original note commitment
 trees.
+
+The other uses of BLAKE2s in Zcash do not have a personalization that begins with $\texttt{“ZM”}$.
+In the Sapling protocol each personalization begins with $\texttt{“Zcash”}$. A Bonsai signature
+[\[ZIP-274\]](#ref-zip274) has one that begins with $\texttt{“ZPQ”}$, and its other calls of BLAKE2s
+are not personalized.
 
 ## Merkle paths
 
@@ -198,6 +210,11 @@ computes a collision in the hash of a node.
 
 ## References
 
+- <a id="ref-protocol-concreteblake2"></a>[protocol-concreteblake2] [Zcash Protocol Specification,
+  Version 2026.9.1 [NU7]. Section 5.4.1.2: BLAKE2 Hash
+  Functions](https://zips.z.cash/protocol/protocol.pdf#concreteblake2)
+- <a id="ref-zip274"></a>[ZIP-274] Dev Ojha, Roman Akhtariev. ZIP 274: Bonsai: A Post-Quantum
+  Transparent Signature Scheme. <https://zips.z.cash/zip-0274>
 - <a id="ref-hrs2016"></a>[HRS2016] Andreas Hülsing, Joost Rijneveld, Fang Song. Mitigating
   Multi-Target Attacks in Hash-based Signatures. PKC 2016. <https://eprint.iacr.org/2015/1256>
 - <a id="ref-hk2022"></a>[HK2022] Andreas Hülsing, Mikhail Kudinov. Recovering the Tight Security
@@ -205,3 +222,6 @@ computes a collision in the hash of a node.
 - <a id="ref-bdhms2024"></a>[BDHMS2024] Manuel Barbosa, François Dupressoir, Andreas Hülsing,
   Matthias Meijers, Pierre-Yves Strub. A Tight Security Proof for SPHINCS+, Formally
   Verified. <https://eprint.iacr.org/2024/910>
+- <a id="ref-goldzweig2026"></a>[Goldzweig2026] Omer Goldzweig (@omergoldz), X post, 17 December
+  2026: "these two messages collide for 3-round BLAKE3".
+  <https://x.com/omergoldz/status/2133592917159629282>
