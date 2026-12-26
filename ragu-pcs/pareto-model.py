@@ -7618,6 +7618,31 @@ HINOKI["binary_bits"] = sum(
     r["bits"] for k, r in HINOKI_CENSUS["joinsplit"].items() if k.startswith("binary relation: ")
 )
 HINOKI["binary_gates"] = HINOKI["binary_bits"]
+# The prototype's commitment tree with each of two hashes, at a later revision than the
+# configurations': BLAKE3 keyed by level, which is the prototype's own, and BLAKE2s-256 with a
+# hash's level and position in its personalization. The counts are of what the binary circuit
+# takes, by the prototype's own builder (estimates/hinoki-blake2s-counts.tsv, by
+# scripts/hinoki-blake2s-count.sh): nothing in them is scaled from one hash to the other. The
+# rows are the prototype's benchmark at several budgets of word additions
+# (estimates/hinoki-tree-hash.tsv, by scripts/hinoki-tree-hash.sh).
+HINOKI_TREE_HASH_REVISIONS = dict(
+    orchard_revision="2755aa152c4930c91cc45cf9908ed1c2ecf109b9",
+    halo2_revision="af667e2583f4f417a15e3ed21a284a131f9f2f2d",
+)
+with (HERE / "estimates" / "hinoki-blake2s-counts.tsv").open() as f:
+    HINOKI_HASH_COUNTS = {
+        (_r["circuit"], _r["folded"] == "true", _r["word additions"]): {
+            k: int(_r[k]) for k in ("slots", "inputs", "gates", "products", "additions")
+        }
+        for _r in csv.DictReader(f, delimiter="\t")
+    }
+with (HERE / "estimates" / "hinoki-tree-hash.tsv").open() as f:
+    HINOKI_TREE_HASH_ROWS = list(csv.DictReader(f, delimiter="\t"))
+# The count reproduces the census: the prototype's two paths at its own budget.
+assert (
+    HINOKI_HASH_COUNTS["two paths of BLAKE3, keyed by level", True, "3900"]["slots"]
+    == HINOKI_CENSUS["joinsplit"]["binary relation: BLAKE3 path of 32 levels"]["bits"]
+)
 BLAKE2B_BLOCK_BYTES = 128
 HINOKI_RATE_ROWS = [
     r for r in HINOKI_PROFILE_ROWS if all(r[k] == v for k, v in HINOKI_PROFILE.items())
