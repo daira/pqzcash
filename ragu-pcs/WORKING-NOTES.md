@@ -11474,3 +11474,48 @@ None of the gadget, the port, or the tables is in the repository yet.
 3. BLAKE2s as a hash policy in the model that is not the baseline.
 4. Then the switch's branch rebased onto this one: the baseline, the frontier page's control, the
    guards one by one, and the prose.
+
+## 2026-12-26, later still: BLAKE2s as a hash policy in the model
+
+### What was done
+
+- **The model has BLAKE2s as a hash policy**, beside BLAKE3 and not as the baseline. Kishu's
+  configurations are made under it, and every application is costed under it. A view of the
+  configurations under one conventional hash does not include the other's, so no existing figure
+  moved.
+- **A hash-based variant, and an Akita variant with a prime-field merge, is not made under
+  BLAKE2s.** The model does not have a prime field's count of a BLAKE2s compression, or its native
+  cost.
+- **Both pull requests are open as drafts**: this branch's, and the switch's, which is stacked on
+  it.
+
+### What was learnt
+
+- **Kishu barely notices the hash.** For the IronwoodJoinSplit at the 147-bit floor with zero
+  knowledge, the circuit is 2,563,986 digits under BLAKE2s against 2,250,354. One proof with no
+  proof-carrying data takes a step of $1.25 \times 2^{21}$ digits against $1.125 \times 2^{21}$, and
+  0.336 s against 0.320 s. With proof-carrying data it is two steps of $1.625 \times 2^{21}$ against
+  $1.5 \times 2^{21}$, and 0.427 s against 0.404 s. The proof is about 74.5 kbytes either way.
+- **Tanuki crosses a power of two, as Hinoki does.** Its estimate has a witness of 4,264,001 bits
+  under BLAKE2s against 3,950,113, so it pads to $2^{23}$ and not $2^{22}$: 310 ms against 227 ms,
+  and 76.4 kbytes against 70.6. It is over by about 70,000 bits, which the Ironwood tree's two spare
+  levels might undo. That has not been run.
+- **The measurement of Hinoki changed only the hash of the tree inside the statement.** The
+  prototype's own hashing, of its transcript, its commitment, and its sampling, is BLAKE3 in both
+  columns. What that would cost as BLAKE2s is not measured.
+- **A lane-parallel BLAKE2s for NEON was not found as a library.** The BLAKE3 crate hashes four
+  inputs at once with NEON. The `blake2s_simd` crate vectorizes on x86 alone, and none of its recent
+  forks adds NEON. Valar Group's Bonsai has a multi-lane BLAKE2s kernel with a NEON back end, which
+  is the same kind of optimization, but every lane there starts from one shared chaining value.
+
+### Next
+
+1. Under BLAKE2s, Zoodles' preimage authorization prices `H^qk` with BLAKE2s, where it is to stay
+   BLAKE3. Separate it.
+2. The model's figures under BLAKE2s on the pages, with the measurements page's account of the count
+   and the benchmark.
+3. A prime field's count of each hash, by field and by position.
+4. The cost of the proof system's own hash as BLAKE2s: a count of what the prover hashes, and both
+   hashes timed natively at the same vectorization.
+5. Then the switch's branch: the baseline, the frontier page's control, the guards one by one, and
+   the prose.
