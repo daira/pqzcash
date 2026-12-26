@@ -147,6 +147,7 @@ class HashPolicy(enum.Enum):
     floor."""
 
     BLAKE3 = "blake3"
+    BLAKE2S = "blake2s"
     POSEIDON = "poseidon"
     LEVEL3_BLAKE3 = "level3_blake3"
     LEVEL3_BLAKE2B = "level3_blake2b"
@@ -158,6 +159,7 @@ class TranscriptHash(enum.Enum):
     """The hash of a transcript under a conventional hash policy (TRANSCRIPT_HASH)."""
 
     BLAKE3 = "blake3"
+    BLAKE2S = "blake2s"
     BLAKE2B_384 = "blake2b_384"
     SHA3_384 = "sha3_384"
 
@@ -244,6 +246,7 @@ LEVEL3_MATCHING = (LEVEL3_BLAKE2B, LEVEL3_SHA3_384)
 # listed is an error wherever a transcript is hashed.
 TRANSCRIPT_HASH = {
     HashPolicy.BLAKE3: TranscriptHash.BLAKE3,
+    HashPolicy.BLAKE2S: TranscriptHash.BLAKE2S,
     LEVEL3_BLAKE3: TranscriptHash.BLAKE3,
     LEVEL3_BLAKE2B: TranscriptHash.BLAKE2B_384,
     LEVEL3_SHA3_384: TranscriptHash.SHA3_384,
@@ -1002,6 +1005,17 @@ BLAKE2B_G_GATES = 12 * 8 * 2 * 262
 BLAKE2B_GATES = BLAKE2B_G_GATES + 64 * BLAKE2B_OUTPUT_WORDS
 BLAKE2B_384_GATES = BLAKE2B_G_GATES + 64 * BLAKE2B_384_OUTPUT_WORDS
 BLAKE3_BLOCK = 64
+# BLAKE2s is sequential: a compression for each BLAKE2S_BLOCK bytes, and at least one. Its
+# personalization is in its parameter block, and takes no compression.
+BLAKE2S_BLOCK = 64
+
+
+def blake2s_compressions(bytes_, whole=True):
+    """BLAKE2s compressions to absorb `bytes_`: whole ones for a whole message, and the
+    quotient for a share of a larger one."""
+    return max(1, ceil_div(bytes_, BLAKE2S_BLOCK)) if whole else bytes_ / BLAKE2S_BLOCK
+
+
 # BLAKE3 as specified: a message is split into chunks of BLAKE3_CHUNK bytes, each a chain of
 # compressions over its blocks, and the chunks' outputs are joined by a binary tree of parent
 # compressions, one fewer than the chunks. The tree is binary, a parent compressing two
@@ -1054,6 +1068,7 @@ def transcript_compressions(bytes_, whole=True):
 
 HASH_LABEL = {
     HashPolicy.BLAKE3: ", BLAKE3",
+    HashPolicy.BLAKE2S: ", BLAKE2s",
     HashPolicy.POSEIDON: ", Poseidon",
     LEVEL3_BLAKE3: ", BLAKE3",
     LEVEL3_BLAKE2B: ", BLAKE2b-384",
@@ -3417,6 +3432,7 @@ def hash_app_piop(hash_, calls, input_bytes=0):
 # are not this study's and do not change.
 STUDY_HASH = {
     HashPolicy.BLAKE3: ApplicationHash.BLAKE3,
+    HashPolicy.BLAKE2S: ApplicationHash.BLAKE2S,
     HashPolicy.POSEIDON: ApplicationHash.BLAKE3,
     LEVEL3_BLAKE3: ApplicationHash.BLAKE3,
     LEVEL3_BLAKE2B: ApplicationHash.BLAKE2B_384,
@@ -3483,6 +3499,7 @@ def message_bytes(name, hp):
 # The bytes that one call absorbs of a long message: a block, or SHA3-384's rate.
 HASH_BLOCK = {
     ApplicationHash.BLAKE3: BLAKE3_BLOCK,
+    ApplicationHash.BLAKE2S: BLAKE2S_BLOCK,
     ApplicationHash.BLAKE2B_384: BLAKE2B_BLOCK,
     ApplicationHash.KECCAK: SHA3_384_RATE,
 }
@@ -3492,6 +3509,7 @@ def hash_calls(hash_, bytes_):
     """Calls of a hash's compression or permutation to hash `bytes_` as the hash specifies."""
     return {
         ApplicationHash.BLAKE3: blake3_compressions,
+        ApplicationHash.BLAKE2S: blake2s_compressions,
         ApplicationHash.BLAKE2B_384: blake2b_compressions,
         ApplicationHash.KECCAK: sha3_384_permutations,
     }[hash_](bytes_)
@@ -3626,6 +3644,8 @@ def absorb_digits(bytes_, hp, whole=False):
 
     hashing = {
         TranscriptHash.BLAKE3: blake3,
+        # Sequential BLAKE2s: every compression outputs all eight words, the last one too.
+        TranscriptHash.BLAKE2S: lambda: blake2s_compressions(bytes_, whole) * BLAKE2S_BITS,
         TranscriptHash.BLAKE2B_384: lambda: (
             (blake2b_compressions(bytes_, whole) - whole) * BLAKE2B_BITS_KISHU
             + whole * BLAKE2B_384_BITS_KISHU
@@ -3645,6 +3665,7 @@ def absorb_piop(bytes_, hp, whole=False):
 
     hashing = {
         TranscriptHash.BLAKE3: blake3,
+        TranscriptHash.BLAKE2S: lambda: ((blake2s_compressions(bytes_, whole), BLAKE2S_PIOP),),
         TranscriptHash.BLAKE2B_384: lambda: (
             (blake2b_compressions(bytes_, whole) - whole, BLAKE2B_PIOP),
             (whole, BLAKE2B_384_PIOP),
@@ -4764,7 +4785,6 @@ BONSAI_VARIANTS = {
     "bonsai_blake3": "blake3",
     "bonsai_blake2b": "blake2b",
 }
-BLAKE2S_BLOCK = 64
 BONSAI_BLAKE2S = bonsai_sha256(lambda n: blake2_blocks(n, BLAKE2S_BLOCK))
 BONSAI_BLAKE2B = bonsai_sha512(lambda n: blake2_blocks(n, BLAKE2B_BLOCK))
 assert sum(BONSAI_BLAKE2S.values()) == 442 and sum(BONSAI_BLAKE2B.values()) == 245
