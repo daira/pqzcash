@@ -992,7 +992,24 @@ SUMCHECK_ATOMS = 120  # two range/norm sum-checks of about 20 rounds and 3 eleme
 # Pedersen-IPA configurations exist only under that option. The 𝔽₂ family and BitZ hash with BLAKE3
 # natively and appear under both. A point's `hashes` is the policy it was priced under, or
 # HashPolicy.ANY.
-HASH_POLICIES = (HashPolicy.BLAKE3, HashPolicy.POSEIDON)
+HASH_POLICIES = (HashPolicy.BLAKE3, HashPolicy.BLAKE2S, HashPolicy.POSEIDON)
+# The page's baseline among the conventional hashes, whose configurations the arithmetic-hash
+# option adds Poseidon's to. BLAKE2s is priced beside it, as a comparison.
+BASELINE_POLICY = HashPolicy.BLAKE3
+
+
+def conventional_policy(policy):
+    """The policy of the conventional hash that a hash policy's configurations are priced
+    under: its own for BLAKE3 or BLAKE2s, and the baseline's under the arithmetic option."""
+    return policy if policy in (HashPolicy.BLAKE3, HashPolicy.BLAKE2S) else BASELINE_POLICY
+
+
+# A hash-based variant, and an Akita variant whose merge is a prime-field circuit, is not made
+# under BLAKE2s: a prime field's count of a BLAKE2s compression and its native cost are not in
+# the model. Kishu, which counts a hash in digits, is.
+PRIME_FIELD_HASH_POLICIES = tuple(hp for hp in HASH_POLICIES if hp != HashPolicy.BLAKE2S)
+
+
 BLAKE3_GATES = 14900
 # A BLAKE2b compression in the same R1CS, an estimate scaled from BLAKE3's count and not a
 # circuit's: its 96 G functions on 64-bit words at twice a quarter-round's 262 gates, and its
@@ -6037,7 +6054,7 @@ for variant, hp in itertools.product(
         LatticeVariant.PASTA_SIS,
         LatticeVariant.PASTA,
     ),
-    (*HASH_POLICIES, *LEVEL3_POLICIES),
+    (*PRIME_FIELD_HASH_POLICIES, *LEVEL3_POLICIES),
 ):
     K = STAGES + 1
     for floor in FLOORS:
@@ -6528,7 +6545,7 @@ def whir_extra_trees(variant, rate, log_elems, grind=GRIND_DEFAULT, hp=HashPolic
     )
 
 
-for variant, hp in itertools.product(HASH_VARIANTS, HASH_POLICIES):
+for variant, hp in itertools.product(HASH_VARIANTS, PRIME_FIELD_HASH_POLICIES):
     for grind in GRINDS:
         for floor in variant_floors(variant):
             for zk in (False, True):
@@ -7071,7 +7088,7 @@ def rec_per_coefficient(variant, rate, log_len, hp=HashPolicy.BLAKE3):
     return (fft + tree) * 4 / 3
 
 
-for variant, hp in itertools.product(HASH_VARIANTS, HASH_POLICIES):
+for variant, hp in itertools.product(HASH_VARIANTS, PRIME_FIELD_HASH_POLICIES):
     for grind in GRINDS:
         for floor in variant_floors(variant):
             for zk in (False, True):
@@ -9619,7 +9636,10 @@ for (cls, zk, floor), hp in itertools.product(
             if p["pq"] == cls
             and p["zk"] in (zk, None)
             and p["floor"] == floor
-            and (p["hashes"] in (HashPolicy.BLAKE3, HashPolicy.ANY) or hp == HashPolicy.POSEIDON)
+            and (
+                p["hashes"] in (conventional_policy(hp), HashPolicy.ANY)
+                or (hp == HashPolicy.POSEIDON and p["hashes"] == HashPolicy.POSEIDON)
+            )
             and p.get("grind") in (None, grind)
             and not p.get("measured")  # one proof, with none of a merge's measures
             and not p.get("nopcd_only")
@@ -9970,7 +9990,7 @@ def shown(family, policy=HashPolicy.BLAKE3, zk=False, floor=DEFAULT_FLOOR, nopcd
     a floor, with the grinding chosen per configuration; `where` pins further fields. A
     configuration that exists only for a proof with no proof-carrying data is among them only
     with `nopcd`."""
-    allowed = (HashPolicy.ANY, HashPolicy.BLAKE3, *LEVEL3_POLICIES) + (
+    allowed = (HashPolicy.ANY, conventional_policy(policy), *LEVEL3_POLICIES) + (
         (HashPolicy.POSEIDON,) if policy == HashPolicy.POSEIDON else ()
     )
     return [
@@ -14892,7 +14912,7 @@ def define_figures():
     a16 = {
         (v, hp): pick(AKITA_FAMILY[v], step_rank=16, hashes=hp)
         for v in VARIANTS
-        for hp in HASH_POLICIES
+        for hp in PRIME_FIELD_HASH_POLICIES
     }
     Kg = STAGES + 1
     absorbed = [
@@ -15468,7 +15488,7 @@ def define_figures():
     w13 = {
         (f, hp): pick(f, rate="1/8", step_rank=13, hashes=hp)
         for f in WHIR_TYPES
-        for hp in HASH_POLICIES
+        for hp in PRIME_FIELD_HASH_POLICIES
     }
     whir8 = w13[(Family.WHIR_PASTA_ARC, HashPolicy.POSEIDON)]
     arc_pos = [
@@ -15587,7 +15607,7 @@ def define_figures():
         <= fri_rec8["prover"] / w13[(Family.PLONKY3_GOLD_ARC, HashPolicy.POSEIDON)]["prover"]
         <= 2.4,
     )
-    for hp in HASH_POLICIES:
+    for hp in PRIME_FIELD_HASH_POLICIES:
         fig(f"whir13_{hp.value}_gates", mil(w13[(Family.WHIR_PASTA_ARC, hp)]["gates"]))
         fig(f"whir13_{hp.value}_circuits", fmt(w13[(Family.WHIR_PASTA_ARC, hp)]["circuits"]))
     g_ratio = sorted(
@@ -16318,7 +16338,7 @@ def define_figures():
         all(
             abs(z["verify"] / a["verify"] - 1) < 0.1
             for v in VARIANTS
-            for hp in HASH_POLICIES
+            for hp in PRIME_FIELD_HASH_POLICIES
             for a in shown(AKITA_FAMILY[v], HashPolicy.POSEIDON, hashes=hp)
             for z in shown(AKITA_FAMILY[v], HashPolicy.POSEIDON, zk=True, hashes=hp)
             if z["step_rank"] == a["step_rank"]
@@ -16362,7 +16382,7 @@ def define_figures():
         the Akita variants under both policies, Kishu under the arithmetic-hash option."""
         configurations = []
         for v in DIGITS:
-            for hp in HASH_POLICIES:
+            for hp in PRIME_FIELD_HASH_POLICIES:
                 for zk in (False, True):
                     for p in shown(AKITA_FAMILY[v], hp, zk=zk, floor=floor, hashes=hp):
                         n = accumulator_coefficients(v, p["step_rank"], p["circuits"]) * DIGITS[v]
