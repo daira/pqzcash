@@ -11425,3 +11425,52 @@ None of the gadget, the port, or the tables is in the repository yet.
 5. Then the switch, rebased onto it: the baseline, the frontier page's control, the guards one by
    one, and the prose.
 6. The conversion of the pages' bare citations of the specification.
+
+## 2026-12-26, later: the count and the measurement are in the repository
+
+### Decided (the user)
+
+- **The Ironwood tree could safely go down to 30 levels, and it stays at 32 for now.** The two
+  levels are kept in hand, in case they are needed to bring the IronwoodJoinSplit under a step of a
+  prover's layout. They do not do that by themselves.
+- **A tree for Ironwood that is part static and part dynamic is of little benefit.** The notes from
+  before activation are about $2^{20.4}$ of the tree's $2^{32}$ leaves, so taking them out does not
+  free a level.
+- **The modelling is one pull request and the switch another**, stacked on it. This entry's work is
+  on the first one's branch.
+
+### What was done
+
+- **The gadget and the port are tracked patches**, with a script for the count and one for the
+  benchmark, and their two tables are under `estimates/`. The regeneration chapter has the commands.
+  The earlier entry's sentence that nothing was in the repository is of its own time.
+- **The model reads both tables**, and asserts that the count of the prototype's two BLAKE3 paths is
+  its census's.
+- **The count has the recovery statements' paths**, in a static tree of 27 levels for each of the
+  Sprout, Sapling, and Orchard pools. Their leaves are of two and three blocks. It also has a cap of
+  each depth from 8 to 16 levels. For those it has a BLAKE3 gadget for several blocks, checked
+  against the native function.
+
+### What was learnt
+
+- **A cap of $k$ levels is $2^k - k - 1$ product gates and 256 committed bits**, as the table's
+  multilinear form in the position's top bits. It is 8,434 gates at 13 levels, 16,625 at 14, and
+  33,008 at 15.
+- **The best cap is 14 levels for either hash** with carry chains. With every three-operand addition
+  a word addition it is 15 for BLAKE2s.
+- **With the best cap, BLAKE2s adds 115,378 slots to SproutRecovery's two paths, 132,568 to
+  SaplingRecovery's, and 139,952 to OrchardRecovery's.** The IronwoodJoinSplit's two paths gain
+  292,530, and cannot have a cap. With no cap the three gain 239,262, 256,456, and 263,820.
+- **Whether a recovery statement crosses Hinoki's step is not known.** That takes its whole witness,
+  and the prototype does not have those circuits.
+- **BLAKE2s at its best budgets is about 310,000 bits above the step, and at its smallest witness
+  about 185,000.** The first is the count's exact difference from a BLAKE3 setting that is just
+  above the step.
+
+### Next
+
+1. The measurements page's account of the count and the benchmark.
+2. A prime field's count of each hash, by field and by position.
+3. BLAKE2s as a hash policy in the model that is not the baseline.
+4. Then the switch's branch rebased onto this one: the baseline, the frontier page's control, the
+   guards one by one, and the prose.
