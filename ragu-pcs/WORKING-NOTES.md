@@ -11519,3 +11519,81 @@ None of the gadget, the port, or the tables is in the repository yet.
    hashes timed natively at the same vectorization.
 5. Then the switch's branch: the baseline, the frontier page's control, the guards one by one, and
    the prose.
+
+## 2026-12-26, last: both hashes in one build of the prototype, and the statements' sizes
+
+### Decided (the user)
+
+- **A choice that affects consensus or security is a compiler flag, not a Cargo feature.** A feature
+  is additive, and another crate can enable it by accident.
+- **The Bonsai payment should not be the default spend.** A prover that holds the spending key pays
+  more for it and gains nothing. Its use is for hardware wallets.
+- **A view, not yet a decision: implement proof-carrying data**, so that proof trees of different
+  sizes cannot be told apart. The question that is left is whether to expose the Bonsai option
+  before then.
+- **A suggestion under consideration:** a 2×2 with the spending-key route alone, and a larger size
+  that is one circuit with both routes, chosen in the witness. The sizes are wanted first.
+- **Prover timing is not treated as a leak between the two routes.** An implementation typically
+  makes proofs by one route only.
+- **The model is to gain** the verification of a Bonsai Lite signature as an application of its
+  own, the payment at 2×2 and at 5×5, and the IronwoodJoinSplit at 5×5. They go with the page's
+  change, in one pull request that is stacked on the costing one.
+
+### What was done
+
+- **Hinoki has moved to the repository zakura-core/common.** Its tree is BLAKE2s-256 there, with the
+  address in the salt and the personalization `ZcashIRW`. That differs from the tree-hash page,
+  which has the address in the personalization. The prover's own hashing is BLAKE2s too, with
+  four-lane NEON code of its own.
+- **A local branch of that repository makes the hash a compiler flag.** `--cfg hinoki_hash="blake3"`
+  selects BLAKE3 for the prover's suite and for the recovery trees, with vector code that mirrors
+  the BLAKE2s code and is tested against the `blake3` crate. Two more flags give a tree of 30
+  levels, and join-splits of other sizes. The branch is not pushed, and nothing of it is tracked
+  here yet.
+- **Benchmarks on that branch**, on mains with one worker: 200 proofs for each variant, in four
+  interleaved rounds.
+- **An issue for a NEON backend** is filed as oconnor663/blake2_simd#36. Nothing was filed at
+  BLAKE3-team/BLAKE3, where every point has an issue or a pull request already.
+- **The Bonsai page has a section on Bonsai Lite**, on a branch stacked on the costing one.
+
+### What was learnt
+
+- **Zakura's zero suffix** (zakura-core/common#1082) makes a code's dimension the occupied length.
+  The domain stays a power of two, so the prover's step remains and the proof's size follows what
+  is used.
+- **BLAKE2s against BLAKE3, with every other optimization the same.** Synthesis and proof take
+  345 ms against 212 ms for the 2×2 join-split, 702 ms against 568 ms for the 5×5, 397 ms against
+  300 ms for OrchardRecovery, and 533 ms against 457 ms for SaplingRecovery. Where the two share a
+  layout, BLAKE2s costs 17% to 32% more. The 2×2 also crosses a step, and costs 63% more.
+- **A tree of 30 levels matters only where it changes the layout.** It takes the 2×2 with BLAKE2s
+  from 345 ms to 251 ms. Where the layout stays, the difference is under 1%.
+- **A single proof's time spreads by about 10%**, since the proof-of-work searches take a random
+  number of attempts. Ten samples do not resolve a difference of 2%.
+- **The payment costs one signature check whatever its size**: 536 ms against 352 ms at 2×2, and
+  899 ms against 700 ms at 5×5. It verifies Bonsai Lite, an experimental profile with nodes of 18
+  bytes, and not ZIP 274's parameters. That profile has changed since the release that the
+  prototype pins.
+- **Occupied words, with BLAKE2s and 32 levels.** A layout is the least power of two that holds the
+  data words and 2,048 pads. The plain join-split has 30,916 words at 2×2, 43,737 at 3×3, 56,512 at
+  4×4, 69,332 at 5×5, 82,105 at 6×6, 94,880 at 7×7, and 107,653 at 8×8. The payment has 62,280,
+  75,101, 87,874, 100,656, 113,429, 126,202, and 139,014. So a note is about 12,790 words, and the
+  signature check about 31,340 at every size.
+- **With 30 levels** the plain join-split has 30,426, 43,001, 55,531, 68,106, 80,633, 93,163, and
+  105,690 words, and the payment 61,790, 74,365, 86,893, 99,430, 111,957, 124,485, and 137,052.
+- **The row count of the Halo 2 side does not change the occupied words.** It only decides whether
+  a size builds.
+- **A level of one path is 122.5 words with BLAKE2s and 87.8 with BLAKE3.** With BLAKE3 the 2×2 has
+  28,616 words at 32 levels and the 5×5 has 63,549.
+- **A deadlock in the prototype**, not in the local branch: a lazily set lock's initializer runs
+  parallel code on the pool that its callers run on. It showed once, in a test run.
+- **The `blake3` crate has NEON only for the chunks of one long message.** Short messages are
+  compressed by its portable code. Vector code for them was worth about 30% of the proving time.
+
+### Next
+
+1. For each hash and each depth, the largest join-split that fits each layout, plain and with the
+   Bonsai check, with the proof sizes. BLAKE2s is built for sizes up to 20. BLAKE3 is not yet.
+2. The deadlock's fix, as a pull request of its own to that repository.
+3. The model's new applications, and a count of Bonsai Lite's verifier from its specification.
+4. The local branch as tracked patches and a script, with the measurements as tables.
+5. A comment on the BLAKE3 tracker with the figure for vector code on AArch64.
