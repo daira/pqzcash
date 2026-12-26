@@ -148,6 +148,48 @@ and in Flock <!--guard:bonsai_variants_others:3a18ad-->the variant with BLAKE3 c
 Bonsai, and the other two cost more. In BitZ those two do not fit one step, and are two steps with
 proof-carrying data.<!--/guard--> A difference in Flock is in whole steps.
 
+## Bonsai Lite
+
+Bonsai Lite [\[BonsaiLite\]](#ref-bonsailite) is a second profile of the scheme, with smaller
+parameters. It is the construction of ZIP 274 with other values. It has a FORS, one-time signatures
+with a fixed sum of digits, and a pruned hypertree, and each role keeps its hash.
+
+It is experimental. Its authors describe it as opt-in and pending independent review. They have not
+yet established its security level, or how many signatures a key may make. They say that Bonsai's
+signing budgets and formal results do not carry over to it.
+
+The profile has changed since its first release. The table has it as released in version
+0.5.0-alpha.1 of the reference implementation, and as that repository's main branch had it on 25
+December 2026. Keys and signatures of the first do not verify under the second.
+
+| | Bonsai | Bonsai Lite, as released | Bonsai Lite, later |
+|---|---|---|---|
+| Node | 20 bytes | 18 bytes | 18 bytes |
+| Public key | 40 bytes | 36 bytes | 36 bytes |
+| FORS | 18 trees of height 10 | 18 trees of height 10 | 17 trees of height 10 |
+| Hypertree layers, from the top | heights 16, 8, and 8 | heights 11 and 9 | heights 12 and 9 |
+| Live heights of a regular key, from the top | 9, 7, and 7 | 10 and 7 | 10 and 7 |
+| One-time signature | 53 chains of seven steps, with digits that sum to 232 | 144 chains of one step, with digits that sum to 91 | the same |
+| Signature | 7,812 bytes | 9,134 bytes | 8,954 bytes |
+
+A verifier of Bonsai Lite does less chain work and more of the rest. Its digits are bits, and a
+chain is hashed once where its digit is zero. So a layer takes 53 chain steps where a layer of
+Bonsai takes <!--fig:bonsai_layer_steps-->139<!--/fig-->, and there are two layers where Bonsai has
+three. Against that, a one-time key has 144 chain ends to hash together where a key of Bonsai
+has 53.
+
+The two profiles are not separated by the personalizations of their hashes, which are Bonsai's in
+both. A key or a signature does not carry a mark of its profile either. So an application has to
+choose the verifier from the protocol that it implements.
+
+A prototype of a statement for the interim protocol verifies a Bonsai Lite signature in its circuit
+[\[Payment\]](#ref-payment). There the prover does not show a spending key. An address commits to a
+hash of a Bonsai Lite public key, and one signature over the transaction's digest verifies under
+that key, whatever the number of inputs. The key and the signature stay private. That prototype has
+the profile as released.
+
+The counts on this page are for Bonsai. The verifier of Bonsai Lite is not yet counted here.
+
 ## References
 
 - <a id="ref-zip274"></a>[ZIP-274] Dev Ojha, Roman Akhtariev. ZIP 274: Bonsai: A Post-Quantum
@@ -160,3 +202,11 @@ proof-carrying data.<!--/guard--> A difference in Flock is in whole steps.
 - <a id="ref-khry22"></a>[KHRY22] Mikhail Kudinov, Andreas Hülsing, Eyal Ronen, Eylon Yogev.
   SPHINCS+C: Compressing SPHINCS+ With (Almost) No Cost. IEEE Symposium on Security and Privacy
   2023. <https://eprint.iacr.org/2022/778>
+- <a id="ref-bonsailite"></a>[BonsaiLite] Valar Group. Bonsai Lite. 2026. The document
+  `docs/lite.md` of the Bonsai repository, at its [release
+  0.5.0-alpha.1](https://github.com/valargroup/bonsai/blob/zpq-blake2-160-v0.5.0-alpha.1/docs/lite.md)
+  and at a [later
+  revision](https://github.com/valargroup/bonsai/blob/744c75e05ab4e2ec718dd01c220d29603eae8389/docs/lite.md).
+- <a id="ref-payment"></a>[Payment] The payment statement of the Hinoki prototype, in the repository
+  zakura-core/common:
+  [`bonsai_payment.rs`](https://github.com/zakura-core/common/blob/b3d85e74b4a894c9d340ff6a8ff3c2c35a1692c1/crates/orchard/src/circuit/halo2/recovery/ironwood_join_split/bonsai_payment.rs).
