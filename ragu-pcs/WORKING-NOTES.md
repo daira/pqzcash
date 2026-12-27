@@ -11691,7 +11691,9 @@ in the order BLAKE2s with 32 levels, BLAKE2s with 30, BLAKE3 with 32, and BLAKE3
 
 - **The tree's address stays in the personalization.** The prototype's salt is its own choice.
 - **The prototype's payment statement is the IronwoodJoinSplit with Bonsai Lite auth here**, and
-  `ijs_with_bonsai_lite` in identifiers. The prototype's own names are cited as they are.
+  `ijs_with_bonsai_lite` in identifiers. The prototype's own names are cited as they are. (Its
+  identifier was later renamed to `ijs_bonsai_lite_only`, when that name came to mean a statement
+  that allows either authorization.)
 - **A link to Hinoki is to its directory at a pinned commit**, and not to the repository alone.
 
 ### What was done
@@ -11730,5 +11732,70 @@ in the order BLAKE2s with 32 levels, BLAKE2s with 30, BLAKE3 with 32, and BLAKE3
    derivation of `rivk_ext`, and one verifier.
 3. A statement that allows either authorization, as an estimate.
 4. The pull request's description, which says that the model does not have these applications.
+5. The stall: the group at 1, 2, and 8 test threads, a sample of a healthy run in its first 15
+   seconds, and whether a stalled run's builders grow larger vectors.
+
+## 2026-12-27, later still: one statement for either authorization, and the IronwoodJoinSplit at more sizes
+
+### Decided (the user)
+
+- **The IronwoodJoinSplit with Bonsai Lite auth allows both kinds of authorization in one
+  statement.** That improves privacy, and it costs very little. The prototype's statement differs:
+  it has Bonsai Lite auth alone.
+- **The prototype's statement is `ijs_bonsai_lite_only` in identifiers**, and "the statement with
+  Bonsai Lite auth alone" in prose. A statement that allows both authorizations is not described
+  with "alone".
+- **The model has the IronwoodJoinSplit at 2×2, 5×5, and 7×7, each with and without Bonsai Lite
+  auth.** The statement with Bonsai Lite auth alone is not among its applications.
+- **The sharing of compressions between the two authorizations is priced**, in each arithmetization
+  by its own rules.
+- **The multiplication that gives `ak` from `ask` stays** in the statement that allows either.
+- **An application's name has one form**: an IronwoodJoinSplit, with Bonsai Lite auth or not, then
+  its Ironwood notes in under one key, and its notes out.
+
+### What was done
+
+- **The prototype's statement is renamed** in the scripts, the tables, the model, and the pages.
+  Both tables regenerate unchanged under the new name.
+- **Five applications are in the model**, on the frontier page, and in a section of the Bonsai page.
+- **The statement with either authorization is priced by a design that has not been built.** Each of
+  the spending key's three hashes shares its BLAKE2b compression with a hash that only the signature
+  needs. `H^ask` shares with the hash of the public key to `qk`. `H^nk` shares with the block of the
+  padded seed that starts Bonsai Lite's wide hash. `H^rivk_legacy` shares with the hash of `ak` and
+  `nk` under `qk`. The choice's bit selects their messages. With the spending key the signature
+  cannot verify, so the verifier's checks are gated by the choice. The pairing and the gating are
+  this study's, to be confirmed.
+
+### What was learnt
+
+- **Bonsai Lite auth adds 7.07 million digits in Kishu at every size**, to 2.25 million at 2×2, 5.25
+  million at 5×5, and 7.25 million at 7×7. One signature authorizes every input.
+- **Kishu proves each statement in one proof**, at the 147-bit floor with zero knowledge. The plain
+  statement takes 0.320 s, 0.481 s, and 0.580 s at the three sizes. With Bonsai Lite auth it takes
+  0.656 s, 0.797 s, and 0.890 s. Every proof is 74 to 76 kbytes.
+- **The sharing saves three BLAKE2b compressions and a reduction**: 116,251 digits in Kishu, and
+  109,531 AND gates in BitZ or Flock. The statement then has 51 compressions of BLAKE2b in its keys
+  and its verifier.
+- **The selection is small in every arithmetization.** It is 1,586 AND gates where bit logic is AND
+  gates, one for each selected or gated bit. In Kishu it is 400 product terms and 13 digits. A
+  message word is an addend of one addition in each round, so a selected word is a term in each and
+  not a digit.
+- **A selection between two constants costs nothing.** A shared compression's initial state, its
+  counter, and its last-block flag are constants of each use, so each is linear in the choice's bit.
+- **BitZ has a cliff between these statements.** It proves up to 14.2 million bits in one proof, in
+  0.108 s with a proof of 342 kbytes. The plain 7×7 and the two larger statements with Bonsai Lite
+  auth are 19.6 to 26.3 million bits, and take two steps: 1.25 s and 572 kbytes.
+- **Tanuki's estimate** is 567 ms for the plain 5×5 and 683 ms for the plain 7×7. With Bonsai Lite
+  auth it is 643 ms at 2×2 and 816 ms at 5×5. The 7×7 with Bonsai Lite auth pads past the lengths
+  that the estimate prices.
+
+### Next
+
+1. The pull request's description, which says that the model does not have these applications.
+2. The design that prices the statement with either authorization, to be confirmed: which hashes
+   pair, and which of the verifier's checks are gated.
+3. The IronwoodJoinSplit's statement page has the spending key alone. A statement that allows either
+   authorization is not specified there.
+4. Tanuki's price for the 7×7 with Bonsai Lite auth.
 5. The stall: the group at 1, 2, and 8 test threads, a sample of a healthy run in its first 15
    seconds, and whether a stalled run's builders grow larger vectors.
