@@ -11597,3 +11597,90 @@ None of the gadget, the port, or the tables is in the repository yet.
 3. The model's new applications, and a count of Bonsai Lite's verifier from its specification.
 4. The local branch as tracked patches and a script, with the measurements as tables.
 5. A comment on the BLAKE3 tracker with the figure for vector code on AArch64.
+
+## 2026-12-27: the largest statement for each layout, and what limits the largest layout
+
+### Decided (the user)
+
+- **The selection between the two authorizations may be estimated**, without building the statement
+  that has both.
+- **An authorization that is not used takes a fixed trace as its witness**, which the prover copies.
+  So the choice of authorization does not gate any compression.
+- **The benchmarks are not run again for the tracked tables.** The tables are of the rounds that
+  were already taken.
+
+### What was done
+
+- **The local branch of the Zakura repository is tracked here** as ten patches, with a script for
+  the sizes and one for the times, and their tables under `estimates/`. The regeneration chapter has
+  the commands. Applied to the pinned revision, the patches give the branch's tree. The branch is
+  also on a fork of that repository. The earlier entry's sentence that nothing of it was tracked is
+  of its own time.
+- **The branch counts more than it did.** It compiles join-splits of up to 20 notes, and takes the
+  opening's profile from the environment. It prints what an opening's policy occupies and
+  discloses, and a test maps what each profile accepts. It also counts the payment with its keys
+  derived from a spending key as well, which is what a statement with either authorization
+  occupies before it selects between the two.
+- **Every size was counted from the patched clone**, with one verified proof each, for BLAKE2s and
+  BLAKE3 and for trees of 32 and 30 levels.
+
+### What was learnt
+
+A layout of $2^k$ words holds $2^k - 2{,}048$ occupied words. In what follows the four variants are
+in the order BLAKE2s with 32 levels, BLAKE2s with 30, BLAKE3 with 32, and BLAKE3 with 30.
+
+- **The largest plain join-split.** $2^{15}$ words hold none, 2×2, 2×2, and 2×2. $2^{16}$ words
+  hold 4×4, 4×4, 4×4, and 5×5. $2^{17}$ words hold 9×9, 9×9, 10×10, and 10×10.
+- **The derivation from a spending key adds 1,177 words to a payment** of up to 9 notes. It is
+  three calls of BLAKE2b, their reductions, and the multiplication that gives `ak`. At 15 notes and
+  more it adds 1,690 words, which is not explained.
+- **The largest statement with either authorization is 2×2 in $2^{16}$ words and 7×7 in
+  $2^{17}$**, for every variant, before the selection. The 2×2 occupies 63,457, 62,966, 61,159,
+  and 60,807 words, so it has 31, 522, 2,329, and 2,681 to spare. The 7×7 occupies 127,378,
+  125,661, 119,335, and 118,105 words.
+- **The selection is estimated at about 30 words, and is not built.** It is `rivk_ext` as a
+  witness with its range check, a bit for the choice, and conditional equalities on cells that the
+  payment has already. So the 2×2 with BLAKE2s and 32 levels is too close to call.
+- **$2^{18}$ words are limited by the mask, and not by the domain.** The opening's policy refuses
+  parameters under which it would disclose more values than the mask has pad words, which is
+  2,048. What it discloses is 16 values for each query of the first level, 7 for each of the
+  second, a few for each fold, and the final message. With folds of 16 and 8 the final message is
+  the occupied length over 128. At $2^{17}$ words a full domain discloses 1,926 values. At $2^{18}$
+  the final message alone would reach 2,048 words, and the join-split's profile is accepted up to
+  156,032 occupied words of 260,096.
+- **So under its own profile $2^{18}$ words hold 9×9 with BLAKE2s and 10×10 with BLAKE3**, for the
+  payment and for either authorization.
+- **Other profiles lift that limit.** A second fold of 16 accepts 234,496 words, which hold 15×15,
+  15×15, 16×16, and 17×17 with either authorization. With a first rate of 1/128 as well, the profile
+  accepts 254,976 words, which hold 16×16, 17×17, 18×18, and 18×18. With 24 bits of query grinding
+  as well, it accepts the whole domain, which holds 17×17, 17×17, 19×19, and 19×19.
+- **Near misses.** The plain 2×2 with BLAKE2s and 32 levels is 196 words over $2^{15}$. The plain
+  5×5 with BLAKE3 and 32 levels is 61 words over $2^{16}$. The 8×8 with either authorization, with
+  BLAKE3 and 30 levels, is 529 words over $2^{17}$ before the selection, where the payment alone
+  fits with 647 to spare.
+- **Proof sizes.** The largest statements' proofs are 62 to 63 kbytes in $2^{15}$ words, 68 to 72 in
+  $2^{16}$, 81 to 84 in $2^{17}$, and 85 to 91 in $2^{18}$. A proof's size varies by about half a
+  kbyte from run to run.
+- **The hang of the earlier entry is not a deadlock among the prototype's locks.** It is a stall of
+  minutes near a run's start, after which the run goes at the normal pace. At the Zakura
+  repository's unmodified main, four of eight runs of the recovery tests stalled. The 28 tests of
+  the join-split's `proof` module reproduce it alone, in two of five runs, where a healthy run takes
+  15 seconds. Thirteen of them are stuck together, and each of those builds a key of its own.
+- **In a stall, every thread that is not waiting is inside `vm_copy`.** The `realloc` of macOS calls
+  it to move a large block, as a vector of the circuit's builder grows. A healthy run sampled at 30
+  seconds has almost none of its time there. The lazily set lock's initializer does not run parallel
+  code, so the earlier entry's explanation was wrong. What holds the threads there, and what
+  releases them, is not known. It is filed as zakura-core/common#1137.
+- **A reading of 0% CPU from `ps` on macOS proves nothing** where `ps` lacks the entitlement that it
+  asks for. It reports 0.0 for a process that is busy on every core.
+
+### Next
+
+1. What triggers the stall: which of the thirteen tests, and how many keys built at once. The
+   payment's tests alone did not stall in six runs. Then the builder's vectors sized ahead, as a
+   mitigation to try.
+2. The model's new applications, and a count of Bonsai Lite's verifier from its specification.
+3. A comment on the BLAKE3 tracker with the figure for vector code on AArch64.
+4. Why the derivation from a spending key adds more words at 15 notes than at 9.
+5. A count of one BLAKE2b compression in this circuit, for what sharing compressions between the
+   two authorizations would save.
