@@ -188,7 +188,27 @@ hash of a Bonsai Lite public key, and one signature over the transaction's diges
 that key, whatever the number of inputs. The key and the signature stay private. That prototype has
 the profile as released.
 
-The counts on this page are for Bonsai. The verifier of Bonsai Lite is not yet counted here.
+The counts on the rest of this page are for Bonsai.
+
+A verification of Bonsai Lite is <!--fig:bonsai_lite_blake2s_compressions-->327<!--/fig-->
+compressions of BLAKE2s and <!--fig:bonsai_lite_blake2b_compressions-->48<!--/fig--> of BLAKE2b.
+Every short hash is one block, since a node is 18 bytes. The count is made as Bonsai's is above: the
+verifier's hashes, with each layer's remaining chain steps, and the signature's bytes as its input.
+Two things differ. The messages are the release's own, which personalize BLAKE2 and hash a parent
+with BLAKE2s, where Bonsai's count is of an earlier revision's messages. And the message is a
+transaction's digest under the prototype's context
+of <!--fig:bonsai_lite_context_bytes-->23<!--/fig--> bytes.
+
+The verifier alone is <!--fig:app_bonsai_lite_kishu-->7.10 million<!--/fig--> digits in
+Kishu, <!--fig:app_bonsai_lite_bitz-->6.68 million<!--/fig--> bits in BitZ,
+and <!--fig:app_bonsai_lite_flock-->6.61 million<!--/fig--> AND gates in Flock. Each family is at
+its best configuration, at the 147-bit floor with zero knowledge, on one core:
+
+| Proof system | Steps | Time | Proof |
+|---|---|---|---|
+| Kishu, in one proof | 1 | <!--fig:tx_bonsai_lite_one_step_s-->0.555<!--/fig--> s | <!--fig:tx_bonsai_lite_one_step_kb-->75 kbytes<!--/fig--> |
+| BitZ | <!--fig:tx_bonsai_lite_bitz_zk_steps-->1<!--/fig--> | <!--fig:tx_bonsai_lite_bitz_zk_s-->0.0732<!--/fig--> s | <!--fig:tx_bonsai_lite_bitz_zk_kb-->315 kbytes<!--/fig--> |
+| Flock | <!--fig:tx_bonsai_lite_flock_zk_steps-->2<!--/fig--> | <!--fig:tx_bonsai_lite_flock_zk_s-->0.646<!--/fig--> s | <!--fig:tx_bonsai_lite_flock_zk_kb-->378 kbytes<!--/fig--> |
 
 ## References
 

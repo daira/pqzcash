@@ -4810,6 +4810,62 @@ BONSAI_BLAKE2B_NARROW = {
     for words, n in bonsai_sha256(lambda n: blake2_blocks(n, BLAKE2B_BLOCK)).items()
 }
 assert sum(BONSAI_BLAKE2B_NARROW.values()) == 439
+# Bonsai Lite is an experimental profile of Bonsai with nodes of 18 bytes, which Hinoki's
+# prototype verifies in a circuit. It is counted at its release, and its messages are that
+# release's specification's, which personalizes BLAKE2 where the revision above labels. F, a
+# chain step or a FORS leaf, and H, a parent, are BLAKE2s-256 after the padded seed's block. T,
+# of the FORS roots and of a one-time key's chain ends, is BLAKE2b-512 after the padded seed's
+# block. The digit hash is personalized BLAKE2s-256, and the digest's two stages are
+# personalized BLAKE2b-512. A chain has one step, so a layer's remaining steps are its chains
+# less the digit sum. The message is a transaction's digest under the prototype's context.
+BONSAI_LITE_RELEASE = "zpq-blake2-160-v0.5.0-alpha.1"
+BONSAI_LITE_SIG_BYTES = 9134
+BONSAI_LITE_NODE = 18
+BONSAI_LITE_HEIGHTS = (9, 11)  # the hypertree's layers, bottom first
+BONSAI_LITE_CHAINS, BONSAI_LITE_DIGIT_SUM = 144, 91
+BONSAI_LITE_LAYER_STEPS = BONSAI_LITE_CHAINS - BONSAI_LITE_DIGIT_SUM
+BONSAI_LITE_FORS_TREES, BONSAI_LITE_FORS_HEIGHT = 18, 10
+BONSAI_LITE_COUNTER_BYTES = 4
+BONSAI_LITE_CONTEXT_BYTES, BONSAI_LITE_MESSAGE_BYTES = 23, 32
+BONSAI_APPS = (*BONSAI_VARIANTS, "bonsai_lite")
+
+
+def bonsai_lite_calls():
+    """Bonsai Lite's compressions in one verification, of BLAKE2s and of BLAKE2b, each by the
+    words output: a call's last compression at its truncated digest's words, and a compression
+    within a message, or the digest's first stage, at all eight."""
+    node, address, layers = BONSAI_LITE_NODE, BONSAI_ADDRESS, len(BONSAI_LITE_HEIGHTS)
+    narrow = lambda n: blake2_blocks(n, BLAKE2S_BLOCK)
+    wide = lambda n: blake2_blocks(n, BLAKE2B_BLOCK)
+    # After the seed's block, a chain step or a leaf is one block, and so is a parent. The
+    # digit hash has no seed's block: it is the seed, an address, a node, and a counter.
+    assert narrow(address + node) == narrow(address + 2 * node) == 1
+    assert narrow(node + address + node + BONSAI_LITE_COUNTER_BYTES) == 1
+    steps = BONSAI_LITE_FORS_TREES + layers * BONSAI_LITE_LAYER_STEPS
+    parents = BONSAI_LITE_FORS_TREES * BONSAI_LITE_FORS_HEIGHT + sum(BONSAI_LITE_HEIGHTS)
+    roots = wide(address + BONSAI_LITE_FORS_TREES * node)
+    key = wide(address + BONSAI_LITE_CHAINS * node)
+    # The first stage is over the randomizer, the public key, and the framed message: a zero
+    # byte, the context's length, the context, and the message. The second is over the
+    # randomizer, the seed, and the first stage's 64 bytes.
+    first = wide(3 * node + 2 + BONSAI_LITE_CONTEXT_BYTES + BONSAI_LITE_MESSAGE_BYTES)
+    second = wide(2 * node + 64)
+    assert first == second == 1
+    return (
+        {
+            ceil_div(8 * node, 32): steps + parents + layers,  # with each layer's digit hash
+            BLAKE2OR3_OUTPUT_WORDS: 1,  # the padded seed's block
+        },
+        {
+            ceil_div(8 * node, 64): 1 + layers,  # the FORS roots' hash, and a one-time key
+            BLAKE2OR3_OUTPUT_WORDS: 1 + (roots - 1) + layers * (key - 1) + first,
+            BONSAI_DIGEST_WORDS: second,
+        },
+    )
+
+
+BONSAI_LITE_BLAKE2S, BONSAI_LITE_BLAKE2B = bonsai_lite_calls()
+assert sum(BONSAI_LITE_BLAKE2S.values()) == 327 and sum(BONSAI_LITE_BLAKE2B.values()) == 48
 
 
 def bonsai_narrow_calls(narrow):
@@ -4894,6 +4950,34 @@ def bonsai_piop(narrow="blake2s"):
     return piop_sum(
         *((calls, sha2_piop(64, 32, 1, words)) for words, calls in BONSAI_SHA256.items()),
         *((calls, sha2_piop(80, 64, 2, words)) for words, calls in BONSAI_SHA512.items()),
+    )
+
+
+def bonsai_lite_cost(field):
+    """Bonsai Lite's verifier and its signature in the unit of `field`'s arithmetization, as
+    bonsai_cost has Bonsai's with BLAKE2s."""
+    kind = HASH_UNIT.get(logic_unit(field), HashUnit.GATES)
+    bits = 8 * BONSAI_LITE_SIG_BYTES
+    inputs = (
+        0
+        if field == Arithmetization.BOOLEAN
+        else word_digits(bits)
+        if field in KISHU_ARITHS
+        else bits
+    )
+    return (
+        sum(n * blake_units(kind, "blake2s", words) for words, n in BONSAI_LITE_BLAKE2S.items())
+        + sum(n * blake_units(kind, "blake2b", words) for words, n in BONSAI_LITE_BLAKE2B.items())
+        + inputs
+    )
+
+
+def bonsai_lite_piop():
+    """The same in Kishu's PIOP."""
+    return piop_sum(
+        *((n, blake_piop("blake2s", w)) for w, n in BONSAI_LITE_BLAKE2S.items()),
+        *((n, blake_piop("blake2b", w)) for w, n in BONSAI_LITE_BLAKE2B.items()),
+        (1, word_range_piop(8 * BONSAI_LITE_SIG_BYTES)),
     )
 
 
@@ -5619,6 +5703,12 @@ for _app, _narrow in BONSAI_VARIANTS.items():
     }
     PIOP_WORK[_app] = by_statement(lambda route, hp, _narrow=_narrow: bonsai_piop(_narrow))
     APPLICATION_MULTS[_app] = False
+# A Bonsai Lite verifier alone.
+APPLICATIONS["bonsai_lite"] = {
+    a: {hp: round(bonsai_lite_cost(a)) for hp in statement_policies(a)} for a in ARITHS
+}
+PIOP_WORK["bonsai_lite"] = by_statement(lambda route, hp: bonsai_lite_piop())
+APPLICATION_MULTS["bonsai_lite"] = False
 # The applications whose user hands over a bare leaf without a fuse of their own, so that the
 # masking fold covers the leaf's 2^(step rank) digits rather than a chain's accumulator, and the merge
 # that folds the leaf is the host's (DATA.leaf_handoff; the hardware-wallets chapter). Every
@@ -8065,6 +8155,7 @@ HINOKI_APP_TITLES = {
     "recovery": "A recovery transaction of one input",
     "bonsai": "A Bonsai verifier",
     "bonsai_blake3": "A Bonsai verifier with BLAKE3 for BLAKE2s",
+    "bonsai_lite": "A Bonsai Lite verifier",
     "leansphincs_blake3": "A leanSPHINCS verifier with BLAKE3",
     "leansphincs_blake2s": "A leanSPHINCS verifier with BLAKE2s",
     "leansphincs_keccak": "A leanSPHINCS verifier with SHA-3",
@@ -10204,7 +10295,7 @@ PAGE_APPLICATIONS = (
     *((app, 1) for app in MIGRATIONS),
     ("qk", 1),
     *((f"leansphincs_{h.value}", 1) for h in LEANSPHINCS_VERIFY),
-    *((app, 1) for app in BONSAI_VARIANTS),
+    *((app, 1) for app in BONSAI_APPS),
     *((f"zoodles_{auth}", 1) for auth in ZOODLES_AUTHS),
     *((f"zoodles_merkle_{auth}", 1) for auth in ZOODLES_AUTHS),
     ("zoodles_epoch", 1),
@@ -10849,6 +10940,9 @@ def define_figures():
     fig("bonsai_signature_tribits", fmt(word_digits(8 * BONSAI_SIG_BYTES)))
     fig("bonsai_blake2s_compressions", sum(BONSAI_BLAKE2S.values()))
     fig("bonsai_blake2b_compressions", sum(BONSAI_BLAKE2B.values()))
+    fig("bonsai_lite_blake2s_compressions", sum(BONSAI_LITE_BLAKE2S.values()))
+    fig("bonsai_lite_blake2b_compressions", sum(BONSAI_LITE_BLAKE2B.values()))
+    fig("bonsai_lite_context_bytes", BONSAI_LITE_CONTEXT_BYTES)
     fig(
         "bonsai_blake2s_digits",
         millions(
@@ -12551,7 +12645,7 @@ def define_figures():
     )
     # A Bonsai verifier alone, as specified and in its variants, in one step at each floor.
     bonsai_w = {}
-    for app in BONSAI_VARIANTS:
+    for app in BONSAI_APPS:
         for tag, level in (("level3_", level3), ("", {})):
             b_p = min(
                 (
@@ -12576,7 +12670,7 @@ def define_figures():
     for name, family in (("bitz", Family.BITZ_ARC), ("flock", Family.FLOCK_ARC)):
         assert not shown(family, zk=True, **level3)
         others[name] = {}
-        for app in (js, *BONSAI_VARIANTS, "leansphincs_blake3"):
+        for app in (js, *BONSAI_APPS, "leansphincs_blake3"):
             # In one proof with no proof-carrying data where a configuration proves it so, and
             # with it otherwise. The leanSPHINCS verifier is a hardware wallet's leaf, which is
             # handed over, so it is priced with proof-carrying data.
