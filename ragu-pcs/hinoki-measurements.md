@@ -426,6 +426,112 @@ An estimate by these rates has limitations:
 - A circuit's counts come from the prototype's compiler. Counts taken from this study's own
   accounting of bits and multiplications would be a further approximation.
 
+## In the Zakura repository
+
+The prototype has moved to the repository zakura-core/common. This section is of that repository at
+revision <!--fig:zakura_revision-->b3d85e74b4a8<!--/fig-->, with the patches that [Regenerating the
+Study's
+Numbers](../book/src/proof-systems/regenerating.md#the-statements-sizes-and-times-in-the-zakura-repository)
+describes. There the join-split's tree is hashed with BLAKE2s-256, and so are the prover's own
+messages. The patches add BLAKE3 for both as an alternative, a tree of 30 levels, and join-splits of
+other sizes. The revisions that the rest of this page measures are earlier ones, so the times here
+are not to be set beside the times there.
+
+### What a statement occupies
+
+The opening's layout is a power of two of packed words, of 128 bits each. The masked message
+is <!--fig:zakura_pad_words-->2,048<!--/fig--> pad words and then the statement's words, and a
+layout holds a statement if both fit. The table has the largest IronwoodJoinSplit that each layout
+holds, with the words that it occupies and its proof's size. A proof's size varies by about half a
+kbyte from run to run.
+
+| | $2^{15}$ words | $2^{16}$ words | $2^{17}$ words |
+|---|---|---|---|
+| BLAKE2s, 32 levels | <!--fig:zakura_plain_blake2s_32_15-->none<!--/fig--> | <!--fig:zakura_plain_blake2s_32_16-->4×4, 56,512 words, 69.2 kbytes<!--/fig--> | <!--fig:zakura_plain_blake2s_32_17-->9×9, 120,425 words, 82.1 kbytes<!--/fig--> |
+| BLAKE2s, 30 levels | <!--fig:zakura_plain_blake2s_30_15-->2×2, 30,426 words, 63.4 kbytes<!--/fig--> | <!--fig:zakura_plain_blake2s_30_16-->4×4, 55,531 words, 68.8 kbytes<!--/fig--> | <!--fig:zakura_plain_blake2s_30_17-->9×9, 118,218 words, 81.5 kbytes<!--/fig--> |
+| BLAKE3, 32 levels | <!--fig:zakura_plain_blake3_32_15-->2×2, 28,616 words, 62.4 kbytes<!--/fig--> | <!--fig:zakura_plain_blake3_32_16-->4×4, 51,915 words, 67.5 kbytes<!--/fig--> | <!--fig:zakura_plain_blake3_32_17-->10×10, 121,717 words, 82.6 kbytes<!--/fig--> |
+| BLAKE3, 30 levels | <!--fig:zakura_plain_blake3_30_15-->2×2, 28,265 words, 62.4 kbytes<!--/fig--> | <!--fig:zakura_plain_blake3_30_16-->5×5, 62,671 words, 70.6 kbytes<!--/fig--> | <!--fig:zakura_plain_blake3_30_17-->10×10, 119,961 words, 81.9 kbytes<!--/fig--> |
+
+The 2×2 with BLAKE2s and 32 levels is <!--fig:zakura_plain_blake2s_over-->196<!--/fig--> words over
+$2^{15}$, and the 5×5 with BLAKE3 and 32 levels is <!--fig:zakura_plain_blake3_over-->61<!--/fig-->
+words over $2^{16}$. A level of one path is <!--fig:zakura_level_words_blake2s-->122.5<!--/fig-->
+words with BLAKE2s and <!--fig:zakura_level_words_blake3-->87.8<!--/fig--> with BLAKE3.
+
+The repository also has an IronwoodJoinSplit with Bonsai Lite auth, which it calls its payment
+statement. A Bonsai Lite signature authorizes it in place of the spending key. Its signature check
+occupies <!--fig:zakura_signature_words-->31,364<!--/fig--> words more than the derivation that it
+replaces, whatever the number of notes. A statement that allowed either authorization is under
+consideration. It would also derive the keys from a spending key, which
+adds <!--fig:zakura_sk_words-->1,177<!--/fig--> words at up to 9 notes, and it would select between
+the two sets of keys. The selection is not built, and is not counted here. The next table is of the
+statement with Bonsai Lite auth and that derivation, before the selection.
+
+| | $2^{16}$ words | $2^{17}$ words | $2^{18}$ words |
+|---|---|---|---|
+| BLAKE2s, 32 levels | <!--fig:zakura_both_blake2s_32_16-->2×2, 63,457 words, 71.5 kbytes<!--/fig--> | <!--fig:zakura_both_blake2s_32_17-->7×7, 127,378 words, 83.0 kbytes<!--/fig--> | <!--fig:zakura_both_blake2s_32_18-->9×9, 152,964 words, 86.2 kbytes<!--/fig--> |
+| BLAKE2s, 30 levels | <!--fig:zakura_both_blake2s_30_16-->2×2, 62,966 words, 70.4 kbytes<!--/fig--> | <!--fig:zakura_both_blake2s_30_17-->7×7, 125,661 words, 82.9 kbytes<!--/fig--> | <!--fig:zakura_both_blake2s_30_18-->9×9, 150,756 words, 85.5 kbytes<!--/fig--> |
+| BLAKE3, 32 levels | <!--fig:zakura_both_blake3_32_16-->2×2, 61,159 words, 70.4 kbytes<!--/fig--> | <!--fig:zakura_both_blake3_32_17-->7×7, 119,335 words, 82.0 kbytes<!--/fig--> | <!--fig:zakura_both_blake3_32_18-->10×10, 154,256 words, 86.6 kbytes<!--/fig--> |
+| BLAKE3, 30 levels | <!--fig:zakura_both_blake3_30_16-->2×2, 60,807 words, 69.8 kbytes<!--/fig--> | <!--fig:zakura_both_blake3_30_17-->7×7, 118,105 words, 81.7 kbytes<!--/fig--> | <!--fig:zakura_both_blake3_30_18-->10×10, 152,499 words, 86.6 kbytes<!--/fig--> |
+
+The two smaller layouts hold the same sizes
+throughout. <!--guard:zakura_either_two_and_seven:a4a566-->For every hash and depth, the largest is
+2×2 in $2^{16}$ words and 7×7 in $2^{17}$.<!--/guard--> The 2×2 with BLAKE2s and 32 levels
+has <!--fig:zakura_both_spare-->31<!--/fig--> words to spare.
+
+### The mask's limit on the largest layout
+
+The opening's policy refuses parameters under which it would disclose more values than the mask has
+pad words. What it discloses is 16 values for each query of the first level, 7 for each of the
+second, a few for each fold, and the final message. With folds of 16 and 8 the final message is the
+occupied length over 128. <!--guard:zakura_mask_whole_domain:f0ca02-->Up to $2^{17}$ words the
+join-split's profile accepts the whole domain.<!--/guard--> A full domain of $2^{17}$ words
+discloses <!--fig:zakura_views_17-->1,926<!--/fig--> values. At $2^{18}$ words the final message
+alone would approach the pad words, and the profile
+accepts <!--fig:zakura_accepted_profile0-->156,032<!--/fig--> occupied words
+of <!--fig:zakura_domain_18-->260,096<!--/fig-->. That is why the last column above stops where it
+does. Other profiles accept more. The table has what each accepts at $2^{18}$ words, and the largest
+statement with either authorization that it then holds.
+
+| Profile | Accepts | BLAKE2s, 32 levels | BLAKE2s, 30 levels | BLAKE3, 32 levels | BLAKE3, 30 levels |
+|---|---|---|---|---|---|
+| The join-split's own | <!--fig:zakura_accepted_profile0-->156,032<!--/fig--> | <!--fig:zakura_both_blake2s_32_18-->9×9, 152,964 words, 86.2 kbytes<!--/fig--> | <!--fig:zakura_both_blake2s_30_18-->9×9, 150,756 words, 85.5 kbytes<!--/fig--> | <!--fig:zakura_both_blake3_32_18-->10×10, 154,256 words, 86.6 kbytes<!--/fig--> | <!--fig:zakura_both_blake3_30_18-->10×10, 152,499 words, 86.6 kbytes<!--/fig--> |
+| A second fold of 16 | <!--fig:zakura_accepted_profile1-->234,496<!--/fig--> | <!--fig:zakura_both_blake2s_32_profile1-->15×15, 230,124 words, 89.2 kbytes<!--/fig--> | <!--fig:zakura_both_blake2s_30_profile1-->15×15, 226,445 words, 89.3 kbytes<!--/fig--> | <!--fig:zakura_both_blake3_32_profile1-->16×16, 224,511 words, 89.3 kbytes<!--/fig--> | <!--fig:zakura_both_blake3_30_profile1-->17×17, 233,149 words, 90.7 kbytes<!--/fig--> |
+| And a first rate of 1/128 | <!--fig:zakura_accepted_profile2-->254,976<!--/fig--> | <!--fig:zakura_both_blake2s_32_profile2-->16×16, 242,897 words, 88.4 kbytes<!--/fig--> | <!--fig:zakura_both_blake2s_30_profile2-->17×17, 251,500 words, 89.3 kbytes<!--/fig--> | <!--fig:zakura_both_blake3_32_profile2-->18×18, 247,759 words, 89.3 kbytes<!--/fig--> | <!--fig:zakura_both_blake3_30_profile2-->18×18, 244,597 words, 89.1 kbytes<!--/fig--> |
+| And 24 bits of query grinding | <!--fig:zakura_accepted_profile3-->260,096<!--/fig--> | <!--fig:zakura_both_blake2s_32_profile3-->17×17, 255,669 words, 87.1 kbytes<!--/fig--> | <!--fig:zakura_both_blake2s_30_profile3-->17×17, 251,500 words, 87.1 kbytes<!--/fig--> | <!--fig:zakura_both_blake3_32_profile3-->19×19, 259,392 words, 88.4 kbytes<!--/fig--> | <!--fig:zakura_both_blake3_30_profile3-->19×19, 256,055 words, 87.1 kbytes<!--/fig--> |
+
+### The times
+
+These are on one worker. A figure is the mean of <!--fig:zakura_samples-->200<!--/fig--> proofs,
+taken in <!--fig:zakura_rounds-->4<!--/fig--> rounds that interleave the variants, and a time is
+synthesis and proof together. A cell has the layout that the statement lands in.
+
+| | BLAKE2s, 32 levels | BLAKE2s, 30 levels | BLAKE3, 32 levels | BLAKE3, 30 levels |
+|---|---|---|---|---|
+| IronwoodJoinSplit, 2×2 | <!--fig:zakura_ms_join_split_2_blake2s_32-->345 ms in $2^{16}$<!--/fig--> | <!--fig:zakura_ms_join_split_2_blake2s_30-->251 ms in $2^{15}$<!--/fig--> | <!--fig:zakura_ms_join_split_2_blake3_32-->212 ms in $2^{15}$<!--/fig--> | <!--fig:zakura_ms_join_split_2_blake3_30-->212 ms in $2^{15}$<!--/fig--> |
+| IronwoodJoinSplit, 5×5 | <!--fig:zakura_ms_join_split_5_blake2s_32-->702 ms in $2^{17}$<!--/fig--> | <!--fig:zakura_ms_join_split_5_blake2s_30-->704 ms in $2^{17}$<!--/fig--> | <!--fig:zakura_ms_join_split_5_blake3_32-->568 ms in $2^{17}$<!--/fig--> | <!--fig:zakura_ms_join_split_5_blake3_30-->418 ms in $2^{16}$<!--/fig--> |
+| OrchardRecovery | <!--fig:zakura_ms_orchard_recovery_2_blake2s_32-->397 ms in $2^{16}$<!--/fig--> |  | <!--fig:zakura_ms_orchard_recovery_2_blake3_32-->300 ms in $2^{16}$<!--/fig--> |  |
+| SaplingRecovery | <!--fig:zakura_ms_sapling_recovery_2_blake2s_32-->533 ms in $2^{16}$<!--/fig--> |  | <!--fig:zakura_ms_sapling_recovery_2_blake3_32-->457 ms in $2^{16}$<!--/fig--> |  |
+
+The hash matters more than the depth. <!--guard:zakura_blake2s_slower:742df6-->BLAKE2s takes longer
+than BLAKE3 for every statement.<!--/guard--> Where the two share a layout, it is
+by <!--fig:zakura_pct_js2_30-->18<!--/fig-->% for the 2×2 at 30
+levels, <!--fig:zakura_pct_js5_32-->24<!--/fig-->% for the 5×5 at 32
+levels, <!--fig:zakura_pct_orchard-->32<!--/fig-->% for OrchardRecovery,
+and <!--fig:zakura_pct_sapling-->17<!--/fig-->% for SaplingRecovery. The 2×2 at 32 levels also lands
+in a larger layout with BLAKE2s, and takes <!--fig:zakura_pct_js2_32-->63<!--/fig-->%
+longer. <!--guard:zakura_depth_no_difference:19d756-->Where a tree of 30 levels leaves the layout as
+it was, the time changes by under 1%.<!--/guard--> Where it brings the 2×2 with BLAKE2s into the
+smaller layout, the tree of 32 levels takes <!--fig:zakura_depth_pct_js2-->37<!--/fig-->% longer
+than it.
+
+The IronwoodJoinSplit with Bonsai Lite auth was timed beside the plain one of its size, with BLAKE2s
+and 32 levels, in rounds of their own. It costs one signature check whatever its size.
+
+| | With the spending key | With Bonsai Lite auth | Longer by | Verifying | Proof |
+|---|---|---|---|---|---|
+| 2×2 | <!--fig:zakura_ijs_with_bonsai_lite_2_js_ms-->352<!--/fig--> ms | <!--fig:zakura_ijs_with_bonsai_lite_2_ms-->536<!--/fig--> ms | <!--fig:zakura_ijs_with_bonsai_lite_2_pct-->52<!--/fig-->% | <!--fig:zakura_ijs_with_bonsai_lite_2_js_verify-->23.9<!--/fig--> ms, then <!--fig:zakura_ijs_with_bonsai_lite_2_verify-->39.3<!--/fig--> ms | <!--fig:zakura_ijs_with_bonsai_lite_2_js_kb-->60.5<!--/fig--> kbytes, then <!--fig:zakura_ijs_with_bonsai_lite_2_kb-->70.4<!--/fig--> kbytes |
+| 5×5 | <!--fig:zakura_ijs_with_bonsai_lite_5_js_ms-->700<!--/fig--> ms | <!--fig:zakura_ijs_with_bonsai_lite_5_ms-->899<!--/fig--> ms | <!--fig:zakura_ijs_with_bonsai_lite_5_pct-->29<!--/fig-->% | <!--fig:zakura_ijs_with_bonsai_lite_5_js_verify-->50.9<!--/fig--> ms, then <!--fig:zakura_ijs_with_bonsai_lite_5_verify-->65.6<!--/fig--> ms | <!--fig:zakura_ijs_with_bonsai_lite_5_js_kb-->70.8<!--/fig--> kbytes, then <!--fig:zakura_ijs_with_bonsai_lite_5_kb-->77.4<!--/fig--> kbytes |
+
 ## Checks made at earlier revisions
 
 The method above was checked on two earlier revisions of the prototype, and the checks have not
