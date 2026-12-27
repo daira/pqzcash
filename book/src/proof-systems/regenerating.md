@@ -458,7 +458,7 @@ scripts/hinoki-tree-hash.sh table DIRECTORY REPEAT_DIRECTORY > estimates/hinoki-
 
 The first settings were run twice, and the table's `repeat_ms` is the second run's time.
 
-### The statements' sizes in the Zakura repository
+### The statements' sizes and times in the Zakura repository
 
 The prototype has moved to the repository zakura-core/common. Its circuits there include a payment,
 which is an IronwoodJoinSplit that a Bonsai Lite signature authorizes. The tables of this section
@@ -491,6 +491,36 @@ scripts/zakura-sizes.sh map CLONE > estimates/zakura-policy-map.tsv
 
 `build` and `count` take the variants to do after their other arguments, so that the four can run
 side by side.
+
+- **The times with each hash and each depth** are
+  [`estimates/zakura-bench.tsv`](../../../ragu-pcs/estimates/zakura-bench.tsv), and **the times of
+  the payment** beside the join-split of its size are
+  [`estimates/zakura-payment-bench.tsv`](../../../ragu-pcs/estimates/zakura-payment-bench.tsv). Both
+  are written by [`scripts/zakura-bench.sh`](../../../ragu-pcs/scripts/zakura-bench.sh) through
+  [`scripts/zakura-bench.py`](../../../ragu-pcs/scripts/zakura-bench.py). Each table is four rounds
+  of 50 measured proofs for each of its benchmarks, on one worker, with the rounds in alternating
+  order. These builds do not set the flag for other sizes, so the repository's own variant is
+  checked against the key digests that the repository pins.
+
+```
+scripts/zakura-bench.sh build CLONE
+scripts/zakura-bench.sh run CLONE HASHES 1 hashes forward 50
+scripts/zakura-bench.sh run CLONE HASHES 2 hashes reverse 50
+scripts/zakura-bench.sh run CLONE HASHES 3 hashes forward 50
+scripts/zakura-bench.sh run CLONE HASHES 4 hashes reverse 50
+scripts/zakura-bench.sh table HASHES > estimates/zakura-bench.tsv
+scripts/zakura-bench.sh run CLONE PAYMENT 1 payment forward 50
+scripts/zakura-bench.sh run CLONE PAYMENT 2 payment reverse 50
+scripts/zakura-bench.sh run CLONE PAYMENT 3 payment forward 50
+scripts/zakura-bench.sh run CLONE PAYMENT 4 payment reverse 50
+scripts/zakura-bench.sh table PAYMENT > estimates/zakura-payment-bench.tsv
+```
+
+The rounds of the two tables were run before the last patches were written: the hashes' with
+`0001` to `0005` applied, and the payment's with `0001` to `0006`. The later patches leave what
+these builds prove as it was, and with no flag set the keys still match the pinned digests. The
+rounds were taken by an earlier form of the script with the same settings, and each table is the
+script's from their outputs.
 
 ### The earlier measurement
 
