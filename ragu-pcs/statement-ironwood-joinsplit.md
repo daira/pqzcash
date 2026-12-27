@@ -460,7 +460,8 @@ exceptional cases, and conclude that an output that has none cannot be included.
 - **Only $\mathsf{use\_qsk} = \mathsf{false}$.** For the time being, we only model
   $\mathsf{use\_qsk} = \mathsf{false}$. The statement proves the key derivations from $\mathsf{sk}$,
   which is ZIP 2005's $\mathsf{BindKeys^{sk}}$ taken into the statement. It has no $\mathsf{qk}$ and
-  no $\mathsf{SoK^{qsk}}$.
+  no $\mathsf{SoK^{qsk}}$. The [Bonsai Lite option](#the-bonsai-lite-option) adds a route that
+  follows the other branch.
 - **No spend authorization signature.** RedDSA rests on discrete logarithms. So there is no
   $\mathsf{rk}$ and no $\alpha$, and knowledge of $\mathsf{sk}$ authorizes the spend.
 - **Two inputs under one set of keys.** The inputs share $\mathsf{ak}$, $\mathsf{nk}$, and
@@ -577,12 +578,50 @@ takes <!--fig:tx_ironwood_joinsplit_one_step_less_pct-->21<!--/fig-->% less time
 makes the opening proof as well.<!--/guard--> The steps' time leaves the opening proof to an
 aggregator.
 
+## The Bonsai Lite option
+
+Proving the statement above needs $\mathsf{sk}$ where the proof is made. So a hardware wallet would
+have to give its spending key to a host, or prove the statement itself.
+
+The IronwoodJoinSplit with Bonsai Lite auth is this statement with a second way to authorize a
+spend. A device signs $\mathsf{SigHash}$ with [Bonsai Lite](auth-bonsai.md#bonsai-lite), and the
+host's proof verifies the signature.
+
+It is one statement that allows either authorization, and a bit of the auxiliary input chooses
+between them. So a spend of either kind is the same statement, and it does not show which kind of
+wallet made it. That improves privacy, and it costs little beside the signature's verifier.
+
+With the spending key, the conditions are those above. With the signature, they follow ZIP 2005's
+$\mathsf{use\_qsk}$ branch [\[ZIP-2005\]](#ref-zip2005), with a Bonsai Lite public key where that
+branch has $\mathsf{qsk}$:
+
+- $\mathsf{ak}$ and $\mathsf{nk}$ are auxiliary inputs.
+- $\mathsf{qk}$ is a hash of the Bonsai Lite public key.
+- $\mathsf{rivk\_ext} = \mathsf{H^{rivk\_ext}_{qk}}(\mathsf{ak}, \mathsf{nk})$.
+- A Bonsai Lite signature on $\mathsf{SigHash}$ verifies under the public key. It takes the place of
+  ZIP 2005's $\mathsf{SoK^{qsk}}$, and one signature authorizes every input.
+
+The public key and the signature are auxiliary inputs, so the statement does not reveal either.
+
+The option is priced, and it is not specified. The [Bonsai
+page](auth-bonsai.md#the-ironwoodjoinsplit-with-bonsai-lite-auth) has the design that the model
+prices it by, in which the two authorizations share three compressions of BLAKE2b. It also has both
+statements at three sizes, in each family. At this page's size, in Kishu at the 147-bit floor with
+zero knowledge:
+
+| | Circuit | One proof |
+|---|---|---|
+| The IronwoodJoinSplit | <!--fig:app_ironwood_joinsplit_kishu-->2.25 million<!--/fig--> digits | <!--fig:tx_ironwood_joinsplit_one_step_s-->0.320<!--/fig--> s |
+| With Bonsai Lite auth | <!--fig:app_ijs_with_bonsai_lite_kishu-->9.32 million<!--/fig--> digits | <!--fig:tx_ijs_with_bonsai_lite_one_step_s-->0.656<!--/fig--> s |
+
+Hinoki's prototype has a statement with Bonsai Lite auth alone, and no spending key. Its [measured
+times](hinoki-measurements.md#in-the-zakura-repository) are of that statement.
+
 ## What is not settled
 
-- **Hardware wallets.** Proving this statement needs $\mathsf{sk}$ where the proof is made. A route
-  by which a device authorizes a spend with a hash-based signature, which the host's proof verifies,
-  is under discussion and is not modelled. The frontier page prices a [Bonsai](auth-bonsai.md)
-  verifier alone as an application.
+- **The Bonsai Lite option.** [The option](#the-bonsai-lite-option) is priced by a design that has
+  not been built, and its conditions are not written out as a statement. Bonsai Lite is an
+  experimental profile, and it has changed since the release that the model prices.
 - **What an output's memo and ciphertext need.** The statement says nothing about note encryption.
 
 ## References
