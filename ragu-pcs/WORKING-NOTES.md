@@ -11684,3 +11684,51 @@ in the order BLAKE2s with 32 levels, BLAKE2s with 30, BLAKE3 with 32, and BLAKE3
 4. Why the derivation from a spending key adds more words at 15 notes than at 9.
 5. A count of one BLAKE2b compression in this circuit, for what sharing compressions between the
    two authorizations would save.
+
+## 2026-12-27, later: the Zakura tables on the measurements page, and a Bonsai Lite verifier in the model
+
+### Decided (the user)
+
+- **The tree's address stays in the personalization.** The prototype's salt is its own choice.
+- **The prototype's payment statement is the IronwoodJoinSplit with Bonsai Lite auth here**, and
+  `ijs_with_bonsai_lite` in identifiers. The prototype's own names are cited as they are.
+- **A link to Hinoki is to its directory at a pinned commit**, and not to the repository alone.
+
+### What was done
+
+- **The measurements page has a section on the Zakura repository.** Every figure in it is the
+  model's. The model reads the four tables and checks them against one another.
+- **The statement's identifiers are renamed** in the scripts, the tables, and the model.
+- **A Bonsai Lite verifier is an application of the model**, counted from the released
+  specification, with its account on the Bonsai page.
+- **This branch's pull request is open as a draft**, zcash/pqzcash#101, stacked on #98.
+- **The stall's issue has a reproduction that takes 15 seconds when healthy**, and a sample of
+  healthy runs to set a stalled one against.
+- **A comment on BLAKE3-team/BLAKE3#386** has the figure for vector code on AArch64.
+
+### What was learnt
+
+- **Bonsai Lite's verifier is 327 compressions of BLAKE2s and 48 of BLAKE2b.** Every short hash is
+  one block, since a node is 18 bytes. It is 7.10 million digits in Kishu, where Bonsai is 16.5
+  million, and Kishu proves it alone in 0.555 s with a proof of 75 kbytes.
+- **The prototype's own signature check is about 4.0 million bits**, where the model's uniform count
+  for BitZ is 6.68 million.
+- **A healthy run of the prototype's tests has almost none of its time in `vm_copy`**: under 5
+  thread-samples of about 70,000, at 30 seconds. A stalled run has every working thread there.
+- **The 28 tests that reproduce the stall do so together and not in parts.** The whole group stalled
+  in two of five runs on 16 threads, and in none of three on 4. Its three parts alone did not stall
+  in six runs each, though one run of the join-split's proof tests took three times the usual.
+- **The circuit compiler's hash tables are not seeded**, so they do not vary from run to run. That
+  rules out one way in which a random value could make one build pathological.
+
+### Next
+
+1. The IronwoodJoinSplit at 5×5 as an application: the record with each note's parts taken five
+   times.
+2. The IronwoodJoinSplit with Bonsai Lite auth at both sizes. Its record is the join-split's, less
+   the derivation from the spending key, plus two range checks, the hash of the public key, the
+   derivation of `rivk_ext`, and one verifier.
+3. A statement that allows either authorization, as an estimate.
+4. The pull request's description, which says that the model does not have these applications.
+5. The stall: the group at 1, 2, and 8 test threads, a sample of a healthy run in its first 15
+   seconds, and whether a stalled run's builders grow larger vectors.
