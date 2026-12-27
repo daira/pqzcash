@@ -16,11 +16,13 @@
 # or blake3-30. The repository's own is blake2s-32. With no variant named, all four are taken.
 # `build` compiles a variant's benchmark and tests under CLONE/target/sizes-VARIANT.
 #
-# A statement is `plain`, the IronwoodJoinSplit authorized by its spending key;
-# `ijs_with_bonsai_lite`, the same authorized by a Bonsai Lite signature, which the repository
-# calls its payment statement; or `both`, the latter with the keys also derived from a spending
-# key. The last does not select between its two sets of keys, so it counts what a statement
-# that allows either authorization would occupy before that selection.
+# There are three statements:
+#   - `plain` is the IronwoodJoinSplit authorized by its spending key.
+#   - `ijs_bonsai_lite_only` is the same authorized by a Bonsai Lite signature alone, which the
+#     repository calls its payment statement.
+#   - `both` is the payment statement with the option to derive its keys from a spending
+#     key. It is counted with both sets of keys, and without the selection between them. So
+#     it is what such a statement occupies before that selection.
 #
 # `count` takes each statement at 2 to 11 notes under the join-split's own opening profile.
 # Then, for the last two, and for each of three other profiles, it looks for the
@@ -166,12 +168,12 @@ count)
     cd "$clone/crates/orchard" || exit 1
     for variant; do
         mkdir -p "$directory/$variant"
-        for statement in plain ijs_with_bonsai_lite both; do
+        for statement in plain ijs_bonsai_lite_only both; do
             for notes in 2 3 4 5 6 7 8 9 10 11; do
                 first_fit "$variant" "$statement" "$own" "$notes"
             done
         done
-        for statement in ijs_with_bonsai_lite both; do
+        for statement in ijs_bonsai_lite_only both; do
             for profile in "${others[@]}"; do
                 for notes in 20 19 18 17 16 15 14 13 12; do
                     if first_fit "$variant" "$statement" "$profile" "$notes"; then

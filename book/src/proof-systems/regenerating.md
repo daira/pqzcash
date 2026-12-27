@@ -460,9 +460,9 @@ The first settings were run twice, and the table's `repeat_ms` is the second run
 
 ### The statements' sizes and times in the Zakura repository
 
-The prototype has moved to the repository zakura-core/common. Its circuits there include an
-IronwoodJoinSplit with Bonsai Lite auth, which the repository calls its payment statement. The
-tables of this section are of a clone of that repository at
+The prototype has moved to the repository zakura-core/common. Its circuits there include a statement
+that the repository calls its payment statement, which is an IronwoodJoinSplit with Bonsai Lite auth
+alone. The tables of this section are of a clone of that repository at
 b3d85e74b4a894c9d340ff6a8ff3c2c35a1692c1, with the ten patches of
 [`scripts/patches/zakura/`](../../../ragu-pcs/scripts/patches/zakura/) applied in order. The patches
 add three compiler flags. One hashes the prover's messages and the statements' trees with BLAKE3,
@@ -475,9 +475,9 @@ the flags set, the circuits and their keys are the repository's own.
   [`scripts/zakura-sizes.py`](../../../ragu-pcs/scripts/zakura-sizes.py). It compiles a key for a
   statement of each number of notes, for each of the two hashes and the two depths. It makes one
   proof with each key, which it verifies. Nothing is timed. The statements are the
-  IronwoodJoinSplit, the IronwoodJoinSplit with Bonsai Lite auth, and the latter with its keys also
-  derived from a spending key. The last does not select between its two sets of keys. It counts what
-  a statement that allows either authorization would occupy before that selection.
+  IronwoodJoinSplit, the repository's payment statement, and the latter with the option to derive
+  its keys from a spending key. As counted, the last has both sets of keys and not the selection
+  between them, so it is what such a statement occupies before that selection.
 - **The map of the opening's policy** is
   [`estimates/zakura-policy-map.tsv`](../../../ragu-pcs/estimates/zakura-policy-map.tsv), by the
   same script. A test prints the most occupied words that the prover's constructor of a policy
@@ -495,8 +495,8 @@ side by side.
 
 - **The times with each hash and each depth** are
   [`estimates/zakura-bench.tsv`](../../../ragu-pcs/estimates/zakura-bench.tsv), and **the times of
-  the IronwoodJoinSplit with Bonsai Lite auth** beside the plain one of its size are
-  [`estimates/zakura-ijs-with-bonsai-lite-bench.tsv`](../../../ragu-pcs/estimates/zakura-ijs-with-bonsai-lite-bench.tsv).
+  the statement with Bonsai Lite auth alone** beside the plain one of its size are
+  [`estimates/zakura-ijs-bonsai-lite-only-bench.tsv`](../../../ragu-pcs/estimates/zakura-ijs-bonsai-lite-only-bench.tsv).
   Both are written by [`scripts/zakura-bench.sh`](../../../ragu-pcs/scripts/zakura-bench.sh) through
   [`scripts/zakura-bench.py`](../../../ragu-pcs/scripts/zakura-bench.py). Each table is four rounds
   of 50 measured proofs for each of its benchmarks, on one worker, with the rounds in alternating
@@ -510,11 +510,11 @@ scripts/zakura-bench.sh run CLONE HASHES 2 hashes reverse 50
 scripts/zakura-bench.sh run CLONE HASHES 3 hashes forward 50
 scripts/zakura-bench.sh run CLONE HASHES 4 hashes reverse 50
 scripts/zakura-bench.sh table HASHES > estimates/zakura-bench.tsv
-scripts/zakura-bench.sh run CLONE AUTH 1 ijs_with_bonsai_lite forward 50
-scripts/zakura-bench.sh run CLONE AUTH 2 ijs_with_bonsai_lite reverse 50
-scripts/zakura-bench.sh run CLONE AUTH 3 ijs_with_bonsai_lite forward 50
-scripts/zakura-bench.sh run CLONE AUTH 4 ijs_with_bonsai_lite reverse 50
-scripts/zakura-bench.sh table AUTH > estimates/zakura-ijs-with-bonsai-lite-bench.tsv
+scripts/zakura-bench.sh run CLONE AUTH 1 ijs_bonsai_lite_only forward 50
+scripts/zakura-bench.sh run CLONE AUTH 2 ijs_bonsai_lite_only reverse 50
+scripts/zakura-bench.sh run CLONE AUTH 3 ijs_bonsai_lite_only forward 50
+scripts/zakura-bench.sh run CLONE AUTH 4 ijs_bonsai_lite_only reverse 50
+scripts/zakura-bench.sh table AUTH > estimates/zakura-ijs-bonsai-lite-only-bench.tsv
 ```
 
 The rounds of the two tables were run before the last patches were written: the hashes' with `0001`

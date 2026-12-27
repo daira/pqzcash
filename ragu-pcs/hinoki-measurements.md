@@ -459,11 +459,11 @@ $2^{15}$, and the 5×5 with BLAKE3 and 32 levels is <!--fig:zakura_plain_blake3_
 words over $2^{16}$. A level of one path is <!--fig:zakura_level_words_blake2s-->122.5<!--/fig-->
 words with BLAKE2s and <!--fig:zakura_level_words_blake3-->87.8<!--/fig--> with BLAKE3.
 
-The repository also has an IronwoodJoinSplit with Bonsai Lite auth, which it calls its payment
-statement. A Bonsai Lite signature authorizes it in place of the spending key. Its signature check
-occupies <!--fig:zakura_signature_words-->31,364<!--/fig--> words more than the derivation that it
-replaces, whatever the number of notes. A statement that allowed either authorization is under
-consideration. It would also derive the keys from a spending key, which
+The repository also has a statement that it calls its payment statement. It is an IronwoodJoinSplit
+with Bonsai Lite auth alone: a Bonsai Lite signature authorizes it in place of the spending key. Its
+signature check occupies <!--fig:zakura_signature_words-->31,364<!--/fig--> words more than the
+derivation that it replaces, whatever the number of notes. A statement that allowed either
+authorization is under consideration. It would also derive the keys from a spending key, which
 adds <!--fig:zakura_sk_words-->1,177<!--/fig--> words at up to 9 notes, and it would select between
 the two sets of keys. The selection is not built, and is not counted here. The next table is of the
 statement with Bonsai Lite auth and that derivation, before the selection.
@@ -526,13 +526,13 @@ it was, the time changes by under 1%.<!--/guard--> Where it brings the 2×2 with
 smaller layout, the tree of 32 levels takes <!--fig:zakura_depth_pct_js2-->37<!--/fig-->% longer
 than it.
 
-The IronwoodJoinSplit with Bonsai Lite auth was timed beside the plain one of its size, with BLAKE2s
-and 32 levels, in rounds of their own. It costs one signature check whatever its size.
+The statement with Bonsai Lite auth alone was timed beside the plain IronwoodJoinSplit of its size,
+with BLAKE2s and 32 levels, in rounds of their own. It costs one signature check whatever its size.
 
-| | With the spending key | With Bonsai Lite auth | Longer by | Verifying | Proof |
+| | With the spending key | With Bonsai Lite auth alone | Longer by | Verifying | Proof |
 |---|---|---|---|---|---|
-| 2×2 | <!--fig:zakura_ijs_with_bonsai_lite_2_js_ms-->352<!--/fig--> ms | <!--fig:zakura_ijs_with_bonsai_lite_2_ms-->536<!--/fig--> ms | <!--fig:zakura_ijs_with_bonsai_lite_2_pct-->52<!--/fig-->% | <!--fig:zakura_ijs_with_bonsai_lite_2_js_verify-->23.9<!--/fig--> ms, then <!--fig:zakura_ijs_with_bonsai_lite_2_verify-->39.3<!--/fig--> ms | <!--fig:zakura_ijs_with_bonsai_lite_2_js_kb-->60.5<!--/fig--> kbytes, then <!--fig:zakura_ijs_with_bonsai_lite_2_kb-->70.4<!--/fig--> kbytes |
-| 5×5 | <!--fig:zakura_ijs_with_bonsai_lite_5_js_ms-->700<!--/fig--> ms | <!--fig:zakura_ijs_with_bonsai_lite_5_ms-->899<!--/fig--> ms | <!--fig:zakura_ijs_with_bonsai_lite_5_pct-->29<!--/fig-->% | <!--fig:zakura_ijs_with_bonsai_lite_5_js_verify-->50.9<!--/fig--> ms, then <!--fig:zakura_ijs_with_bonsai_lite_5_verify-->65.6<!--/fig--> ms | <!--fig:zakura_ijs_with_bonsai_lite_5_js_kb-->70.8<!--/fig--> kbytes, then <!--fig:zakura_ijs_with_bonsai_lite_5_kb-->77.4<!--/fig--> kbytes |
+| 2×2 | <!--fig:zakura_ijs_bonsai_lite_only_2_js_ms-->352<!--/fig--> ms | <!--fig:zakura_ijs_bonsai_lite_only_2_ms-->536<!--/fig--> ms | <!--fig:zakura_ijs_bonsai_lite_only_2_pct-->52<!--/fig-->% | <!--fig:zakura_ijs_bonsai_lite_only_2_js_verify-->23.9<!--/fig--> ms, then <!--fig:zakura_ijs_bonsai_lite_only_2_verify-->39.3<!--/fig--> ms | <!--fig:zakura_ijs_bonsai_lite_only_2_js_kb-->60.5<!--/fig--> kbytes, then <!--fig:zakura_ijs_bonsai_lite_only_2_kb-->70.4<!--/fig--> kbytes |
+| 5×5 | <!--fig:zakura_ijs_bonsai_lite_only_5_js_ms-->700<!--/fig--> ms | <!--fig:zakura_ijs_bonsai_lite_only_5_ms-->899<!--/fig--> ms | <!--fig:zakura_ijs_bonsai_lite_only_5_pct-->29<!--/fig-->% | <!--fig:zakura_ijs_bonsai_lite_only_5_js_verify-->50.9<!--/fig--> ms, then <!--fig:zakura_ijs_bonsai_lite_only_5_verify-->65.6<!--/fig--> ms | <!--fig:zakura_ijs_bonsai_lite_only_5_js_kb-->70.8<!--/fig--> kbytes, then <!--fig:zakura_ijs_bonsai_lite_only_5_kb-->77.4<!--/fig--> kbytes |
 
 ## Checks made at earlier revisions
 

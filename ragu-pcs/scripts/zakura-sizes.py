@@ -37,7 +37,7 @@ COLUMNS = (
     "views",
     "proof_bytes",
 )
-STATEMENTS = ("plain", "ijs_with_bonsai_lite", "both")
+STATEMENTS = ("plain", "ijs_bonsai_lite_only", "both")
 HEAD = re.compile(
     r"sizes variant=(\S+)-(\d+) statement=(\S+) profile=(\S+) notes=(\d+) rows=(\d+)\n"
 )

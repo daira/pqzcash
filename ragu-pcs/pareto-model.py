@@ -7775,11 +7775,13 @@ assert (
 # layouts, for two hashes and two depths of the join-split's tree, is
 # estimates/zakura-sizes.tsv, and the most occupied words that each opening profile accepts is
 # estimates/zakura-policy-map.tsv (both by scripts/zakura-sizes.sh). The benchmarks are
-# estimates/zakura-bench.tsv and estimates/zakura-ijs-with-bonsai-lite-bench.tsv (by
-# scripts/zakura-bench.sh). A statement is `plain`, the IronwoodJoinSplit;
-# `ijs_with_bonsai_lite`, the same authorized by a Bonsai Lite signature, which the repository
-# calls its payment statement; or `both`, the latter with its keys also derived from a spending
-# key, which does not select between its two sets of keys.
+# estimates/zakura-bench.tsv and estimates/zakura-ijs-bonsai-lite-only-bench.tsv (by
+# scripts/zakura-bench.sh). There are three statements:
+#   - `plain` is the IronwoodJoinSplit.
+#   - `ijs_bonsai_lite_only` is the same authorized by a Bonsai Lite signature alone, which the
+#     repository calls its payment statement.
+#   - `both` is the payment statement with the option to derive its keys from a spending
+#     key. It is counted with both sets of keys, and without the selection between them.
 ZAKURA_REVISION = "b3d85e74b4a894c9d340ff6a8ff3c2c35a1692c1"
 ZAKURA_PAD_WORDS = 2048
 ZAKURA_VARIANTS = (("blake2s", 32), ("blake2s", 30), ("blake3", 32), ("blake3", 30))
@@ -7839,7 +7841,7 @@ def zakura_bench(name):
 
 
 ZAKURA_BENCH = zakura_bench("zakura-bench.tsv")
-ZAKURA_IJS_WITH_BONSAI_LITE_BENCH = zakura_bench("zakura-ijs-with-bonsai-lite-bench.tsv")
+ZAKURA_IJS_BONSAI_LITE_ONLY_BENCH = zakura_bench("zakura-ijs-bonsai-lite-only-bench.tsv")
 BLAKE2B_BLOCK_BYTES = 128
 HINOKI_RATE_ROWS = [
     r for r in HINOKI_PROFILE_ROWS if all(r[k] == v for k, v in HINOKI_PROFILE.items())
@@ -16926,11 +16928,11 @@ def define_zakura_figures():
     # What the parts occupy, by differences of the counts with BLAKE2s and 32 levels.
     fig(
         "zakura_signature_words",
-        fmt(words("ijs_with_bonsai_lite", blake2s, 2) - words("plain", blake2s, 2)),
+        fmt(words("ijs_bonsai_lite_only", blake2s, 2) - words("plain", blake2s, 2)),
     )
     fig(
         "zakura_sk_words",
-        fmt(words("both", blake2s, 2) - words("ijs_with_bonsai_lite", blake2s, 2)),
+        fmt(words("both", blake2s, 2) - words("ijs_bonsai_lite_only", blake2s, 2)),
     )
     fig(
         "zakura_both_spare",
@@ -16995,29 +16997,30 @@ def define_zakura_figures():
     )
     fig("zakura_depth_pct_js2", pct(ms(bench, js, 2, blake2s), ms(bench, js, 2, ("blake2s", 30))))
 
-    # The statement with Bonsai Lite auth beside the plain one of its size, in rounds of their own.
-    pay = ZAKURA_IJS_WITH_BONSAI_LITE_BENCH
+    # The statement with Bonsai Lite auth alone beside the plain one of its size, in rounds
+    # of their own.
+    pay = ZAKURA_IJS_BONSAI_LITE_ONLY_BENCH
     for notes in (2, 5):
-        plain, payment = pay[js, notes, *blake2s], pay["ijs_with_bonsai_lite", notes, *blake2s]
-        fig(f"zakura_ijs_with_bonsai_lite_{notes}_js_ms", f"{float(plain['prove_mean_ms']):.0f}")
-        fig(f"zakura_ijs_with_bonsai_lite_{notes}_ms", f"{float(payment['prove_mean_ms']):.0f}")
+        plain, payment = pay[js, notes, *blake2s], pay["ijs_bonsai_lite_only", notes, *blake2s]
+        fig(f"zakura_ijs_bonsai_lite_only_{notes}_js_ms", f"{float(plain['prove_mean_ms']):.0f}")
+        fig(f"zakura_ijs_bonsai_lite_only_{notes}_ms", f"{float(payment['prove_mean_ms']):.0f}")
         fig(
-            f"zakura_ijs_with_bonsai_lite_{notes}_pct",
+            f"zakura_ijs_bonsai_lite_only_{notes}_pct",
             pct(float(payment["prove_mean_ms"]), float(plain["prove_mean_ms"])),
         )
         fig(
-            f"zakura_ijs_with_bonsai_lite_{notes}_js_verify",
+            f"zakura_ijs_bonsai_lite_only_{notes}_js_verify",
             f"{float(plain['verify_mean_ms']):.1f}",
         )
         fig(
-            f"zakura_ijs_with_bonsai_lite_{notes}_verify", f"{float(payment['verify_mean_ms']):.1f}"
+            f"zakura_ijs_bonsai_lite_only_{notes}_verify", f"{float(payment['verify_mean_ms']):.1f}"
         )
         fig(
-            f"zakura_ijs_with_bonsai_lite_{notes}_js_kb",
+            f"zakura_ijs_bonsai_lite_only_{notes}_js_kb",
             f"{int(plain['proof_bytes_median']) / 1000:.1f}",
         )
         fig(
-            f"zakura_ijs_with_bonsai_lite_{notes}_kb",
+            f"zakura_ijs_bonsai_lite_only_{notes}_kb",
             f"{int(payment['proof_bytes_median']) / 1000:.1f}",
         )
 
