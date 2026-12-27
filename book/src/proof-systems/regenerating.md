@@ -458,6 +458,40 @@ scripts/hinoki-tree-hash.sh table DIRECTORY REPEAT_DIRECTORY > estimates/hinoki-
 
 The first settings were run twice, and the table's `repeat_ms` is the second run's time.
 
+### The statements' sizes in the Zakura repository
+
+The prototype has moved to the repository zakura-core/common. Its circuits there include a payment,
+which is an IronwoodJoinSplit that a Bonsai Lite signature authorizes. The tables of this section
+are of a clone of that repository at b3d85e74b4a894c9d340ff6a8ff3c2c35a1692c1, with the ten patches
+of [`scripts/patches/zakura/`](../../../ragu-pcs/scripts/patches/zakura/) applied in order. The
+patches add three compiler flags. One hashes the prover's messages and the statements' trees with
+BLAKE3, with vector code that mirrors the repository's own for BLAKE2s. One gives the join-split's
+tree 30 levels. One compiles join-splits of other sizes, and prints what an opening occupies. With
+none of the flags set, the circuits and their keys are the repository's own.
+
+- **The sizes** are [`estimates/zakura-sizes.tsv`](../../../ragu-pcs/estimates/zakura-sizes.tsv),
+  written by [`scripts/zakura-sizes.sh`](../../../ragu-pcs/scripts/zakura-sizes.sh) through
+  [`scripts/zakura-sizes.py`](../../../ragu-pcs/scripts/zakura-sizes.py). It compiles a key for a
+  statement of each number of notes, for each of the two hashes and the two depths. It makes one
+  proof with each key, which it verifies. Nothing is timed. The statements are the
+  IronwoodJoinSplit, the payment, and the payment with its keys also derived from a spending key.
+  The last does not select between its two sets of keys. It counts what a statement that allows
+  either authorization would occupy before that selection.
+- **The map of the opening's policy** is
+  [`estimates/zakura-policy-map.tsv`](../../../ragu-pcs/estimates/zakura-policy-map.tsv), by the
+  same script. A test prints the most occupied words that the prover's constructor of a policy
+  accepts, for each packed length and each of ten opening profiles.
+
+```
+scripts/zakura-sizes.sh build CLONE
+scripts/zakura-sizes.sh count CLONE DIRECTORY
+scripts/zakura-sizes.sh table DIRECTORY > estimates/zakura-sizes.tsv
+scripts/zakura-sizes.sh map CLONE > estimates/zakura-policy-map.tsv
+```
+
+`build` and `count` take the variants to do after their other arguments, so that the four can run
+side by side.
+
 ### The earlier measurement
 
 `HINOKI_EARLIER` and `HINOKI_EARLIER_VERIFY_STAGE_MS` are typed from runs at the earlier revision,

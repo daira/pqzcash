@@ -1,0 +1,1116 @@
+From 43fed62283f20ab705a66b216f5f3729bffe8cf8 Mon Sep 17 00:00:00 2001
+From: Daira-Emma Hopwood <daira@jacaranda.org>
+Date: Sat, 26 Dec 2026 19:15:40 +0000
+Subject: [PATCH 02/10] feat(hinoki): select the hash suite by a compiler flag
+
+The suite module is now one interface over two backends. BLAKE2s, with
+BLAKE2Xs for the streams, is the default, and its behaviour does not
+change: every pinned digest and stored proof still passes.
+
+`--cfg hinoki_hash="blake3"` selects BLAKE3 in its place, to compare
+the two hashes in one prover. It is a compiler flag and not a feature,
+since a feature can be enabled by another crate, and the hash decides
+which proofs verify.
+
+The BLAKE3 backend goes through the `blake3` crate. That crate
+vectorizes the chunks of one long message. So under the flag, on
+AArch64, the commitment's rows, the Merkle parents, the stream output,
+and the proof-of-work searches are hashed one compression at a time.
+The BLAKE2s vector code is not used under the flag.
+
+A personalization is the first eight bytes of a BLAKE3 key. A stream is
+the keyed output of the empty message under a 32-byte root, in blocks
+of 64 bytes. This separation of domains mirrors the BLAKE2s suite's and
+has not been reviewed, so the backend is not for deployment.
+
+Tests that pin BLAKE2s digests, proofs, or nonces are skipped under the
+flag. `HASH_SUITE` names the suite that a build uses.
+
+Co-Authored-By: Claude Mythos 5.2 <noreply@anthropic.com>
+---
+ crates/hinoki/Cargo.toml                      |  11 ++
+ .../src/circuit/binary_circuit/evaluation.rs  |   2 +-
+ .../hinoki/src/circuit/binary_circuit/mod.rs  |   4 +-
+ .../circuit/binary_circuit/repeated_blocks.rs |   4 +-
+ .../circuit/binary_circuit/word_additions.rs  |   4 +-
+ .../src/circuit/relation/separated_binary.rs  |   4 +-
+ .../src/circuit/relation/split_lookup.rs      |   2 +-
+ crates/hinoki/src/instance.rs                 |   2 +-
+ crates/hinoki/src/lib.rs                      |   4 +
+ crates/hinoki/src/pcs/beep/mod.rs             |   4 +-
+ crates/hinoki/src/pcs/commitment.rs           |  73 ++++++---
+ .../src/proof/reductions/binary_sumcheck.rs   |   2 +-
+ .../hinoki/src/proof/reductions/sumcheck.rs   |  26 +++-
+ crates/hinoki/src/proof/tests/aligned.rs      |   2 +
+ .../hinoki/src/proof/tests/binary_circuit.rs  |   6 +
+ crates/hinoki/src/proof/tests/mod.rs          |   4 +
+ crates/hinoki/src/suite.rs                    | 140 ++++++------------
+ crates/hinoki/src/suite/blake2s.rs            | 133 +++++++++++++++++
+ crates/hinoki/src/suite/blake3.rs             | 102 +++++++++++++
+ crates/hinoki/src/transcript/mod.rs           |  36 +++--
+ 20 files changed, 417 insertions(+), 148 deletions(-)
+ create mode 100644 crates/hinoki/src/suite/blake2s.rs
+ create mode 100644 crates/hinoki/src/suite/blake3.rs
+
+diff --git a/crates/hinoki/Cargo.toml b/crates/hinoki/Cargo.toml
+index a32f3a1b..deb109be 100644
+--- a/crates/hinoki/Cargo.toml
++++ b/crates/hinoki/Cargo.toml
+@@ -32,6 +32,10 @@ serde = { version = "1", default-features = false, features = ["alloc", "derive"
+ spin = { version = "0.9", default-features = false, features = ["lazy", "mutex", "spin_mutex"], optional = true }
+ zstd = { version = "0.13", optional = true }
+ 
++# The BLAKE3 suite, which only the compiler flag below selects.
++[target.'cfg(hinoki_hash = "blake3")'.dependencies]
++blake3 = { version = "1.8", default-features = false }
++
+ [dev-dependencies]
+ proptest = "1"
+ 
+@@ -59,3 +63,10 @@ parallel-projection = ["multicore"]
+ # Temporary binary products checked in an experimental masked layer. Using one
+ # changes a circuit's key and proof format, so the circuit's crate has to opt in.
+ unstable-temporary-products = []
++
++# `--cfg hinoki_hash="blake3"` replaces the BLAKE2s suite by BLAKE3, for comparing the two.
++# It is a compiler flag and not a feature, since a feature can be enabled by another crate.
++[lints.rust.unexpected_cfgs]
++level = "warn"
++priority = 0
++check-cfg = ['cfg(hinoki_hash, values("blake3"))']
+diff --git a/crates/hinoki/src/circuit/binary_circuit/evaluation.rs b/crates/hinoki/src/circuit/binary_circuit/evaluation.rs
+index dce1e3a4..550537f9 100644
+--- a/crates/hinoki/src/circuit/binary_circuit/evaluation.rs
++++ b/crates/hinoki/src/circuit/binary_circuit/evaluation.rs
+@@ -995,7 +995,7 @@ mod tests {
+ 
+         // A circuit held as blocks has the digest and witness of its tables.
+         let digest = |circuit: &BinaryCircuit| {
+-            let mut hash = blake2s_simd::State::new();
++            let mut hash = crate::suite::State::new();
+             circuit.absorb(&mut hash);
+             hash.finalize()
+         };
+diff --git a/crates/hinoki/src/circuit/binary_circuit/mod.rs b/crates/hinoki/src/circuit/binary_circuit/mod.rs
+index e8a79201..ac46e9f0 100644
+--- a/crates/hinoki/src/circuit/binary_circuit/mod.rs
++++ b/crates/hinoki/src/circuit/binary_circuit/mod.rs
+@@ -1005,7 +1005,7 @@ impl BinaryCircuit {
+             })
+     }
+ 
+-    pub(crate) fn absorb(&self, hash: &mut blake2s_simd::State) {
++    pub(crate) fn absorb(&self, hash: &mut crate::suite::State) {
+         let hash = &mut crate::transcript::BufferedHasher::new(hash);
+         #[cfg(feature = "std")]
+         if let Some(plan) = self.projection.as_ref() {
+@@ -2190,7 +2190,7 @@ mod tests {
+         builder.bind((2, 3), &[bit]).unwrap();
+         let bound = builder.build().unwrap();
+         let digest = |circuit: &BinaryCircuit| {
+-            let mut hash = blake2s_simd::State::new();
++            let mut hash = crate::suite::State::new();
+             circuit.absorb(&mut hash);
+             hash.finalize()
+         };
+diff --git a/crates/hinoki/src/circuit/binary_circuit/repeated_blocks.rs b/crates/hinoki/src/circuit/binary_circuit/repeated_blocks.rs
+index 6cc771b1..26328217 100644
+--- a/crates/hinoki/src/circuit/binary_circuit/repeated_blocks.rs
++++ b/crates/hinoki/src/circuit/binary_circuit/repeated_blocks.rs
+@@ -352,8 +352,8 @@ mod tests {
+         (g.build().unwrap(), templates)
+     }
+ 
+-    fn digest(circuit: &BinaryCircuit) -> blake2s_simd::Hash {
+-        let mut hash = blake2s_simd::State::new();
++    fn digest(circuit: &BinaryCircuit) -> crate::suite::Digest {
++        let mut hash = crate::suite::State::new();
+         circuit.absorb(&mut hash);
+         hash.finalize()
+     }
+diff --git a/crates/hinoki/src/circuit/binary_circuit/word_additions.rs b/crates/hinoki/src/circuit/binary_circuit/word_additions.rs
+index 6f481cf5..a96bc2b7 100644
+--- a/crates/hinoki/src/circuit/binary_circuit/word_additions.rs
++++ b/crates/hinoki/src/circuit/binary_circuit/word_additions.rs
+@@ -16,7 +16,7 @@ pub(crate) enum Bit {
+ }
+ 
+ impl Bit {
+-    fn absorb(self, hash: &mut blake2s_simd::State) {
++    fn absorb(self, hash: &mut crate::suite::State) {
+         match self {
+             Self::Constant(value) => hash.update(&[u8::from(value)]),
+             Self::Witness { slot, inverted } => hash
+@@ -103,7 +103,7 @@ impl Addition {
+         }
+     }
+ 
+-    pub(super) fn absorb(&self, hash: &mut blake2s_simd::State) {
++    pub(super) fn absorb(&self, hash: &mut crate::suite::State) {
+         for x in [
+             self.width,
+             self.output as usize,
+diff --git a/crates/hinoki/src/circuit/relation/separated_binary.rs b/crates/hinoki/src/circuit/relation/separated_binary.rs
+index 962a2247..31c8772e 100644
+--- a/crates/hinoki/src/circuit/relation/separated_binary.rs
++++ b/crates/hinoki/src/circuit/relation/separated_binary.rs
+@@ -233,9 +233,9 @@ impl SeparatedBinary {
+         Ok(())
+     }
+ 
+-    pub fn absorb(&self, hasher: &mut blake2s_simd::State) {
++    pub fn absorb(&self, hasher: &mut crate::suite::State) {
+         hasher.update(b"separated binary witness v1");
+-        let number = |h: &mut blake2s_simd::State, n: usize| {
++        let number = |h: &mut crate::suite::State, n: usize| {
+             h.update(&(n as u64).to_le_bytes());
+         };
+         number(hasher, self.arithmetic_bits);
+diff --git a/crates/hinoki/src/circuit/relation/split_lookup.rs b/crates/hinoki/src/circuit/relation/split_lookup.rs
+index 37a48848..a5ac5479 100644
+--- a/crates/hinoki/src/circuit/relation/split_lookup.rs
++++ b/crates/hinoki/src/circuit/relation/split_lookup.rs
+@@ -69,7 +69,7 @@ pub(crate) struct SelectionRow {
+ }
+ 
+ impl SplitSelection {
+-    pub(crate) fn absorb(&self, h: &mut blake2s_simd::State) {
++    pub(crate) fn absorb(&self, h: &mut crate::suite::State) {
+         h.update(&(self.rows.len() as u64).to_le_bytes());
+         for coordinates in self.coefficients.iter() {
+             for coefficient in coordinates.iter().flatten() {
+diff --git a/crates/hinoki/src/instance.rs b/crates/hinoki/src/instance.rs
+index c2f1737c..9ea83494 100644
+--- a/crates/hinoki/src/instance.rs
++++ b/crates/hinoki/src/instance.rs
+@@ -63,7 +63,7 @@ impl InstanceShape {
+             })
+     }
+ 
+-    pub(super) fn bind(&self, h: &mut blake2s_simd::State) {
++    pub(super) fn bind(&self, h: &mut crate::suite::State) {
+         h.update(b"BitZ instance shape v1");
+         h.update(&(self.columns.len() as u64).to_le_bytes());
+         for column in &self.columns {
+diff --git a/crates/hinoki/src/lib.rs b/crates/hinoki/src/lib.rs
+index a2fa5b72..bd1ed472 100644
+--- a/crates/hinoki/src/lib.rs
++++ b/crates/hinoki/src/lib.rs
+@@ -39,6 +39,10 @@ mod proof;
+ mod suite;
+ mod transcript;
+ 
++/// The hash suite that this build uses: `blake2s`, or `blake3` under the
++/// compiler flag `--cfg hinoki_hash="blake3"`.
++pub const HASH_SUITE: &str = suite::NAME;
++
+ #[cfg(not(feature = "std"))]
+ use spin::Lazy as LazyLock;
+ /// `std`'s lazily built statics, or `spin`'s without `std`.
+diff --git a/crates/hinoki/src/pcs/beep/mod.rs b/crates/hinoki/src/pcs/beep/mod.rs
+index cc543f3e..7e5bbaa3 100644
+--- a/crates/hinoki/src/pcs/beep/mod.rs
++++ b/crates/hinoki/src/pcs/beep/mod.rs
+@@ -252,7 +252,7 @@ impl Policy {
+         ]
+     }
+ 
+-    pub(crate) fn update_key_digest(&self, digest: &mut blake2s_simd::State) {
++    pub(crate) fn update_key_digest(&self, digest: &mut crate::suite::State) {
+         digest.update(&self.frame());
+         // The occupied words fix each level's code dimension, and with it
+         // the list bounds, work bits and query counts.
+@@ -1246,7 +1246,7 @@ mod tests {
+         // One more final-fold block keeps the frame and changes the schedule.
+         let digest = |data_words| {
+             let policy = Policy::new(13, [4, 7], 13, 3, data_words, Some([12, 10])).unwrap();
+-            let mut state = blake2s_simd::State::new();
++            let mut state = crate::suite::State::new();
+             policy.update_key_digest(&mut state);
+             (policy.frame(), *state.finalize().as_array())
+         };
+diff --git a/crates/hinoki/src/pcs/commitment.rs b/crates/hinoki/src/pcs/commitment.rs
+index cba2f2d9..16116ba1 100644
+--- a/crates/hinoki/src/pcs/commitment.rs
++++ b/crates/hinoki/src/pcs/commitment.rs
+@@ -17,7 +17,8 @@ use crate::{
+ #[cfg(all(
+     target_arch = "aarch64",
+     target_feature = "neon",
+-    target_endian = "little"
++    target_endian = "little",
++    not(hinoki_hash = "blake3")
+ ))]
+ mod batch {
+     pub(super) use crate::transcript::blake2s_neon::{BATCH_SIZE, hash_padded};
+@@ -27,7 +28,11 @@ mod batch {
+     }
+ }
+ 
+-#[cfg(all(target_arch = "x86_64", feature = "merkle-batches"))]
++#[cfg(all(
++    target_arch = "x86_64",
++    feature = "merkle-batches",
++    not(hinoki_hash = "blake3")
++))]
+ mod batch {
+     use blake2s_simd::{PERSONALBYTES, Params, many};
+ 
+@@ -57,9 +62,9 @@ mod batch {
+     }
+ }
+ 
+-pub(crate) type Hash = [u8; blake2s_simd::OUTBYTES];
++pub(crate) type Hash = [u8; crate::suite::OUTBYTES];
+ /// Salts and secret seeds retain their original width.
+-pub(super) type Seed = [u8; blake2s_simd::OUTBYTES];
++pub(super) type Seed = [u8; crate::suite::OUTBYTES];
+ 
+ /// Locks `mutex`, which no holder panics while holding.
+ #[cfg(feature = "std")]
+@@ -612,19 +617,19 @@ fn fused_butterfly_batches(
+ }
+ 
+ // Personalization occupies the parameter block, leaving exactly one block for both children.
+-const _: () = assert!(2 * size_of::<Hash>() == blake2s_simd::BLOCKBYTES);
++const _: () = assert!(2 * size_of::<Hash>() == crate::suite::BLOCKBYTES);
+ 
+-fn tree_domain(personal: &[u8; blake2s_simd::PERSONALBYTES]) -> blake2s_simd::State {
+-    blake2s_simd::Params::new().personal(personal).to_state()
++fn tree_domain(personal: &[u8; crate::suite::PERSONALBYTES]) -> crate::suite::State {
++    crate::suite::personalized(personal)
+ }
+ 
+-const NODE_PERSONAL: &[u8; blake2s_simd::PERSONALBYTES] = b"HinokiN1";
+-const SALTED_LEAF_PERSONAL: &[u8; blake2s_simd::PERSONALBYTES] = b"HinokiA1";
++const NODE_PERSONAL: &[u8; crate::suite::PERSONALBYTES] = b"HinokiN1";
++const SALTED_LEAF_PERSONAL: &[u8; crate::suite::PERSONALBYTES] = b"HinokiA1";
+ 
+-static NODE_HASHER: LazyLock<blake2s_simd::State> = LazyLock::new(|| tree_domain(NODE_PERSONAL));
++static NODE_HASHER: LazyLock<crate::suite::State> = LazyLock::new(|| tree_domain(NODE_PERSONAL));
+ #[cfg(test)]
+-static LEAF_HASHER: LazyLock<blake2s_simd::State> = LazyLock::new(|| tree_domain(b"HinokiL1"));
+-static SALTED_LEAF_HASHER: LazyLock<blake2s_simd::State> =
++static LEAF_HASHER: LazyLock<crate::suite::State> = LazyLock::new(|| tree_domain(b"HinokiL1"));
++static SALTED_LEAF_HASHER: LazyLock<crate::suite::State> =
+     LazyLock::new(|| tree_domain(SALTED_LEAF_PERSONAL));
+ 
+ #[cfg(test)]
+@@ -675,9 +680,14 @@ fn hash_salted_leaves(codeword: &[F], salts: &[Seed], lanes: usize, leaves: &mut
+         all(
+             target_arch = "aarch64",
+             target_feature = "neon",
+-            target_endian = "little"
++            target_endian = "little",
++            not(hinoki_hash = "blake3")
+         ),
+-        all(target_arch = "x86_64", feature = "merkle-batches")
++        all(
++            target_arch = "x86_64",
++            feature = "merkle-batches",
++            not(hinoki_hash = "blake3")
++        )
+     ))]
+     if leaves.len() >= batch::BATCH_SIZE && batch::enabled() {
+         match lanes {
+@@ -705,21 +715,31 @@ fn hash_salted_leaves(codeword: &[F], salts: &[Seed], lanes: usize, leaves: &mut
+     all(
+         target_arch = "aarch64",
+         target_feature = "neon",
+-        target_endian = "little"
++        target_endian = "little",
++        not(hinoki_hash = "blake3")
+     ),
+-    all(target_arch = "x86_64", feature = "merkle-batches")
++    all(
++        target_arch = "x86_64",
++        feature = "merkle-batches",
++        not(hinoki_hash = "blake3")
++    )
+ ))]
+ const fn padded_leaf_bytes(lanes: usize) -> usize {
+-    (size_of::<Seed>() + lanes * size_of::<F>()).next_multiple_of(blake2s_simd::BLOCKBYTES)
++    (size_of::<Seed>() + lanes * size_of::<F>()).next_multiple_of(crate::suite::BLOCKBYTES)
+ }
+ 
+ #[cfg(any(
+     all(
+         target_arch = "aarch64",
+         target_feature = "neon",
+-        target_endian = "little"
++        target_endian = "little",
++        not(hinoki_hash = "blake3")
+     ),
+-    all(target_arch = "x86_64", feature = "merkle-batches")
++    all(
++        target_arch = "x86_64",
++        feature = "merkle-batches",
++        not(hinoki_hash = "blake3")
++    )
+ ))]
+ fn hash_salted_leaves_batched<const LANES: usize, const PADDED: usize>(
+     codeword: &[F],
+@@ -765,12 +785,17 @@ fn hash_parents(children: &[Hash]) -> Vec<Hash> {
+         all(
+             target_arch = "aarch64",
+             target_feature = "neon",
+-            target_endian = "little"
++            target_endian = "little",
++            not(hinoki_hash = "blake3")
+         ),
+-        all(target_arch = "x86_64", feature = "merkle-batches")
++        all(
++            target_arch = "x86_64",
++            feature = "merkle-batches",
++            not(hinoki_hash = "blake3")
++        )
+     ))]
+     if children.len() >= 2 * batch::BATCH_SIZE && batch::enabled() {
+-        use blake2s_simd::BLOCKBYTES;
++        use crate::suite::BLOCKBYTES;
+ 
+         let mut parents = vec![[0; size_of::<Hash>()]; children.len() / 2];
+         let (parents_batch, parents_tail) = parents.as_chunks_mut::<{ batch::BATCH_SIZE }>();
+@@ -818,7 +843,7 @@ pub(super) fn hash_salted_leaf(row: &[F], salt: &Seed) -> Hash {
+     hash_row(hash, row)
+ }
+ 
+-fn hash_row(mut hash: blake2s_simd::State, row: &[F]) -> Hash {
++fn hash_row(mut hash: crate::suite::State, row: &[F]) -> Hash {
+     let mut bytes = [0; 256];
+     for fields in row.chunks(16) {
+         for (&value, dst) in fields.iter().zip(bytes.as_chunks_mut().0) {
+@@ -1093,6 +1118,8 @@ mod tests {
+     use super::*;
+     use crate::binary_field::dot;
+ 
++    // The pinned values are the BLAKE2s suite's.
++    #[cfg(not(hinoki_hash = "blake3"))]
+     #[test]
+     fn merkle_inputs_match_blake2s_256_vectors() {
+         // hashlib.blake2s(bytes(range(64)), person=tag) for HinokiN1 and HinokiA1.
+diff --git a/crates/hinoki/src/proof/reductions/binary_sumcheck.rs b/crates/hinoki/src/proof/reductions/binary_sumcheck.rs
+index f92c72f7..6c2e35f0 100644
+--- a/crates/hinoki/src/proof/reductions/binary_sumcheck.rs
++++ b/crates/hinoki/src/proof/reductions/binary_sumcheck.rs
+@@ -2176,7 +2176,7 @@ mod tests {
+             )
+         };
+         let digest = |c: &BinaryCircuit| {
+-            let mut h = blake2s_simd::State::new();
++            let mut h = crate::suite::State::new();
+             c.absorb(&mut h);
+             h.finalize()
+         };
+diff --git a/crates/hinoki/src/proof/reductions/sumcheck.rs b/crates/hinoki/src/proof/reductions/sumcheck.rs
+index f581c138..51448c76 100644
+--- a/crates/hinoki/src/proof/reductions/sumcheck.rs
++++ b/crates/hinoki/src/proof/reductions/sumcheck.rs
+@@ -43,26 +43,31 @@ pub(in crate::proof) fn sample_eq(transcript: &mut Blake2sTranscript, log: usize
+     (eq_table(&point), low)
+ }
+ 
+-fn work(transcript: &mut Blake2sTranscript) -> blake2s_simd::State {
++fn work(transcript: &mut Blake2sTranscript) -> crate::suite::State {
+     let mut seed = [0; 32];
+     transcript.fill_sampling_bytes(&mut seed);
+     work_from(&seed)
+ }
+ 
+-fn work_from(seed: &[u8; 32]) -> blake2s_simd::State {
++fn work_from(seed: &[u8; 32]) -> crate::suite::State {
+     let mut work = crate::suite::domain(crate::transcript::SUMCHECK_WORK_DOMAIN);
+     work.update(seed);
+     work
+ }
+ 
+-fn valid_work(work: &blake2s_simd::State, nonce: u64) -> bool {
++fn valid_work(work: &crate::suite::State, nonce: u64) -> bool {
+     let digest = work.clone().update(&nonce.to_le_bytes()).finalize();
+     u32::from_le_bytes(digest.as_bytes()[..4].try_into().unwrap()).leading_zeros() >= WORK_BITS
+ }
+ 
+ // The batched searches hash the same message as `work` and return the same
+ // first nonce. The AVX2 search declines when the CPU lacks AVX2.
+-#[cfg(all(feature = "std", target_arch = "x86_64", target_endian = "little"))]
++#[cfg(all(
++    feature = "std",
++    target_arch = "x86_64",
++    target_endian = "little",
++    not(hinoki_hash = "blake3")
++))]
+ fn first_nonce(seed: &[u8; 32]) -> Option<u64> {
+     crate::transcript::blake2s_avx2::first_sumcheck_nonce(seed, WORK_BITS)
+ }
+@@ -70,18 +75,25 @@ fn first_nonce(seed: &[u8; 32]) -> Option<u64> {
+ #[cfg(all(
+     target_arch = "aarch64",
+     target_feature = "neon",
+-    target_endian = "little"
++    target_endian = "little",
++    not(hinoki_hash = "blake3")
+ ))]
+ fn first_nonce(seed: &[u8; 32]) -> Option<u64> {
+     crate::transcript::blake2s_neon::first_sumcheck_nonce(seed, WORK_BITS)
+ }
+ 
+ #[cfg(not(any(
+-    all(feature = "std", target_arch = "x86_64", target_endian = "little"),
++    all(
++        feature = "std",
++        target_arch = "x86_64",
++        target_endian = "little",
++        not(hinoki_hash = "blake3")
++    ),
+     all(
+         target_arch = "aarch64",
+         target_feature = "neon",
+-        target_endian = "little"
++        target_endian = "little",
++        not(hinoki_hash = "blake3")
+     )
+ )))]
+ fn first_nonce(_: &[u8; 32]) -> Option<u64> {
+diff --git a/crates/hinoki/src/proof/tests/aligned.rs b/crates/hinoki/src/proof/tests/aligned.rs
+index f51f25b3..6cdd161b 100644
+--- a/crates/hinoki/src/proof/tests/aligned.rs
++++ b/crates/hinoki/src/proof/tests/aligned.rs
+@@ -373,6 +373,8 @@ fn aligned_keys_reject_proofs_for_the_ungrouped_circuit() {
+ // interleaving or slot packing changes the key, so it must also update these
+ // digests. Keep the proof fixed so a matching change to the prover and
+ // verifier cannot hide format drift.
++// The pinned digests and proof are the BLAKE2s suite's.
++#[cfg(not(hinoki_hash = "blake3"))]
+ #[test]
+ fn aligned_key_digests_and_proof_are_fixed() {
+     let digest = |circuit: &BinaryCircuit| {
+diff --git a/crates/hinoki/src/proof/tests/binary_circuit.rs b/crates/hinoki/src/proof/tests/binary_circuit.rs
+index 64348845..96215a70 100644
+--- a/crates/hinoki/src/proof/tests/binary_circuit.rs
++++ b/crates/hinoki/src/proof/tests/binary_circuit.rs
+@@ -310,6 +310,8 @@ fn separated_word_key() -> HinokiKey {
+ 
+ // Keep the proof for the first word witness fixed
+ // so a matching change to the prover and verifier cannot hide format drift.
++// The pinned digests and proof are the BLAKE2s suite's.
++#[cfg(not(hinoki_hash = "blake3"))]
+ #[test]
+ fn separated_words_verify_the_pinned_proof() {
+     let mut circuit = blake2s_simd::State::new();
+@@ -979,6 +981,8 @@ fn a_stock_key_works_during_a_device_proof() {
+     assert!(key.verify(&[&public], &proof));
+ }
+ 
++// The pinned values are the BLAKE2s suite's.
++#[cfg(not(hinoki_hash = "blake3"))]
+ #[test]
+ fn prepared_verifier_accepts_original_proofs_and_rejects_changed_inputs() {
+     let key = |circuit| {
+@@ -1548,6 +1552,8 @@ fn trailing_temporary_is_rejected_during_construction() {
+ }
+ 
+ // Only input bits 0 and 2 were set. The final public bit is zero.
++// The pinned values are the BLAKE2s suite's.
++#[cfg(not(hinoki_hash = "blake3"))]
+ #[test]
+ fn layered_products_verify_the_pinned_proof() {
+     let circuit = layered_circuit(BinaryCircuitBuilder::new().require_aligned_projection(), 1);
+diff --git a/crates/hinoki/src/proof/tests/mod.rs b/crates/hinoki/src/proof/tests/mod.rs
+index 7d1a68fb..ecd3f75f 100644
+--- a/crates/hinoki/src/proof/tests/mod.rs
++++ b/crates/hinoki/src/proof/tests/mod.rs
+@@ -1,6 +1,8 @@
+ mod aligned;
+ mod binary_circuit;
+ mod indexed_lookup;
++// Every known answer is the BLAKE2s suite's.
++#[cfg(not(hinoki_hash = "blake3"))]
+ mod known_answers;
+ 
+ use super::*;
+@@ -875,6 +877,8 @@ fn private_advice_inlining_keeps_the_public_increment_constraint() {
+     }
+     assert!(key.relation.bits < original.relation.bits);
+     assert_ne!(key.key_digest(), original.key_digest());
++    // The pinned values are the BLAKE2s suite's.
++    #[cfg(not(hinoki_hash = "blake3"))]
+     assert_eq!(
+         key.key_digest(),
+         [
+diff --git a/crates/hinoki/src/suite.rs b/crates/hinoki/src/suite.rs
+index 2f93e2d3..9bd9a8bf 100644
+--- a/crates/hinoki/src/suite.rs
++++ b/crates/hinoki/src/suite.rs
+@@ -1,28 +1,31 @@
+-//! Hinoki BLAKE2s suite. Fixed digests use 32-byte BLAKE2s.
+-//! Variable streams use BLAKE2Xs with unknown output length, as specified in
+-//! https://www.blake2.net/blake2x.pdf sections 2 and 3.
+-use blake2s_simd::{OUTBYTES, Params, State};
++//! Hinoki's hash suite: digests of 32 bytes, and streams of any length.
++//!
++//! The default backend is BLAKE2s, with BLAKE2Xs for the streams. The compiler
++//! flag `--cfg hinoki_hash="blake3"` selects BLAKE3 in its place, to compare
++//! the two hashes in one prover. The choice is a compiler flag and not a
++//! feature: features are additive, so a dependent crate could enable one by
++//! accident, and the hash decides which proofs verify.
++
++#[cfg(not(hinoki_hash = "blake3"))]
++#[path = "suite/blake2s.rs"]
++mod backend;
++#[cfg(hinoki_hash = "blake3")]
++#[path = "suite/blake3.rs"]
++mod backend;
+ 
+-#[cfg(all(
+-    target_arch = "aarch64",
+-    target_feature = "neon",
+-    target_endian = "little"
+-))]
+-use crate::transcript::blake2s_neon::{BATCH_SIZE, blake2xs_four as output_batch};
+-
+-#[cfg(all(
+-    target_arch = "x86_64",
+-    target_feature = "avx2",
+-    feature = "xof-batches"
+-))]
+-const BATCH_SIZE: usize = 8;
++#[cfg(test)]
++pub(crate) use backend::Digest;
++#[cfg(not(hinoki_hash = "blake3"))]
++pub(crate) use backend::UNKNOWN_XOF_LENGTH;
++pub(crate) use backend::{BLOCKBYTES, NAME, OUTBYTES, PERSONALBYTES, State, personalized};
++use backend::{STREAM_BLOCK, STREAM_EXHAUSTED};
+ 
+-pub(super) const PERSONAL: &[u8; 8] = b"HinokiS1";
++pub(super) const PERSONAL: &[u8; PERSONALBYTES] = b"HinokiS1";
+ 
+ /// Prefix each context by its length. Personalization versions these labeled
+ /// digests, and with them each stream that `expand` derives from one.
+ pub(super) fn domain(label: &str) -> State {
+-    let mut state = Params::new().personal(PERSONAL).to_state();
++    let mut state = personalized(PERSONAL);
+     state
+         .update(&(label.len() as u64).to_le_bytes())
+         .update(label.as_bytes());
+@@ -31,71 +34,38 @@ pub(super) fn domain(label: &str) -> State {
+ 
+ /// The calling transcript or mixer has already absorbed the domain and inputs.
+ pub(super) fn expand(state: &State) -> Reader {
+-    Reader::new(&[], state.finalize().as_array())
++    Reader::new(backend::expanded_root(state))
+ }
+ 
+ // A keyed stream carries no personalization. Its label names the suite, so a
+ // new suite version changes `S1` here as well as `PERSONAL`.
+ pub(super) fn salts(seed: &[u8; OUTBYTES]) -> Reader {
+-    Reader::new(seed, b"Hinoki/S1/row-salts")
++    Reader::new(backend::stream_root(seed, b"Hinoki/S1/row-salts"))
+ }
+ pub(super) fn masks(seed: &[u8; OUTBYTES]) -> Reader {
+-    Reader::new(seed, b"Hinoki/S1/field-masks")
++    Reader::new(backend::stream_root(seed, b"Hinoki/S1/field-masks"))
+ }
+ pub(super) fn weights(seed: &[u8; OUTBYTES]) -> Reader {
+-    Reader::new(seed, b"Hinoki/S1/binary-weights")
+-}
+-
+-// The high two bytes of BLAKE2s's 48-bit offset hold the XOF length.
+-// The low four bytes select a 32-byte output block.
+-pub(super) const UNKNOWN_XOF_LENGTH: u16 = u16::MAX;
+-const UNKNOWN: u64 = (UNKNOWN_XOF_LENGTH as u64) << 32;
+-const LIMIT: u64 = (1_u64 << 32) * OUTBYTES as u64;
+-
+-fn output_params(index: u32) -> Params {
+-    let mut params = Params::new();
+-    params
+-        .fanout(0)
+-        .max_depth(0)
+-        .max_leaf_length(OUTBYTES as u32)
+-        .node_offset(UNKNOWN | u64::from(index))
+-        .inner_hash_length(OUTBYTES);
+-    params
++    Reader::new(backend::stream_root(seed, b"Hinoki/S1/binary-weights"))
+ }
+ 
+-// Select SIMD at build time. A runtime check would need a deployment
+-// that shares a single binary across CPUs with different capabilities.
+-#[cfg(all(
+-    target_arch = "x86_64",
+-    target_feature = "avx2",
+-    feature = "xof-batches"
+-))]
+-fn output_batch(root: &[u8; OUTBYTES], index: u32, out: &mut [[u8; OUTBYTES]; BATCH_SIZE]) {
+-    use blake2s_simd::many::{HashManyJob, hash_many};
+-
+-    let mut jobs: [_; BATCH_SIZE] =
+-        core::array::from_fn(|lane| HashManyJob::new(&output_params(index + lane as u32), root));
+-    hash_many(&mut jobs);
+-    for (block, job) in out.iter_mut().zip(jobs) {
+-        *block = *job.to_hash().as_array();
+-    }
+-}
++// A stream has at most 2^32 output blocks.
++const LIMIT: u64 = (1_u64 << 32) * STREAM_BLOCK as u64;
+ 
+ pub(super) struct Reader {
+     root: [u8; OUTBYTES],
+     position: u64,
+     cached: Option<u32>,
+-    block: [u8; OUTBYTES],
++    block: [u8; STREAM_BLOCK],
+ }
+ 
+ impl Reader {
+-    fn new(key: &[u8], message: &[u8]) -> Self {
+-        let root = Params::new().key(key).node_offset(UNKNOWN).hash(message);
++    fn new(root: [u8; OUTBYTES]) -> Self {
+         Self {
+-            root: *root.as_array(),
++            root,
+             position: 0,
+             cached: None,
+-            block: [0; OUTBYTES],
++            block: [0; STREAM_BLOCK],
+         }
+     }
+ 
+@@ -108,44 +78,25 @@ impl Reader {
+         // Internal sizes come from the compiled layout. Never wrap or reuse a block.
+         assert!(
+             out.len() as u64 <= LIMIT - self.position,
+-            "BLAKE2Xs stream exhausted"
++            "{STREAM_EXHAUSTED}"
+         );
+         while !out.is_empty() {
+-            let index = (self.position / OUTBYTES as u64) as u32;
+-            let start = (self.position % OUTBYTES as u64) as usize;
+-            #[cfg(any(
+-                all(
+-                    target_arch = "aarch64",
+-                    target_feature = "neon",
+-                    target_endian = "little"
+-                ),
+-                all(
+-                    target_arch = "x86_64",
+-                    target_feature = "avx2",
+-                    feature = "xof-batches"
+-                )
+-            ))]
+-            if start == 0 && out.len() >= BATCH_SIZE * OUTBYTES {
+-                const BATCH_BYTES: usize = BATCH_SIZE * OUTBYTES;
+-                let (batches, tail) = out.as_chunks_mut::<BATCH_BYTES>();
+-                // The stream bound above ensures the last batch ends within the 32-bit indices.
+-                for (i, batch) in batches.iter_mut().enumerate() {
+-                    output_batch(
+-                        &self.root,
+-                        index + (i * BATCH_SIZE) as u32,
+-                        batch.as_chunks_mut::<OUTBYTES>().0.try_into().unwrap(),
+-                    );
++            let index = (self.position / STREAM_BLOCK as u64) as u32;
++            let start = (self.position % STREAM_BLOCK as u64) as usize;
++            if start == 0 {
++                // The backend writes whole batches of blocks where it has batched code.
++                let written = backend::stream_batches(&self.root, index, out);
++                if written != 0 {
++                    self.position += written as u64;
++                    out = &mut out[written..];
++                    continue;
+                 }
+-                self.position += (batches.len() * BATCH_BYTES) as u64;
+-                out = tail;
+-                continue;
+             }
+             if self.cached != Some(index) {
+-                let hash = output_params(index).hash(&self.root);
+-                self.block = *hash.as_array();
++                self.block = backend::stream_block(&self.root, index);
+                 self.cached = Some(index);
+             }
+-            let len = out.len().min(OUTBYTES - start);
++            let len = out.len().min(STREAM_BLOCK - start);
+             out[..len].copy_from_slice(&self.block[start..start + len]);
+             self.position += len as u64;
+             out = &mut out[len..];
+@@ -165,6 +116,7 @@ impl std::io::Read for Reader {
+ mod tests {
+     use super::*;
+ 
++    #[cfg(not(hinoki_hash = "blake3"))]
+     #[test]
+     fn seeded_streams_match_blake2xs_across_block_boundaries() {
+         // Go x/crypto/blake2s.NewXOF(OutputLengthUnknown, seed), keyed by 00..1f.
+@@ -283,7 +235,7 @@ mod tests {
+     }
+ 
+     #[test]
+-    #[should_panic(expected = "BLAKE2Xs stream exhausted")]
++    #[should_panic(expected = "stream exhausted")]
+     fn cannot_wrap_the_last_block() {
+         let mut stream = salts(&[0; OUTBYTES]);
+         stream.set_position(LIMIT - 1);
+diff --git a/crates/hinoki/src/suite/blake2s.rs b/crates/hinoki/src/suite/blake2s.rs
+new file mode 100644
+index 00000000..6fe4a547
+--- /dev/null
++++ b/crates/hinoki/src/suite/blake2s.rs
+@@ -0,0 +1,133 @@
++//! The BLAKE2s backend of the suite, which is the default. Fixed digests use
++//! 32-byte BLAKE2s. Variable streams use BLAKE2Xs with unknown output length,
++//! as specified in https://www.blake2.net/blake2x.pdf sections 2 and 3.
++#[cfg(test)]
++pub(crate) use blake2s_simd::Hash as Digest;
++use blake2s_simd::Params;
++pub(crate) use blake2s_simd::{BLOCKBYTES, OUTBYTES, PERSONALBYTES, State};
++
++#[cfg(all(
++    target_arch = "aarch64",
++    target_feature = "neon",
++    target_endian = "little"
++))]
++use crate::transcript::blake2s_neon::{BATCH_SIZE, blake2xs_four as output_batch};
++
++#[cfg(all(
++    target_arch = "x86_64",
++    target_feature = "avx2",
++    feature = "xof-batches"
++))]
++const BATCH_SIZE: usize = 8;
++
++/// The suite's name, for a benchmark's record of what it measured.
++pub(crate) const NAME: &str = "blake2s";
++
++/// A stream's output block is one digest.
++pub(super) const STREAM_BLOCK: usize = OUTBYTES;
++pub(super) const STREAM_EXHAUSTED: &str = "BLAKE2Xs stream exhausted";
++
++/// A state that the eight bytes of `personal` separate from every other.
++pub(crate) fn personalized(personal: &[u8; PERSONALBYTES]) -> State {
++    Params::new().personal(personal).to_state()
++}
++
++// The high two bytes of BLAKE2s's 48-bit offset hold the XOF length.
++// The low four bytes select a 32-byte output block.
++pub(crate) const UNKNOWN_XOF_LENGTH: u16 = u16::MAX;
++const UNKNOWN: u64 = (UNKNOWN_XOF_LENGTH as u64) << 32;
++
++fn output_params(index: u32) -> Params {
++    let mut params = Params::new();
++    params
++        .fanout(0)
++        .max_depth(0)
++        .max_leaf_length(OUTBYTES as u32)
++        .node_offset(UNKNOWN | u64::from(index))
++        .inner_hash_length(OUTBYTES);
++    params
++}
++
++/// The root of the stream that `key` and `message` select. The key is empty
++/// or a seed.
++pub(super) fn stream_root(key: &[u8], message: &[u8]) -> [u8; OUTBYTES] {
++    *Params::new()
++        .key(key)
++        .node_offset(UNKNOWN)
++        .hash(message)
++        .as_array()
++}
++
++/// The root of the stream that expands what `state` has absorbed.
++pub(super) fn expanded_root(state: &State) -> [u8; OUTBYTES] {
++    stream_root(&[], state.finalize().as_array())
++}
++
++pub(super) fn stream_block(root: &[u8; OUTBYTES], index: u32) -> [u8; STREAM_BLOCK] {
++    *output_params(index).hash(root).as_array()
++}
++
++// Select SIMD at build time. A runtime check would need a deployment
++// that shares a single binary across CPUs with different capabilities.
++#[cfg(all(
++    target_arch = "x86_64",
++    target_feature = "avx2",
++    feature = "xof-batches"
++))]
++fn output_batch(root: &[u8; OUTBYTES], index: u32, out: &mut [[u8; OUTBYTES]; BATCH_SIZE]) {
++    use blake2s_simd::many::{HashManyJob, hash_many};
++
++    let mut jobs: [_; BATCH_SIZE] =
++        core::array::from_fn(|lane| HashManyJob::new(&output_params(index + lane as u32), root));
++    hash_many(&mut jobs);
++    for (block, job) in out.iter_mut().zip(jobs) {
++        *block = *job.to_hash().as_array();
++    }
++}
++
++/// Write the whole batches of output blocks that `out` has room for, from
++/// block `index` on, and return the number of bytes written. It is zero
++/// where the target has no batched code.
++pub(super) fn stream_batches(root: &[u8; OUTBYTES], index: u32, out: &mut [u8]) -> usize {
++    #[cfg(any(
++        all(
++            target_arch = "aarch64",
++            target_feature = "neon",
++            target_endian = "little"
++        ),
++        all(
++            target_arch = "x86_64",
++            target_feature = "avx2",
++            feature = "xof-batches"
++        )
++    ))]
++    {
++        const BATCH_BYTES: usize = BATCH_SIZE * OUTBYTES;
++        let (batches, _) = out.as_chunks_mut::<BATCH_BYTES>();
++        // The caller's stream bound ensures the last batch ends within the 32-bit indices.
++        for (i, batch) in batches.iter_mut().enumerate() {
++            output_batch(
++                root,
++                index + (i * BATCH_SIZE) as u32,
++                batch.as_chunks_mut::<OUTBYTES>().0.try_into().unwrap(),
++            );
++        }
++        batches.len() * BATCH_BYTES
++    }
++    #[cfg(not(any(
++        all(
++            target_arch = "aarch64",
++            target_feature = "neon",
++            target_endian = "little"
++        ),
++        all(
++            target_arch = "x86_64",
++            target_feature = "avx2",
++            feature = "xof-batches"
++        )
++    )))]
++    {
++        let _ = (root, index, out);
++        0
++    }
++}
+diff --git a/crates/hinoki/src/suite/blake3.rs b/crates/hinoki/src/suite/blake3.rs
+new file mode 100644
+index 00000000..57c7b133
+--- /dev/null
++++ b/crates/hinoki/src/suite/blake3.rs
+@@ -0,0 +1,102 @@
++//! The BLAKE3 backend of the suite, which `--cfg hinoki_hash="blake3"`
++//! selects. It exists to compare the cost of the two hashes in one prover.
++//! Its separation of domains mirrors the BLAKE2s backend's and has not been
++//! reviewed, so it is not for deployment.
++//!
++//! A personalization is the first eight bytes of a BLAKE3 key, and the rest
++//! of the key is zero. A stream is the keyed output of the empty message
++//! under a 32-byte root, in blocks of 64 bytes.
++
++pub(crate) const OUTBYTES: usize = blake3::OUT_LEN;
++pub(crate) const BLOCKBYTES: usize = 64;
++pub(crate) const PERSONALBYTES: usize = 8;
++
++/// The suite's name, for a benchmark's record of what it measured.
++pub(crate) const NAME: &str = "blake3";
++
++/// A stream's output block is one compression's whole output.
++pub(super) const STREAM_BLOCK: usize = 64;
++pub(super) const STREAM_EXHAUSTED: &str = "BLAKE3 stream exhausted";
++
++/// The personalization of the root of a stream that has no key.
++const STREAM_PERSONAL: &[u8; PERSONALBYTES] = b"HinokiX1";
++
++#[derive(Clone)]
++pub(crate) struct State(blake3::Hasher);
++
++#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
++pub(crate) struct Digest([u8; OUTBYTES]);
++
++impl State {
++    // Only tests hash without a personalization.
++    #[cfg(test)]
++    pub(crate) fn new() -> Self {
++        Self(blake3::Hasher::new())
++    }
++
++    pub(crate) fn update(&mut self, input: &[u8]) -> &mut Self {
++        self.0.update(input);
++        self
++    }
++
++    pub(crate) fn finalize(&self) -> Digest {
++        Digest(*self.0.finalize().as_bytes())
++    }
++}
++
++impl Digest {
++    pub(crate) fn as_bytes(&self) -> &[u8] {
++        &self.0
++    }
++
++    pub(crate) fn as_array(&self) -> &[u8; OUTBYTES] {
++        &self.0
++    }
++}
++
++/// The key that stands for a personalization.
++pub(crate) fn personal_key(personal: &[u8; PERSONALBYTES]) -> [u8; blake3::KEY_LEN] {
++    let mut key = [0; blake3::KEY_LEN];
++    key[..PERSONALBYTES].copy_from_slice(personal);
++    key
++}
++
++/// A state that the eight bytes of `personal` separate from every other.
++pub(crate) fn personalized(personal: &[u8; PERSONALBYTES]) -> State {
++    State(blake3::Hasher::new_keyed(&personal_key(personal)))
++}
++
++/// The root of the stream that `key` and `message` select. The key is empty
++/// or a seed.
++pub(super) fn stream_root(key: &[u8], message: &[u8]) -> [u8; OUTBYTES] {
++    if key.is_empty() {
++        return *personalized(STREAM_PERSONAL)
++            .update(message)
++            .finalize()
++            .as_array();
++    }
++    let key = key.try_into().expect("a stream's key is a seed");
++    *blake3::keyed_hash(key, message).as_bytes()
++}
++
++/// The root of the stream that expands what `state` has absorbed. The digest
++/// is the root, since BLAKE3 can extend its own output.
++pub(super) fn expanded_root(state: &State) -> [u8; OUTBYTES] {
++    *state.finalize().as_array()
++}
++
++pub(super) fn stream_block(root: &[u8; OUTBYTES], index: u32) -> [u8; STREAM_BLOCK] {
++    let mut reader = blake3::Hasher::new_keyed(root).finalize_xof();
++    reader.set_position(STREAM_BLOCK as u64 * u64::from(index));
++    let mut block = [0; STREAM_BLOCK];
++    reader.fill(&mut block);
++    block
++}
++
++/// Write the whole batches of output blocks that `out` has room for, from
++/// block `index` on, and return the number of bytes written. This backend
++/// has no batched code, so it is zero.
++pub(super) fn stream_batches(root: &[u8; OUTBYTES], index: u32, out: &mut [u8]) -> usize {
++    let _ = (root, index, out);
++    0
++}
+diff --git a/crates/hinoki/src/transcript/mod.rs b/crates/hinoki/src/transcript/mod.rs
+index 38c3a048..57ad2cf2 100644
+--- a/crates/hinoki/src/transcript/mod.rs
++++ b/crates/hinoki/src/transcript/mod.rs
+@@ -3,7 +3,7 @@
+ use super::binary_field::F128;
+ use alloc::{vec, vec::Vec};
+ 
+-pub(super) struct Blake2sTranscript(blake2s_simd::State);
++pub(super) struct Blake2sTranscript(crate::suite::State);
+ 
+ // Keep the staging buffer at 12.5 KiB even for large opening weight tables.
+ const FIELDS_PER_BATCH: usize = 512;
+@@ -11,12 +11,18 @@ const FIELDS_PER_BATCH: usize = 512;
+ #[cfg(all(
+     target_arch = "aarch64",
+     target_feature = "neon",
+-    target_endian = "little"
++    target_endian = "little",
++    not(hinoki_hash = "blake3")
+ ))]
+ pub(crate) mod blake2s_neon;
+ 
+ // AVX2 is detected at runtime, which needs `std`.
+-#[cfg(all(feature = "std", target_arch = "x86_64", target_endian = "little"))]
++#[cfg(all(
++    feature = "std",
++    target_arch = "x86_64",
++    target_endian = "little",
++    not(hinoki_hash = "blake3")
++))]
+ pub(crate) mod blake2s_avx2;
+ 
+ const WORK_DOMAIN: &str = "Halo2 BitZ opening proof of work v1";
+@@ -90,13 +96,13 @@ impl Blake2sTranscript {
+         (0..count).map(|_| self.field()).collect()
+     }
+ 
+-    fn work_seed(digest: &[u8; 32], bits: u32) -> blake2s_simd::State {
++    fn work_seed(digest: &[u8; 32], bits: u32) -> crate::suite::State {
+         let mut seed = crate::suite::domain(WORK_DOMAIN);
+         seed.update(digest).update(&bits.to_le_bytes());
+         seed
+     }
+ 
+-    fn valid_work(seed: &blake2s_simd::State, nonce: u64, bits: u32) -> bool {
++    fn valid_work(seed: &crate::suite::State, nonce: u64, bits: u32) -> bool {
+         let hash = seed.clone().update(&nonce.to_le_bytes()).finalize();
+         u64::from_le_bytes(hash.as_bytes()[..8].try_into().unwrap()).leading_zeros() >= bits
+     }
+@@ -105,13 +111,19 @@ impl Blake2sTranscript {
+         #[cfg(all(
+             target_arch = "aarch64",
+             target_feature = "neon",
+-            target_endian = "little"
++            target_endian = "little",
++            not(hinoki_hash = "blake3")
+         ))]
+         if (12..=32).contains(&bits) {
+             return blake2s_neon::first_nonce(digest, bits);
+         }
+         // The AVX2 search declines when the CPU lacks AVX2.
+-        #[cfg(all(feature = "std", target_arch = "x86_64", target_endian = "little"))]
++        #[cfg(all(
++            feature = "std",
++            target_arch = "x86_64",
++            target_endian = "little",
++            not(hinoki_hash = "blake3")
++        ))]
+         if (12..=32).contains(&bits)
+             && let Some(nonce) = blake2s_avx2::first_nonce(digest, bits, true)
+         {
+@@ -145,14 +157,14 @@ impl Blake2sTranscript {
+ /// Gathers short writes so that the hasher compresses whole blocks at a time.
+ /// The digest is that of the same bytes written directly.
+ pub(crate) struct BufferedHasher<'a> {
+-    hash: &'a mut blake2s_simd::State,
++    hash: &'a mut crate::suite::State,
+     pending: Vec<u8>,
+ }
+ 
+ impl<'a> BufferedHasher<'a> {
+     const FLUSH_BYTES: usize = 1 << 22;
+ 
+-    pub(crate) fn new(hash: &'a mut blake2s_simd::State) -> Self {
++    pub(crate) fn new(hash: &'a mut crate::suite::State) -> Self {
+         Self {
+             hash,
+             pending: Vec::with_capacity(Self::FLUSH_BYTES + 64),
+@@ -175,7 +187,7 @@ impl<'a> BufferedHasher<'a> {
+     }
+ 
+     /// The hasher, with every byte written so far.
+-    pub(crate) fn hasher(&mut self) -> &mut blake2s_simd::State {
++    pub(crate) fn hasher(&mut self) -> &mut crate::suite::State {
+         self.flush();
+         self.hash
+     }
+@@ -217,6 +229,8 @@ mod tests {
+         let mut verifier = Blake2sTranscript::new();
+         verifier.absorb_slice(b"abc");
+         let nonce = prover.grind(12);
++        // The pinned values are the BLAKE2s suite's.
++        #[cfg(not(hinoki_hash = "blake3"))]
+         assert_eq!(nonce, 908);
+         assert!(verifier.check_work(nonce - 1, 12).is_none());
+         assert!(verifier.check_work(nonce, 13).is_none());
+@@ -261,6 +275,8 @@ mod tests {
+ 
+     // Python hashlib.blake2s with Go x/crypto/blake2s.NewXOF in unknown-length mode.
+     // BLAKE2s/BLAKE2Xs vector for 513 individual little-endian fields.
++    // The pinned values are the BLAKE2s suite's.
++    #[cfg(not(hinoki_hash = "blake3"))]
+     #[test]
+     fn batched_fields_match_pinned_challenges() {
+         let mut transcript = Blake2sTranscript::new();
+-- 
+2.55.0
+

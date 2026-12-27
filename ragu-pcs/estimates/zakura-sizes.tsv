@@ -1,0 +1,242 @@
+hash	levels	statement	profile	notes	rows	accepted	reason	packed_log	data_words	message_end	first_queries	second_queries	views	proof_bytes
+blake2s	32	plain	6-8~14-10,3,18	2	14	yes		16	30916	33024	32	25	1039	60052
+blake2s	32	plain	6-8~14-10,3,18	3	14	yes		16	43737	45824	35	27	1201	65568
+blake2s	32	plain	6-8~14-10,3,18	4	14	yes		16	56512	58624	37	28	1340	69226
+blake2s	32	plain	6-8~14-10,3,18	5	14	yes		17	69332	71424	33	26	1366	71030
+blake2s	32	plain	6-8~14-10,3,18	6	14	no	rows							
+blake2s	32	plain	6-8~14-10,3,18	6	15	yes		17	82105	84224	34	26	1482	73422
+blake2s	32	plain	6-8~14-10,3,18	7	14	no	rows							
+blake2s	32	plain	6-8~14-10,3,18	7	15	yes		17	94880	97024	35	27	1605	76856
+blake2s	32	plain	6-8~14-10,3,18	8	14	no	rows							
+blake2s	32	plain	6-8~14-10,3,18	8	15	yes		17	107653	109824	36	28	1728	79904
+blake2s	32	plain	6-8~14-10,3,18	9	14	no	rows							
+blake2s	32	plain	6-8~14-10,3,18	9	15	yes		17	120425	122496	37	28	1843	82056
+blake2s	32	plain	6-8~14-10,3,18	10	14	no	rows							
+blake2s	32	plain	6-8~14-10,3,18	10	15	yes		18	133246	135296	32	25	1844	81348
+blake2s	32	plain	6-8~14-10,3,18	11	14	no	rows							
+blake2s	32	plain	6-8~14-10,3,18	11	15	no	rows							
+blake2s	32	plain	6-8~14-10,3,18	11	16	yes		18	146019	148096	33	26	1967	85132
+blake2s	32	payment	6-8~14-10,3,18	2	16	yes		16	62280	64384	37	28	1385	70096
+blake2s	32	payment	6-8~14-10,3,18	3	16	yes		17	75101	77184	33	26	1411	71260
+blake2s	32	payment	6-8~14-10,3,18	4	16	yes		17	87874	89984	34	27	1534	74692
+blake2s	32	payment	6-8~14-10,3,18	5	16	yes		17	100656	102784	35	27	1650	77732
+blake2s	32	payment	6-8~14-10,3,18	6	16	yes		17	113429	115584	36	28	1773	80076
+blake2s	32	payment	6-8~14-10,3,18	7	16	yes		17	126202	128256	37	28	1888	83092
+blake2s	32	payment	6-8~14-10,3,18	8	16	yes		18	139014	141184	33	26	1913	83466
+blake2s	32	payment	6-8~14-10,3,18	9	16	yes		18	151787	153856	33	26	2012	85426
+blake2s	32	payment	6-8~14-10,3,18	10	16	no	policy							
+blake2s	32	payment	6-8~14-10,3,18	11	16	no	policy							
+blake2s	32	payment	6-8~14-10,4,18	15	16	yes		18	228433	230656	36	28	2009	88714
+blake2s	32	payment	6-8~14-10,4,18	16	16	no	policy							
+blake2s	32	payment	6-8~14-10,4,18	17	16	no	policy							
+blake2s	32	payment	6-8~14-10,4,18	18	16	no	domain							
+blake2s	32	payment	6-8~14-10,4,18	19	16	no	domain							
+blake2s	32	payment	6-8~14-10,4,18	20	16	no	domain							
+blake2s	32	payment	7-8~14-10,4,18	17	16	yes		18	253979	256256	32	28	2045	88986
+blake2s	32	payment	7-8~14-10,4,18	18	16	no	domain							
+blake2s	32	payment	7-8~14-10,4,18	19	16	no	domain							
+blake2s	32	payment	7-8~14-10,4,18	20	16	no	domain							
+blake2s	32	payment	7-8~14-10,4,24	17	16	yes		18	253979	256256	30	27	1998	86922
+blake2s	32	payment	7-8~14-10,4,24	18	16	no	domain							
+blake2s	32	payment	7-8~14-10,4,24	19	16	no	domain							
+blake2s	32	payment	7-8~14-10,4,24	20	16	no	domain							
+blake2s	32	both	6-8~14-10,3,18	2	16	yes		16	63457	65536	38	28	1410	71476
+blake2s	32	both	6-8~14-10,3,18	3	16	yes		17	76278	78336	33	26	1420	72064
+blake2s	32	both	6-8~14-10,3,18	4	16	yes		17	89050	91136	35	27	1559	75528
+blake2s	32	both	6-8~14-10,3,18	5	16	yes		17	101833	103936	36	27	1675	78088
+blake2s	32	both	6-8~14-10,3,18	6	16	yes		17	114606	116736	37	28	1798	81328
+blake2s	32	both	6-8~14-10,3,18	7	16	yes		17	127378	129536	37	28	1898	82984
+blake2s	32	both	6-8~14-10,3,18	8	16	yes		18	140191	142336	33	26	1922	83758
+blake2s	32	both	6-8~14-10,3,18	9	16	yes		18	152964	155136	33	26	2022	86182
+blake2s	32	both	6-8~14-10,3,18	10	16	no	policy							
+blake2s	32	both	6-8~14-10,3,18	11	16	no	policy							
+blake2s	32	both	6-8~14-10,4,18	15	16	yes		18	230124	232192	36	28	2015	89202
+blake2s	32	both	6-8~14-10,4,18	16	16	no	policy							
+blake2s	32	both	6-8~14-10,4,18	17	16	no	policy							
+blake2s	32	both	6-8~14-10,4,18	18	16	no	domain							
+blake2s	32	both	6-8~14-10,4,18	19	16	no	domain							
+blake2s	32	both	6-8~14-10,4,18	20	16	no	domain							
+blake2s	32	both	7-8~14-10,4,18	16	16	yes		18	242897	244992	32	28	2001	88426
+blake2s	32	both	7-8~14-10,4,18	17	16	no	policy							
+blake2s	32	both	7-8~14-10,4,18	18	16	no	domain							
+blake2s	32	both	7-8~14-10,4,18	19	16	no	domain							
+blake2s	32	both	7-8~14-10,4,18	20	16	no	domain							
+blake2s	32	both	7-8~14-10,4,24	17	16	yes		18	255669	257792	30	27	2004	87090
+blake2s	32	both	7-8~14-10,4,24	18	16	no	domain							
+blake2s	32	both	7-8~14-10,4,24	19	16	no	domain							
+blake2s	32	both	7-8~14-10,4,24	20	16	no	domain							
+blake2s	30	plain	6-8~14-10,3,18	2	14	yes		15	30426	32512	37	28	1134	63428
+blake2s	30	plain	6-8~14-10,3,18	3	14	yes		16	43001	45056	34	27	1179	65152
+blake2s	30	plain	6-8~14-10,3,18	4	14	yes		16	55531	57600	36	28	1316	68778
+blake2s	30	plain	6-8~14-10,3,18	5	14	yes		17	68106	70272	33	26	1357	70310
+blake2s	30	plain	6-8~14-10,3,18	6	14	no	rows							
+blake2s	30	plain	6-8~14-10,3,18	6	15	yes		17	80633	82688	34	26	1470	72110
+blake2s	30	plain	6-8~14-10,3,18	7	14	no	rows							
+blake2s	30	plain	6-8~14-10,3,18	7	15	yes		17	93163	95232	35	27	1591	76088
+blake2s	30	plain	6-8~14-10,3,18	8	14	no	rows							
+blake2s	30	plain	6-8~14-10,3,18	8	15	yes		17	105690	107776	36	27	1705	78832
+blake2s	30	plain	6-8~14-10,3,18	9	14	no	rows							
+blake2s	30	plain	6-8~14-10,3,18	9	15	yes		17	118218	120320	37	28	1826	81496
+blake2s	30	plain	6-8~14-10,3,18	10	14	no	rows							
+blake2s	30	plain	6-8~14-10,3,18	10	15	yes		18	130755	132864	32	25	1825	81096
+blake2s	30	plain	6-8~14-10,3,18	11	14	no	rows							
+blake2s	30	plain	6-8~14-10,3,18	11	15	no	rows							
+blake2s	30	plain	6-8~14-10,3,18	11	16	yes		18	143321	145408	33	26	1946	84668
+blake2s	30	payment	6-8~14-10,3,18	2	16	yes		16	61790	63872	37	28	1381	70032
+blake2s	30	payment	6-8~14-10,3,18	3	16	yes		17	74365	76416	33	26	1405	71036
+blake2s	30	payment	6-8~14-10,3,18	4	16	yes		17	86893	88960	34	27	1526	74756
+blake2s	30	payment	6-8~14-10,3,18	5	16	yes		17	99430	101504	35	27	1640	77092
+blake2s	30	payment	6-8~14-10,3,18	6	16	yes		17	111957	114048	36	28	1761	80716
+blake2s	30	payment	6-8~14-10,3,18	7	16	yes		17	124485	126592	37	28	1875	82468
+blake2s	30	payment	6-8~14-10,3,18	8	16	yes		18	137052	139136	33	26	1897	83786
+blake2s	30	payment	6-8~14-10,3,18	9	16	yes		18	149580	151680	33	26	1995	85314
+blake2s	30	payment	6-8~14-10,3,18	10	16	no	policy							
+blake2s	30	payment	6-8~14-10,3,18	11	16	no	policy							
+blake2s	30	payment	6-8~14-10,4,18	15	16	yes		18	224754	226816	36	28	1994	88858
+blake2s	30	payment	6-8~14-10,4,18	16	16	no	policy							
+blake2s	30	payment	6-8~14-10,4,18	17	16	no	policy							
+blake2s	30	payment	6-8~14-10,4,18	18	16	no	policy							
+blake2s	30	payment	6-8~14-10,4,18	19	16	no	domain							
+blake2s	30	payment	6-8~14-10,4,18	20	16	no	domain							
+blake2s	30	payment	7-8~14-10,4,18	17	16	yes		18	249809	251904	32	28	2028	88682
+blake2s	30	payment	7-8~14-10,4,18	18	16	no	policy							
+blake2s	30	payment	7-8~14-10,4,18	19	16	no	domain							
+blake2s	30	payment	7-8~14-10,4,18	20	16	no	domain							
+blake2s	30	payment	7-8~14-10,4,24	17	16	yes		18	249809	251904	30	27	1981	86938
+blake2s	30	payment	7-8~14-10,4,24	18	16	no	policy							
+blake2s	30	payment	7-8~14-10,4,24	19	16	no	domain							
+blake2s	30	payment	7-8~14-10,4,24	20	16	no	domain							
+blake2s	30	both	6-8~14-10,3,18	2	16	yes		16	62966	65024	37	28	1390	70356
+blake2s	30	both	6-8~14-10,3,18	3	16	yes		17	75542	77696	33	26	1415	72240
+blake2s	30	both	6-8~14-10,3,18	4	16	yes		17	88069	90240	34	27	1536	74328
+blake2s	30	both	6-8~14-10,3,18	5	16	yes		17	100607	102656	35	27	1649	77032
+blake2s	30	both	6-8~14-10,3,18	6	16	yes		17	113134	115200	36	28	1770	80496
+blake2s	30	both	6-8~14-10,3,18	7	16	yes		17	125661	127744	37	28	1884	82888
+blake2s	30	both	6-8~14-10,3,18	8	16	yes		18	138229	140288	33	26	1906	83950
+blake2s	30	both	6-8~14-10,3,18	9	16	yes		18	150756	152832	33	26	2004	85478
+blake2s	30	both	6-8~14-10,3,18	10	16	no	policy							
+blake2s	30	both	6-8~14-10,3,18	11	16	no	policy							
+blake2s	30	both	6-8~14-10,4,18	15	16	yes		18	226445	228608	36	28	2001	89266
+blake2s	30	both	6-8~14-10,4,18	16	16	no	policy							
+blake2s	30	both	6-8~14-10,4,18	17	16	no	policy							
+blake2s	30	both	6-8~14-10,4,18	18	16	no	domain							
+blake2s	30	both	6-8~14-10,4,18	19	16	no	domain							
+blake2s	30	both	6-8~14-10,4,18	20	16	no	domain							
+blake2s	30	both	7-8~14-10,4,18	17	16	yes		18	251500	253696	32	28	2035	89346
+blake2s	30	both	7-8~14-10,4,18	18	16	no	domain							
+blake2s	30	both	7-8~14-10,4,18	19	16	no	domain							
+blake2s	30	both	7-8~14-10,4,18	20	16	no	domain							
+blake2s	30	both	7-8~14-10,4,24	17	16	yes		18	251500	253696	30	27	1988	87058
+blake2s	30	both	7-8~14-10,4,24	18	16	no	domain							
+blake2s	30	both	7-8~14-10,4,24	19	16	no	domain							
+blake2s	30	both	7-8~14-10,4,24	20	16	no	domain							
+blake3	32	plain	6-8~14-10,3,18	2	14	yes		15	28616	30720	37	28	1120	62370
+blake3	32	plain	6-8~14-10,3,18	3	14	yes		16	40290	42368	34	26	1151	64480
+blake3	32	plain	6-8~14-10,3,18	4	14	yes		16	51915	54016	36	27	1281	67514
+blake3	32	plain	6-8~14-10,3,18	5	14	yes		17	63549	65664	32	25	1298	68810
+blake3	32	plain	6-8~14-10,3,18	6	14	no	rows							
+blake3	32	plain	6-8~14-10,3,18	6	15	yes		17	75211	77312	33	26	1412	72206
+blake3	32	plain	6-8~14-10,3,18	7	14	no	rows							
+blake3	32	plain	6-8~14-10,3,18	7	15	yes		17	86834	88960	34	27	1526	74918
+blake3	32	plain	6-8~14-10,3,18	8	14	no	rows							
+blake3	32	plain	6-8~14-10,3,18	8	15	yes		17	98460	100608	35	27	1633	77008
+blake3	32	plain	6-8~14-10,3,18	9	14	no	rows							
+blake3	32	plain	6-8~14-10,3,18	9	15	yes		17	110084	112256	36	28	1747	79592
+blake3	32	plain	6-8~14-10,3,18	10	14	no	rows							
+blake3	32	plain	6-8~14-10,3,18	10	15	yes		17	121717	123776	37	28	1853	82600
+blake3	32	plain	6-8~14-10,3,18	11	14	no	rows							
+blake3	32	plain	6-8~14-10,3,18	11	15	no	rows							
+blake3	32	plain	6-8~14-10,3,18	11	16	yes		18	133379	135552	32	25	1846	82332
+blake3	32	payment	6-8~14-10,3,18	2	16	yes		16	59982	62080	37	28	1367	70128
+blake3	32	payment	6-8~14-10,3,18	3	16	yes		17	71654	73728	33	26	1384	70764
+blake3	32	payment	6-8~14-10,3,18	4	16	yes		17	83277	85376	34	26	1491	73428
+blake3	32	payment	6-8~14-10,3,18	5	16	yes		17	94911	97024	35	27	1605	77076
+blake3	32	payment	6-8~14-10,3,18	6	16	yes		17	106535	108672	36	27	1712	78780
+blake3	32	payment	6-8~14-10,3,18	7	16	yes		17	118158	120320	37	28	1826	81684
+blake3	32	payment	6-8~14-10,3,18	8	16	yes		18	129782	131840	32	25	1817	80988
+blake3	32	payment	6-8~14-10,3,18	9	16	yes		18	141443	143616	33	26	1932	84464
+blake3	32	payment	6-8~14-10,3,18	10	16	yes		18	153079	155136	33	26	2022	86066
+blake3	32	payment	6-8~14-10,3,18	11	16	no	policy							
+blake3	32	payment	6-8~14-10,4,18	17	16	yes		18	234444	236544	37	28	2048	90506
+blake3	32	payment	6-8~14-10,4,18	18	16	no	policy							
+blake3	32	payment	6-8~14-10,4,18	19	16	no	policy							
+blake3	32	payment	6-8~14-10,4,18	20	16	no	domain							
+blake3	32	payment	7-8~14-10,4,18	18	16	yes		18	246068	248320	32	28	2014	88002
+blake3	32	payment	7-8~14-10,4,18	19	16	no	policy							
+blake3	32	payment	7-8~14-10,4,18	20	16	no	domain							
+blake3	32	payment	7-8~14-10,4,24	19	16	yes		18	257702	259840	30	27	2012	88322
+blake3	32	payment	7-8~14-10,4,24	20	16	no	domain							
+blake3	32	both	6-8~14-10,3,18	2	16	yes		16	61159	63232	37	28	1376	70356
+blake3	32	both	6-8~14-10,3,18	3	16	yes		17	72830	74880	33	26	1393	70960
+blake3	32	both	6-8~14-10,3,18	4	16	yes		17	84454	86528	34	26	1500	73624
+blake3	32	both	6-8~14-10,3,18	5	16	yes		17	96088	98176	35	27	1614	77208
+blake3	32	both	6-8~14-10,3,18	6	16	yes		17	107711	109824	36	28	1728	79920
+blake3	32	both	6-8~14-10,3,18	7	16	yes		17	119335	121472	37	28	1835	82040
+blake3	32	both	6-8~14-10,3,18	8	16	yes		18	130958	133120	32	25	1827	80976
+blake3	32	both	6-8~14-10,3,18	9	16	yes		18	142620	144768	33	26	1941	84084
+blake3	32	both	6-8~14-10,3,18	10	16	yes		18	154256	156416	33	26	2032	86566
+blake3	32	both	6-8~14-10,3,18	11	16	no	policy							
+blake3	32	both	6-8~14-10,4,18	16	16	yes		18	224511	226560	36	28	1993	89290
+blake3	32	both	6-8~14-10,4,18	17	16	no	policy							
+blake3	32	both	6-8~14-10,4,18	18	16	no	policy							
+blake3	32	both	6-8~14-10,4,18	19	16	no	policy							
+blake3	32	both	6-8~14-10,4,18	20	16	no	domain							
+blake3	32	both	7-8~14-10,4,18	18	16	yes		18	247759	249856	32	28	2020	89290
+blake3	32	both	7-8~14-10,4,18	19	16	no	policy							
+blake3	32	both	7-8~14-10,4,18	20	16	no	domain							
+blake3	32	both	7-8~14-10,4,24	19	16	yes		18	259392	261632	30	27	2019	88442
+blake3	32	both	7-8~14-10,4,24	20	16	no	domain							
+blake3	30	plain	6-8~14-10,3,18	2	14	yes		15	28265	30336	37	28	1117	62418
+blake3	30	plain	6-8~14-10,3,18	3	14	yes		16	39763	41856	34	26	1147	63840
+blake3	30	plain	6-8~14-10,3,18	4	14	yes		16	51211	53376	36	27	1276	67976
+blake3	30	plain	6-8~14-10,3,18	5	14	yes		16	62671	64768	37	28	1388	70570
+blake3	30	plain	6-8~14-10,3,18	6	14	no	rows							
+blake3	30	plain	6-8~14-10,3,18	6	15	yes		17	74157	76288	33	26	1404	72206
+blake3	30	plain	6-8~14-10,3,18	7	14	no	rows							
+blake3	30	plain	6-8~14-10,3,18	7	15	yes		17	85605	87680	34	27	1516	75046
+blake3	30	plain	6-8~14-10,3,18	8	14	no	rows							
+blake3	30	plain	6-8~14-10,3,18	8	15	yes		17	97053	99200	35	27	1622	76510
+blake3	30	plain	6-8~14-10,3,18	9	14	no	rows							
+blake3	30	plain	6-8~14-10,3,18	9	15	yes		17	108503	110592	36	28	1734	80472
+blake3	30	plain	6-8~14-10,3,18	10	14	no	rows							
+blake3	30	plain	6-8~14-10,3,18	10	15	yes		17	119961	122112	37	28	1840	81880
+blake3	30	plain	6-8~14-10,3,18	11	14	no	rows							
+blake3	30	plain	6-8~14-10,3,18	11	15	no	rows							
+blake3	30	plain	6-8~14-10,3,18	11	16	yes		18	131409	133504	32	25	1830	80496
+blake3	30	payment	6-8~14-10,3,18	2	16	yes		16	59631	61696	37	28	1364	69792
+blake3	30	payment	6-8~14-10,3,18	3	16	yes		17	71127	73216	33	26	1380	70828
+blake3	30	payment	6-8~14-10,3,18	4	16	yes		17	82575	84736	34	26	1486	73444
+blake3	30	payment	6-8~14-10,3,18	5	16	yes		17	94033	96128	35	27	1598	76452
+blake3	30	payment	6-8~14-10,3,18	6	16	yes		17	105481	107648	36	27	1704	79548
+blake3	30	payment	6-8~14-10,3,18	7	16	yes		17	116929	119040	37	28	1816	81876
+blake3	30	payment	6-8~14-10,3,18	8	16	yes		17	128377	130432	37	28	1905	83612
+blake3	30	payment	6-8~14-10,3,18	9	16	yes		18	139863	141952	33	26	1919	84384
+blake3	30	payment	6-8~14-10,3,18	10	16	yes		18	151323	153472	33	26	2009	85186
+blake3	30	payment	6-8~14-10,3,18	11	16	no	policy							
+blake3	30	payment	6-8~14-10,4,18	17	16	yes		18	231459	233728	37	28	2037	90042
+blake3	30	payment	6-8~14-10,4,18	18	16	no	policy							
+blake3	30	payment	6-8~14-10,4,18	19	16	no	policy							
+blake3	30	payment	6-8~14-10,4,18	20	16	no	domain							
+blake3	30	payment	7-8~14-10,4,18	19	16	yes		18	254365	256512	32	28	2046	90050
+blake3	30	payment	7-8~14-10,4,18	20	16	no	domain							
+blake3	30	payment	7-8~14-10,4,24	19	16	yes		18	254365	256512	30	27	1999	87634
+blake3	30	payment	7-8~14-10,4,24	20	16	no	domain							
+blake3	30	both	6-8~14-10,3,18	2	16	yes		16	60807	62976	37	28	1374	69780
+blake3	30	both	6-8~14-10,3,18	3	16	yes		17	72303	74368	33	26	1389	71632
+blake3	30	both	6-8~14-10,3,18	4	16	yes		17	83751	85888	34	26	1495	73992
+blake3	30	both	6-8~14-10,3,18	5	16	yes		17	95209	97280	35	27	1607	76520
+blake3	30	both	6-8~14-10,3,18	6	16	yes		17	106657	108800	36	28	1720	79152
+blake3	30	both	6-8~14-10,3,18	7	16	yes		17	118105	120192	37	28	1825	81656
+blake3	30	both	6-8~14-10,3,18	8	16	yes		18	129553	131712	32	25	1816	80320
+blake3	30	both	6-8~14-10,3,18	9	16	yes		18	141039	143104	33	26	1928	83876
+blake3	30	both	6-8~14-10,3,18	10	16	yes		18	152499	154624	33	26	2018	86598
+blake3	30	both	6-8~14-10,3,18	11	16	no	policy							
+blake3	30	both	6-8~14-10,4,18	17	16	yes		18	233149	235264	37	28	2043	90722
+blake3	30	both	6-8~14-10,4,18	18	16	no	policy							
+blake3	30	both	6-8~14-10,4,18	19	16	no	policy							
+blake3	30	both	6-8~14-10,4,18	20	16	no	domain							
+blake3	30	both	7-8~14-10,4,18	18	16	yes		18	244597	246784	32	28	2008	89098
+blake3	30	both	7-8~14-10,4,18	19	16	no	policy							
+blake3	30	both	7-8~14-10,4,18	20	16	no	domain							
+blake3	30	both	7-8~14-10,4,24	19	16	yes		18	256055	258304	30	27	2006	87114
+blake3	30	both	7-8~14-10,4,24	20	16	no	domain							

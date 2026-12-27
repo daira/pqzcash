@@ -1,0 +1,135 @@
+From 542323a82125768ab537e878e62146b3b19dd589 Mon Sep 17 00:00:00 2001
+From: Daira-Emma Hopwood <daira@jacaranda.org>
+Date: Sat, 26 Dec 2026 23:41:15 +0000
+Subject: [PATCH 09/10] feat(hinoki): an opening policy's sizes and limits
+ under the sizes flag
+
+Under `--cfg ironwood_sizes`, a policy prints a line when HINOKI_COUNT
+is set in the environment. The line has its packed length, its
+occupied words, where its message ends, its query counts, and how many
+values it discloses. The size search reads it.
+
+An ignored test prints the most occupied words that a policy accepts,
+for each packed length from 2^15 to 2^18 and ten variants of the
+join-split's profile. Up to 2^17 every variant accepts the whole
+domain. At 2^18 the join-split's profile accepts 156,032 words of
+260,096. Only the two variants with a first rate of 1/128, a second
+fold of 16, and 24 bits of query grinding accept them all.
+
+Co-Authored-By: Claude Mythos 5.2 <noreply@anthropic.com>
+---
+ crates/hinoki/Cargo.toml          |  6 ++-
+ crates/hinoki/src/pcs/beep/mod.rs | 76 +++++++++++++++++++++++++++++++
+ 2 files changed, 81 insertions(+), 1 deletion(-)
+
+diff --git a/crates/hinoki/Cargo.toml b/crates/hinoki/Cargo.toml
+index deb109be..af6d737d 100644
+--- a/crates/hinoki/Cargo.toml
++++ b/crates/hinoki/Cargo.toml
+@@ -69,4 +69,8 @@ unstable-temporary-products = []
+ [lints.rust.unexpected_cfgs]
+ level = "warn"
+ priority = 0
+-check-cfg = ['cfg(hinoki_hash, values("blake3"))']
++check-cfg = [
++    'cfg(hinoki_hash, values("blake3"))',
++    # Prints what an opening policy occupies, to find where each size of statement fits.
++    'cfg(ironwood_sizes)',
++]
+diff --git a/crates/hinoki/src/pcs/beep/mod.rs b/crates/hinoki/src/pcs/beep/mod.rs
+index 7e5bbaa3..f8ff691e 100644
+--- a/crates/hinoki/src/pcs/beep/mod.rs
++++ b/crates/hinoki/src/pcs/beep/mod.rs
+@@ -133,6 +133,23 @@ impl Policy {
+         {
+             return None;
+         }
++        // For the size search: what a policy occupies, when the environment asks.
++        #[cfg(all(feature = "std", ironwood_sizes))]
++        if std::env::var_os("HINOKI_COUNT").is_some() {
++            std::eprintln!(
++                "count policy packed_log={} data_words={} message_end={} final_lanes={} \
++                 queries={}+{} positions={}+{} views={}",
++                packed_log,
++                data_words,
++                layout.message_end(),
++                layout.final_lanes,
++                initial.queries,
++                next.queries,
++                initial.positions,
++                next.positions,
++                policy.view_count(),
++            );
++        }
+         Some(policy)
+     }
+ 
+@@ -1078,6 +1095,65 @@ pub(super) fn verify(policy: &Policy, claim: PackedClaim<'_>, proof: &[u8]) -> b
+ mod tests {
+     use super::*;
+ 
++    /// Prints, for each packed length and each variant of the join-split's profile, the
++    /// most occupied words that the policy accepts, with that policy's query counts, the
++    /// words of its final message, and the values that it discloses. A policy is refused
++    /// when it would disclose more values than the mask has pad words.
++    #[cfg(ironwood_sizes)]
++    #[test]
++    #[ignore = "prints a map for the size search"]
++    fn opening_policy_map() {
++        // The rates, the second fold, the query grinding, and the Johnson slacks.
++        let variants: [([usize; 2], usize, usize, [u8; 2]); 10] = [
++            ([6, 8], 3, 18, [14, 10]),
++            ([6, 8], 4, 18, [14, 10]),
++            ([7, 8], 3, 18, [14, 10]),
++            ([7, 8], 4, 18, [14, 10]),
++            ([6, 7], 4, 18, [14, 10]),
++            ([6, 8], 4, 18, [14, 14]),
++            ([6, 8], 3, 24, [14, 10]),
++            ([6, 8], 4, 24, [14, 10]),
++            ([7, 8], 4, 24, [14, 10]),
++            ([7, 8], 4, 24, [14, 14]),
++        ];
++        std::eprintln!(
++            "map\tpacked_log\tprofile\tdomain_words\taccepted_words\tqueries\t\
++             final_words\tviews"
++        );
++        for packed_log in [15usize, 16, 17, 18] {
++            let domain = (1usize << packed_log) - compact_mask::PAD_WORDS;
++            for (rates, fold, work, slacks) in variants {
++                // Whether a policy is accepted depends on its whole final-fold blocks.
++                let lanes = 1usize << (FIRST_FOLD_LOG + fold);
++                let accepted = (1..=domain / lanes).rev().find_map(|blocks| {
++                    Policy::new(packed_log, rates, work, fold, blocks * lanes, Some(slacks))
++                        .filter(|policy| policy.packed_log == packed_log)
++                });
++                let profile = std::format!(
++                    "{}-{}~{}-{},{fold},{work}",
++                    rates[0],
++                    rates[1],
++                    slacks[0],
++                    slacks[1],
++                );
++                let Some(policy) = accepted else {
++                    std::eprintln!("map\t{packed_log}\t{profile}\t{domain}\tnone");
++                    continue;
++                };
++                let first = policy.security(&policy.initial_params(), 0);
++                let second = policy.security(&policy.params(1, packed_log - FIRST_FOLD_LOG), 1);
++                std::eprintln!(
++                    "map\t{packed_log}\t{profile}\t{domain}\t{}\t{}+{}\t{}\t{}",
++                    policy.data_words,
++                    first.queries,
++                    second.queries,
++                    policy.final_message_words(),
++                    policy.view_count(),
++                );
++            }
++        }
++    }
++
+     #[test]
+     fn factored_batch_matches_full_interleaved_rows() {
+         let log = 9;
+-- 
+2.55.0
+
