@@ -190,6 +190,11 @@ code { font-family: var(--mono); font-size: 0.92em; }
         <option value="recovery_shared2">a transaction with 2 Ironwood recovery inputs under one key</option>
         <option value="recovery_shared4">a transaction with 4 Ironwood recovery inputs under one key</option>
         <option value="ironwood_joinsplit" selected>an IronwoodJoinSplit: 2 Ironwood notes in under one key, 2 out</option>
+        <option value="ironwood_joinsplit_5x5">an IronwoodJoinSplit: 5 Ironwood notes in under one key, 5 out</option>
+        <option value="ironwood_joinsplit_7x7">an IronwoodJoinSplit: 7 Ironwood notes in under one key, 7 out</option>
+        <option value="ijs_with_bonsai_lite">an IronwoodJoinSplit with Bonsai Lite auth: 2 Ironwood notes in under one key, 2 out</option>
+        <option value="ijs_with_bonsai_lite_5x5">an IronwoodJoinSplit with Bonsai Lite auth: 5 Ironwood notes in under one key, 5 out</option>
+        <option value="ijs_with_bonsai_lite_7x7">an IronwoodJoinSplit with Bonsai Lite auth: 7 Ironwood notes in under one key, 7 out</option>
         <option value="sprout_recovery">a SproutRecovery: 2 Sprout notes in</option>
         <option value="sapling_recovery">a SaplingRecovery: 2 Sapling notes in</option>
         <option value="orchard_recovery">an OrchardRecovery: 2 Orchard notes in</option>
@@ -449,6 +454,8 @@ code { font-family: var(--mono); font-size: 0.92em; }
   applications are:</p>
   <ul>
     <li>an IronwoodJoinSplit, the default: two Ironwood notes in under one key, and two out;</li>
+    <li>an IronwoodJoinSplit of five notes in and five out, or of seven and seven;</li>
+    <li>an IronwoodJoinSplit with Bonsai Lite auth, at each of those three sizes;</li>
     <li>a SproutRecovery, a SaplingRecovery, or an OrchardRecovery: two notes of that pool
     in;</li>
     <li>the Ironwood recovery circuit, or a transaction with four recovery inputs, or with two or
@@ -2006,7 +2013,7 @@ code { font-family: var(--mono); font-size: 0.92em; }
   prices those units alike, which it does. The families whose witness values are field elements keep the three-bit
   windows of the circuits as written, and their circuits are not optimized again here.</p>
   <p><!--guard:window_choice_gains:e457c9-->Of
-  the <!--fig:window_choice_apps-->18<!--/fig--> applications with such multiplications,
+  the <!--fig:window_choice_apps-->23<!--/fig--> applications with such multiplications,
   <!--fig:window_choice_wider_zk-->7<!--/fig--> take wider windows at their best configuration with zero knowledge, and gain
   up to <!--fig:window_choice_gain_zk_pct_max-->3.1<!--/fig-->% over the circuit's own windows. Without zero
   knowledge the gain is at most <!--fig:window_choice_gain_plain_pct_max-->6.0<!--/fig-->%. With zero knowledge the single recovery
@@ -2474,7 +2481,7 @@ function txShort(side) {
 // alone or as a migration's input (the migrations' names start with their pool's).
 let userHeader = 2, lastForced = false;  // the header chosen on the control, kept through a forced spell
 function forcedHeader() {
-  return txSides().some(side => { const app = txSelect(side).value; return app.startsWith('tachyon') || app.startsWith('recovery') || app.startsWith('ironwood') || app.startsWith('sprout') || app.startsWith('sapling') || app.startsWith('orchard'); });
+  return txSides().some(side => { const app = txSelect(side).value; return app.startsWith('tachyon') || app.startsWith('recovery') || app.startsWith('ironwood') || app.startsWith('ijs') || app.startsWith('sprout') || app.startsWith('sapling') || app.startsWith('orchard'); });
 }
 // A step-rank box covers the step lengths from 2^rank up to, but not including, 2^(rank + 1):
 // Kishu's configurations are at eight lengths to a doubling, so their step ranks are not whole.

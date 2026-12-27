@@ -4830,10 +4830,12 @@ BONSAI_LITE_CONTEXT_BYTES, BONSAI_LITE_MESSAGE_BYTES = 23, 32
 BONSAI_APPS = (*BONSAI_VARIANTS, "bonsai_lite")
 
 
-def bonsai_lite_calls():
+def bonsai_lite_calls(wide_seed_block=True):
     """Bonsai Lite's compressions in one verification, of BLAKE2s and of BLAKE2b, each by the
     words output: a call's last compression at its truncated digest's words, and a compression
-    within a message, or the digest's first stage, at all eight."""
+    within a message, or the digest's first stage, at all eight. Without
+    `wide_seed_block`, the count leaves out the block of the padded seed that starts the
+    wide hash, for a statement that has that compression in its own record."""
     node, address, layers = BONSAI_LITE_NODE, BONSAI_ADDRESS, len(BONSAI_LITE_HEIGHTS)
     narrow = lambda n: blake2_blocks(n, BLAKE2S_BLOCK)
     wide = lambda n: blake2_blocks(n, BLAKE2B_BLOCK)
@@ -4858,7 +4860,10 @@ def bonsai_lite_calls():
         },
         {
             ceil_div(8 * node, 64): 1 + layers,  # the FORS roots' hash, and a one-time key
-            BLAKE2OR3_OUTPUT_WORDS: 1 + (roots - 1) + layers * (key - 1) + first,
+            BLAKE2OR3_OUTPUT_WORDS: (1 if wide_seed_block else 0)
+            + (roots - 1)
+            + layers * (key - 1)
+            + first,
             BONSAI_DIGEST_WORDS: second,
         },
     )
@@ -4866,6 +4871,8 @@ def bonsai_lite_calls():
 
 BONSAI_LITE_BLAKE2S, BONSAI_LITE_BLAKE2B = bonsai_lite_calls()
 assert sum(BONSAI_LITE_BLAKE2S.values()) == 327 and sum(BONSAI_LITE_BLAKE2B.values()) == 48
+BONSAI_LITE_BLAKE2B_SHARED = bonsai_lite_calls(wide_seed_block=False)[1]
+assert sum(BONSAI_LITE_BLAKE2B_SHARED.values()) == 47
 
 
 def bonsai_narrow_calls(narrow):
@@ -4953,9 +4960,9 @@ def bonsai_piop(narrow="blake2s"):
     )
 
 
-def bonsai_lite_cost(field):
+def bonsai_lite_cost(field, blake2b=BONSAI_LITE_BLAKE2B):
     """Bonsai Lite's verifier and its signature in the unit of `field`'s arithmetization, as
-    bonsai_cost has Bonsai's with BLAKE2s."""
+    bonsai_cost has Bonsai's with BLAKE2s, with `blake2b` as its compressions of BLAKE2b."""
     kind = HASH_UNIT.get(logic_unit(field), HashUnit.GATES)
     bits = 8 * BONSAI_LITE_SIG_BYTES
     inputs = (
@@ -4967,17 +4974,200 @@ def bonsai_lite_cost(field):
     )
     return (
         sum(n * blake_units(kind, "blake2s", words) for words, n in BONSAI_LITE_BLAKE2S.items())
-        + sum(n * blake_units(kind, "blake2b", words) for words, n in BONSAI_LITE_BLAKE2B.items())
+        + sum(n * blake_units(kind, "blake2b", words) for words, n in blake2b.items())
         + inputs
     )
 
 
-def bonsai_lite_piop():
+def bonsai_lite_piop(blake2b=BONSAI_LITE_BLAKE2B):
     """The same in Kishu's PIOP."""
     return piop_sum(
         *((n, blake_piop("blake2s", w)) for w, n in BONSAI_LITE_BLAKE2S.items()),
-        *((n, blake_piop("blake2b", w)) for w, n in BONSAI_LITE_BLAKE2B.items()),
+        *((n, blake_piop("blake2b", w)) for w, n in blake2b.items()),
         (1, word_range_piop(8 * BONSAI_LITE_SIG_BYTES)),
+    )
+
+
+# The IronwoodJoinSplit at other sizes, and with Bonsai Lite auth.
+#
+# The IronwoodJoinSplit with Bonsai Lite auth is one statement that either a spending key or a
+# Bonsai Lite signature authorizes, by a bit of its witness (the user, 2026-12-27). A spend of
+# either kind is then the same statement, which improves privacy, and allowing the spending
+# key costs little beside the signature's verifier. It has not been built: what follows is a
+# design to price it by. Hinoki's prototype has a statement with Bonsai Lite auth alone, which
+# it calls its payment statement.
+#
+# In this statement ak and nk are witnesses, each checked to be canonical. With the spending
+# key they have to equal the keys that are derived from it: ak by H^ask and [ask] G, and nk by
+# H^nk. With the signature, qk is a hash of the Bonsai Lite public key, and the external rivk
+# is a hash of ak and nk under qk. The signature verifies under the public key.
+#
+# Each of the spending key's three hashes is one BLAKE2b compression. It shares that
+# compression with a hash that only the signature needs, which is one compression too:
+#   - H^ask shares with the hash of the public key to qk. Their messages start with the same
+#     32 bytes of the witness: the spending key, or the start of the public key. The next four
+#     bytes are selected: the hash's domain byte, or the rest of the public key.
+#   - H^nk shares with the block of the padded seed, which starts Bonsai Lite's wide hash. The
+#     seed is the public key's first 18 bytes, so the messages start with the same bytes
+#     again. The spending key's other 14 bytes are gated.
+#   - H^rivk_legacy shares with the hash of ak and nk under qk. Both are PRF^expand. The key
+#     is selected, the spending key or qk, and ak and nk are gated. Either way the output is
+#     reduced to the external rivk, so the reduction is shared as well.
+# A shared compression's initial state, its counter, and its last-block flag are constants of
+# each use. A selection between two constants is linear in the choice's bit, so it costs
+# nothing in any arithmetization.
+#
+# With the spending key, three of the verifier's compressions hash other messages, so the
+# signature cannot verify. The verifier's checks are gated by the choice: its root against the
+# public key's, the digest's bits that have to be zero, and each layer's digit sum.
+#
+# So the statement is priced as three parts:
+#   - the IronwoodJoinSplit's record, with a range check of each of ak and nk;
+#   - the selection; and
+#   - Bonsai Lite's verifier, without the block of its padded seed.
+IJS_VARIANT_NOTES = (5, 7)  # beside the statement's own two
+IJS_VARIANTS = {  # a variant: its notes, in as out, and whether it has Bonsai Lite auth
+    **{f"ironwood_joinsplit_{n}x{n}": (n, False) for n in IJS_VARIANT_NOTES},
+    "ijs_with_bonsai_lite": (IRONWOOD_JOINSPLIT_INPUTS, True),
+    **{f"ijs_with_bonsai_lite_{n}x{n}": (n, True) for n in IJS_VARIANT_NOTES},
+}
+IJS_VARIANT_TITLES = {
+    app: "An IronwoodJoinSplit"
+    + (" with Bonsai Lite auth" if bonsai_lite_auth else "")
+    + f": {notes} Ironwood notes in under one key, {notes} out"
+    for app, (notes, bonsai_lite_auth) in IJS_VARIANTS.items()
+}
+BLAKE2B_ROUNDS = 12
+SPENDING_KEY_BYTES = 32
+# What the choice selects or gates in each shared compression's message: its bits, and the
+# 64-bit message words that hold them.
+IJS_AUTH_MESSAGE_SELECTS = {
+    # the public key's bytes beyond the spending key's length
+    "ask_or_qk": (8 * (2 * BONSAI_LITE_NODE - SPENDING_KEY_BYTES), 1),
+    # the spending key's bytes beyond the seed's length
+    "nk_or_seed": (8 * (SPENDING_KEY_BYTES - BONSAI_LITE_NODE), 2),
+    # the key, in four words; then ak and nk, from the 34th byte, in nine
+    "rivk": (8 * SPENDING_KEY_BYTES + 2 * BITS_PER_VALUE, 4 + 9),
+}
+# The bits of each value that the choice gates outside the messages. They are ak and nk
+# against the derived keys, the verifier's root, the digest's bits that have to be zero, and
+# each layer's digit sum.
+BONSAI_LITE_ZERO_BITS = 6
+IJS_AUTH_GATED_BITS = (
+    BITS_PER_VALUE,
+    BITS_PER_VALUE,
+    8 * BONSAI_LITE_NODE,
+    BONSAI_LITE_ZERO_BITS,
+    *(BONSAI_LITE_CHAINS.bit_length() for _ in BONSAI_LITE_HEIGHTS),
+)
+# The witness that the statement adds is the choice's bit and the public key's last four
+# bytes. These are the bits of those bytes.
+IJS_AUTH_KEY_BITS = 8 * (2 * BONSAI_LITE_NODE - SPENDING_KEY_BYTES)
+# The bits of a value that one field element holds, for a product that selects or gates the
+# element whole. A Pasta value is one element over Pasta. Elsewhere an element holds what stays
+# below its modulus.
+SELECT_ELEMENT_BITS = {
+    Arithmetization.PASTA: BITS_PER_VALUE,
+    Arithmetization.FIELD128: 127,
+    Arithmetization.FIELD64: 63,
+    **{a: 63 for a in KISHU_ARITHS},
+}
+
+
+def select_products(field, bits):
+    """The products that select or gate a value of `bits` bits by a bit: an AND gate for each
+    bit where bit logic is AND gates, and elsewhere a product for each field element that the
+    value takes."""
+    if field in AND_LOGIC_ARITHS:
+        return bits
+    return ceil_div(bits, SELECT_ELEMENT_BITS[field])
+
+
+def ijs_auth_selection_units(field):
+    """What the choice between the authorizations takes in the unit of `field`'s
+    arithmetization: the selection and its witness. Where bit logic is AND gates, a selected
+    bit is a gate. In a prime field, a selected message word or a gated value is a gate for
+    each element that it takes. In Kishu the selection's products are terms of constraints
+    (ijs_auth_selection_piop), so only the witness has digits."""
+    if field in KISHU_ARITHS:
+        return 1 + word_digits(IJS_AUTH_KEY_BITS)
+    products = sum(
+        bits if field in AND_LOGIC_ARITHS else words * select_products(field, 64)
+        for bits, words in IJS_AUTH_MESSAGE_SELECTS.values()
+    ) + sum(select_products(field, bits) for bits in IJS_AUTH_GATED_BITS)
+    return products + (0 if field == Arithmetization.BOOLEAN else 1 + IJS_AUTH_KEY_BITS)
+
+
+# In Kishu a message word is an addend of one addition in each round, which is in two halves.
+# A selected word enters each as the choice's bit times a difference of two words: a product
+# term for each half of each use, and no digit. A gated value is a term for each element.
+SELECT_TERM_PIOP = (1, 3, 0)  # the bit, and the two entries of the difference
+
+
+def ijs_auth_selection_terms():
+    """The selection's product terms in Kishu's PIOP."""
+    kishu = KISHU_ARITHS[0]
+    words = sum(words for _, words in IJS_AUTH_MESSAGE_SELECTS.values())
+    return words * BLAKE2B_ROUNDS * select_products(kishu, 64) + sum(
+        select_products(kishu, bits) for bits in IJS_AUTH_GATED_BITS
+    )
+
+
+def ijs_auth_selection_piop():
+    """The selection's constraint counts in Kishu's PIOP, with its witness's range check."""
+    return piop_sum(
+        (ijs_auth_selection_terms(), SELECT_TERM_PIOP), (1, word_range_piop(IJS_AUTH_KEY_BITS))
+    )
+
+
+def ironwood_joinsplit_sized(notes, bonsai_lite_auth=False):
+    """The record of an IronwoodJoinSplit of `notes` inputs and as many outputs:
+    IRONWOOD_JOINSPLIT_PARTS with each input's and each output's part taken `notes` times,
+    and a range check of each note's value and of the net value. With `bonsai_lite_auth`, ak
+    and nk are witnesses with a range check each. The selection and the verifier are not
+    operations of the record: ijs_variant_cost adds them."""
+    parts = dict(IRONWOOD_JOINSPLIT_PARTS)
+    for name in ("input", "input_path", "output"):
+        parts[name] = (notes, parts[name][1])
+    parts["balance"] = (1, {Op.RANGE_VALUE: 2 * notes + 1})
+    parts["checks"] = (
+        1,
+        {
+            # ak; each input's dummy path and its g_d; each output's g_d and pk_d
+            Op.FIELD_MULT: 1 + notes * (1 + POINT_CHECK_MULTS) + notes * 2 * POINT_CHECK_MULTS,
+            # each input's canonical rho, and ak and nk where they are witnesses
+            Op.RANGE_FIELD: notes + (2 if bonsai_lite_auth else 0),
+        },
+    )
+    return ops_sum(*parts.values())
+
+
+assert IRONWOOD_JOINSPLIT_INPUTS == IRONWOOD_JOINSPLIT_OUTPUTS
+assert ironwood_joinsplit_sized(IRONWOOD_JOINSPLIT_INPUTS) == IRONWOOD_JOINSPLIT
+
+
+def ijs_variant_cost(field, hp, notes, bonsai_lite_auth):
+    """A variant of the IronwoodJoinSplit in the unit of `field`'s arithmetization. One Bonsai
+    Lite signature authorizes every input, so the selection and the verifier are added once."""
+    units = ops_units(ironwood_joinsplit_sized(notes, bonsai_lite_auth), field, hp)
+    if not bonsai_lite_auth:
+        return units
+    return (
+        units
+        + ijs_auth_selection_units(field)
+        + bonsai_lite_cost(field, BONSAI_LITE_BLAKE2B_SHARED)
+    )
+
+
+def ijs_variant_piop(route, hp, notes, bonsai_lite_auth):
+    """The same variant's constraint counts in Kishu."""
+    piop = ops_kishu(ironwood_joinsplit_sized(notes, bonsai_lite_auth), route, hp)[1]
+    if not bonsai_lite_auth:
+        return piop
+    return piop_sum(
+        (1, piop),
+        (1, ijs_auth_selection_piop()),
+        (1, bonsai_lite_piop(BONSAI_LITE_BLAKE2B_SHARED)),
     )
 
 
@@ -5709,6 +5899,16 @@ APPLICATIONS["bonsai_lite"] = {
 }
 PIOP_WORK["bonsai_lite"] = by_statement(lambda route, hp: bonsai_lite_piop())
 APPLICATION_MULTS["bonsai_lite"] = False
+# The IronwoodJoinSplit at other sizes, and with Bonsai Lite auth at each size.
+for _app, _variant in IJS_VARIANTS.items():
+    APPLICATIONS[_app] = {
+        a: {hp: round(ijs_variant_cost(a, hp, *_variant)) for hp in statement_policies(a)}
+        for a in ARITHS
+    }
+    PIOP_WORK[_app] = by_statement(
+        lambda route, hp, _variant=_variant: ijs_variant_piop(route, hp, *_variant)
+    )
+    APPLICATION_MULTS[_app] = True
 # The applications whose user hands over a bare leaf without a fuse of their own, so that the
 # masking fold covers the leaf's 2^(step rank) digits rather than a chain's accumulator, and the merge
 # that folds the leaf is the host's (DATA.leaf_handoff; the hardware-wallets chapter). Every
@@ -5752,6 +5952,11 @@ def sized_application(app, a, hp):
         return round(orchard_recovery_cost(a, hp)), work(orchard_recovery_piop(route, hp))
     if app == "sapling_recovery":
         return round(sapling_recovery_cost(a, hp)), work(sapling_recovery_piop(route, hp))
+    if app in IJS_VARIANTS:
+        return (
+            round(ijs_variant_cost(a, hp, *IJS_VARIANTS[app])),
+            work(ijs_variant_piop(route, hp, *IJS_VARIANTS[app])),
+        )
     if app in MIGRATIONS:
         nodes = migration_nodes(*MIGRATIONS[app])
         return (
@@ -8195,7 +8400,9 @@ TANUKI_OPENING_DIGITS = 2
 # circuit, each from Kishu's counts for it. Tanuki's price needs nothing of an application
 # but those counts, so a circuit with no estimate in Hinoki can have one here.
 TANUKI_APP_TITLES = {
-    **{app: HINOKI_APP_TITLES[app] for app in ("ironwood_joinsplit", "recovery")},
+    "ironwood_joinsplit": HINOKI_APP_TITLES["ironwood_joinsplit"],
+    **IJS_VARIANT_TITLES,
+    "recovery": HINOKI_APP_TITLES["recovery"],
     "sprout_recovery": "A SproutRecovery",
     "sapling_recovery": "A SaplingRecovery",
     "orchard_recovery": "An OrchardRecovery",
@@ -10291,6 +10498,7 @@ PAGE_APPLICATIONS = (
     ("recovery", 1),
     ("recovery", 4),
     ("ironwood_joinsplit", 1),
+    *((app, 1) for app in IJS_VARIANTS),
     ("sprout_recovery", 1),
     ("sapling_recovery", 1),
     ("orchard_recovery", 1),
@@ -12645,26 +12853,80 @@ def define_figures():
         all(max(v) < 1.05 * min(v) for v in fills.values() if len(v) > 1)
         and sum(len(v) > 1 for v in fills.values()) >= 10,
     )
+
+    def one_step(app, **level):
+        """Kishu's zero-knowledge configuration of least work among those that prove `app` in
+        one step with no proof-carrying data, and that work."""
+        p = min(
+            (
+                p
+                for p in shown(Family.KISHU_FP64_CONVENTIONAL, HashPolicy.BLAKE3, zk=True, **level)
+                if p["step_prover"] is not None
+                and tx_steps(p, app, HashPolicy.BLAKE3, 1, True) == 1
+            ),
+            key=lambda p: tx_work(p, app, HashPolicy.BLAKE3, 1, True),
+        )
+        return p, tx_work(p, app, HashPolicy.BLAKE3, 1, True)
+
     # A Bonsai verifier alone, as specified and in its variants, in one step at each floor.
     bonsai_w = {}
     for app in BONSAI_APPS:
         for tag, level in (("level3_", level3), ("", {})):
-            b_p = min(
-                (
-                    p
-                    for p in shown(
-                        Family.KISHU_FP64_CONVENTIONAL, HashPolicy.BLAKE3, zk=True, **level
-                    )
-                    if p["step_prover"] is not None
-                    and tx_steps(p, app, HashPolicy.BLAKE3, 1, True) == 1
-                ),
-                key=lambda p: tx_work(p, app, HashPolicy.BLAKE3, 1, True),
-            )
-            bonsai_w[app, tag] = tx_work(b_p, app, HashPolicy.BLAKE3, 1, True)
+            b_p, bonsai_w[app, tag] = one_step(app, **level)
             fig(f"tx_{app}_{tag}one_step_s", secs(bonsai_w[app, tag]))
             fig(f"tx_{app}_{tag}one_step_rank", tex_step(step_rank_text(b_p)))
             fig(f"tx_{app}_{tag}one_step_kb", kb(b_p["bytes"]))
         fig(f"app_{app}_kishu", millions(APP[app][KISHU_ARITHS[0]][HashPolicy.BLAKE3], 3))
+    # The IronwoodJoinSplit's variants likewise, each with its digits as that proof has them.
+    for app in IJS_VARIANTS:
+        for tag, level in (("level3_", level3), ("", {})):
+            v_p, v_w = one_step(app, **level)
+            fig(f"tx_{app}_{tag}one_step_s", secs(v_w))
+            fig(f"tx_{app}_{tag}one_step_rank", tex_step(step_rank_text(v_p)))
+            fig(f"tx_{app}_{tag}one_step_kb", kb(v_p["bytes"]))
+        fig(f"app_{app}_kishu", millions(APP[app][v_p["arith"]][HashPolicy.BLAKE3], 3))
+    # What Bonsai Lite auth adds to the IronwoodJoinSplit, by the route of its one proof.
+    auth_added = {
+        notes: ijs_variant_cost(one_p["arith"], HashPolicy.BLAKE3, notes, True)
+        - ijs_variant_cost(one_p["arith"], HashPolicy.BLAKE3, notes, False)
+        for notes in (IRONWOOD_JOINSPLIT_INPUTS, *IJS_VARIANT_NOTES)
+    }
+    fig("ijs_auth_added_kishu", millions(auth_added[IRONWOOD_JOINSPLIT_INPUTS], 3))
+    guard(
+        "ijs_bonsai_lite_auth_adds_the_same_at_every_size",
+        "Bonsai Lite auth adds the same digits to the IronwoodJoinSplit in Kishu at each size that the model has",
+        len(auth_added) > 1
+        and all(
+            math.isclose(added, auth_added[IRONWOOD_JOINSPLIT_INPUTS])
+            for added in auth_added.values()
+        ),
+    )
+    # The compressions that the two authorizations share, and the selection that sharing takes.
+    shared_ops = {Op.BLAKE2B: len(IJS_AUTH_MESSAGE_SELECTS), Op.REDUCTION: 1}
+    fig("ijs_auth_shared_compressions", NUMBER_WORDS[shared_ops[Op.BLAKE2B]])
+    fig(
+        "ijs_auth_shared_kishu",
+        fmt(round(ops_units(shared_ops, one_p["arith"], HashPolicy.BLAKE3))),
+    )
+    fig(
+        "ijs_auth_shared_ands",
+        fmt(round(ops_units(shared_ops, Arithmetization.BOOLEAN, HashPolicy.BLAKE3))),
+    )
+    fig("ijs_auth_selection_kishu_digits", ijs_auth_selection_units(one_p["arith"]))
+    fig("ijs_auth_selection_kishu_terms", fmt(ijs_auth_selection_terms()))
+    fig("ijs_auth_selection_ands", fmt(ijs_auth_selection_units(Arithmetization.BOOLEAN)))
+    fig(
+        "ijs_auth_blake2b_compressions",
+        IRONWOOD_JOINSPLIT_PARTS["keys"][1][Op.BLAKE2B] + sum(BONSAI_LITE_BLAKE2B_SHARED.values()),
+    )
+    guard(
+        "ijs_largest_variant_is_largest_either_auth_in_17",
+        "the model's largest IronwoodJoinSplit has as many notes as the largest statement with either authorization that fits the prototype's layout of 2^17 words, for each hash and depth",
+        all(
+            zakura_largest("both", *variant, 17)[0] == max(IJS_VARIANT_NOTES)
+            for variant in ZAKURA_VARIANTS
+        ),
+    )
     # The same applications in the other families that compete, BitZ and Flock, each at its
     # best configuration with zero knowledge. Neither has a configuration at the 170-bit floor.
     others = {}
@@ -12672,7 +12934,7 @@ def define_figures():
     for name, family in (("bitz", Family.BITZ_ARC), ("flock", Family.FLOCK_ARC)):
         assert not shown(family, zk=True, **level3)
         others[name] = {}
-        for app in (js, *BONSAI_APPS, "leansphincs_blake3"):
+        for app in (js, *IJS_VARIANTS, *BONSAI_APPS, "leansphincs_blake3"):
             # In one proof with no proof-carrying data where a configuration proves it so, and
             # with it otherwise. The leanSPHINCS verifier is a hardware wallet's leaf, which is
             # handed over, so it is priced with proof-carrying data.

@@ -462,9 +462,10 @@ words with BLAKE2s and <!--fig:zakura_level_words_blake3-->87.8<!--/fig--> with 
 The repository also has a statement that it calls its payment statement. It is an IronwoodJoinSplit
 with Bonsai Lite auth alone: a Bonsai Lite signature authorizes it in place of the spending key. Its
 signature check occupies <!--fig:zakura_signature_words-->31,364<!--/fig--> words more than the
-derivation that it replaces, whatever the number of notes. A statement that allowed either
-authorization is under consideration. It would also derive the keys from a spending key, which
-adds <!--fig:zakura_sk_words-->1,177<!--/fig--> words at up to 9 notes, and it would select between
+derivation that it replaces, whatever the number of notes. This study's [IronwoodJoinSplit with
+Bonsai Lite auth](auth-bonsai.md#the-ironwoodjoinsplit-with-bonsai-lite-auth) allows either
+authorization in one statement. So it also derives the keys from a spending key, which
+adds <!--fig:zakura_sk_words-->1,177<!--/fig--> words at up to 9 notes here, and it selects between
 the two sets of keys. The selection is not built, and is not counted here. The next table is of the
 statement with Bonsai Lite auth and that derivation, before the selection.
 
