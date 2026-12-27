@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 # Hinoki's benchmarks in the Zakura repository: the tables of estimates/zakura-bench.tsv and
-# estimates/zakura-payment-bench.tsv. A run has one worker. It is a warm-up proof and then
-# SAMPLES measured proofs, each of which is verified.
+# estimates/zakura-ijs-with-bonsai-lite-bench.tsv. A run has one worker. It is a warm-up proof
+# and then SAMPLES measured proofs, each of which is verified.
 #
 #   zakura-bench.sh build CLONE
-#   zakura-bench.sh run CLONE DIRECTORY ROUND hashes|payment forward|reverse SAMPLES
+#   zakura-bench.sh run CLONE DIRECTORY ROUND hashes|ijs_with_bonsai_lite forward|reverse SAMPLES
 #   zakura-bench.sh table DIRECTORY > TABLE
 #
 # CLONE is as for zakura-sizes.sh. `build` compiles the benchmark of each variant, and the
@@ -14,7 +14,8 @@
 #
 # There are two sets of benchmarks. `hashes` proves each statement with the prover's hash and
 # the statements' trees as BLAKE2s and as BLAKE3, and the join-splits also with a tree of 30
-# levels. `payment` proves the payment and the join-split of its size, at 2 and at 5 notes,
+# levels. `ijs_with_bonsai_lite` proves the IronwoodJoinSplit with Bonsai Lite auth, which the
+# repository calls its payment statement, and the plain one of its size, at 2 and at 5 notes,
 # with the repository's own hash and depth.
 #
 # `run` takes every benchmark of a set once, in the listed order or in reverse, with its
@@ -42,9 +43,9 @@ hashes=(
     "sapling-recovery 2 blake2s-32"
     "sapling-recovery 2 blake3-32"
 )
-payment=(
-    "payment 2 blake2s-32"
-    "payment 5 blake2s-32"
+ijs_with_bonsai_lite=(
+    "ijs_with_bonsai_lite 2 blake2s-32"
+    "ijs_with_bonsai_lite 5 blake2s-32"
     "join-split 2 blake2s-32"
     "join-split 5 blake2s-32"
 )
@@ -95,7 +96,7 @@ bench() {
     local statement=$1 notes=$2 target=$clone/target/bench-$3 name
     local settings=(RAYON_NUM_THREADS=1 HINOKI_MASKED_FP64_SAMPLES="$samples")
     case $statement in
-    payment)
+    ijs_with_bonsai_lite)
         case $notes in
         2) name=payment_bench_of_two_notes ;;
         5) name=payment_bench_of_five_notes ;;
@@ -130,9 +131,9 @@ run)
     directory=$(cd "$3/$4" && pwd)
     case $5 in
     hashes) benchmarks=("${hashes[@]}") ;;
-    payment) benchmarks=("${payment[@]}") ;;
+    ijs_with_bonsai_lite) benchmarks=("${ijs_with_bonsai_lite[@]}") ;;
     *)
-        echo "a set is hashes or payment" >&2
+        echo "a set is hashes or ijs_with_bonsai_lite" >&2
         exit 2
         ;;
     esac
@@ -163,7 +164,7 @@ table)
     ;;
 *)
     echo "usage: $0 build CLONE |" \
-        "run CLONE DIRECTORY ROUND hashes|payment forward|reverse SAMPLES | table DIRECTORY" >&2
+        "run CLONE DIRECTORY ROUND hashes|ijs_with_bonsai_lite forward|reverse SAMPLES | table DIRECTORY" >&2
     exit 2
     ;;
 esac

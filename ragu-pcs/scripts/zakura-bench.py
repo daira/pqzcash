@@ -33,7 +33,7 @@ COLUMNS = (
     "verify_median_ms",
     "proof_bytes_median",
 )
-STATEMENTS = ("join-split", "payment", "orchard-recovery", "sapling-recovery")
+STATEMENTS = ("join-split", "ijs_with_bonsai_lite", "orchard-recovery", "sapling-recovery")
 LABEL = re.compile(r"(.+)-(\d+)-(blake2s|blake3)-(\d+)")
 RUN = re.compile(
     r"^recovery run=(\d+) bytes=(\d+) synthesis_prove_ms=([0-9.]+) decode_verify_ms=([0-9.]+)$",
@@ -65,7 +65,7 @@ def table(directory):
             text = output.read_text(errors="replace")
             # The binary names the hash and the depth that it was built with.
             assert f"hash suite {hash_name}\n" in text, f"{output}: another hash"
-            if statement in ("join-split", "payment"):
+            if statement in ("join-split", "ijs_with_bonsai_lite"):
                 assert f"join-split tree depth {levels}\n" in text, f"{output}: another depth"
             layouts.update(LAYOUT.findall(text))
             runs = RUN.findall(text)

@@ -1,5 +1,5 @@
 statement	notes	hash	levels	packed_words	rounds	samples	prove_mean_ms	prove_se_ms	prove_median_ms	verify_mean_ms	verify_se_ms	verify_median_ms	proof_bytes_median
 join-split	2	blake2s	32	65536	4	200	352.3	1.78	348.1	23.88	0.06	23.53	60468
 join-split	5	blake2s	32	131072	4	200	699.7	2.94	692.2	50.87	0.08	50.67	70806
-payment	2	blake2s	32	65536	4	200	535.9	1.81	531.0	39.26	0.06	39.39	70448
-payment	5	blake2s	32	131072	4	200	899.4	3.00	893.6	65.60	0.07	65.59	77444
+ijs_with_bonsai_lite	2	blake2s	32	65536	4	200	535.9	1.81	531.0	39.26	0.06	39.39	70448
+ijs_with_bonsai_lite	5	blake2s	32	131072	4	200	899.4	3.00	893.6	65.60	0.07	65.59	77444

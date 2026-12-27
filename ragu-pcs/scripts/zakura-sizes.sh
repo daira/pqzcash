@@ -16,13 +16,14 @@
 # or blake3-30. The repository's own is blake2s-32. With no variant named, all four are taken.
 # `build` compiles a variant's benchmark and tests under CLONE/target/sizes-VARIANT.
 #
-# A statement is `plain`, the IronwoodJoinSplit authorized by its spending key; `payment`, the
-# same authorized by a Bonsai Lite signature; or `both`, the payment with the keys also derived
-# from a spending key. The last does not select between its two sets of keys, so it counts
-# what a statement that allows either authorization would occupy before that selection.
+# A statement is `plain`, the IronwoodJoinSplit authorized by its spending key;
+# `ijs_with_bonsai_lite`, the same authorized by a Bonsai Lite signature, which the repository
+# calls its payment statement; or `both`, the latter with the keys also derived from a spending
+# key. The last does not select between its two sets of keys, so it counts what a statement
+# that allows either authorization would occupy before that selection.
 #
 # `count` takes each statement at 2 to 11 notes under the join-split's own opening profile.
-# Then, for the payment and for `both`, and for each of three other profiles, it looks for the
+# Then, for the last two, and for each of three other profiles, it looks for the
 # largest size that the profile accepts, from 20 notes down. A profile is its rates and Johnson
 # slacks, its second fold, and its query grinding. For each size it tries domain sizes of the
 # Halo 2 side in turn, and stops at the first one that has rows enough. A run's log is
@@ -119,7 +120,7 @@ first_fit() {
     local variant=$1 statement=$2 profile=$3 notes=$4 rows log
     local tag=${profile//[~,]/_}
     for rows in 14 15 16 17 18; do
-        # Every payment of up to 20 notes has rows enough at 2^16, and what a statement
+        # The other two have rows enough at 2^16 up to 20 notes, and what a statement
         # occupies does not depend on the rows.
         if [ "$statement" != plain ] && [ "$rows" -lt 16 ]; then
             continue
@@ -165,12 +166,12 @@ count)
     cd "$clone/crates/orchard" || exit 1
     for variant; do
         mkdir -p "$directory/$variant"
-        for statement in plain payment both; do
+        for statement in plain ijs_with_bonsai_lite both; do
             for notes in 2 3 4 5 6 7 8 9 10 11; do
                 first_fit "$variant" "$statement" "$own" "$notes"
             done
         done
-        for statement in payment both; do
+        for statement in ijs_with_bonsai_lite both; do
             for profile in "${others[@]}"; do
                 for notes in 20 19 18 17 16 15 14 13 12; do
                     if first_fit "$variant" "$statement" "$profile" "$notes"; then
