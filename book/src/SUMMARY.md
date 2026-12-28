@@ -6,7 +6,6 @@
   - [The PCS Frontier](proof-systems/pcs-frontier.md)
   - [Hinoki](proof-systems/hinoki.md)
     - [Hinoki's Arithmetization](proof-systems/hinoki/arithmetization.md)
-    - [Hinoki's Measurements and Estimates](proof-systems/hinoki/measurements.md)
     - [Hinoki's Protocol](proof-systems/hinoki/protocol.md)
       - [Key Generation and Witness Synthesis](proof-systems/hinoki/protocol/key-generation.md)
       - [Packing and Commitment](proof-systems/hinoki/protocol/packing.md)

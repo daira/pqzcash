@@ -418,8 +418,8 @@ code { font-family: var(--mono); font-size: 0.92em; }
   <p>How well the figures are founded is a separate requirement from the assumption. Its levels
   are the bases of <a href="#time-basis">Where the times come from</a>, in their order: measured,
   calibrated, modelled, and last estimated, which is a configuration priced from another's measured
-  rates and not from a run or a count of its own, as <span class="noteref" data-note="hinoki-measurements" data-section="#estimating-another-circuit">Hinoki's estimated
-  configurations</span> are. A configuration is dominated only by one whose figures are at least as
+  rates and not from a run or a count of its own, as <a href="#hinoki">Hinoki's estimated
+  configurations</a> are. A configuration is dominated only by one whose figures are at least as
   well founded. So a modelled configuration never removes a measured one from a frontier, however
   much cheaper it claims to be, and an estimate removes nothing but another estimate.</p>
   <h3 id="measures">Which measures</h3>
@@ -1287,19 +1287,16 @@ code { font-family: var(--mono); font-size: 0.92em; }
   <p>Tal Derei's <a href="https://github.com/zakura-core/common/tree/main/crates/hinoki">Hinoki</a>
   uses BitZ with BEEP for Halo 2 circuits. It produces one proof without accumulation.
   <span class="noteref" data-note="hinoki-arithmetization" data-section="">Hinoki's Arithmetization</span>
-  describes the compiled relation. <span class="noteref" data-note="hinoki-measurements" data-section="">Hinoki's Measurements and Estimates</span>
-  describes the IronwoodJoinSplit measurements used here.</p>
+  describes the compiled relation.</p>
   <p>The study measured the IronwoodJoinSplit on one thread of an Apple M4 Max.
-  When zero knowledge is required, the frontier shows the masked
-  <span class="noteref" data-note="hinoki-measurements" data-section="#the-hybrid-prover">hybrid</span>
+  When zero knowledge is required, the frontier shows the masked profile
   at <!--fig:hinoki_plotted_hybrid_rates-->3<!--/fig--> rates of its first code.
-  Otherwise it shows the <!--fig:hinoki_plotted_unmasked-->2<!--/fig--> unmasked
-  <span class="noteref" data-note="hinoki-measurements" data-section="#the-openings-profiles">baseline profiles</span>.
+  Otherwise it shows the <!--fig:hinoki_plotted_unmasked-->2<!--/fig--> unmasked baseline profiles.
   It groups these configurations with those derived from BEEP at the 128-bit
   <a href="#hash-based-soundness">hash-based soundness</a> target.</p>
-  <p>The study <span class="noteref" data-note="hinoki-measurements" data-section="#estimating-another-circuit">estimates other circuits</span>
-  from the unmasked baseline's rates and each circuit's padded witness length. It plots these
-  estimates only when zero knowledge is optional and the axes show transaction proving or
+  <p>The study estimates other circuits from the unmasked baseline's rates and each circuit's
+  padded witness length. It plots these estimates only when zero knowledge is optional and
+  the axes show transaction proving or
   verification time. Under the study's <a href="#requirements">rules</a>, estimates cannot
   displace any other configuration from the frontier.</p>
   <h3 id="tanuki">Tanuki, an estimated design</h3>
@@ -1956,9 +1953,9 @@ code { font-family: var(--mono); font-size: 0.92em; }
   configuration all the same. BitZ's prover times are probably optimistic. They
   rest on its proof of concept's measured commitment and opening, with the PIOP's share taken from
   its paper's table for SHA-256 and multiplications modulo $2^{32}$, where these circuits are
-  arithmetic in a field of 255 bits. The study's masked <a href="#hinoki">Hinoki</a> run took <!--fig:hinoki_hybrid_prove_s-->0.272<!--/fig-->&nbsp;s for the IronwoodJoinSplit on
-  one thread of the same machine, which is <!--fig:hinoki_over_bitz_x-->3.7<!--/fig--> times the model's figure for BitZ with zero
-  knowledge.</p>
+  arithmetic in a field of 255 bits. For the IronwoodJoinSplit, the study's masked
+  <a href="#hinoki">Hinoki</a> run took <!--fig:hinoki_over_bitz_x-->3.7<!--/fig--> times the
+  model's estimate for BitZ with zero knowledge on one thread of the same machine.</p>
   <p>An application that hands over a hardware wallet's leaf, or takes one in, has no configuration
   with the checkbox ticked. Taking in a leaf is a merge. Its circuit holds the verifier of a fold,
   with that verifier's Fiat&ndash;Shamir hash inside a circuit, and that is what a deployment with

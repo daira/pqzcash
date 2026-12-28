@@ -14,7 +14,6 @@ and transaction digest.
 
 ## Bonsai payments
 
-<!-- ANCHOR: payments -->
 The [benchmark](https://github.com/zakura-core/common/blob/main/crates/hinoki/docs/Hinoki.pdf) ran
 on an M3 Pro with 12 Rayon workers. For each payment size, it reused the key and authorization and
 measured 30 proofs after one warm-up. Proving includes serialization. Proof sizes vary with the
@@ -24,4 +23,3 @@ number of Merkle siblings. One kB is 1,000 bytes.
 | --- | ---: | ---: | ---: |
 | 2×2 | 303.4 ms | 38.6 ms | 68.1 kB |
 | 5×5 | 414.3 ms | 59.4 ms | 72.6 kB |
-<!-- ANCHOR_END: payments -->

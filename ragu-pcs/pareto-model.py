@@ -17673,7 +17673,6 @@ def write_book_files(page, data_json):
         "kishu-made-of": ("kishu-made-of.md", "kishu/made-of.html"),
         "kishu-circuits": ("kishu-circuits.md", "kishu/circuits.html"),
         "hinoki-arithmetization": ("hinoki-arithmetization.md", "hinoki/arithmetization.html"),
-        "hinoki-measurements": ("hinoki-measurements.md", "hinoki/measurements.html"),
         "tanuki": ("tanuki.md", "tanuki.html"),
         "hardware-wallets": (
             "hardware-wallets.md",
