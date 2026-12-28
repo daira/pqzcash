@@ -54,11 +54,10 @@ So without the rule, one note in both inputs would have its value counted twice.
 
 ### A proof is bound to its transaction
 
-Each statement has $\mathsf{SigHash}$ as a primary input, and its proof is a signature of knowledge
-on it. $\mathsf{SigHash}$ has to commit to every statement's other primary inputs that the
-transaction holds, except its anchor: the nullifiers, the new note commitments, and the pool balance
-values. A proof is authorizing data, so it is not itself committed to, and neither is [the anchor
-that it is for](#an-anchor-is-authorizing-data).
+Each statement takes $\mathsf{SigHash}$ as a primary input. Its proof is a signature of knowledge
+on that hash. $\mathsf{SigHash}$ commits to every statement's nullifiers, new note commitments,
+and pool balance values. [Anchors](#anchors-and-device-signing) and proofs are authorizing data
+and are excluded from $\mathsf{SigHash}$.
 
 So a proof verifies only in the transaction that it was made for. The statements rely on that, and a
 transaction that recovers relies on it most. Its recovery statement and its IronwoodJoinSplit do not
@@ -67,37 +66,22 @@ transaction, and pair it with an IronwoodJoinSplit of their own that makes notes
 recipient. The result would still balance. With the binding, that pairing has other note commitments
 and so another $\mathsf{SigHash}$, and the recovery statement's proof does not verify for it.
 
-### An anchor is authorizing data
+### Anchors and device signing
 
-$\mathsf{SigHash}$ does not commit to an anchor, where the signature hash of a v5 transaction does
-([ZIP 244](https://zips.z.cash/zip-0244)). An anchor is authorizing data, as the proofs that it
-is for are, and a transaction's commitment to its authorizing data has to cover it.
+With [Bonsai Lite](statement-ironwood-joinsplit.md#the-bonsai-lite-option), the device signs
+$\mathsf{SigHash}$ before the host creates the proof. Unlike the [v5 signature hash](https://zips.z.cash/zip-0244),
+$\mathsf{SigHash}$ excludes anchors. The host can therefore choose an anchor after signing or
+rebuild the proof for a later root after a reorganization or a delay, without asking the user
+to sign again.
 
-Nothing is lost by that.
+The anchor identifies the tree root used by the proof. Changing it leaves the inputs, outputs,
+and transferred value unchanged. Each proof takes its anchor as a primary input, and consensus
+requires the anchor to be a [root of the pool's rehashed tree](commitment-tree-hash.md) at the end of
+an earlier block. A new anchor requires a new proof using the spending key or the device's
+signature on the same $\mathsf{SigHash}$.
 
-- **An anchor is not something that a transaction does.** It says which tree a proof's paths are in.
-  A nullifier is a function of its note and of $\mathsf{nk}$, and a note commitment is a function of
-  its note. So the notes that a transaction spends and makes, and the value that it moves, are the
-  same under any anchor.
-- **A proof is still bound to its anchor**, which is one of its primary inputs. Consensus requires
-  that anchor to be [a root of the pool's rehashed tree](commitment-tree-hash.md) at the end of an
-  earlier block.
-- **Another anchor needs another proof**, and that needs what the first proof needed: the spending
-  key, or a device's signature on the same $\mathsf{SigHash}$. So only a party that could have
-  chosen the anchor can change it.
-
-The reason to leave it out is the [IronwoodJoinSplit with Bonsai Lite
-auth](statement-ironwood-joinsplit.md#the-bonsai-lite-option). A device signs
-$\mathsf{SigHash}$, and the host makes the proof afterwards. A device has no chain state, so it
-cannot check that an anchor is a root, and its signature on one would mean nothing more. With the
-anchor left out, the host can choose it after the device has signed, and can make the proof again
-for a later root, when a reorganization removes the first or the transaction is sent later. With the
-anchor committed to, each of those would need the user to approve the transaction on the device
-again.
-
-The cost is that a transaction's identifier does not commit to its anchors. Two transactions that
-differ only in their anchors and proofs have the same identifier, as two that differ only in their
-proofs do.
+The commitment to authorizing data must cover both anchors and proofs. Transactions that differ
+only in their anchors and proofs have the same transaction ID.
 
 ### Balance
 
