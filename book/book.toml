@@ -47,3 +47,5 @@ hash-files = true
 # A page defined the ρ of a note that a recovery statement made, until the recovery statements
 # stopped making notes on 2026-12-24.
 "/interim-pq-protocol/shielded/output-rho.html" = "../shielded.html#recovering-into-the-ironwood-pool"
+# Hinoki reports payment benchmarks alongside the application circuits.
+"/proof-systems/hinoki/measurements.html" = "protocol/performance.html#bonsai-payments"

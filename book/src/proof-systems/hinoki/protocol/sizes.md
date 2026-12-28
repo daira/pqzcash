@@ -1,24 +1,26 @@
 # Sizes and Parameter Choices
 
-The Recovery benchmark uses a padded $2^{22}$-bit grid with $2^{16}$ rows and 64 bit columns. Of
-those columns, 44 pass through the arithmetic opening. The commitment domain has 32,768 packed
-words.
+The commitment domain is the smallest power of two that covers both the packed grid and the data
+words plus 3,072 compact pads. **Columns** gives the arithmetic and total column counts. **Final
+words** gives the transmitted and full folded lengths. **Queries** lists the number of distinct rows
+opened in the first and second trees.
 
-| Message | Packed words | Code rate | Codeword symbols | Row queries |
-| --- | ---: | :---: | ---: | ---: |
-| Initial | 32,768 | $\tfrac{1}{64}$ | 2,097,152 | 37 |
-| After first $16\times$ fold | 2,048 | $\tfrac{1}{256}$ | 524,288 | 28 |
-| After second $8\times$ fold | 256 | — | — | — |
+| Circuit | Columns | Data words | Domain words | Second fold | Final words | Queries |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Bonsai payment 2×2 | 36/128 | 60,599 | 65,536 | 16× | 249/256 | 37, 28 |
+| Bonsai payment 5×5 | 77/256 | 98,839 | 131,072 | 16× | 399/512 | 35, 27 |
+| Signed recovery 2×2 | 37/64 | 30,916 | 65,536 | 8× | 266/512 | 32, 25 |
+| Signed recovery 5×5 | 79/256 | 69,332 | 131,072 | 8× | 566/1,024 | 33, 26 |
+| Key switch authorization | 16/64 | 3,692 | 8,192 | 8× | 53/64 | 54, 32 |
+| Ironwood key switch validity 10×2 | 125/256 | 114,581 | 131,072 | 16× | 460/512 | 37, 28 |
+| Orchard key switch (10 inputs) | 138/256 | 125,201 | 131,072 | 8× | 1,003/1,024 | 37, 28 |
+| Sapling withdrawal (2 inputs) | 98/128 | 51,931 | 65,536 | 8× | 430/512 | 36, 28 |
 
-A lower code rate expands the encoding and can reduce the number of queried rows at the same modeled
-error target. The benchmark uses 18-bit query grinding. The final 256 words occupy 4 KiB. At the
-final level each queried row contributes seven transmitted words because the verifier reconstructs
-the eighth. At the first level each query carries 16 words. A $16\times$ second fold on the same
-grid would send 128 final words and 15 words per final query. Merkle proofs and fold messages also
-contribute to the proof size.
+All eight keys use a 16× first fold. A first-level query carries 16 words. For a second fold of size
+$s$, each final-level query transmits $s - 1$ words and a 32-byte salt. The verifier reconstructs
+the lane with the first nonzero fold weight. Merkle proofs and fold messages also contribute to the
+proof size.
 
-The verifier folds a dense vector of weights with one entry per packed word. Its opening work
-includes a linear pass over those weights, and the final message scales with the size of the table
-for this fold schedule. [FRI](https://doi.org/10.4230/LIPIcs.ICALP.2018.14)'s proximity test uses
-repeated folding with polylogarithmic verifier work in the committed codeword size. The full circuit
-verifier also processes the compiled relation.
+The prover folds a dense vector of weights. The verifier reads the initial weights once and defers
+the additional evaluations until the terminal check. FRI's proximity test uses repeated folding with
+polylogarithmic verifier work in the committed codeword size.
