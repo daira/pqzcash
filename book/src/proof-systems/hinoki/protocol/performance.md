@@ -3,16 +3,25 @@
 The standard Orchard Action's variable-base multiplication uses the Halo 2 affine double-and-add
 gadget. Its incomplete rounds use the Eisenträger–Lauter–Montgomery two-slope formula for $2A + P$,
 eliding the intermediate $y$ coordinate of $A + P$. The final rounds use complete addition.
-Recovery's $[\mathsf{ivk}]\, g_d$ uses incomplete ELM steps in the main loop and complete operations
-at the boundaries. Its fixed-base multiplications, including Sinsemilla blinding, use four-bit
-windows and complete addition in the last offset-correcting window.
+Ironwood's $[\mathsf{ivk}] \, g_d$ uses incomplete ELM steps in the main loop and complete
+operations at the boundaries. Its fixed-base multiplications, including Sinsemilla blinding, use
+four-bit windows and complete addition in the last offset-correcting window.
 
-The benchmark reuses a key. Synthesis measures advice generation. Proving includes binary witness
-preparation and serialization. Peak memory footprint is sampled during proving.
+A Bonsai payment checks the signature in the JoinSplit proof. A key switch uses one authorization
+proof per transaction, one validity proof per Ironwood JoinSplit, and one proof per group of closed
+Orchard inputs. At least one Ironwood JoinSplit is required. All proofs bind the same key commitment
+and transaction digest.
 
-Benchmarks on an M3 Pro, single-threaded:
+## Bonsai payments
 
-| Circuit | Pallas backend | Synthesis | Prove (with zero knowledge) | Synthesis + prove | Decode + verify | Proof bytes | Peak memory footprint |
-| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| Recovery JoinSplit | Portable | 16.3 ms | 0.335 s | 0.351 s | 87 ms | 62,894 | 191 MiB |
-| Recovery JoinSplit | ARM64 assembly | 13.8 ms | 0.330 s | 0.343 s | 86 ms | 63,054 | 241 MiB |
+<!-- ANCHOR: payments -->
+The [benchmark](https://github.com/zakura-core/common/blob/main/crates/hinoki/docs/Hinoki.pdf) ran
+on an M3 Pro with 12 Rayon workers. For each payment size, it reused the key and authorization and
+measured 30 proofs after one warm-up. Proving includes serialization. Proof sizes vary with the
+number of Merkle siblings. One kB is 1,000 bytes.
+
+| Payment | Median proving | Median decoding and verification | Mean proof size |
+| --- | ---: | ---: | ---: |
+| 2×2 | 303.4 ms | 38.6 ms | 68.1 kB |
+| 5×5 | 414.3 ms | 59.4 ms | 72.6 kB |
+<!-- ANCHOR_END: payments -->

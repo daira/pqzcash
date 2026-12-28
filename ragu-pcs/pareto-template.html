@@ -147,8 +147,8 @@ code { font-family: var(--mono); font-size: 0.92em; }
   Akita is considered under five field and modulus choices. Kishu, an experimental scheme, expresses
   circuits using an arithmetization in the style of BitZ and commits witness values over Akita. For hash-based schemes, we consider: WHIR over Pasta, over Goldilocks, and over Pasta with commitments over Goldilocks; a Plonky3-style FRI over Goldilocks; the
   Flock/Binius-style binary-field family; and BitZ, each with ARC accumulation and with its own
-  recursion. Two hash-based schemes are one proof with no accumulation: Hinoki, a measured prototype
-  of BitZ with BEEP behind Halo 2's circuits, and Tanuki, an estimated variant of it with Kishu's
+  recursion. Hinoki and Tanuki both give a single proof without accumulation. The study measures
+  Hinoki, a Halo 2 backend using BitZ with BEEP, and estimates Tanuki, a variant with Kishu's
   arithmetization. A further experimental draft is a hybrid of Flock over Boolean circuits with Akita commitments over its 128‑bit field.<!--model-commit--></p>
 
   <div class="top">
@@ -700,9 +700,9 @@ code { font-family: var(--mono); font-size: 0.92em; }
     <tr><td>Flock-Akita</td><td><!--fig:time_basis_flock_akita-->calibrated<!--/fig--></td><td>Akita's
     measured opening of a binary source at one size, extrapolated, and taken as ten times
     slower on one thread than on the threads it ran on</td><td>Akita's implementation's</td></tr>
-    <tr><td>Hinoki</td><td><!--fig:time_basis_hinoki-->measured<!--/fig--></td><td>the prototype's own
-    benchmark, on one thread of the machine that measured Ragu's fuse</td><td>the prototype's, with portable field
-    arithmetic; the processor's carry-less multiplication</td></tr>
+    <tr><td>Hinoki</td><td><!--fig:time_basis_hinoki-->measured<!--/fig--></td><td>the study's
+    IronwoodJoinSplit benchmark, on one thread of the machine that measured Ragu's fuse</td><td>portable
+    field arithmetic and the processor's carry-less multiplication</td></tr>
   </tbody></table></div>
   <p>So the lattice-based configurations at the Pasta and 128‑bit commitment moduli are the ones with no
   optimization assumed, beside a Pedersen-IPA figure that has field arithmetic in assembly. An
@@ -1283,40 +1283,25 @@ code { font-family: var(--mono); font-size: 0.92em; }
   survey <a href="#ref-ska26">[Ska26, §5]</a> quantifies, and the Ironwood recovery circuit is Pasta
   arithmetic. The transaction measure prices that at
   about <!--fig:ands_per_pasta_gate-->525<!--/fig--> AND gates per Pasta gate.</p>
-  <h3 id="hinoki">Hinoki, a measured prototype</h3>
-  <p>Hinoki is a prototype by Tal Derei
-  (<a href="https://github.com/zcash/halo2/pull/1021">zcash/halo2#1021</a>): BitZ's commitment
-  and reduction, with BEEP for the opening, behind Halo 2's circuits.
-  <span class="noteref" data-note="hinoki-arithmetization" data-section="">Hinoki's Arithmetization</span> describes the relation that it
-  proves, and <span class="noteref" data-note="hinoki-measurements" data-section="">Hinoki's Measurements and Estimates</span> its measured
-  circuit, what its stages follow, and how another circuit is estimated. It is one proof with no accumulation, and
-  the page shows it as such.</p>
-  <p>Its measured configurations are of its circuit for the IronwoodJoinSplit
-  (<a href="https://github.com/zcash/orchard/pull/605">zcash/orchard#605</a>, at
-  revision <!--fig:hinoki_orchard_rev-->c454be8<!--/fig-->), on one thread of an Apple M4 Max. With
-  no masking a proof takes <!--fig:hinoki_prove_s-->0.353<!--/fig-->&nbsp;s and
-  is <!--fig:hinoki_proof_kb-->66 kbytes<!--/fig-->, and its verifier
-  takes <!--fig:hinoki_verify_ms-->85.3<!--/fig-->&nbsp;ms. A later revision (<!--fig:hinoki_hybrid_orchard_rev-->b869a8b<!--/fig-->) has a
-  second prover, a hybrid that keeps Pallas for the gates and runs the bit sum-check over a
-  64-bit field. A proof with zero-knowledge masking takes <!--fig:hinoki_hybrid_prove_s-->0.272<!--/fig-->&nbsp;s and
-  is <!--fig:hinoki_hybrid_proof_kb-->63 kbytes<!--/fig-->. The opening's target is 128 bits at the
-  Johnson bound, which is the <a href="#hash-based-soundness">hash-based soundness</a> level that it
-  is shown at. The backend's own documentation says that it still needs a soundness analysis, and
-  this study has seen no analysis of the masking; the frontier ranks it with the configurations
-  derived from BEEP. The measured configurations are
-  the <span class="noteref" data-note="hinoki-measurements" data-section="#the-hybrid-prover">hybrid</span>
-  at <!--fig:hinoki_plotted_hybrid_rates-->3<!--/fig--> rates of its first code,
-  shown where zero knowledge is required, and the
-  <!--fig:hinoki_plotted_unmasked-->2<!--/fig--> unmasked
-  <span class="noteref" data-note="hinoki-measurements" data-section="#the-openings-profiles">profiles of the earlier prover</span>,
-  shown where it is not.</p>
-  <p>Its other configurations are
-  <span class="noteref" data-note="hinoki-measurements" data-section="#estimating-another-circuit">estimated</span>: one for each design of
-  a circuit and padded length of its witness, priced by the measured circuit's rates with no
-  masking. They are plotted where zero knowledge is not required, against the transaction's time
-  and the verifier's alone. Their figures are estimated, the last level of
-  <a href="#requirements">how well a configuration's figures are founded</a>, so they remove no
-  other configuration from a frontier.</p>
+  <h3 id="hinoki">Hinoki</h3>
+  <p>Tal Derei's <a href="https://github.com/zakura-core/common/tree/main/crates/hinoki">Hinoki</a>
+  uses BitZ with BEEP for Halo 2 circuits. It produces one proof without accumulation.
+  <span class="noteref" data-note="hinoki-arithmetization" data-section="">Hinoki's Arithmetization</span>
+  describes the compiled relation. <span class="noteref" data-note="hinoki-measurements" data-section="">Hinoki's Measurements and Estimates</span>
+  describes the IronwoodJoinSplit measurements used here.</p>
+  <p>The study measured the IronwoodJoinSplit on one thread of an Apple M4 Max.
+  When zero knowledge is required, the frontier shows the masked
+  <span class="noteref" data-note="hinoki-measurements" data-section="#the-hybrid-prover">hybrid</span>
+  at <!--fig:hinoki_plotted_hybrid_rates-->3<!--/fig--> rates of its first code.
+  Otherwise it shows the <!--fig:hinoki_plotted_unmasked-->2<!--/fig--> unmasked
+  <span class="noteref" data-note="hinoki-measurements" data-section="#the-openings-profiles">baseline profiles</span>.
+  It groups these configurations with those derived from BEEP at the 128-bit
+  <a href="#hash-based-soundness">hash-based soundness</a> target.</p>
+  <p>The study <span class="noteref" data-note="hinoki-measurements" data-section="#estimating-another-circuit">estimates other circuits</span>
+  from the unmasked baseline's rates and each circuit's padded witness length. It plots these
+  estimates only when zero knowledge is optional and the axes show transaction proving or
+  verification time. Under the study's <a href="#requirements">rules</a>, estimates cannot
+  displace any other configuration from the frontier.</p>
   <h3 id="tanuki">Tanuki, an estimated design</h3>
   <p><span class="noteref" data-note="tanuki" data-section="">Tanuki</span> is Kishu's arithmetization
   over Hinoki's commitment and opening. Its configurations are estimated,
@@ -1406,9 +1391,8 @@ code { font-family: var(--mono); font-size: 0.92em; }
   those three checks switched off, plus BEEP's <!--fig:bitz_beep_samples-->5<!--/fig--> samples at
   each of <!--fig:bitz_beep_folds-->13<!--/fig-->
   folds, <!--fig:bitz_beep_deep_kb-->2.1 kbytes<!--/fig-->. The proof of concept does not implement BEEP, so
-  these configurations are derived. An experimental implementation of BitZ with BEEP exists, Hinoki
-  (<a href="https://github.com/zcash/halo2/pull/1021">zcash/halo2#1021</a>), and is not what they
-  measure. They are ranked with the strongest <a href="#requirements">assumption</a> and remove no
+  these configurations are derived. The study measures <a href="#hinoki">Hinoki</a> separately.
+  The derived configurations are ranked with the strongest <a href="#requirements">assumption</a> and remove no
   certified configuration from the frontier. They are at the 128-bit floor alone, since the 147-bit floor
   would require excessive grinding, and is mainly a hedge against attacks on lattices.</p>
   <p>At $2^{25}$ bits the stand-alone proof under BEEP
@@ -1972,10 +1956,8 @@ code { font-family: var(--mono); font-size: 0.92em; }
   configuration all the same. BitZ's prover times are probably optimistic. They
   rest on its proof of concept's measured commitment and opening, with the PIOP's share taken from
   its paper's table for SHA-256 and multiplications modulo $2^{32}$, where these circuits are
-  arithmetic in a field of 255 bits. <a href="#hinoki">Hinoki</a>, an implementation of BitZ with
-  BEEP, takes <!--fig:hinoki_hybrid_prove_s-->0.272<!--/fig-->&nbsp;s for the IronwoodJoinSplit on
-  one thread of the same machine, with zero-knowledge masking, which
-  is <!--fig:hinoki_over_bitz_x-->3.7<!--/fig--> times the model's figure for BitZ with zero
+  arithmetic in a field of 255 bits. The study's masked <a href="#hinoki">Hinoki</a> run took <!--fig:hinoki_hybrid_prove_s-->0.272<!--/fig-->&nbsp;s for the IronwoodJoinSplit on
+  one thread of the same machine, which is <!--fig:hinoki_over_bitz_x-->3.7<!--/fig--> times the model's figure for BitZ with zero
   knowledge.</p>
   <p>An application that hands over a hardware wallet's leaf, or takes one in, has no configuration
   with the checkbox ticked. Taking in a leaf is a merge. Its circuit holds the verifier of a fold,

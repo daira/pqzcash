@@ -1376,7 +1376,7 @@ LABEL = {
     Family.KISHU_FP64_CONVENTIONAL: "Kishu over 𝔽<sub>2<sup>64</sup> − 59</sub>, conventional hashes (draft)",
     Family.KISHU_FP64_POSEIDON: "Kishu over 𝔽<sub>2<sup>64</sup> − 59</sub>, Poseidon hashes (draft)",
     Family.FLOCK_AKITA_Q128: "Flock-Akita experiment over 𝔽<sub>2</sub> (Akita commitments over 𝔽<sub>2<sup>128</sup> − 2<sup>32</sup> + 22537</sub>)",
-    Family.HINOKI_PASTA: "Hinoki: BitZ with BEEP over Pasta 𝔽<sub>q<sub>ℙ</sub></sub> (prototype)",
+    Family.HINOKI_PASTA: "Hinoki: BitZ with BEEP over Pasta 𝔽<sub>q<sub>ℙ</sub></sub>",
     Family.TANUKI: "Tanuki: Kishu's arithmetization over Hinoki's commitment (estimated)",
 }
 
@@ -1693,14 +1693,9 @@ BLAKE2B_384_BITS_KISHU = blake2or3_bits(12, 64, 66, 68, BLAKE2B_384_OUTPUT_WORDS
 # an uncommitted XOR word; a 64-bit one two halves; a Sinsemilla chunk its committed subset
 # products and its two coordinates' constraints (SINSEMILLA_CHUNK_PIOP below); the reductions
 # and linking one term each.
-# The prototype's later revision adds a prover that keeps Pallas for the gates and the lookups
-# and runs the bit sum-check over the 64-bit field, with fingerprints modulo primes that bind
-# its integer sums to the claim over Pallas. It is a hybrid of Hinoki and Tanuki, and the model
-# calls it Hinoki (the user). It is masked. Its two profiles have the binary relation's
-# witness in columns of its own, outside the arithmetic opening, or not. The same benchmark
-# still runs the prover of the record, and two of that prover's profiles were measured again
-# beside the hybrid's as controls (estimates/hinoki-hybrid.tsv, by scripts/hinoki-variants.sh
-# at the revisions below with the later patches).
+# The study's masked hybrid runs compare the binary witness in separate columns with the
+# same bits included in the arithmetic opening. Two baseline profiles served as controls.
+# See estimates/hinoki-hybrid.tsv and scripts/hinoki-variants.sh.
 HINOKI_HYBRID_REVISIONS = dict(
     orchard="b869a8bdb874eaf6dcc44bf8a15d38f3dde51034",
     halo2="480c663ee5423a44ce726b79c46739122959b000",
@@ -13019,8 +13014,6 @@ def define_figures():
     hyv = HINOKI_HYBRID_VARIANTS
     hk_verify = statistics.median(hk["verify_ms"])
     hk_traced = hk["traced_prove_ms"]
-    fig("hinoki_orchard_rev", hk["orchard_revision"][:7])
-    fig("hinoki_halo2_rev", hk["halo2_revision"][:7])
     fig("hinoki_prove_s", sig(HINOKI_PROVE_S, 3))
     fig("hinoki_verify_ms", sig(hk_verify, 3))
     fig("hinoki_synthesis_ms", sig(statistics.median(hk["synthesis_ms"]), 3))
@@ -13059,13 +13052,11 @@ def define_figures():
         "Hinoki's measured time for the IronwoodJoinSplit with zero-knowledge masking is over three times this model's time for BitZ in one proof with zero knowledge",
         hy["prove_ms"][0] / 1000 * RATE_PER_S > 3 * bitz_js[1],
     )
-    # The hybrid prover at the later revision.
-    fig("hinoki_hybrid_orchard_rev", HINOKI_HYBRID_REVISIONS["orchard"][:7])
+    # Masked hybrid profiles and baseline controls.
     fig("hinoki_plotted_hybrid", len(HINOKI_PLOTTED_HYBRID))
     fig("hinoki_plotted_rates", len(HINOKI_PLOTTED_RATES))
     assert len(HINOKI_PLOTTED_HYBRID) + len(HINOKI_PLOTTED_RATES) > 1  # the page says "rates"
     fig("hinoki_plotted_hybrid_rates", len(HINOKI_PLOTTED_HYBRID) + len(HINOKI_PLOTTED_RATES))
-    fig("hinoki_hybrid_halo2_rev", HINOKI_HYBRID_REVISIONS["halo2"][:7])
     fig("hinoki_hybrid_prove_s", sig(hy["prove_ms"][0] / 1000, 3))
     fig("hinoki_hybrid_proof_kb", kb(hy["proof_bytes"]))
     fig("hinoki_hybrid_verify_ms", sig(hy["verify_ms"][0], 3))
@@ -13677,8 +13668,6 @@ def define_figures():
     )
     # ---- At earlier revisions: the replay's checks, the opening's profiles, and the grid's shape.
     he, her, replay = HINOKI_EARLIER, HINOKI_EARLIER_RATES, HINOKI_REPLAY["circuits"]
-    fig("hinoki_earlier_orchard_rev", he["orchard_revision"][:7])
-    fig("hinoki_earlier_halo2_rev", he["halo2_revision"][:7])
     fig("hinoki_earlier_prove_s", sig(HINOKI_EARLIER_PROVE_S, 3))
     fig("hinoki_earlier_verify_ms", sig(statistics.median(he["verify_ms"]), 3))
     fig("hinoki_earlier_proof_kb", kb(he["proof_bytes"]))
@@ -13724,8 +13713,6 @@ def define_figures():
     )
     fig("hinoki_earlier_rate_binary_gate_ns", sig(her["binary_gate_ns"], 2))
     # The replay's check of the earlier revision's rates.
-    fig("hinoki_replay_orchard_rev", HINOKI_REPLAY["orchard_revision"][:7])
-    fig("hinoki_replay_halo2_rev", HINOKI_REPLAY["halo2_revision"][:7])
     fig("hinoki_replay_action_bits_m", millions(replay["action"]["witness_bits"], 3))
     fig("hinoki_replay_action_products", fmt(replay["action"]["products"]))
 
@@ -17211,7 +17198,6 @@ def define_zakura_figures():
         return f"{(longer / shorter - 1) * 100:.0f}"
 
     own, blake2s, blake3 = ZAKURA_PROFILE, ("blake2s", 32), ("blake3", 32)
-    fig("zakura_revision", ZAKURA_REVISION[:12])
     fig("zakura_pad_words", fmt(ZAKURA_PAD_WORDS))
     for variant in ZAKURA_VARIANTS:
         v = f"{variant[0]}_{variant[1]}"

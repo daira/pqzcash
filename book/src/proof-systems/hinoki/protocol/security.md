@@ -1,12 +1,12 @@
 # Security
 
-Hinoki is an experimental backend behind `unstable-hinoki`. The prototype has hash-based polynomial
-commitments and openings without an ECDLP assumption. The parameter analysis uses Johnson-based BEEP
-query bounds and proof-of-work budgets. These bounds rest on [Theorem 4.6 of
-BEEP](https://eprint.iacr.org/2026/2930), which holds at the Johnson radius. BitZ itself uses
-unique decoding at 128 bits. The analysis estimates about 128 bits of classical security in the
-random-oracle model. The two query stages give about 111 bits each, and 18-bit grinding supplies the
-rest. Other rounds use up to 17 bits of proof of work to reach the same level. The three fingerprint
-primes give about 168 bits. Coefficients are reduced modulo the Pallas modulus first, so the
-residual stays under 280 bits and at most four such primes divide it. A composed analysis still
-needs to establish round-by-round soundness, end-to-end classical security, and zero knowledge.
+The parameter analysis uses BEEP Theorem 4.6 and list-decoding cutoffs inside the Johnson radius.
+The agreement thresholds are the square root of the effective code rate, which counts each lane's
+occupied prefix, plus a slack for each stage.
+
+Key switch authorization uses $2^{14}$ rows, code rates 1/16 and 1/128, slacks of 1/4,096 and
+1/1,024, and 13 bits of query grinding. The other keys in [Sizes and Parameter Choices](sizes.md)
+use $2^{16}$ rows, code rates 1/64 and 1/256, slacks of 1/16,384 and 1/1,024, and 18 bits of query
+grinding.
+
+The 128-bit target applies to each round. It gives no end-to-end security bound for the protocol.

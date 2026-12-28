@@ -1,19 +1,22 @@
 # BEEP Authentication
 
-BEEP batches the packed claim with the two initial binding evaluations. For a fold challenge $x$,
-the witness pair $(M_0, M_1)$ becomes $(1 - x) M_0 + x M_1$. The weights fold at the same challenge.
-The verifier checks the fold polynomial $h$ against the current inner product by testing
-$h(0) + h(1)$ and carries forward $h(x)$.
+BEEP extends the weights to $\widetilde M$ so the pad terms cancel, then batches the packed claim
+with the two initial binding evaluations. In each fold, the prover sends DEEP evaluations and the
+constant and quadratic coefficients of the fold polynomial $h$. The verifier recovers the linear
+coefficient from the condition that $h(0) + h(1)$ equals the current claim.
 
-1. **Intermediate commitment.** After the first group of folds, the prover encodes the smaller
-   message and sends a Merkle root and binding evaluations. The verifier authenticates sampled rows
-   from the prior codeword and folds their lanes. Those expected evaluations join the next packed
-   claim.
-2. **Final message.** After the second group of folds, the prover sends the remaining field
-   elements. The verifier computes the final inner product and checks the folds at sampled positions
-   under the intermediate root.
+Both parties derive a fold challenge $x$. The verifier rejects $x = 0$ on the first fold. Each
+message pair $(a, b)$ becomes $(1 - x)a + xb$. The weights fold at the same challenge. The
+verifier batches $h(x)$ with the interpolated DEEP evaluations.
 
-The opening also batches DEEP evaluations to constrain the folded messages against the committed
-codewords. The verifier checks Fiat–Shamir challenges, proof-of-work messages, and Merkle
-multiproofs. The public target $t$ is the inner product authenticated under $R_0$. The construction
-is [BEEP §4.2](https://eprint.iacr.org/2026/2930).
+1. **Intermediate commitment.** After four folds, the prover encodes the
+   smaller message and sends a Merkle root and binding evaluations.
+   The verifier authenticates sampled rows from the prior codeword and folds
+   their 16 lanes. Those expected evaluations join the next packed claim.
+2. **Final message.** After three or four more folds, the prover sends the
+   occupied prefix of the final message. The verifier restores the zero
+   suffix, computes the final inner product, and checks the folds at sampled
+   positions under the intermediate root.
+
+The verifier checks Fiat–Shamir challenges, proof-of-work messages, and Merkle multiproofs. The
+public target $t$ is the inner product authenticated under $R_0$.
