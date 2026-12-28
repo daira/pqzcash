@@ -588,8 +588,8 @@ Proving the statement above needs $\mathsf{sk}$ where the proof is made. So a ha
 have to give its spending key to a host, or prove the statement itself.
 
 The IronwoodJoinSplit with Bonsai Lite auth is this statement with a second way to authorize a
-spend. A device signs $\mathsf{SigHash}$ with [Bonsai Lite](auth-bonsai.md#bonsai-lite), and the
-host's proof verifies the signature.
+spend. A device signs $\mathsf{SigHash}$ and a range of input indices with [Bonsai
+Lite](auth-bonsai.md#bonsai-lite), and the host's proof verifies the signature.
 
 It is one statement that allows either authorization. An auxiliary input $\mathsf{derivation}$
 chooses between them, and it takes the place of ZIP 2005's $\mathsf{use\_qsk}$
@@ -609,8 +609,14 @@ of the derivations from $\mathsf{sk}$:
   its own byte: ZIP 2005's $\mathtt{0x0D}$ is that of $\textsf{QSK}$, and $\mathtt{0x0E}$ is that of
   $\textsf{BONSAI\_LITE}$. So a full viewing key can be authorized only by the derivation that was
   intended for it.
-- A Bonsai Lite signature on $\mathsf{SigHash}$ verifies under the public key. One signature
-  authorizes every input.
+- A Bonsai Lite signature verifies under the public key. It is over $\mathsf{SigHash}$ and a
+  half-open range $i \leq \mathsf{index} < j$ of the transaction's Ironwood input indices, each end
+  $i, j$ a 16-bit integer. Its signing context is
+  $\texttt{“Zcash ZIP XXXX Bonsai Lite auth”}$, with the number of the ZIP that defines it.
+- The statement has its starting index as a primary input, and $i$ and $j$ as auxiliary inputs.
+  The range $i \leq \mathsf{index} < j$ has to cover all of the statement's Ironwood input
+  indices. $\mathsf{SigHash}$ commits to the nullifiers in their positions. So one signature
+  authorizes the inputs in its range and no others, and several proofs can share it.
 
 The public key and the signature are auxiliary inputs, so the statement does not reveal either.
 
@@ -632,8 +638,9 @@ times](hinoki-measurements.md#in-the-zakura-repository) are of that statement.
 
 - **The Bonsai Lite option.** [The option](#the-bonsai-lite-option) is priced by a design that has
   not been built, and its conditions are not written out as a statement. The values of
-  $\mathsf{derivation}$ do not have an encoding yet. Bonsai Lite is an experimental profile, and it
-  has changed since the release that the model prices.
+  $\mathsf{derivation}$ do not have an encoding yet. The signed range is defined for Ironwood
+  inputs alone, and its form for another pool is left for later. Bonsai Lite is an experimental
+  profile, and it has changed since the release that the model prices.
 - **What an output's memo and ciphertext need.** The statement says nothing about note encryption.
 
 ## References

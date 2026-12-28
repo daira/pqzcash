@@ -5006,6 +5006,13 @@ def bonsai_lite_piop(blake2b=BONSAI_LITE_BLAKE2B):
 # H^nk. With the signature, qk is a hash of the Bonsai Lite public key, and the external rivk
 # is a hash of ak and nk under qk. The signature verifies under the public key.
 #
+# The signature is over SigHash and a half-open range of the transaction's Ironwood input
+# indices, each end a uint16 (the user, 2026-12-28). SigHash commits to the nullifiers in their
+# positions, so the range stands for those inputs. A proof has its starting index as a public
+# input and the range as a witness, and it checks that the range covers all of its inputs. So
+# a signature authorizes the inputs in its range and no others, and several proofs can share
+# it.
+#
 # Each of the spending key's three hashes is one BLAKE2b compression. It shares that
 # compression with a hash that only the signature needs, which is one compression too:
 #   - H^ask shares with the hash of the public key to qk. Their messages start with the same
@@ -5027,9 +5034,10 @@ def bonsai_lite_piop(blake2b=BONSAI_LITE_BLAKE2B):
 # signature cannot verify. The verifier's checks are gated by the choice: its root against the
 # public key's, the digest's bits that have to be zero, and each layer's digit sum.
 #
-# So the statement is priced as three parts:
+# So the statement is priced as four parts:
 #   - the IronwoodJoinSplit's record, with a range check of each of ak and nk;
-#   - the selection; and
+#   - the selection;
+#   - the signed range; and
 #   - Bonsai Lite's verifier, without the block of its padded seed.
 IJS_VARIANT_NOTES = (5, 7)  # beside the statement's own two
 IJS_VARIANTS = {  # a variant: its notes, in as out, and whether it has Bonsai Lite auth
@@ -5126,12 +5134,48 @@ def ijs_auth_selection_piop():
     )
 
 
+# The signed range. The check that it covers a proof's inputs is two comparisons. The range's
+# start is at most the proof's starting index, and the index after the proof's last input is
+# at most the range's end. Each is an addition of a difference that is a uint16. So the
+# witness gains four uint16s: the range's two ends, and the two differences.
+IJS_AUTH_INDEX_BITS = 16
+IJS_AUTH_RANGE_WORDS = 4
+IJS_AUTH_RANGE_ADDITIONS = 2
+# The digest's first stage holds the range after SigHash. Its context is "Zcash ZIP XXXX
+# Bonsai Lite auth", with the number of the ZIP that defines it. It is still one compression.
+IJS_AUTH_CONTEXT_BYTES = len("Zcash ZIP XXXX Bonsai Lite auth")
+IJS_AUTH_FIRST_STAGE_BYTES = (
+    3 * BONSAI_LITE_NODE
+    + 2
+    + IJS_AUTH_CONTEXT_BYTES
+    + BONSAI_LITE_MESSAGE_BYTES
+    + 2 * IJS_AUTH_INDEX_BITS // 8
+)
+assert blake2_blocks(IJS_AUTH_FIRST_STAGE_BYTES, BLAKE2B_BLOCK) == 1
+
+
+def ijs_auth_range_units(field):
+    """What the signed range takes in the unit of `field`'s arithmetization: its witness, and
+    where bit logic is AND gates, a gate for each bit of the two additions that compare. An
+    addition is linear elsewhere."""
+    if field in KISHU_ARITHS:
+        return IJS_AUTH_RANGE_WORDS * word_digits(IJS_AUTH_INDEX_BITS)
+    additions = IJS_AUTH_RANGE_ADDITIONS * IJS_AUTH_INDEX_BITS if field in AND_LOGIC_ARITHS else 0
+    witness = IJS_AUTH_RANGE_WORDS * IJS_AUTH_INDEX_BITS
+    return additions + (0 if field == Arithmetization.BOOLEAN else witness)
+
+
+def ijs_auth_range_piop():
+    """The signed range's constraint counts in Kishu's PIOP: its witness's range checks."""
+    return piop_sum((IJS_AUTH_RANGE_WORDS, word_range_piop(IJS_AUTH_INDEX_BITS)))
+
+
 def ironwood_joinsplit_sized(notes, bonsai_lite_auth=False):
     """The record of an IronwoodJoinSplit of `notes` inputs and as many outputs:
     IRONWOOD_JOINSPLIT_PARTS with each input's and each output's part taken `notes` times,
     and a range check of each note's value and of the net value. With `bonsai_lite_auth`, ak
-    and nk are witnesses with a range check each. The selection and the verifier are not
-    operations of the record: ijs_variant_cost adds them."""
+    and nk are witnesses with a range check each. The selection, the signed range, and the
+    verifier are not operations of the record: ijs_variant_cost adds them."""
     parts = dict(IRONWOOD_JOINSPLIT_PARTS)
     for name in ("input", "input_path", "output"):
         parts[name] = (notes, parts[name][1])
@@ -5154,13 +5198,15 @@ assert ironwood_joinsplit_sized(IRONWOOD_JOINSPLIT_INPUTS) == IRONWOOD_JOINSPLIT
 
 def ijs_variant_cost(field, hp, notes, bonsai_lite_auth):
     """A variant of the IronwoodJoinSplit in the unit of `field`'s arithmetization. One Bonsai
-    Lite signature authorizes every input, so the selection and the verifier are added once."""
+    Lite signature authorizes every input in its range, so the selection, the range, and the
+    verifier are added once."""
     units = ops_units(ironwood_joinsplit_sized(notes, bonsai_lite_auth), field, hp)
     if not bonsai_lite_auth:
         return units
     return (
         units
         + ijs_auth_selection_units(field)
+        + ijs_auth_range_units(field)
         + bonsai_lite_cost(field, BONSAI_LITE_BLAKE2B_SHARED)
     )
 
@@ -5173,6 +5219,7 @@ def ijs_variant_piop(route, hp, notes, bonsai_lite_auth):
     return piop_sum(
         (1, piop),
         (1, ijs_auth_selection_piop()),
+        (1, ijs_auth_range_piop()),
         (1, bonsai_lite_piop(BONSAI_LITE_BLAKE2B_SHARED)),
     )
 
@@ -12921,6 +12968,9 @@ def define_figures():
     fig("ijs_auth_selection_kishu_digits", ijs_auth_selection_units(one_p["arith"]))
     fig("ijs_auth_selection_kishu_terms", fmt(ijs_auth_selection_terms()))
     fig("ijs_auth_selection_ands", fmt(ijs_auth_selection_units(Arithmetization.BOOLEAN)))
+    fig("ijs_auth_range_kishu_digits", ijs_auth_range_units(one_p["arith"]))
+    fig("ijs_auth_range_ands", ijs_auth_range_units(Arithmetization.BOOLEAN))
+    fig("ijs_auth_first_stage_bytes", IJS_AUTH_FIRST_STAGE_BYTES)
     fig(
         "ijs_auth_blake2b_compressions",
         IRONWOOD_JOINSPLIT_PARTS["keys"][1][Op.BLAKE2B] + sum(BONSAI_LITE_BLAKE2B_SHARED.values()),

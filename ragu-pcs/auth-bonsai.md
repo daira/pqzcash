@@ -226,7 +226,14 @@ The statement has not been built. What follows is a design to price it by, as a 
   the IronwoodJoinSplit's own, with its multiplication $[\mathsf{ask}]\, \mathcal{G}$.
 - With the signature, $\mathsf{qk}$ is a hash of the Bonsai Lite public key, and the external
   $\mathsf{rivk}$ is a hash of $\mathsf{ak}$ and $\mathsf{nk}$ under $\mathsf{qk}$. One signature
-  over the transaction's digest verifies under the public key, whatever the number of inputs.
+  verifies under the public key, whatever the number of inputs.
+- The signature is over the transaction's digest and a half-open range
+  $i \leq \mathsf{index} < j$ of the transaction's Ironwood input indices, each end $i, j$ a 16-bit
+  integer. The digest commits to the nullifiers in their
+  positions, so the range stands for those inputs. The statement has its starting index as a
+  public input and the range as a witness, and it checks that the range covers all of its inputs.
+  So a signature authorizes the inputs in its range and no others, and several proofs can share
+  it.
 
 Each of the spending key's three hashes is one BLAKE2b compression. It shares that compression with
 a hash that only the signature needs, which is one compression too:
@@ -262,8 +269,15 @@ priced in each arithmetization by its own rules:
   and <!--fig:ijs_auth_selection_kishu_digits-->13<!--/fig--> digits for the choice's bit and the
   end of the public key.
 
-One signature authorizes every
-input. <!--guard:ijs_bonsai_lite_auth_adds_the_same_at_every_size:48d64d-->So Bonsai Lite auth adds
+The signed range is four 16-bit words of witness: its two ends, and the two differences that the
+comparisons range-check. That is <!--fig:ijs_auth_range_kishu_digits-->24<!--/fig--> digits in
+Kishu. Where bit logic is AND gates, the two additions that compare
+are <!--fig:ijs_auth_range_ands-->32<!--/fig--> gates. The range follows the transaction's digest in
+the signature's message. The first stage of the signature's digest then
+hashes <!--fig:ijs_auth_first_stage_bytes-->123<!--/fig--> bytes, which is still one compression.
+
+One signature authorizes every input in its
+range. <!--guard:ijs_bonsai_lite_auth_adds_the_same_at_every_size:48d64d-->So Bonsai Lite auth adds
 the same to the statement at every
 size<!--/guard-->: <!--fig:ijs_auth_added_kishu-->7.07 million<!--/fig--> digits in Kishu.
 

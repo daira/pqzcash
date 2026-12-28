@@ -11884,8 +11884,11 @@ in the order BLAKE2s with 32 levels, BLAKE2s with 30, BLAKE3 with 32, and BLAKE3
 - **ZIP 2005 is to be updated to match the model.**
 - **The personalization of the hash to `qk` is to be `ZcashBonsaiLt_qk`.** The prototype's is
   `Zcash_Bonsai_qk_`, which is acceptable, but the scheme is Bonsai Lite and not Bonsai.
-- **The signing context is not to name hardware.** The prototype's is `Zcash Ironwood HW spend`, and
-  such a signature could be of use outside hardware wallets. Its replacement is not chosen.
+- **The signing context is to be `Zcash ZIP XXXX Bonsai Lite auth`**, with the number of whichever
+  ZIP defines it. The prototype's is `Zcash Ironwood HW spend`. That names hardware, and such a
+  signature could be of use outside hardware wallets. A context that named the IronwoodJoinSplit
+  would be too specific as well. The design could change so that it is not a join-split, or is used
+  for a different pool, and it would keep the same authorization.
 - **`H^rivk_ext` pins the derivation: each derivation has its own first byte of `PRF^expand`.** ZIP
   2005's `H^rivk_ext` under `qk` is `ToScalar^Orchard` of `PRF^expand` under `qk`, over the byte
   `0x0D`, `ak`, and `nk`. That byte is to mean that `derivation` is `QSK`. The byte for
@@ -11904,6 +11907,16 @@ in the order BLAKE2s with 32 levels, BLAKE2s with 30, BLAKE3 with 32, and BLAKE3
   `ToScalar^Orchard` of `PRF^expand` under a key, over a first byte and the rest. A collision
   between two routes is a collision of that function on two inputs that differ, since their first
   bytes do.
+- **A Bonsai Lite signature is over `SigHash` and a range of input indices.** The range is
+  half-open, $i \leq \mathsf{index} < j$, over the transaction's Ironwood input indices, and each
+  end is a uint16. A proof has its starting index as a public input and the signature's range as an
+  auxiliary input, and it checks that the signature covers all of its inputs. So a signature
+  authorizes every input of its join-split, and it can be shared across proofs.
+- **Why indices are enough.** `SigHash` commits to all of the effecting data, with the nullifiers
+  in their positions. So signing over indices is equivalent to signing over the nullifiers at those
+  positions.
+- **The range is defined for the Ironwood inputs alone.** Bonsai Lite auth is only for new keys, so
+  how a range is encoded for another pool is left for later.
 
 ### What was done
 
@@ -11911,15 +11924,38 @@ in the order BLAKE2s with 32 levels, BLAKE2s with 30, BLAKE3 with 32, and BLAKE3
   The statement that the page specifies is the case `SK`. Its section on the Bonsai Lite option
   describes the case `BONSAI_LITE` by the design that the model prices, and not as a branch of
   `use_qsk`.
-- **The model's figures are as they were.** It prices `derivation` as one bit.
+- **The model prices `derivation` as one bit, and the signed range as four uint16s of witness.**
+  They are the range's two ends, and the two differences that the comparisons range-check. Where
+  bit logic is AND gates, the two additions that compare are charged as well. The model asserts
+  that the first stage of the signature's digest is still one compression.
+
+### What was learnt
+
+- **A proof cannot be moved between positions** (str4d's observation, by way of the user). A
+  nullifier is a public input and is unique.
+- **A Bonsai Lite signature is not over the nullifiers, so it is what could be transplanted** (the
+  user). The Sapling and Orchard protocols had a theoretical issue of this kind. A spend
+  authorization signature could be moved from one input to another with the same `ak`, which the
+  holder had not intended to sign for. It needed the same `α`, and so the same `rk`. The
+  prototype's signature is on `SigHash` alone, and it is meant to authorize every input of its
+  join-split, or of its group of recovered inputs. `SigHash` commits to every nullifier of the
+  transaction, so such a signature cannot serve another transaction. Within its transaction,
+  whoever holds it could use it in another statement that spends under a key bound to its public
+  key. This is potentially relevant for cases where multiple parties are jointly constructing a
+  transaction, including the case of a hardware signer and a host wallet. The signed range closes
+  that potential attack.
+- **The first stage of the signature's digest has 40 bytes for the context and whatever else is
+  signed.** It is one BLAKE2b compression over the randomizer, the public key, two bytes that frame
+  the context, the context, and `SigHash`, which is 88 bytes without the context. A starting
+  nullifier would take 32 of the 40, and leave 8 for the context. The range's two uint16s take 4,
+  so the 31-byte context fits.
 
 ### What is open
 
 - **The encoding of `derivation`'s values.** The SaplingRecovery statement encodes its two values as
   0 and 1. With `QSK` reserved, this input has a third.
 - **What the model does not fix about the Bonsai Lite route**, which ZIP 2005's update has to
-  settle: which key and which profile, whether the hash's input binds the profile, and the signing
-  context.
+  settle: which key and which profile, and whether the hash's input binds the profile.
 
 ### Next
 
