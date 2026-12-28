@@ -68,20 +68,11 @@ and so another $\mathsf{SigHash}$, and the recovery statement's proof does not v
 
 ### Anchors and device signing
 
-With [Bonsai Lite](statement-ironwood-joinsplit.md#the-bonsai-lite-option), the device signs
-$\mathsf{SigHash}$ before the host creates the proof. Unlike the [v5 signature hash](https://zips.z.cash/zip-0244),
-$\mathsf{SigHash}$ excludes anchors. The host can therefore choose an anchor after signing or
-rebuild the proof for a later root after a reorganization or a delay, without asking the user
-to sign again.
-
-The anchor identifies the tree root used by the proof. Changing it leaves the inputs, outputs,
-and transferred value unchanged. Each proof takes its anchor as a primary input, and consensus
-requires the anchor to be a [root of the pool's rehashed tree](commitment-tree-hash.md) at the end of
-an earlier block. A new anchor requires a new proof using the spending key or the device's
-signature on the same $\mathsf{SigHash}$.
-
-The commitment to authorizing data must cover both anchors and proofs. Transactions that differ
-only in their anchors and proofs have the same transaction ID.
+As in [ZIP 248](https://zips.z.cash/zip-0248), anchors are authorizing data. Each proof commits
+to its anchor, while $\mathsf{SigHash}$ excludes it. With
+[Bonsai Lite](statement-ironwood-joinsplit.md#the-bonsai-lite-option), this lets the host choose
+an anchor after the hardware wallet has signed, or regenerate the proof against a newer root
+without asking the user to sign again.
 
 ### Balance
 
