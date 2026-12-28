@@ -457,11 +457,15 @@ exceptional cases, and conclude that an output that has none cannot be included.
 
 ## What changes from the Recovery Statement
 
-- **Only $\mathsf{use\_qsk} = \mathsf{false}$.** For the time being, we only model
-  $\mathsf{use\_qsk} = \mathsf{false}$. The statement proves the key derivations from $\mathsf{sk}$,
-  which is ZIP 2005's $\mathsf{BindKeys^{sk}}$ taken into the statement. It has no $\mathsf{qk}$ and
-  no $\mathsf{SoK^{qsk}}$. The [Bonsai Lite option](#the-bonsai-lite-option) adds a route that
-  follows the other branch.
+- **$\mathsf{derivation}$ in place of $\mathsf{use\_qsk}$.** An auxiliary input
+  $\mathsf{derivation}$ is to choose how a spend is authorized, as the SaplingRecovery statement's
+  [input of that name](statement-sapling-recovery.md#the-statement) chooses a key derivation. Its
+  values are $\textsf{SK}$ and $\textsf{BONSAI\_LITE}$. A third value, $\textsf{QSK}$, is reserved,
+  and it is not planned to be implemented initially. For the time being, the statement above is the
+  case $\textsf{SK}$ alone. It proves the key derivations from $\mathsf{sk}$, which is ZIP 2005's
+  $\mathsf{BindKeys^{sk}}$ taken into the statement, as where ZIP 2005 has
+  $\mathsf{use\_qsk} = \mathsf{false}$. It has no $\mathsf{qk}$ and no $\mathsf{SoK^{qsk}}$. The
+  [Bonsai Lite option](#the-bonsai-lite-option) describes the case $\textsf{BONSAI\_LITE}$.
 - **No spend authorization signature.** RedDSA rests on discrete logarithms. So there is no
   $\mathsf{rk}$ and no $\alpha$, and knowledge of $\mathsf{sk}$ authorizes the spend.
 - **Two inputs under one set of keys.** The inputs share $\mathsf{ak}$, $\mathsf{nk}$, and
@@ -587,19 +591,26 @@ The IronwoodJoinSplit with Bonsai Lite auth is this statement with a second way 
 spend. A device signs $\mathsf{SigHash}$ with [Bonsai Lite](auth-bonsai.md#bonsai-lite), and the
 host's proof verifies the signature.
 
-It is one statement that allows either authorization, and a bit of the auxiliary input chooses
-between them. So a spend of either kind is the same statement, and it does not show which kind of
-wallet made it. That improves privacy, and it costs little beside the signature's verifier.
+It is one statement that allows either authorization. An auxiliary input $\mathsf{derivation}$
+chooses between them, and it takes the place of ZIP 2005's $\mathsf{use\_qsk}$
+[\[ZIP-2005\]](#ref-zip2005). Its value is $\textsf{SK}$ or $\textsf{BONSAI\_LITE}$. A third value,
+$\textsf{QSK}$, is reserved, and it is not planned to be implemented initially. So a spend of either
+kind is the same statement, and it does not show which kind of wallet made it. That improves
+privacy, and it costs little beside the signature's verifier.
 
-With the spending key, the conditions are those above. With the signature, they follow ZIP 2005's
-$\mathsf{use\_qsk}$ branch [\[ZIP-2005\]](#ref-zip2005), with a Bonsai Lite public key where that
-branch has $\mathsf{qsk}$:
+If $\mathsf{derivation} = \textsf{SK}$, the conditions are those above. If
+$\mathsf{derivation} = \textsf{BONSAI\_LITE}$, the design that the model prices has these in place
+of the derivations from $\mathsf{sk}$:
 
 - $\mathsf{ak}$ and $\mathsf{nk}$ are auxiliary inputs.
 - $\mathsf{qk}$ is a hash of the Bonsai Lite public key.
-- $\mathsf{rivk\_ext} = \mathsf{H^{rivk\_ext}_{qk}}(\mathsf{ak}, \mathsf{nk})$.
-- A Bonsai Lite signature on $\mathsf{SigHash}$ verifies under the public key. It takes the place of
-  ZIP 2005's $\mathsf{SoK^{qsk}}$, and one signature authorizes every input.
+- $\mathsf{rivk\_ext}$ is ZIP 2005's $\mathsf{H^{rivk\_ext}_{qk}}(\mathsf{ak}, \mathsf{nk})$, with
+  another first byte for its $\mathsf{PRF^{expand}}$. Each value of $\mathsf{derivation}$ is to have
+  its own byte: ZIP 2005's $\mathtt{0x0D}$ is that of $\textsf{QSK}$, and $\mathtt{0x0E}$ is that of
+  $\textsf{BONSAI\_LITE}$. So a full viewing key can be authorized only by the derivation that was
+  intended for it.
+- A Bonsai Lite signature on $\mathsf{SigHash}$ verifies under the public key. One signature
+  authorizes every input.
 
 The public key and the signature are auxiliary inputs, so the statement does not reveal either.
 
@@ -620,8 +631,9 @@ times](hinoki-measurements.md#in-the-zakura-repository) are of that statement.
 ## What is not settled
 
 - **The Bonsai Lite option.** [The option](#the-bonsai-lite-option) is priced by a design that has
-  not been built, and its conditions are not written out as a statement. Bonsai Lite is an
-  experimental profile, and it has changed since the release that the model prices.
+  not been built, and its conditions are not written out as a statement. The values of
+  $\mathsf{derivation}$ do not have an encoding yet. Bonsai Lite is an experimental profile, and it
+  has changed since the release that the model prices.
 - **What an output's memo and ciphertext need.** The statement says nothing about note encryption.
 
 ## References

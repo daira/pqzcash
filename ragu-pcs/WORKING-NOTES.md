@@ -11871,3 +11871,58 @@ in the order BLAKE2s with 32 levels, BLAKE2s with 30, BLAKE3 with 32, and BLAKE3
 4. Tanuki's price for the 7×7 with Bonsai Lite auth.
 5. The stall on a newer macOS, with the same two batches.
 6. A review of Tal Derei's formalization of Hinoki.
+
+## 2026-12-28: `derivation` in place of `use_qsk`
+
+### Decided (the user)
+
+- **An auxiliary input, `derivation`, chooses how an IronwoodJoinSplit's spend is authorized**, as
+  the SaplingRecovery statement's input of that name chooses a key derivation. It replaces ZIP
+  2005's `use_qsk`.
+- **Its options are `SK` and `BONSAI_LITE`.** `QSK` is a reserved option, and it is not planned to
+  be implemented initially.
+- **ZIP 2005 is to be updated to match the model.**
+- **The personalization of the hash to `qk` is to be `ZcashBonsaiLt_qk`.** The prototype's is
+  `Zcash_Bonsai_qk_`, which is acceptable, but the scheme is Bonsai Lite and not Bonsai.
+- **The signing context is not to name hardware.** The prototype's is `Zcash Ironwood HW spend`, and
+  such a signature could be of use outside hardware wallets. Its replacement is not chosen.
+- **`H^rivk_ext` pins the derivation: each derivation has its own first byte of `PRF^expand`.** ZIP
+  2005's `H^rivk_ext` under `qk` is `ToScalar^Orchard` of `PRF^expand` under `qk`, over the byte
+  `0x0D`, `ak`, and `nk`. That byte is to mean that `derivation` is `QSK`. The byte for
+  `BONSAI_LITE` is `0x0E`. It had been used tentatively for `H^ρ`, in a design that was then
+  rejected, so it is free.
+- **Why (the user's reasoning).** With the derivation pinned, a full viewing key can be authorized
+  only by the derivation that was intended for it. That can be analysed with a clean binding or
+  collapsing assumption on a single hash: `PRF^expand`, instantiated as BLAKE2b-512 and reduced
+  modulo $r_{\mathbb{P}}$. If `qk` can instead be derived in several ways under one `H^rivk_ext`,
+  the statement has to allow each of them for any full viewing key. The analysis then needs an
+  assumption across hashes, here between BLAKE3's key derivation and another instance of
+  BLAKE2b-512. An attack does not look likely, but that assumption is very ad hoc. That the
+  prototype's hash to `qk` differs from ZIP 2005's does not remove the need for it.
+- **The route by `sk` is covered by the same hash.** `H^rivk_legacy(sk)` is `ToScalar^Orchard` of
+  `PRF^expand` under `sk`, over the byte `0x08`. So every route gives `rivk_ext` as
+  `ToScalar^Orchard` of `PRF^expand` under a key, over a first byte and the rest. A collision
+  between two routes is a collision of that function on two inputs that differ, since their first
+  bytes do.
+
+### What was done
+
+- **The IronwoodJoinSplit's page, the Bonsai page, and the model's comments name `derivation`.**
+  The statement that the page specifies is the case `SK`. Its section on the Bonsai Lite option
+  describes the case `BONSAI_LITE` by the design that the model prices, and not as a branch of
+  `use_qsk`.
+- **The model's figures are as they were.** It prices `derivation` as one bit.
+
+### What is open
+
+- **The encoding of `derivation`'s values.** The SaplingRecovery statement encodes its two values as
+  0 and 1. With `QSK` reserved, this input has a third.
+- **What the model does not fix about the Bonsai Lite route**, which ZIP 2005's update has to
+  settle: which key and which profile, whether the hash's input binds the profile, and the signing
+  context.
+
+### Next
+
+The list of the entry above, with one change. Its first item is ZIP 2005's update to match the
+model: `derivation` in place of `use_qsk`, and the route for `BONSAI_LITE`. The framing in its third
+item is settled by this entry, and the pricing design is still to be confirmed.

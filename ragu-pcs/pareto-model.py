@@ -4129,9 +4129,11 @@ def recovery_shared_cost(field, hp, notes):
 # commitments and no binding signature. Each of the five values is charged a range check of
 # its width.
 #
-# Only use_qsk = false is supported (the user, 2026-12-06). RedDSA rests on discrete
-# logarithms, so the circuit has no rk and no alpha: knowledge of sk, with SigHash a public
-# input, authorizes the spend. Against the recovery circuit the key's part has no BLAKE3
+# The keys are derived from sk, as where ZIP 2005 has use_qsk = false (the user, 2026-12-06).
+# An auxiliary input, `derivation`, takes the place of use_qsk (the user, 2026-12-28), and
+# this statement is its case SK. RedDSA rests on discrete logarithms, so the circuit has no rk
+# and no alpha: knowledge of sk, with SigHash a public input, authorizes the spend. Against
+# the recovery circuit the key's part has no BLAKE3
 # compression of H^qk, and an input has neither [alpha] G nor its addition to ak. An input or an output may be a dummy
 # note of value zero, as in Sprout: an input's Merkle path is checked only if its value is
 # not zero, at one field multiplication an input. An output proves nothing about its address
@@ -4991,11 +4993,13 @@ def bonsai_lite_piop(blake2b=BONSAI_LITE_BLAKE2B):
 # The IronwoodJoinSplit at other sizes, and with Bonsai Lite auth.
 #
 # The IronwoodJoinSplit with Bonsai Lite auth is one statement that either a spending key or a
-# Bonsai Lite signature authorizes, by a bit of its witness (the user, 2026-12-27). A spend of
-# either kind is then the same statement, which improves privacy, and allowing the spending
-# key costs little beside the signature's verifier. It has not been built: what follows is a
-# design to price it by. Hinoki's prototype has a statement with Bonsai Lite auth alone, which
-# it calls its payment statement.
+# Bonsai Lite signature authorizes (the user, 2026-12-27). An auxiliary input, `derivation`,
+# chooses which: SK or BONSAI_LITE, with QSK reserved and not planned to be implemented
+# initially (the user, 2026-12-28). It is priced as one bit, which the comments below call the
+# choice's bit. A spend of either kind is then the same statement, which improves privacy, and
+# allowing the spending key costs little beside the signature's verifier. It has not been
+# built: what follows is a design to price it by. Hinoki's prototype has a statement with
+# Bonsai Lite auth alone, which it calls its payment statement.
 #
 # In this statement ak and nk are witnesses, each checked to be canonical. With the spending
 # key they have to equal the keys that are derived from it: ak by H^ask and [ask] G, and nk by
@@ -5012,7 +5016,9 @@ def bonsai_lite_piop(blake2b=BONSAI_LITE_BLAKE2B):
 #     again. The spending key's other 14 bytes are gated.
 #   - H^rivk_legacy shares with the hash of ak and nk under qk. Both are PRF^expand. The key
 #     is selected, the spending key or qk, and ak and nk are gated. Either way the output is
-#     reduced to the external rivk, so the reduction is shared as well.
+#     reduced to the external rivk, so the reduction is shared as well. PRF^expand's first
+#     byte is a constant of each derivation (the user, 2026-12-28), so that this hash pins the
+#     derivation.
 # A shared compression's initial state, its counter, and its last-block flag are constants of
 # each use. A selection between two constants is linear in the choice's bit, so it costs
 # nothing in any arithmetization.

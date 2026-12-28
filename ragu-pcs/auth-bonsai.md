@@ -213,9 +213,10 @@ its best configuration, at the 147-bit floor with zero knowledge, on one core:
 ### The IronwoodJoinSplit with Bonsai Lite auth
 
 The IronwoodJoinSplit with Bonsai Lite auth is one statement that either a spending key or a Bonsai
-Lite signature authorizes. A bit of its witness chooses between them. So a spend of either kind is
-the same statement, which improves privacy. The prototype's statement differs: it has Bonsai Lite
-auth alone, and no spending key.
+Lite signature authorizes. An auxiliary input, $\mathsf{derivation}$, chooses between them. Its
+value is $\textsf{SK}$ or $\textsf{BONSAI\_LITE}$, and the design below takes it as one bit, the
+choice's bit. So a spend of either kind is the same statement, which improves privacy. The
+prototype's statement differs: it has Bonsai Lite auth alone, and no spending key.
 
 The statement has not been built. What follows is a design to price it by, as a change to the
 [IronwoodJoinSplit](statement-ironwood-joinsplit.md):
