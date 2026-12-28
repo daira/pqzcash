@@ -1,0 +1,145 @@
+circuit	folded	word additions	slots	inputs	gates	products	additions
+one cap of 8 levels	true	0	767	264	503	247	0
+one cap of 9 levels	true	0	1023	265	758	502	0
+one cap of 10 levels	true	0	1535	266	1269	1013	0
+one cap of 11 levels	true	0	2559	267	2292	2036	0
+one cap of 12 levels	true	0	4607	268	4339	4083	0
+one cap of 13 levels	true	0	8703	269	8434	8178	0
+one cap of 14 levels	true	0	16895	270	16625	16369	0
+one cap of 15 levels	true	0	33279	271	33008	32752	0
+one cap of 16 levels	true	0	66047	272	65775	65519	0
+one BLAKE2s compression, inputs alone	false	0	15680	544	15136	14623	0
+one BLAKE2s compression, inputs alone	true	0	15420	544	14876	14620	0
+one BLAKE2s compression, inputs alone	true	all	16182	544	10198	4954	160
+two Sprout paths of BLAKE3, 27 levels hashed	true	0	591284	14390	576894	563040	0
+two Sprout paths of BLAKE3, 27 levels hashed	true	all	648782	14390	428760	200988	6048
+two Sprout paths of BLAKE3, 19 levels hashed	true	0	416264	10294	405970	396220	0
+two Sprout paths of BLAKE3, 19 levels hashed	true	all	456718	10294	301720	141436	4256
+two Sprout paths of BLAKE3, 18 levels hashed	true	0	394380	9782	384598	375360	0
+two Sprout paths of BLAKE3, 18 levels hashed	true	all	432710	9782	285840	133992	4032
+two Sprout paths of BLAKE3, 17 levels hashed	true	0	372504	9270	363234	354510	0
+two Sprout paths of BLAKE3, 17 levels hashed	true	all	408702	9270	269960	126548	3808
+two Sprout paths of BLAKE3, 16 levels hashed	true	0	350622	8758	341864	333654	0
+two Sprout paths of BLAKE3, 16 levels hashed	true	all	384694	8758	254080	119104	3584
+two Sprout paths of BLAKE3, 15 levels hashed	true	0	328748	8246	320502	312806	0
+two Sprout paths of BLAKE3, 15 levels hashed	true	all	360686	8246	238200	111660	3360
+two Sprout paths of BLAKE3, 14 levels hashed	true	0	306868	7734	299134	291952	0
+two Sprout paths of BLAKE3, 14 levels hashed	true	all	336678	7734	222320	104216	3136
+two Sprout paths of BLAKE3, 13 levels hashed	true	0	284990	7222	277768	271098	0
+two Sprout paths of BLAKE3, 13 levels hashed	true	all	312670	7222	206440	96772	2912
+two Sprout paths of BLAKE3, 12 levels hashed	true	0	263112	6710	256402	250246	0
+two Sprout paths of BLAKE3, 12 levels hashed	true	all	288662	6710	190560	89328	2688
+two Sprout paths of BLAKE3, 11 levels hashed	true	0	241232	6198	235034	229390	0
+two Sprout paths of BLAKE3, 11 levels hashed	true	all	264654	6198	174680	81884	2464
+two Sprout paths of BLAKE2s, 27 levels hashed	true	0	830546	14390	816156	802332	0
+two Sprout paths of BLAKE2s, 27 levels hashed	true	all	900208	14390	592058	281340	8640
+two Sprout paths of BLAKE2s, 19 levels hashed	true	0	584778	10294	574484	564756	0
+two Sprout paths of BLAKE2s, 19 levels hashed	true	all	633648	10294	416634	197980	6080
+two Sprout paths of BLAKE2s, 18 levels hashed	true	0	554048	9782	544266	535050	0
+two Sprout paths of BLAKE2s, 18 levels hashed	true	all	600328	9782	394706	187560	5760
+two Sprout paths of BLAKE2s, 17 levels hashed	true	0	523316	9270	514046	505342	0
+two Sprout paths of BLAKE2s, 17 levels hashed	true	all	567008	9270	372778	177140	5440
+two Sprout paths of BLAKE2s, 16 levels hashed	true	0	492582	8758	483824	475632	0
+two Sprout paths of BLAKE2s, 16 levels hashed	true	all	533688	8758	350850	166720	5120
+two Sprout paths of BLAKE2s, 15 levels hashed	true	0	461846	8246	453600	445920	0
+two Sprout paths of BLAKE2s, 15 levels hashed	true	all	500368	8246	328922	156300	4800
+two Sprout paths of BLAKE2s, 14 levels hashed	true	0	431108	7734	423374	416206	0
+two Sprout paths of BLAKE2s, 14 levels hashed	true	all	467048	7734	306994	145880	4480
+two Sprout paths of BLAKE2s, 13 levels hashed	true	0	400368	7222	393146	386490	0
+two Sprout paths of BLAKE2s, 13 levels hashed	true	all	433728	7222	285066	135460	4160
+two Sprout paths of BLAKE2s, 12 levels hashed	true	0	369626	6710	362916	356772	0
+two Sprout paths of BLAKE2s, 12 levels hashed	true	all	400408	6710	263138	125040	3840
+two Sprout paths of BLAKE2s, 11 levels hashed	true	0	338882	6198	332684	327052	0
+two Sprout paths of BLAKE2s, 11 levels hashed	true	all	367088	6198	241210	114620	3520
+two Sapling paths of BLAKE3, 27 levels hashed	true	0	632806	15734	617072	602706	0
+two Sapling paths of BLAKE3, 27 levels hashed	true	all	693420	15734	458250	216154	6454
+two Sapling paths of BLAKE3, 19 levels hashed	true	0	457784	11638	446146	435880	0
+two Sapling paths of BLAKE3, 19 levels hashed	true	all	501356	11638	331210	156602	4662
+two Sapling paths of BLAKE3, 18 levels hashed	true	0	435906	11126	424780	415026	0
+two Sapling paths of BLAKE3, 18 levels hashed	true	all	477348	11126	315330	149158	4438
+two Sapling paths of BLAKE3, 17 levels hashed	true	0	414034	10614	403420	394180	0
+two Sapling paths of BLAKE3, 17 levels hashed	true	all	453340	10614	299450	141714	4214
+two Sapling paths of BLAKE3, 16 levels hashed	true	0	392154	10102	382052	373326	0
+two Sapling paths of BLAKE3, 16 levels hashed	true	all	429332	10102	283570	134270	3990
+two Sapling paths of BLAKE3, 15 levels hashed	true	0	370278	9590	360688	352474	0
+two Sapling paths of BLAKE3, 15 levels hashed	true	all	405324	9590	267690	126826	3766
+two Sapling paths of BLAKE3, 14 levels hashed	true	0	348396	9078	339318	331618	0
+two Sapling paths of BLAKE3, 14 levels hashed	true	all	381316	9078	251810	119382	3542
+two Sapling paths of BLAKE3, 13 levels hashed	true	0	326516	8566	317950	310762	0
+two Sapling paths of BLAKE3, 13 levels hashed	true	all	357308	8566	235930	111938	3318
+two Sapling paths of BLAKE3, 12 levels hashed	true	0	304634	8054	296580	289904	0
+two Sapling paths of BLAKE3, 12 levels hashed	true	all	333300	8054	220050	104494	3094
+two Sapling paths of BLAKE3, 11 levels hashed	true	0	282758	7542	275216	269056	0
+two Sapling paths of BLAKE3, 11 levels hashed	true	all	309292	7542	204170	97050	2870
+two Sapling paths of BLAKE2s, 27 levels hashed	true	0	889262	15734	873528	859192	0
+two Sapling paths of BLAKE2s, 27 levels hashed	true	all	963356	15734	634142	303016	9220
+two Sapling paths of BLAKE2s, 19 levels hashed	true	0	643494	11638	631856	621616	0
+two Sapling paths of BLAKE2s, 19 levels hashed	true	all	696796	11638	458718	219656	6660
+two Sapling paths of BLAKE2s, 18 levels hashed	true	0	612764	11126	601638	591910	0
+two Sapling paths of BLAKE2s, 18 levels hashed	true	all	663476	11126	436790	209236	6340
+two Sapling paths of BLAKE2s, 17 levels hashed	true	0	582032	10614	571418	562202	0
+two Sapling paths of BLAKE2s, 17 levels hashed	true	all	630156	10614	414862	198816	6020
+two Sapling paths of BLAKE2s, 16 levels hashed	true	0	551298	10102	541196	532492	0
+two Sapling paths of BLAKE2s, 16 levels hashed	true	all	596836	10102	392934	188396	5700
+two Sapling paths of BLAKE2s, 15 levels hashed	true	0	520562	9590	510972	502780	0
+two Sapling paths of BLAKE2s, 15 levels hashed	true	all	563516	9590	371006	177976	5380
+two Sapling paths of BLAKE2s, 14 levels hashed	true	0	489824	9078	480746	473066	0
+two Sapling paths of BLAKE2s, 14 levels hashed	true	all	530196	9078	349078	167556	5060
+two Sapling paths of BLAKE2s, 13 levels hashed	true	0	459084	8566	450518	443350	0
+two Sapling paths of BLAKE2s, 13 levels hashed	true	all	496876	8566	327150	157136	4740
+two Sapling paths of BLAKE2s, 12 levels hashed	true	0	428342	8054	420288	413632	0
+two Sapling paths of BLAKE2s, 12 levels hashed	true	all	463556	8054	305222	146716	4420
+two Sapling paths of BLAKE2s, 11 levels hashed	true	0	397598	7542	390056	383912	0
+two Sapling paths of BLAKE2s, 11 levels hashed	true	all	430236	7542	283294	136296	4100
+two Orchard paths of BLAKE3, 27 levels hashed	true	0	650582	16246	634336	619966	0
+two Orchard paths of BLAKE3, 27 levels hashed	true	all	712624	16246	473134	226558	6566
+two Orchard paths of BLAKE3, 19 levels hashed	true	0	475552	12150	463402	453138	0
+two Orchard paths of BLAKE3, 19 levels hashed	true	all	520560	12150	346094	167006	4774
+two Orchard paths of BLAKE3, 18 levels hashed	true	0	453668	11638	442030	432278	0
+two Orchard paths of BLAKE3, 18 levels hashed	true	all	496552	11638	330214	159562	4550
+two Orchard paths of BLAKE3, 17 levels hashed	true	0	431788	11126	420662	411422	0
+two Orchard paths of BLAKE3, 17 levels hashed	true	all	472544	11126	314334	152118	4326
+two Orchard paths of BLAKE3, 16 levels hashed	true	0	409908	10614	399294	390568	0
+two Orchard paths of BLAKE3, 16 levels hashed	true	all	448536	10614	298454	144674	4102
+two Orchard paths of BLAKE3, 15 levels hashed	true	0	388026	10102	377924	369710	0
+two Orchard paths of BLAKE3, 15 levels hashed	true	all	424528	10102	282574	137230	3878
+two Orchard paths of BLAKE3, 14 levels hashed	true	0	366150	9590	356560	348858	0
+two Orchard paths of BLAKE3, 14 levels hashed	true	all	400520	9590	266694	129786	3654
+two Orchard paths of BLAKE3, 13 levels hashed	true	0	344272	9078	335194	328008	0
+two Orchard paths of BLAKE3, 13 levels hashed	true	all	376512	9078	250814	122342	3430
+two Orchard paths of BLAKE3, 12 levels hashed	true	0	322396	8566	313830	307158	0
+two Orchard paths of BLAKE3, 12 levels hashed	true	all	352504	8566	234934	114898	3206
+two Orchard paths of BLAKE3, 11 levels hashed	true	0	300514	8054	292460	286300	0
+two Orchard paths of BLAKE3, 11 levels hashed	true	all	328496	8054	219054	107454	2982
+two Orchard paths of BLAKE2s, 27 levels hashed	true	0	914402	16246	898156	883820	0
+two Orchard paths of BLAKE2s, 27 levels hashed	true	all	990384	16246	655218	317884	9380
+two Orchard paths of BLAKE2s, 19 levels hashed	true	0	668634	12150	656484	646244	0
+two Orchard paths of BLAKE2s, 19 levels hashed	true	all	723824	12150	479794	234524	6820
+two Orchard paths of BLAKE2s, 18 levels hashed	true	0	637904	11638	626266	616538	0
+two Orchard paths of BLAKE2s, 18 levels hashed	true	all	690504	11638	457866	224104	6500
+two Orchard paths of BLAKE2s, 17 levels hashed	true	0	607172	11126	596046	586830	0
+two Orchard paths of BLAKE2s, 17 levels hashed	true	all	657184	11126	435938	213684	6180
+two Orchard paths of BLAKE2s, 16 levels hashed	true	0	576438	10614	565824	557120	0
+two Orchard paths of BLAKE2s, 16 levels hashed	true	all	623864	10614	414010	203264	5860
+two Orchard paths of BLAKE2s, 15 levels hashed	true	0	545702	10102	535600	527408	0
+two Orchard paths of BLAKE2s, 15 levels hashed	true	all	590544	10102	392082	192844	5540
+two Orchard paths of BLAKE2s, 14 levels hashed	true	0	514964	9590	505374	497694	0
+two Orchard paths of BLAKE2s, 14 levels hashed	true	all	557224	9590	370154	182424	5220
+two Orchard paths of BLAKE2s, 13 levels hashed	true	0	484224	9078	475146	467978	0
+two Orchard paths of BLAKE2s, 13 levels hashed	true	all	523904	9078	348226	172004	4900
+two Orchard paths of BLAKE2s, 12 levels hashed	true	0	453482	8566	444916	438260	0
+two Orchard paths of BLAKE2s, 12 levels hashed	true	all	490584	8566	326298	161584	4580
+two Orchard paths of BLAKE2s, 11 levels hashed	true	0	422738	8054	414684	408540	0
+two Orchard paths of BLAKE2s, 11 levels hashed	true	all	457264	8054	304370	151164	4260
+two paths of BLAKE3, keyed by level	false	0	738208	17468	720740	688000	0
+two paths of BLAKE3, keyed by level	true	0	722088	17468	704620	687684	0
+two paths of BLAKE3, keyed by level	true	3900	758212	17468	608144	454220	3900
+two paths of BLAKE3, keyed by level	true	all	791304	17468	522508	245140	7392
+two paths of BLAKE2s, keyed by level	false	0	1032832	17468	1015364	979456	0
+two paths of BLAKE2s, keyed by level	true	0	1013626	17468	996158	979258	0
+two paths of BLAKE2s, keyed by level	true	3900	1045189	17468	895121	744483	3900
+two paths of BLAKE2s, keyed by level	true	all	1098600	17468	722092	343348	10560
+two paths of BLAKE2s, keyed by level and position	false	0	1032832	17468	1015364	980448	0
+two paths of BLAKE2s, keyed by level and position	true	0	1014618	17468	997150	980250	0
+two paths of BLAKE2s, keyed by level and position	true	3900	1045709	17468	895641	745000	3900
+two paths of BLAKE2s, keyed by level and position	true	all	1098606	17468	722098	343348	10560

@@ -147,6 +147,7 @@ class HashPolicy(enum.Enum):
     floor."""
 
     BLAKE3 = "blake3"
+    BLAKE2S = "blake2s"
     POSEIDON = "poseidon"
     LEVEL3_BLAKE3 = "level3_blake3"
     LEVEL3_BLAKE2B = "level3_blake2b"
@@ -158,6 +159,7 @@ class TranscriptHash(enum.Enum):
     """The hash of a transcript under a conventional hash policy (TRANSCRIPT_HASH)."""
 
     BLAKE3 = "blake3"
+    BLAKE2S = "blake2s"
     BLAKE2B_384 = "blake2b_384"
     SHA3_384 = "sha3_384"
 
@@ -244,6 +246,7 @@ LEVEL3_MATCHING = (LEVEL3_BLAKE2B, LEVEL3_SHA3_384)
 # listed is an error wherever a transcript is hashed.
 TRANSCRIPT_HASH = {
     HashPolicy.BLAKE3: TranscriptHash.BLAKE3,
+    HashPolicy.BLAKE2S: TranscriptHash.BLAKE2S,
     LEVEL3_BLAKE3: TranscriptHash.BLAKE3,
     LEVEL3_BLAKE2B: TranscriptHash.BLAKE2B_384,
     LEVEL3_SHA3_384: TranscriptHash.SHA3_384,
@@ -989,7 +992,24 @@ SUMCHECK_ATOMS = 120  # two range/norm sum-checks of about 20 rounds and 3 eleme
 # Pedersen-IPA configurations exist only under that option. The 𝔽₂ family and BitZ hash with BLAKE3
 # natively and appear under both. A point's `hashes` is the policy it was priced under, or
 # HashPolicy.ANY.
-HASH_POLICIES = (HashPolicy.BLAKE3, HashPolicy.POSEIDON)
+HASH_POLICIES = (HashPolicy.BLAKE3, HashPolicy.BLAKE2S, HashPolicy.POSEIDON)
+# The page's baseline among the conventional hashes, whose configurations the arithmetic-hash
+# option adds Poseidon's to. BLAKE2s is priced beside it, as a comparison.
+BASELINE_POLICY = HashPolicy.BLAKE3
+
+
+def conventional_policy(policy):
+    """The policy of the conventional hash that a hash policy's configurations are priced
+    under: its own for BLAKE3 or BLAKE2s, and the baseline's under the arithmetic option."""
+    return policy if policy in (HashPolicy.BLAKE3, HashPolicy.BLAKE2S) else BASELINE_POLICY
+
+
+# A hash-based variant, and an Akita variant whose merge is a prime-field circuit, is not made
+# under BLAKE2s: a prime field's count of a BLAKE2s compression and its native cost are not in
+# the model. Kishu, which counts a hash in digits, is.
+PRIME_FIELD_HASH_POLICIES = tuple(hp for hp in HASH_POLICIES if hp != HashPolicy.BLAKE2S)
+
+
 BLAKE3_GATES = 14900
 # A BLAKE2b compression in the same R1CS, an estimate scaled from BLAKE3's count and not a
 # circuit's: its 96 G functions on 64-bit words at twice a quarter-round's 262 gates, and its
@@ -1002,6 +1022,17 @@ BLAKE2B_G_GATES = 12 * 8 * 2 * 262
 BLAKE2B_GATES = BLAKE2B_G_GATES + 64 * BLAKE2B_OUTPUT_WORDS
 BLAKE2B_384_GATES = BLAKE2B_G_GATES + 64 * BLAKE2B_384_OUTPUT_WORDS
 BLAKE3_BLOCK = 64
+# BLAKE2s is sequential: a compression for each BLAKE2S_BLOCK bytes, and at least one. Its
+# personalization is in its parameter block, and takes no compression.
+BLAKE2S_BLOCK = 64
+
+
+def blake2s_compressions(bytes_, whole=True):
+    """BLAKE2s compressions to absorb `bytes_`: whole ones for a whole message, and the
+    quotient for a share of a larger one."""
+    return max(1, ceil_div(bytes_, BLAKE2S_BLOCK)) if whole else bytes_ / BLAKE2S_BLOCK
+
+
 # BLAKE3 as specified: a message is split into chunks of BLAKE3_CHUNK bytes, each a chain of
 # compressions over its blocks, and the chunks' outputs are joined by a binary tree of parent
 # compressions, one fewer than the chunks. The tree is binary, a parent compressing two
@@ -1054,6 +1085,7 @@ def transcript_compressions(bytes_, whole=True):
 
 HASH_LABEL = {
     HashPolicy.BLAKE3: ", BLAKE3",
+    HashPolicy.BLAKE2S: ", BLAKE2s",
     HashPolicy.POSEIDON: ", Poseidon",
     LEVEL3_BLAKE3: ", BLAKE3",
     LEVEL3_BLAKE2B: ", BLAKE2b-384",
@@ -3417,6 +3449,7 @@ def hash_app_piop(hash_, calls, input_bytes=0):
 # are not this study's and do not change.
 STUDY_HASH = {
     HashPolicy.BLAKE3: ApplicationHash.BLAKE3,
+    HashPolicy.BLAKE2S: ApplicationHash.BLAKE2S,
     HashPolicy.POSEIDON: ApplicationHash.BLAKE3,
     LEVEL3_BLAKE3: ApplicationHash.BLAKE3,
     LEVEL3_BLAKE2B: ApplicationHash.BLAKE2B_384,
@@ -3483,6 +3516,7 @@ def message_bytes(name, hp):
 # The bytes that one call absorbs of a long message: a block, or SHA3-384's rate.
 HASH_BLOCK = {
     ApplicationHash.BLAKE3: BLAKE3_BLOCK,
+    ApplicationHash.BLAKE2S: BLAKE2S_BLOCK,
     ApplicationHash.BLAKE2B_384: BLAKE2B_BLOCK,
     ApplicationHash.KECCAK: SHA3_384_RATE,
 }
@@ -3492,6 +3526,7 @@ def hash_calls(hash_, bytes_):
     """Calls of a hash's compression or permutation to hash `bytes_` as the hash specifies."""
     return {
         ApplicationHash.BLAKE3: blake3_compressions,
+        ApplicationHash.BLAKE2S: blake2s_compressions,
         ApplicationHash.BLAKE2B_384: blake2b_compressions,
         ApplicationHash.KECCAK: sha3_384_permutations,
     }[hash_](bytes_)
@@ -3626,6 +3661,8 @@ def absorb_digits(bytes_, hp, whole=False):
 
     hashing = {
         TranscriptHash.BLAKE3: blake3,
+        # Sequential BLAKE2s: every compression outputs all eight words, the last one too.
+        TranscriptHash.BLAKE2S: lambda: blake2s_compressions(bytes_, whole) * BLAKE2S_BITS,
         TranscriptHash.BLAKE2B_384: lambda: (
             (blake2b_compressions(bytes_, whole) - whole) * BLAKE2B_BITS_KISHU
             + whole * BLAKE2B_384_BITS_KISHU
@@ -3645,6 +3682,7 @@ def absorb_piop(bytes_, hp, whole=False):
 
     hashing = {
         TranscriptHash.BLAKE3: blake3,
+        TranscriptHash.BLAKE2S: lambda: ((blake2s_compressions(bytes_, whole), BLAKE2S_PIOP),),
         TranscriptHash.BLAKE2B_384: lambda: (
             (blake2b_compressions(bytes_, whole) - whole, BLAKE2B_PIOP),
             (whole, BLAKE2B_384_PIOP),
@@ -4764,7 +4802,6 @@ BONSAI_VARIANTS = {
     "bonsai_blake3": "blake3",
     "bonsai_blake2b": "blake2b",
 }
-BLAKE2S_BLOCK = 64
 BONSAI_BLAKE2S = bonsai_sha256(lambda n: blake2_blocks(n, BLAKE2S_BLOCK))
 BONSAI_BLAKE2B = bonsai_sha512(lambda n: blake2_blocks(n, BLAKE2B_BLOCK))
 assert sum(BONSAI_BLAKE2S.values()) == 442 and sum(BONSAI_BLAKE2B.values()) == 245
@@ -6017,7 +6054,7 @@ for variant, hp in itertools.product(
         LatticeVariant.PASTA_SIS,
         LatticeVariant.PASTA,
     ),
-    (*HASH_POLICIES, *LEVEL3_POLICIES),
+    (*PRIME_FIELD_HASH_POLICIES, *LEVEL3_POLICIES),
 ):
     K = STAGES + 1
     for floor in FLOORS:
@@ -6508,7 +6545,7 @@ def whir_extra_trees(variant, rate, log_elems, grind=GRIND_DEFAULT, hp=HashPolic
     )
 
 
-for variant, hp in itertools.product(HASH_VARIANTS, HASH_POLICIES):
+for variant, hp in itertools.product(HASH_VARIANTS, PRIME_FIELD_HASH_POLICIES):
     for grind in GRINDS:
         for floor in variant_floors(variant):
             for zk in (False, True):
@@ -7051,7 +7088,7 @@ def rec_per_coefficient(variant, rate, log_len, hp=HashPolicy.BLAKE3):
     return (fft + tree) * 4 / 3
 
 
-for variant, hp in itertools.product(HASH_VARIANTS, HASH_POLICIES):
+for variant, hp in itertools.product(HASH_VARIANTS, PRIME_FIELD_HASH_POLICIES):
     for grind in GRINDS:
         for floor in variant_floors(variant):
             for zk in (False, True):
@@ -7618,6 +7655,31 @@ HINOKI["binary_bits"] = sum(
     r["bits"] for k, r in HINOKI_CENSUS["joinsplit"].items() if k.startswith("binary relation: ")
 )
 HINOKI["binary_gates"] = HINOKI["binary_bits"]
+# The prototype's commitment tree with each of two hashes, at a later revision than the
+# configurations': BLAKE3 keyed by level, which is the prototype's own, and BLAKE2s-256 with a
+# hash's level and position in its personalization. The counts are of what the binary circuit
+# takes, by the prototype's own builder (estimates/hinoki-blake2s-counts.tsv, by
+# scripts/hinoki-blake2s-count.sh): nothing in them is scaled from one hash to the other. The
+# rows are the prototype's benchmark at several budgets of word additions
+# (estimates/hinoki-tree-hash.tsv, by scripts/hinoki-tree-hash.sh).
+HINOKI_TREE_HASH_REVISIONS = dict(
+    orchard_revision="2755aa152c4930c91cc45cf9908ed1c2ecf109b9",
+    halo2_revision="af667e2583f4f417a15e3ed21a284a131f9f2f2d",
+)
+with (HERE / "estimates" / "hinoki-blake2s-counts.tsv").open() as f:
+    HINOKI_HASH_COUNTS = {
+        (_r["circuit"], _r["folded"] == "true", _r["word additions"]): {
+            k: int(_r[k]) for k in ("slots", "inputs", "gates", "products", "additions")
+        }
+        for _r in csv.DictReader(f, delimiter="\t")
+    }
+with (HERE / "estimates" / "hinoki-tree-hash.tsv").open() as f:
+    HINOKI_TREE_HASH_ROWS = list(csv.DictReader(f, delimiter="\t"))
+# The count reproduces the census: the prototype's two paths at its own budget.
+assert (
+    HINOKI_HASH_COUNTS["two paths of BLAKE3, keyed by level", True, "3900"]["slots"]
+    == HINOKI_CENSUS["joinsplit"]["binary relation: BLAKE3 path of 32 levels"]["bits"]
+)
 BLAKE2B_BLOCK_BYTES = 128
 HINOKI_RATE_ROWS = [
     r for r in HINOKI_PROFILE_ROWS if all(r[k] == v for k, v in HINOKI_PROFILE.items())
@@ -9574,7 +9636,10 @@ for (cls, zk, floor), hp in itertools.product(
             if p["pq"] == cls
             and p["zk"] in (zk, None)
             and p["floor"] == floor
-            and (p["hashes"] in (HashPolicy.BLAKE3, HashPolicy.ANY) or hp == HashPolicy.POSEIDON)
+            and (
+                p["hashes"] in (conventional_policy(hp), HashPolicy.ANY)
+                or (hp == HashPolicy.POSEIDON and p["hashes"] == HashPolicy.POSEIDON)
+            )
             and p.get("grind") in (None, grind)
             and not p.get("measured")  # one proof, with none of a merge's measures
             and not p.get("nopcd_only")
@@ -9925,7 +9990,7 @@ def shown(family, policy=HashPolicy.BLAKE3, zk=False, floor=DEFAULT_FLOOR, nopcd
     a floor, with the grinding chosen per configuration; `where` pins further fields. A
     configuration that exists only for a proof with no proof-carrying data is among them only
     with `nopcd`."""
-    allowed = (HashPolicy.ANY, HashPolicy.BLAKE3, *LEVEL3_POLICIES) + (
+    allowed = (HashPolicy.ANY, conventional_policy(policy), *LEVEL3_POLICIES) + (
         (HashPolicy.POSEIDON,) if policy == HashPolicy.POSEIDON else ()
     )
     return [
@@ -14847,7 +14912,7 @@ def define_figures():
     a16 = {
         (v, hp): pick(AKITA_FAMILY[v], step_rank=16, hashes=hp)
         for v in VARIANTS
-        for hp in HASH_POLICIES
+        for hp in PRIME_FIELD_HASH_POLICIES
     }
     Kg = STAGES + 1
     absorbed = [
@@ -15423,7 +15488,7 @@ def define_figures():
     w13 = {
         (f, hp): pick(f, rate="1/8", step_rank=13, hashes=hp)
         for f in WHIR_TYPES
-        for hp in HASH_POLICIES
+        for hp in PRIME_FIELD_HASH_POLICIES
     }
     whir8 = w13[(Family.WHIR_PASTA_ARC, HashPolicy.POSEIDON)]
     arc_pos = [
@@ -15542,7 +15607,7 @@ def define_figures():
         <= fri_rec8["prover"] / w13[(Family.PLONKY3_GOLD_ARC, HashPolicy.POSEIDON)]["prover"]
         <= 2.4,
     )
-    for hp in HASH_POLICIES:
+    for hp in PRIME_FIELD_HASH_POLICIES:
         fig(f"whir13_{hp.value}_gates", mil(w13[(Family.WHIR_PASTA_ARC, hp)]["gates"]))
         fig(f"whir13_{hp.value}_circuits", fmt(w13[(Family.WHIR_PASTA_ARC, hp)]["circuits"]))
     g_ratio = sorted(
@@ -16273,7 +16338,7 @@ def define_figures():
         all(
             abs(z["verify"] / a["verify"] - 1) < 0.1
             for v in VARIANTS
-            for hp in HASH_POLICIES
+            for hp in PRIME_FIELD_HASH_POLICIES
             for a in shown(AKITA_FAMILY[v], HashPolicy.POSEIDON, hashes=hp)
             for z in shown(AKITA_FAMILY[v], HashPolicy.POSEIDON, zk=True, hashes=hp)
             if z["step_rank"] == a["step_rank"]
@@ -16317,7 +16382,7 @@ def define_figures():
         the Akita variants under both policies, Kishu under the arithmetic-hash option."""
         configurations = []
         for v in DIGITS:
-            for hp in HASH_POLICIES:
+            for hp in PRIME_FIELD_HASH_POLICIES:
                 for zk in (False, True):
                     for p in shown(AKITA_FAMILY[v], hp, zk=zk, floor=floor, hashes=hp):
                         n = accumulator_coefficients(v, p["step_rank"], p["circuits"]) * DIGITS[v]

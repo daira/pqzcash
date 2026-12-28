@@ -1,0 +1,796 @@
+diff --git a/halo2_gadgets/src/utilities.rs b/halo2_gadgets/src/utilities.rs
+--- a/halo2_gadgets/src/utilities.rs
++++ b/halo2_gadgets/src/utilities.rs
+@@ -11,6 +11,8 @@ use std::ops::Range;
+ 
+ #[cfg(feature = "unstable-hinoki")]
+ pub(crate) mod binary_arx;
++#[cfg(feature = "unstable-hinoki")]
++pub mod blake2s;
+ pub mod blake3;
+ pub mod cond_swap;
+ pub mod decompose_running_sum;
+diff --git a/halo2_gadgets/src/utilities/blake2s.rs b/halo2_gadgets/src/utilities/blake2s.rs
+new file mode 100644
+--- /dev/null
++++ b/halo2_gadgets/src/utilities/blake2s.rs
+@@ -0,0 +1,764 @@
++//! Personalized BLAKE2s-256 over binary wires.
++//!
++//! The personalization is given as wires, so that part of it can be a witness. A node of a
++//! rehashed commitment tree has its position there.
++
++use core::array;
++
++use halo2_proofs::plonk::hinoki::{BinaryCircuitBuilder, BinaryWire};
++
++use crate::{
++    blake2b::MIX_COLUMNS,
++    utilities::binary_arx::{commit_word, constant_word, mix, try_word, Word},
++};
++
++const WORD_BITS: usize = u32::BITS as usize;
++const DIGEST_WORDS: usize = 8;
++const BLOCK_WORDS: usize = 2 * DIGEST_WORDS;
++const BLOCK_BITS: usize = BLOCK_WORDS * WORD_BITS;
++const ROUNDS: usize = 10;
++const ROTATIONS: [usize; 4] = [16, 12, 8, 7];
++/// The personalization is the last two words of the parameter block.
++pub const PERSONALIZATION_BITS: usize = 2 * WORD_BITS;
++
++/// BLAKE2s parameters from RFC 7693, Sections 2.1, 2.6 and 2.7.
++const IV: [u32; DIGEST_WORDS] = [
++    0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a, 0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19,
++];
++const SIGMA: [[usize; BLOCK_WORDS]; ROUNDS] = [
++    [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15],
++    [14, 10, 4, 8, 9, 15, 13, 6, 1, 12, 0, 2, 11, 7, 5, 3],
++    [11, 8, 12, 0, 5, 2, 15, 13, 10, 14, 3, 6, 7, 1, 9, 4],
++    [7, 9, 3, 1, 13, 12, 11, 14, 2, 6, 5, 10, 4, 0, 15, 8],
++    [9, 0, 5, 7, 2, 4, 10, 15, 14, 1, 11, 12, 6, 8, 3, 13],
++    [2, 12, 6, 10, 0, 11, 8, 3, 4, 13, 7, 5, 15, 14, 1, 9],
++    [12, 5, 1, 15, 14, 13, 4, 10, 0, 7, 6, 3, 9, 2, 8, 11],
++    [13, 11, 7, 14, 12, 1, 3, 9, 5, 0, 15, 4, 8, 6, 2, 10],
++    [6, 15, 14, 9, 11, 3, 0, 8, 12, 2, 13, 7, 1, 4, 10, 5],
++    [10, 2, 8, 4, 7, 6, 1, 5, 15, 11, 9, 14, 3, 12, 13, 0],
++];
++/// The parameter block's first word: a digest of 32 bytes, no key, fanout 1, and depth 1.
++const PARAMETER_WORD: u32 = 0x0101_0020;
++
++/// Hash a byte-aligned message with unkeyed, personalized BLAKE2s-256.
++///
++/// Message and personalization bits are least significant first within each byte. The
++/// eight digest words are returned in digest order, with contiguous committed bits in
++/// least-significant-first order within each word.
++///
++/// # Errors
++///
++/// Returns an error for an incomplete input byte, wires from a different builder, or if
++/// the builder reaches its capacity.
++pub fn hash(
++    circuit: &mut BinaryCircuitBuilder,
++    personalization: &[BinaryWire; PERSONALIZATION_BITS],
++    message: &[BinaryWire],
++) -> Result<[[BinaryWire; WORD_BITS]; DIGEST_WORDS], &'static str> {
++    if !message.len().is_multiple_of(u8::BITS as usize) {
++        return Err("BLAKE2s input must contain whole bytes");
++    }
++    if circuit.folds_constants() {
++        for wire in message.iter().chain(personalization) {
++            circuit.validate(wire)?;
++        }
++    }
++    let mut h: [Word<WORD_BITS>; DIGEST_WORDS] = array::from_fn(|i| {
++        constant_word(u64::from(if i == 0 {
++            IV[0] ^ PARAMETER_WORD
++        } else {
++            IV[i]
++        }))
++    });
++    for (word, personal) in h[DIGEST_WORDS - 2..]
++        .iter_mut()
++        .zip(personalization.as_chunks::<WORD_BITS>().0)
++    {
++        *word = try_word(|bit| word[bit].clone().xor(&personal[bit]))?;
++    }
++    // BLAKE2s compresses one final block even when the message is empty.
++    let blocks = message.len().div_ceil(BLOCK_BITS).max(1);
++    for index in 0..blocks {
++        let end = ((index + 1) * BLOCK_BITS).min(message.len());
++        let bits = &message[index * BLOCK_BITS..end];
++        let block: [Word<WORD_BITS>; BLOCK_WORDS] = array::from_fn(|word| {
++            array::from_fn(|bit| {
++                bits.get(word * WORD_BITS + bit)
++                    .cloned()
++                    .unwrap_or_default()
++            })
++        });
++        let bytes = (end / u8::BITS as usize) as u64;
++        let mut iv = IV;
++        iv[4] ^= bytes as u32;
++        iv[5] ^= (bytes >> WORD_BITS) as u32;
++        if index + 1 == blocks {
++            iv[6] = !iv[6];
++        }
++        let mut state: [Word<WORD_BITS>; BLOCK_WORDS] = array::from_fn(|i| {
++            if i < DIGEST_WORDS {
++                h[i].clone()
++            } else {
++                constant_word(u64::from(iv[i - DIGEST_WORDS]))
++            }
++        });
++        for order in SIGMA {
++            for (positions, [x, y]) in MIX_COLUMNS.into_iter().zip(order.as_chunks::<2>().0) {
++                mix(
++                    circuit, &mut state, positions, &block[*x], &block[*y], ROTATIONS,
++                )?;
++            }
++        }
++        for (i, word) in h.iter_mut().enumerate() {
++            *word = try_word(|bit| {
++                word[bit]
++                    .clone()
++                    .xor(&state[i][bit])?
++                    .xor(&state[i + DIGEST_WORDS][bit])
++            })?;
++        }
++    }
++    let mut digest = array::from_fn(|_| constant_word(0));
++    for (output, word) in digest.iter_mut().zip(h) {
++        *output = commit_word(circuit, word)?;
++    }
++    Ok(digest)
++}
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++
++    use crate::utilities::blake3::binary::derive_key_block;
++
++    /// A rehashed tree's depth, and the leaf's place in a node's level byte.
++    const DEPTH: usize = 32;
++    const LEAF_TAG: u8 = 0xff;
++    /// The bits of an encoded Pallas base field element that a witness supplies.
++    const FIELD_BITS: usize = 255;
++    /// The prototype's derive-key contexts for its tree of BLAKE3, which is keyed by level.
++    const BLAKE3_LEAF_CONTEXT: &str = "Zcash Ironwood recovery leaf v1";
++    const BLAKE3_NODE_CONTEXT: &str = "Zcash Ironwood recovery interior node v1";
++    /// The prototype's budget of three-operand word additions for its two paths.
++    const PROTOTYPE_BUDGET: usize = 3_900;
++    /// The bits of the binary relation that the prototype's two paths take with that budget.
++    const PROTOTYPE_PATH_BITS: usize = 758_212;
++
++    type Digest = [[BinaryWire; WORD_BITS]; DIGEST_WORDS];
++
++    fn byte_bits(byte: u8) -> impl Iterator<Item = bool> {
++        (0..u8::BITS).map(move |bit| byte >> bit & 1 != 0)
++    }
++
++    fn message(bytes: usize) -> Vec<u8> {
++        (0..bytes).map(|i| (7 * i + 3) as u8).collect()
++    }
++
++    fn folding() -> BinaryCircuitBuilder {
++        BinaryCircuitBuilder::new().with_constant_folding()
++    }
++
++    /// `(personalization, message bytes, digest)`, the digest by Python's `hashlib.blake2s`
++    /// over `message(bytes)`.
++    const VECTORS: [(&str, usize, &str); 8] = [
++        (
++            "0000000000000000",
++            3,
++            "ca943acca89a34cf4040cf8ea24147dd94ea62a49de8ef9a88af5272339927b3",
++        ),
++        (
++            "0000000000000000",
++            0,
++            "69217a3079908094e11121d042354a7c1f55b6482ca1a51e1b250dfd1ed0eef9",
++        ),
++        (
++            "5a4d490540563412",
++            64,
++            "c3c1252257da364db938a3804ccdfd2bdf80353fed96da9b82cf4bf07da8cb21",
++        ),
++        (
++            "5a4d49ffefcdab89",
++            64,
++            "ee820445ae0e5e0cdaaf38b709a2ddebdbe706ed8977f516fbea3d16d85f876e",
++        ),
++        (
++            "5a4d4f0002000000",
++            32,
++            "b070fb3a9c52944ecdd6791e9d2d4def1950d741ef79229ce4f797d7a7bdb12e",
++        ),
++        (
++            "5a4d540370000000",
++            65,
++            "44465c7eba6ec27a1bb1e768a89aad80c86aaca6d3e502c42b3f8d9a6d2e157a",
++        ),
++        (
++            "5a4d53ffffffff03",
++            116,
++            "f3a2cec45c82802045f53649da01e9e00d8e08300c72473d09e26d5835ac28f2",
++        ),
++        (
++            "5a4d4fffeeffc000",
++            148,
++            "019b8f5827249393e19545f1a7eae1f5721946daed017d6f76ff0f49156eb218",
++        ),
++    ];
++
++    fn unhex(text: &str) -> Vec<u8> {
++        (0..text.len() / 2)
++            .map(|i| u8::from_str_radix(&text[2 * i..2 * i + 2], 16).unwrap())
++            .collect()
++    }
++
++    /// The personalization's first four bytes are constants and its last four are inputs, as
++    /// a tree node's position is.
++    #[test]
++    fn matches_hashlib_with_a_witnessed_position() {
++        for (personal, bytes, expected) in VECTORS {
++            let personal = unhex(personal);
++            let data = message(bytes);
++            let builders: [fn() -> BinaryCircuitBuilder; 4] = [
++                BinaryCircuitBuilder::new,
++                folding,
++                || folding().with_word_additions(0, usize::MAX),
++                || folding().with_word_additions(usize::MAX, usize::MAX),
++            ];
++            for new in builders {
++                let mut builder = new();
++                let position: Vec<_> = (0..WORD_BITS).map(|_| builder.input().unwrap()).collect();
++                let wires: [BinaryWire; PERSONALIZATION_BITS] = array::from_fn(|i| {
++                    if i < WORD_BITS {
++                        BinaryWire::constant(personal[i / 8] >> (i % 8) & 1 != 0)
++                    } else {
++                        position[i - WORD_BITS].clone()
++                    }
++                });
++                let input: Vec<_> = (0..8 * bytes).map(|_| builder.input().unwrap()).collect();
++                let digest = hash(&mut builder, &wires, &input).unwrap();
++                let slots: Vec<_> = digest
++                    .iter()
++                    .flatten()
++                    .map(|bit| builder.wire_index(bit).unwrap())
++                    .collect();
++                let circuit = builder.build();
++                let inputs: Vec<_> = personal[4..]
++                    .iter()
++                    .chain(&data)
++                    .copied()
++                    .flat_map(byte_bits)
++                    .collect();
++                let bits = circuit.evaluate(&inputs).unwrap();
++                let actual: Vec<u8> = slots
++                    .chunks_exact(u8::BITS as usize)
++                    .map(|byte| {
++                        byte.iter()
++                            .enumerate()
++                            .fold(0, |value, (i, &slot)| value | (u8::from(bits[slot]) << i))
++                    })
++                    .collect();
++                assert_eq!(actual, unhex(expected), "{bytes} bytes");
++            }
++        }
++    }
++
++    /// A leaf as the prototype's recovery circuit supplies it: two field elements, of which
++    /// the witness gives 255 bits each and a gate fixes the last.
++    fn leaf(builder: &mut BinaryCircuitBuilder) -> Vec<BinaryWire> {
++        let mut leaf = Vec::new();
++        for _ in 0..2 {
++            leaf.extend((0..FIELD_BITS).map(|_| builder.input().unwrap()));
++            leaf.push(builder.assign(BinaryWire::constant(false), None).unwrap());
++        }
++        leaf
++    }
++
++    /// A node's two children in order, from the digest below, a sibling that is an input, and
++    /// the direction bit, as the prototype's circuit swaps them.
++    fn children(
++        builder: &mut BinaryCircuitBuilder,
++        direction: &BinaryWire,
++        digest: &Digest,
++    ) -> Vec<BinaryWire> {
++        let sibling: Digest = array::from_fn(|_| array::from_fn(|_| builder.input().unwrap()));
++        let mut left = Vec::new();
++        let mut right = Vec::new();
++        for (word, other) in digest.iter().zip(&sibling) {
++            for (bit, other) in word.iter().zip(other) {
++                let difference = bit.clone().xor(other).unwrap();
++                let swap = builder
++                    .assign(BinaryWire::default(), Some([difference, direction.clone()]))
++                    .unwrap();
++                left.push(bit.clone().xor(&swap).unwrap());
++                right.push(other.clone().xor(&swap).unwrap());
++            }
++        }
++        left.extend(right);
++        left
++    }
++
++    fn block(bits: &[BinaryWire]) -> [[BinaryWire; WORD_BITS]; BLOCK_WORDS] {
++        array::from_fn(|word| array::from_fn(|bit| bits[word * WORD_BITS + bit].clone()))
++    }
++
++    /// A path of the prototype's tree: BLAKE3 in its derive-key mode, keyed by level alone.
++    fn blake3_path(builder: &mut BinaryCircuitBuilder) {
++        let leaf = leaf(builder);
++        let mut digest = derive_key_block(builder, BLAKE3_LEAF_CONTEXT, &block(&leaf)).unwrap();
++        for level in 0..DEPTH {
++            let direction = builder.input().unwrap();
++            let pair = children(builder, &direction, &digest);
++            let context = format!("{BLAKE3_NODE_CONTEXT}, level {level}");
++            digest = derive_key_block(builder, &context, &block(&pair)).unwrap();
++        }
++    }
++
++    /// A path of a rehashed tree of BLAKE2s. A hash's personalization is `"ZM"`, the pool's
++    /// letter, its level, and the position of its leftmost leaf, which is a witness. Without
++    /// `positioned` the position is left as zero, so that the tree is keyed by level alone as
++    /// the prototype's is.
++    fn blake2s_path(builder: &mut BinaryCircuitBuilder, positioned: bool) {
++        let directions: Vec<_> = (0..DEPTH).map(|_| builder.input().unwrap()).collect();
++        let personalization = |level: u8, from: usize| -> [BinaryWire; PERSONALIZATION_BITS] {
++            let fixed = [b'Z', b'M', b'I', level];
++            array::from_fn(|i| {
++                if i < WORD_BITS {
++                    BinaryWire::constant(fixed[i / 8] >> (i % 8) & 1 != 0)
++                } else if positioned && i - WORD_BITS >= from {
++                    directions[i - WORD_BITS].clone()
++                } else {
++                    BinaryWire::constant(false)
++                }
++            })
++        };
++        let leaf = leaf(builder);
++        let mut digest = hash(builder, &personalization(LEAF_TAG, 0), &leaf).unwrap();
++        for level in 0..DEPTH {
++            let pair = children(builder, &directions[level], &digest);
++            digest = hash(builder, &personalization(level as u8, level + 1), &pair).unwrap();
++        }
++    }
++
++    /// One line of the count: the circuit's slots, its inputs, its gates, the gates among
++    /// them that have a product, and its word additions.
++    fn report(what: &str, folded: bool, budget: usize, builder: BinaryCircuitBuilder) -> usize {
++        let circuit = builder.build();
++        let (gates, products, additions) = circuit.gate_counts();
++        let budget = if budget == usize::MAX {
++            "all".to_string()
++        } else {
++            budget.to_string()
++        };
++        println!(
++            "count\t{what}\t{folded}\t{budget}\t{}\t{}\t{gates}\t{products}\t{additions}",
++            circuit.bit_count(),
++            circuit.input_count(),
++        );
++        circuit.bit_count()
++    }
++
++    /// The bits of the binary relation that two paths of 32 levels take, as an
++    /// IronwoodJoinSplit has two inputs: with each hash, with and without constant folding,
++    /// and with none, the prototype's number, or all of the three-operand additions checked
++    /// as words. The prototype's own setting reproduces its census.
++    #[test]
++    fn counts_two_paths() {
++        println!(
++            "count\tcircuit\tfolded\tword additions\tslots\tinputs\tgates\tproducts\tadditions"
++        );
++        type Path = fn(&mut BinaryCircuitBuilder);
++        let paths: [(&str, Path); 3] = [
++            ("two paths of BLAKE3, keyed by level", blake3_path),
++            ("two paths of BLAKE2s, keyed by level", |b| {
++                blake2s_path(b, false)
++            }),
++            ("two paths of BLAKE2s, keyed by level and position", |b| {
++                blake2s_path(b, true)
++            }),
++        ];
++        for (what, path) in paths {
++            for (folded, budget) in [
++                (false, 0),
++                (true, 0),
++                (true, PROTOTYPE_BUDGET),
++                (true, usize::MAX),
++            ] {
++                let builder = if folded {
++                    folding()
++                } else {
++                    BinaryCircuitBuilder::new()
++                };
++                let mut builder = builder.with_word_additions(0, budget);
++                path(&mut builder);
++                path(&mut builder);
++                let slots = report(what, folded, budget, builder);
++                if what.contains("BLAKE3") && folded && budget == PROTOTYPE_BUDGET {
++                    assert_eq!(slots, PROTOTYPE_PATH_BITS);
++                }
++            }
++        }
++    }
++
++    /// The same for one hash of one block, whose personalization holds a witnessed position
++    /// and whose message is all inputs.
++    #[test]
++    fn counts_one_compression() {
++        for (folded, budget) in [(false, 0), (true, 0), (true, usize::MAX)] {
++            let builder = if folded {
++                folding()
++            } else {
++                BinaryCircuitBuilder::new()
++            };
++            let mut builder = builder.with_word_additions(0, budget);
++            let position: Vec<_> = (0..WORD_BITS).map(|_| builder.input().unwrap()).collect();
++            let fixed = [b'Z', b'M', b'I', 5];
++            let wires: [BinaryWire; PERSONALIZATION_BITS] = array::from_fn(|i| {
++                if i < WORD_BITS {
++                    BinaryWire::constant(fixed[i / 8] >> (i % 8) & 1 != 0)
++                } else {
++                    position[i - WORD_BITS].clone()
++                }
++            });
++            let input: Vec<_> = (0..BLOCK_BITS).map(|_| builder.input().unwrap()).collect();
++            hash(&mut builder, &wires, &input).unwrap();
++            report(
++                "one BLAKE2s compression, inputs alone",
++                folded,
++                budget,
++                builder,
++            );
++        }
++    }
++
++    // ---- The recovery statements' paths, in the static trees of the pools that are closed.
++
++    /// A closed pool's rehashed tree has 27 levels.
++    const STATIC_DEPTH: usize = 27;
++    /// BLAKE3's parameters, as its gadget for one block has them.
++    const BLAKE3_IV: [u32; 4] = [0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a];
++    const BLAKE3_PERMUTATION: [usize; BLOCK_WORDS] =
++        [2, 6, 3, 10, 7, 0, 4, 13, 1, 11, 12, 5, 9, 14, 15, 8];
++    const BLAKE3_ROUNDS: usize = 7;
++    const BLAKE3_CHUNK_START: u32 = 1 << 0;
++    const BLAKE3_CHUNK_END: u32 = 1 << 1;
++    const BLAKE3_ROOT: u32 = 1 << 3;
++    const BLAKE3_DERIVE_KEY_MATERIAL: u32 = 1 << 6;
++
++    /// BLAKE3 in its derive-key mode over a message of at most one chunk, of any number of
++    /// blocks. `derive_key_block` is this for one full block.
++    fn blake3_derive_key(
++        builder: &mut BinaryCircuitBuilder,
++        context: &str,
++        message: &[BinaryWire],
++    ) -> Digest {
++        let key = ::blake3::hazmat::hash_derive_key_context(context);
++        let mut cv: [Word<WORD_BITS>; DIGEST_WORDS] = array::from_fn(|i| {
++            let word = u32::from_le_bytes(key[4 * i..4 * i + 4].try_into().unwrap());
++            constant_word(u64::from(word))
++        });
++        let blocks = message.len().div_ceil(BLOCK_BITS).max(1);
++        for index in 0..blocks {
++            let end = ((index + 1) * BLOCK_BITS).min(message.len());
++            let bits = &message[index * BLOCK_BITS..end];
++            let block: [Word<WORD_BITS>; BLOCK_WORDS] = array::from_fn(|word| {
++                array::from_fn(|bit| {
++                    bits.get(word * WORD_BITS + bit)
++                        .cloned()
++                        .unwrap_or_default()
++                })
++            });
++            let mut flags = BLAKE3_DERIVE_KEY_MATERIAL;
++            if index == 0 {
++                flags |= BLAKE3_CHUNK_START;
++            }
++            if index + 1 == blocks {
++                flags |= BLAKE3_CHUNK_END | BLAKE3_ROOT;
++            }
++            let length = (bits.len() / u8::BITS as usize) as u32;
++            let mut state: [Word<WORD_BITS>; BLOCK_WORDS] = array::from_fn(|i| {
++                if i < DIGEST_WORDS {
++                    cv[i].clone()
++                } else if i < DIGEST_WORDS + BLAKE3_IV.len() {
++                    constant_word(u64::from(BLAKE3_IV[i - DIGEST_WORDS]))
++                } else {
++                    // Counter low and high, byte length, and flags.
++                    let parameters = [0, 0, length, flags];
++                    constant_word(u64::from(parameters[i - DIGEST_WORDS - BLAKE3_IV.len()]))
++                }
++            });
++            let mut schedule: [usize; BLOCK_WORDS] = array::from_fn(|i| i);
++            for _ in 0..BLAKE3_ROUNDS {
++                for (positions, [x, y]) in MIX_COLUMNS.into_iter().zip(schedule.as_chunks::<2>().0)
++                {
++                    mix(
++                        builder, &mut state, positions, &block[*x], &block[*y], ROTATIONS,
++                    )
++                    .unwrap();
++                }
++                schedule = BLAKE3_PERMUTATION.map(|i| schedule[i]);
++            }
++            for (i, word) in cv.iter_mut().enumerate() {
++                *word = try_word(|bit| state[i][bit].clone().xor(&state[i + DIGEST_WORDS][bit]))
++                    .unwrap();
++            }
++        }
++        cv.map(|word| commit_word(builder, word).unwrap())
++    }
++
++    #[test]
++    fn blake3_of_several_blocks_matches_native() {
++        const CONTEXT: &str = "halo2 several-block BLAKE3 test";
++        for bytes in [64, 116, 148] {
++            let data = message(bytes);
++            let mut builder = folding().with_word_additions(0, usize::MAX);
++            let input: Vec<_> = (0..8 * bytes).map(|_| builder.input().unwrap()).collect();
++            let digest = blake3_derive_key(&mut builder, CONTEXT, &input);
++            let slots: Vec<_> = digest
++                .iter()
++                .flatten()
++                .map(|bit| builder.wire_index(bit).unwrap())
++                .collect();
++            let inputs: Vec<_> = data.iter().copied().flat_map(byte_bits).collect();
++            let bits = builder.build().evaluate(&inputs).unwrap();
++            let actual: Vec<u8> = slots
++                .chunks_exact(u8::BITS as usize)
++                .map(|byte| {
++                    byte.iter()
++                        .enumerate()
++                        .fold(0, |value, (i, &slot)| value | (u8::from(bits[slot]) << i))
++                })
++                .collect();
++            assert_eq!(
++                actual,
++                ::blake3::derive_key(CONTEXT, &data),
++                "{bytes} bytes"
++            );
++        }
++        // For one full block it takes what the gadget for one block takes.
++        let mut several = folding();
++        let input: Vec<_> = (0..BLOCK_BITS).map(|_| several.input().unwrap()).collect();
++        blake3_derive_key(&mut several, CONTEXT, &input);
++        let mut one = folding();
++        let input: Vec<_> = (0..BLOCK_BITS).map(|_| one.input().unwrap()).collect();
++        derive_key_block(&mut one, CONTEXT, &block(&input)).unwrap();
++        assert_eq!(several.bit_count(), one.bit_count());
++    }
++
++    #[derive(Clone, Copy)]
++    enum Pool {
++        Sprout,
++        Sapling,
++        Orchard,
++    }
++
++    impl Pool {
++        fn name(self) -> &'static str {
++            match self {
++                Pool::Sprout => "Sprout",
++                Pool::Sapling => "Sapling",
++                Pool::Orchard => "Orchard",
++            }
++        }
++
++        fn letter(self) -> u8 {
++            match self {
++                Pool::Sprout => b'T',
++                Pool::Sapling => b'S',
++                Pool::Orchard => b'O',
++            }
++        }
++
++        /// The bytes that a leaf hashes: a note commitment and an ephemeral key, with 52 bytes
++        /// of ciphertext, and for Orchard the note's rho. A Sprout leaf is its note commitment,
++        /// and is not hashed.
++        fn leaf_bytes(self) -> usize {
++            match self {
++                Pool::Sprout => 0,
++                Pool::Sapling => 116,
++                Pool::Orchard => 148,
++            }
++        }
++    }
++
++    /// A path of a closed pool's rehashed tree, of which `levels` are hashed below a cap: the
++    /// leaf's hash where the pool has one, and a node's for each level. With `blake2s` a
++    /// hash's personalization holds its level and position. Without it the hashes are BLAKE3
++    /// keyed by level, with contexts in the form of the prototype's.
++    fn recovery_path(builder: &mut BinaryCircuitBuilder, pool: Pool, blake2s: bool, levels: usize) {
++        let directions: Vec<_> = (0..STATIC_DEPTH)
++            .map(|_| builder.input().unwrap())
++            .collect();
++        let personalization = |level: u8, from: usize| -> [BinaryWire; PERSONALIZATION_BITS] {
++            let fixed = [b'Z', b'M', pool.letter(), level];
++            array::from_fn(|i| {
++                if i < WORD_BITS {
++                    BinaryWire::constant(fixed[i / 8] >> (i % 8) & 1 != 0)
++                } else if (from..STATIC_DEPTH).contains(&(i - WORD_BITS)) {
++                    directions[i - WORD_BITS].clone()
++                } else {
++                    BinaryWire::constant(false)
++                }
++            })
++        };
++        let leaf_bits = u8::BITS as usize * pool.leaf_bytes().max(DIGEST_WORDS * 4);
++        let leaf: Vec<_> = (0..leaf_bits).map(|_| builder.input().unwrap()).collect();
++        let mut digest: Digest = if pool.leaf_bytes() == 0 {
++            array::from_fn(|word| array::from_fn(|bit| leaf[word * WORD_BITS + bit].clone()))
++        } else if blake2s {
++            hash(builder, &personalization(LEAF_TAG, 0), &leaf).unwrap()
++        } else {
++            let context = format!("Zcash {} recovery leaf v1", pool.name());
++            blake3_derive_key(builder, &context, &leaf)
++        };
++        for level in 0..levels {
++            let pair = children(builder, &directions[level], &digest);
++            digest = if blake2s {
++                hash(builder, &personalization(level as u8, level + 1), &pair).unwrap()
++            } else {
++                let context = format!(
++                    "Zcash {} recovery interior node v1, level {level}",
++                    pool.name()
++                );
++                derive_key_block(builder, &context, &block(&pair)).unwrap()
++            };
++        }
++    }
++
++    /// A cap's table for the count: 2^levels entries of 256 bits, from a fixed generator.
++    fn cap_table(levels: usize) -> Vec<[u64; 4]> {
++        let mut state = 0x9e37_79b9_7f4a_7c15u64;
++        (0..1usize << levels)
++            .map(|_| {
++                array::from_fn(|_| {
++                    state ^= state << 13;
++                    state ^= state >> 7;
++                    state ^= state << 17;
++                    state
++                })
++            })
++            .collect()
++    }
++
++    fn xor_all(wires: &[BinaryWire]) -> BinaryWire {
++        match wires {
++            [] => BinaryWire::constant(false),
++            [wire] => wire.clone(),
++            _ => {
++                let (left, right) = wires.split_at(wires.len() / 2);
++                xor_all(left).xor(&xor_all(right)).unwrap()
++            }
++        }
++    }
++
++    /// Select a cap's entry by the position's top bits and compare it with the node below the
++    /// cap. The entry is the table's multilinear form in the index bits: a gate for each
++    /// subset of two bits or more, which is its product, and each bit of the entry an XOR of
++    /// products. The difference from the node is committed, a bit for each of the 256, for the
++    /// arithmetic side to bind to zero.
++    fn cap(
++        builder: &mut BinaryCircuitBuilder,
++        index: &[BinaryWire],
++        node: &Digest,
++        table: &[[u64; 4]],
++    ) -> Vec<BinaryWire> {
++        let size = 1usize << index.len();
++        assert_eq!(table.len(), size);
++        // The table's algebraic normal form: a subset's coefficient is the XOR of the entries
++        // at its subsets.
++        let mut coefficients = table.to_vec();
++        for bit in 0..index.len() {
++            for subset in 0..size {
++                if subset >> bit & 1 != 0 {
++                    let lower = coefficients[subset ^ (1 << bit)];
++                    for (word, lower) in coefficients[subset].iter_mut().zip(lower) {
++                        *word ^= lower;
++                    }
++                }
++            }
++        }
++        let mut products = Vec::with_capacity(size);
++        products.push(BinaryWire::constant(true));
++        for subset in 1..size {
++            let rest = subset & (subset - 1);
++            let bit = &index[subset.trailing_zeros() as usize];
++            let product = if rest == 0 {
++                bit.clone()
++            } else {
++                builder.and(&products[rest], bit).unwrap()
++            };
++            products.push(product);
++        }
++        (0..DIGEST_WORDS * WORD_BITS)
++            .map(|i| {
++                let terms: Vec<_> = (0..size)
++                    .filter(|&subset| coefficients[subset][i / 64] >> (i % 64) & 1 != 0)
++                    .map(|subset| products[subset].clone())
++                    .collect();
++                let difference = xor_all(&terms)
++                    .xor(&node[i / WORD_BITS][i % WORD_BITS])
++                    .unwrap();
++                builder.assign(difference, None).unwrap()
++            })
++            .collect()
++    }
++
++    #[test]
++    fn cap_selects_its_entry() {
++        const LEVELS: usize = 5;
++        let table = cap_table(LEVELS);
++        for chosen in [0usize, 1, 13, 31] {
++            let mut builder = folding();
++            let index: Vec<_> = (0..LEVELS).map(|_| builder.input().unwrap()).collect();
++            let node: Digest = array::from_fn(|_| array::from_fn(|_| builder.input().unwrap()));
++            let differences = cap(&mut builder, &index, &node, &table);
++            let slots: Vec<_> = differences
++                .iter()
++                .map(|bit| builder.wire_index(bit).unwrap())
++                .collect();
++            // The node is the chosen entry, but for its first bit.
++            let mut inputs: Vec<bool> = (0..LEVELS).map(|bit| chosen >> bit & 1 != 0).collect();
++            inputs.extend(
++                (0..DIGEST_WORDS * WORD_BITS)
++                    .map(|i| (table[chosen][i / 64] >> (i % 64) & 1 != 0) ^ (i == 0)),
++            );
++            let bits = builder.build().evaluate(&inputs).unwrap();
++            assert!(slots
++                .iter()
++                .enumerate()
++                .all(|(i, &slot)| bits[slot] == (i == 0)));
++        }
++    }
++
++    /// The same for the recovery statements: two paths of a closed pool's tree with each hash,
++    /// with all 27 levels hashed or with some of them below a cap, and with none or all of the
++    /// three-operand additions checked as words.
++    #[test]
++    fn counts_recovery_paths() {
++        for pool in [Pool::Sprout, Pool::Sapling, Pool::Orchard] {
++            for (blake2s, name) in [(false, "BLAKE3"), (true, "BLAKE2s")] {
++                for levels in [27, 19, 18, 17, 16, 15, 14, 13, 12, 11] {
++                    for budget in [0, usize::MAX] {
++                        let mut builder = folding().with_word_additions(0, budget);
++                        recovery_path(&mut builder, pool, blake2s, levels);
++                        recovery_path(&mut builder, pool, blake2s, levels);
++                        let what = format!(
++                            "two {} paths of {name}, {levels} levels hashed",
++                            pool.name()
++                        );
++                        report(&what, true, budget, builder);
++                    }
++                }
++            }
++        }
++    }
++
++    /// A cap of each depth by itself: its index bits and the node below it are inputs.
++    #[test]
++    fn counts_caps() {
++        for levels in 8..=16 {
++            let mut builder = folding();
++            let index: Vec<_> = (0..levels).map(|_| builder.input().unwrap()).collect();
++            let node: Digest = array::from_fn(|_| array::from_fn(|_| builder.input().unwrap()));
++            cap(&mut builder, &index, &node, &cap_table(levels));
++            report(&format!("one cap of {levels} levels"), true, 0, builder);
++        }
++    }
++}
+diff --git a/halo2_proofs/src/plonk/hinoki/circuit/binary_circuit/mod.rs b/halo2_proofs/src/plonk/hinoki/circuit/binary_circuit/mod.rs
+--- a/halo2_proofs/src/plonk/hinoki/circuit/binary_circuit/mod.rs
++++ b/halo2_proofs/src/plonk/hinoki/circuit/binary_circuit/mod.rs
+@@ -327,6 +327,11 @@ impl BinaryCircuit {
+         self.bits
+     }
+ 
++    /// Number of gates, of the gates among them that have a product, and of word additions.
++    pub fn gate_counts(&self) -> (usize, usize, usize) {
++        (self.gates.len(), self.products.len(), self.additions.len())
++    }
++
+     /// Evaluate the gates using exactly one value for every allocated input.
+     pub fn evaluate(&self, values: &[bool]) -> Result<Vec<bool>, &'static str> {
+         self.evaluate_recording_products(values, |_| {})

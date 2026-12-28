@@ -11336,3 +11336,186 @@ These are sketches, and no one else has checked them.
    `2^19` or `2^20`.
 3. Then the tightening of the arguments, and a formalization.
 4. The pull request for the Lean sources, and the stack, as under "Decided".
+
+## 2026-12-26: BLAKE2s for BLAKE3, counted and measured
+
+### Decided (the user)
+
+- **Every use of BLAKE3 is to become BLAKE2s, except `H^qk`**, as a hedge against advances in
+  cryptanalysis. The two have the same round function, in ten rounds and in seven. `H^qk` is left as
+  it is for now. The 170-bit floor keeps BLAKE2b-384. Whether the switch is applied is still to be
+  decided.
+- **BLAKE3's figures stay, as a comparison.** BLAKE2s becomes the baseline, and the model gets it as
+  a hash policy of its own.
+- **A rehashed tree's hash has its address in its personalization**: `"ZM"`, a letter for the pool,
+  the level as one byte, and the position as four. The letters are `T` for Sprout, `S` for Sapling,
+  `O` for Orchard, and `I` for Ironwood. There is no salt, since nothing in Zcash uses one.
+- **A primitive is costed afresh in each arithmetization.** A cost is not scaled from another
+  hash's, and it is not borrowed from another arithmetization's unless the two are close enough,
+  which is then said. The point of the comparison is to tease the differences apart.
+- **Nothing is called measured until it is measured.**
+- **The prototype's budget of word additions is not assumed to be optimal.** What is optimized for
+  one hash is optimized for the other.
+- **The modelling goes before the switch**, as two pull requests, the second stacked on the first.
+- **A section of the protocol specification is cited as a ZIP cites it**: a reference entry with the
+  section's named anchor and the specification's version.
+
+### What was done
+
+- **The tree-hash page defines `MerkleRehash` on BLAKE2s-256**, with the reason for the hash. That
+  commit is on the branch for the switch.
+- **A BLAKE2s gadget on the prototype's own mixing function**, in a scratch copy of its proof
+  library. It is checked against digests from Python's `hashlib`, with a witnessed position, a
+  one-child node, and the leaves of 116 and 148 bytes. A test counts what two paths of 32 levels
+  take, as the prototype's circuit builds them. It reproduces the census's 758,212 bits for the
+  prototype's two BLAKE3 paths.
+- **A port of the prototype's tree to BLAKE2s, chosen at run time**, with its three budgets of word
+  additions settable. At the prototype's current revision the unmodified circuit still matches its
+  pinned key.
+- **The benchmark was run for both hashes at the same settings**, at the model's revision and at the
+  prototype's current one. The current one is its branch as of 21 December 2026.
+
+None of the gadget, the port, or the tables is in the repository yet.
+
+### What was learnt
+
+- **The counts, for two paths with constant folding.** With the prototype's 3,900 word additions,
+  BLAKE3 takes 758,212 slots and 454,220 product gates, and BLAKE2s 1,045,709 and 745,000. With
+  every three-operand addition a word addition, BLAKE3 takes 791,304 and 245,140, and BLAKE2s
+  1,098,606 and 343,348. With none, 722,088 and 687,684, and 1,014,618 and 980,250.
+- **A word addition costs about 8 slots and saves about 60 product gates**, for either hash. A carry
+  chain for three words is 61 slots and 61 gates.
+- **The position in the personalization is nearly free**: 992 slots over two paths with carry
+  chains.
+- **The port's packed witness is what the count predicts**: 3,990,241 bits at the prototype's
+  budgets.
+- **At the prototype's current revision**, BLAKE3 takes about 288 ms at its best budgets and BLAKE2s
+  about 380 ms, which is 32% more. That is on one thread, by medians of ten proofs in two passes.
+  The verifier goes from 64 ms to 75 ms, and the proof from 63.0 to 69.6 kbytes. The time is
+  synthesis and proof together, as that benchmark reports it.
+- **Most of that is a step and not the rounds.** The masked layout is $2^{22}$ bits for BLAKE3 at
+  the prototype's budgets and $2^{23}$ bits for BLAKE2s at every budget. BLAKE3 pushed into the
+  larger layout takes about 352 ms. So about 62 ms of the 92 ms is the layout's doubling, and about
+  28 ms the hash.
+- **At the model's revision the prover with no masking does not have the step**: about 350 ms and
+  386 ms, 10% more. Its masked provers have it, as at the current revision.
+- **For BLAKE3 the budgets do not matter below the step**, and the prototype's are the ones that
+  stay below it. Every budget that stays in the smaller layout is within 283 to 299 ms. The verifier
+  is faster with more word additions: 76 ms with none, and 64 ms with all the paths'.
+- **For BLAKE2s the best is every three-operand addition as a word addition**, for the paths and for
+  `PRF^expand`.
+- **The plain and hybrid profiles are two provers**, not one with and without masking. The cost of
+  masking in one prover is the plain profile against the compact masked one.
+- **The Sapling circuit's 21,006 constraints for a BLAKE2s compression** are 262 for each G
+  function, of which 134 make the bits of the additions' results Boolean. A bit arithmetization does
+  not need those. The count is for a 255-bit field and for a first block with constant words, so a
+  prime field's price is to be counted by field and by position.
+- **Where to double.** Take $c$ as the cost of a bit of padded length, and $g$ as the cost of a
+  product gate. Keeping $n$ three-word additions as carry chains at a padded length $N$ breaks even
+  with doubling at $n = c N / (61 g)$.
+
+### Next
+
+1. The gadget with its count, and the port with its sweep, as tracked patches and scripts, with
+   their tables under `estimates/`.
+2. The measurements page's account of both.
+3. A prime field's count of each hash, by field and by position.
+4. BLAKE2s as a hash policy in the model that is not the baseline. Those four are the first pull
+   request.
+5. Then the switch, rebased onto it: the baseline, the frontier page's control, the guards one by
+   one, and the prose.
+6. The conversion of the pages' bare citations of the specification.
+
+## 2026-12-26, later: the count and the measurement are in the repository
+
+### Decided (the user)
+
+- **The Ironwood tree could safely go down to 30 levels, and it stays at 32 for now.** The two
+  levels are kept in hand, in case they are needed to bring the IronwoodJoinSplit under a step of a
+  prover's layout. They do not do that by themselves.
+- **A tree for Ironwood that is part static and part dynamic is of little benefit.** The notes from
+  before activation are about $2^{20.4}$ of the tree's $2^{32}$ leaves, so taking them out does not
+  free a level.
+- **The modelling is one pull request and the switch another**, stacked on it. This entry's work is
+  on the first one's branch.
+
+### What was done
+
+- **The gadget and the port are tracked patches**, with a script for the count and one for the
+  benchmark, and their two tables are under `estimates/`. The regeneration chapter has the commands.
+  The earlier entry's sentence that nothing was in the repository is of its own time.
+- **The model reads both tables**, and asserts that the count of the prototype's two BLAKE3 paths is
+  its census's.
+- **The count has the recovery statements' paths**, in a static tree of 27 levels for each of the
+  Sprout, Sapling, and Orchard pools. Their leaves are of two and three blocks. It also has a cap of
+  each depth from 8 to 16 levels. For those it has a BLAKE3 gadget for several blocks, checked
+  against the native function.
+
+### What was learnt
+
+- **A cap of $k$ levels is $2^k - k - 1$ product gates and 256 committed bits**, as the table's
+  multilinear form in the position's top bits. It is 8,434 gates at 13 levels, 16,625 at 14, and
+  33,008 at 15.
+- **The best cap is 14 levels for either hash** with carry chains. With every three-operand addition
+  a word addition it is 15 for BLAKE2s.
+- **With the best cap, BLAKE2s adds 115,378 slots to SproutRecovery's two paths, 132,568 to
+  SaplingRecovery's, and 139,952 to OrchardRecovery's.** The IronwoodJoinSplit's two paths gain
+  292,530, and cannot have a cap. With no cap the three gain 239,262, 256,456, and 263,820.
+- **Whether a recovery statement crosses Hinoki's step is not known.** That takes its whole witness,
+  and the prototype does not have those circuits.
+- **BLAKE2s at its best budgets is about 310,000 bits above the step, and at its smallest witness
+  about 185,000.** The first is the count's exact difference from a BLAKE3 setting that is just
+  above the step.
+
+### Next
+
+1. The measurements page's account of the count and the benchmark.
+2. A prime field's count of each hash, by field and by position.
+3. BLAKE2s as a hash policy in the model that is not the baseline.
+4. Then the switch's branch rebased onto this one: the baseline, the frontier page's control, the
+   guards one by one, and the prose.
+
+## 2026-12-26, later still: BLAKE2s as a hash policy in the model
+
+### What was done
+
+- **The model has BLAKE2s as a hash policy**, beside BLAKE3 and not as the baseline. Kishu's
+  configurations are made under it, and every application is costed under it. A view of the
+  configurations under one conventional hash does not include the other's, so no existing figure
+  moved.
+- **A hash-based variant, and an Akita variant with a prime-field merge, is not made under
+  BLAKE2s.** The model does not have a prime field's count of a BLAKE2s compression, or its native
+  cost.
+- **Both pull requests are open as drafts**: this branch's, and the switch's, which is stacked on
+  it.
+
+### What was learnt
+
+- **Kishu barely notices the hash.** For the IronwoodJoinSplit at the 147-bit floor with zero
+  knowledge, the circuit is 2,563,986 digits under BLAKE2s against 2,250,354. One proof with no
+  proof-carrying data takes a step of $1.25 \times 2^{21}$ digits against $1.125 \times 2^{21}$, and
+  0.336 s against 0.320 s. With proof-carrying data it is two steps of $1.625 \times 2^{21}$ against
+  $1.5 \times 2^{21}$, and 0.427 s against 0.404 s. The proof is about 74.5 kbytes either way.
+- **Tanuki crosses a power of two, as Hinoki does.** Its estimate has a witness of 4,264,001 bits
+  under BLAKE2s against 3,950,113, so it pads to $2^{23}$ and not $2^{22}$: 310 ms against 227 ms,
+  and 76.4 kbytes against 70.6. It is over by about 70,000 bits, which the Ironwood tree's two spare
+  levels might undo. That has not been run.
+- **The measurement of Hinoki changed only the hash of the tree inside the statement.** The
+  prototype's own hashing, of its transcript, its commitment, and its sampling, is BLAKE3 in both
+  columns. What that would cost as BLAKE2s is not measured.
+- **A lane-parallel BLAKE2s for NEON was not found as a library.** The BLAKE3 crate hashes four
+  inputs at once with NEON. The `blake2s_simd` crate vectorizes on x86 alone, and none of its recent
+  forks adds NEON. Valar Group's Bonsai has a multi-lane BLAKE2s kernel with a NEON back end, which
+  is the same kind of optimization, but every lane there starts from one shared chaining value.
+
+### Next
+
+1. Under BLAKE2s, Zoodles' preimage authorization prices `H^qk` with BLAKE2s, where it is to stay
+   BLAKE3. Separate it.
+2. The model's figures under BLAKE2s on the pages, with the measurements page's account of the count
+   and the benchmark.
+3. A prime field's count of each hash, by field and by position.
+4. The cost of the proof system's own hash as BLAKE2s: a count of what the prover hashes, and both
+   hashes timed natively at the same vectorization.
+5. Then the switch's branch: the baseline, the frontier page's control, the guards one by one, and
+   the prose.

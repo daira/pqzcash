@@ -419,6 +419,45 @@ scripts/hinoki-variants.sh run DIRECTORY target/release/deps/recovery-* \
 scripts/hinoki-variants.sh table DIRECTORY > estimates/tanuki-experiment.tsv
 ```
 
+### The tree's hash
+
+`HINOKI_HASH_COUNTS` and `HINOKI_TREE_HASH_ROWS` compare two hashes for the prototype's commitment
+tree. One is BLAKE3 keyed by level, which is the prototype's own. The other is BLAKE2s-256 with a
+hash's level and position in its personalization. They are at the revisions that
+`HINOKI_TREE_HASH_REVISIONS` names, which are later than the configurations'.
+
+- **The counts** are
+  [`estimates/hinoki-blake2s-counts.tsv`](../../../ragu-pcs/estimates/hinoki-blake2s-counts.tsv),
+  written by [`scripts/hinoki-blake2s-count.sh`](../../../ragu-pcs/scripts/hinoki-blake2s-count.sh).
+  The patch [`scripts/patches/halo2/0009-*`](../../../ragu-pcs/scripts/patches/halo2/) adds a
+  BLAKE2s gadget on the gadgets' own mixing function, and the tests that count. A test checks the
+  gadget against digests from Python's `hashlib`. Nothing is proved or timed. The model asserts that
+  the count of the prototype's two BLAKE3 paths is the census's.
+- **The benchmark's table** is
+  [`estimates/hinoki-tree-hash.tsv`](../../../ragu-pcs/estimates/hinoki-tree-hash.tsv), written by
+  [`scripts/hinoki-tree-hash.sh`](../../../ragu-pcs/scripts/hinoki-tree-hash.sh) through
+  [`scripts/hinoki-tree-hash.py`](../../../ragu-pcs/scripts/hinoki-tree-hash.py). The patch
+  [`scripts/patches/orchard/0009-*`](../../../ragu-pcs/scripts/patches/orchard/) chooses the tree's
+  hash at run time, and takes the three budgets of word additions from the environment. It builds
+  against a halo2 clone beside the orchard one, named `halo2`, with the halo2 patch applied. With
+  nothing set in the environment the circuit is the prototype's own, and its key still matches the
+  digest that the prototype pins.
+
+```
+scripts/hinoki-blake2s-count.sh HALO2_CLONE > estimates/hinoki-blake2s-counts.tsv
+RUSTFLAGS='-C target-cpu=native' cargo +1.97.1 bench \
+    --features recovery-circuit --bench recovery --no-run
+scripts/hinoki-tree-hash.sh run DIRECTORY target/release/deps/recovery-* \
+    "0 3900 all" "0" "0 1400 all"
+scripts/hinoki-tree-hash.sh run REPEAT_DIRECTORY target/release/deps/recovery-* \
+    "0 3900 all" "0" "0 1400 all"
+scripts/hinoki-tree-hash.sh run DIRECTORY target/release/deps/recovery-* \
+    "3900 all" "all" "1400 all"
+scripts/hinoki-tree-hash.sh table DIRECTORY REPEAT_DIRECTORY > estimates/hinoki-tree-hash.tsv
+```
+
+The first settings were run twice, and the table's `repeat_ms` is the second run's time.
+
 ### The earlier measurement
 
 `HINOKI_EARLIER` and `HINOKI_EARLIER_VERIFY_STAGE_MS` are typed from runs at the earlier revision,
