@@ -458,6 +458,71 @@ scripts/hinoki-tree-hash.sh table DIRECTORY REPEAT_DIRECTORY > estimates/hinoki-
 
 The first settings were run twice, and the table's `repeat_ms` is the second run's time.
 
+### The statements' sizes and times in the Zakura repository
+
+The prototype has moved to the repository zakura-core/common. Its circuits there include a statement
+that the repository calls its payment statement, which is an IronwoodJoinSplit with Bonsai Lite auth
+alone. The tables of this section are of a clone of that repository at
+b3d85e74b4a894c9d340ff6a8ff3c2c35a1692c1, with the ten patches of
+[`scripts/patches/zakura/`](../../../ragu-pcs/scripts/patches/zakura/) applied in order. The patches
+add three compiler flags. One hashes the prover's messages and the statements' trees with BLAKE3,
+with vector code that mirrors the repository's own for BLAKE2s. One gives the join-split's tree 30
+levels. One compiles join-splits of other sizes, and prints what an opening occupies. With none of
+the flags set, the circuits and their keys are the repository's own.
+
+- **The sizes** are [`estimates/zakura-sizes.tsv`](../../../ragu-pcs/estimates/zakura-sizes.tsv),
+  written by [`scripts/zakura-sizes.sh`](../../../ragu-pcs/scripts/zakura-sizes.sh) through
+  [`scripts/zakura-sizes.py`](../../../ragu-pcs/scripts/zakura-sizes.py). It compiles a key for a
+  statement of each number of notes, for each of the two hashes and the two depths. It makes one
+  proof with each key, which it verifies. Nothing is timed. The statements are the
+  IronwoodJoinSplit, the repository's payment statement, and the latter with the option to derive
+  its keys from a spending key. As counted, the last has both sets of keys and not the selection
+  between them, so it is what such a statement occupies before that selection.
+- **The map of the opening's policy** is
+  [`estimates/zakura-policy-map.tsv`](../../../ragu-pcs/estimates/zakura-policy-map.tsv), by the
+  same script. A test prints the most occupied words that the prover's constructor of a policy
+  accepts, for each packed length and each of ten opening profiles.
+
+```
+scripts/zakura-sizes.sh build CLONE
+scripts/zakura-sizes.sh count CLONE DIRECTORY
+scripts/zakura-sizes.sh table DIRECTORY > estimates/zakura-sizes.tsv
+scripts/zakura-sizes.sh map CLONE > estimates/zakura-policy-map.tsv
+```
+
+`build` and `count` take the variants to do after their other arguments, so that the four can run
+side by side.
+
+- **The times with each hash and each depth** are
+  [`estimates/zakura-bench.tsv`](../../../ragu-pcs/estimates/zakura-bench.tsv), and **the times of
+  the statement with Bonsai Lite auth alone** beside the plain one of its size are
+  [`estimates/zakura-ijs-bonsai-lite-only-bench.tsv`](../../../ragu-pcs/estimates/zakura-ijs-bonsai-lite-only-bench.tsv).
+  Both are written by [`scripts/zakura-bench.sh`](../../../ragu-pcs/scripts/zakura-bench.sh) through
+  [`scripts/zakura-bench.py`](../../../ragu-pcs/scripts/zakura-bench.py). Each table is four rounds
+  of 50 measured proofs for each of its benchmarks, on one worker, with the rounds in alternating
+  order. These builds do not set the flag for other sizes, so the repository's own variant is
+  checked against the key digests that the repository pins.
+
+```
+scripts/zakura-bench.sh build CLONE
+scripts/zakura-bench.sh run CLONE HASHES 1 hashes forward 50
+scripts/zakura-bench.sh run CLONE HASHES 2 hashes reverse 50
+scripts/zakura-bench.sh run CLONE HASHES 3 hashes forward 50
+scripts/zakura-bench.sh run CLONE HASHES 4 hashes reverse 50
+scripts/zakura-bench.sh table HASHES > estimates/zakura-bench.tsv
+scripts/zakura-bench.sh run CLONE AUTH 1 ijs_bonsai_lite_only forward 50
+scripts/zakura-bench.sh run CLONE AUTH 2 ijs_bonsai_lite_only reverse 50
+scripts/zakura-bench.sh run CLONE AUTH 3 ijs_bonsai_lite_only forward 50
+scripts/zakura-bench.sh run CLONE AUTH 4 ijs_bonsai_lite_only reverse 50
+scripts/zakura-bench.sh table AUTH > estimates/zakura-ijs-bonsai-lite-only-bench.tsv
+```
+
+The rounds of the two tables were run before the last patches were written: the hashes' with `0001`
+to `0005` applied, and the other table's with `0001` to `0006`. The later patches leave what these
+builds prove as it was, and with no flag set the keys still match the pinned digests. The rounds
+were taken by an earlier form of the script with the same settings, and each table is the script's
+from their outputs.
+
 ### The earlier measurement
 
 `HINOKI_EARLIER` and `HINOKI_EARLIER_VERIFY_STAGE_MS` are typed from runs at the earlier revision,

@@ -457,10 +457,15 @@ exceptional cases, and conclude that an output that has none cannot be included.
 
 ## What changes from the Recovery Statement
 
-- **Only $\mathsf{use\_qsk} = \mathsf{false}$.** For the time being, we only model
-  $\mathsf{use\_qsk} = \mathsf{false}$. The statement proves the key derivations from $\mathsf{sk}$,
-  which is ZIP 2005's $\mathsf{BindKeys^{sk}}$ taken into the statement. It has no $\mathsf{qk}$ and
-  no $\mathsf{SoK^{qsk}}$.
+- **$\mathsf{derivation}$ in place of $\mathsf{use\_qsk}$.** An auxiliary input
+  $\mathsf{derivation}$ is to choose how a spend is authorized, as the SaplingRecovery statement's
+  [input of that name](statement-sapling-recovery.md#the-statement) chooses a key derivation. Its
+  values are $\textsf{SK}$ and $\textsf{BONSAI\_LITE}$. A third value, $\textsf{QSK}$, is reserved,
+  and it is not planned to be implemented initially. For the time being, the statement above is the
+  case $\textsf{SK}$ alone. It proves the key derivations from $\mathsf{sk}$, which is ZIP 2005's
+  $\mathsf{BindKeys^{sk}}$ taken into the statement, as where ZIP 2005 has
+  $\mathsf{use\_qsk} = \mathsf{false}$. It has no $\mathsf{qk}$ and no $\mathsf{SoK^{qsk}}$. The
+  [Bonsai Lite option](#the-bonsai-lite-option) describes the case $\textsf{BONSAI\_LITE}$.
 - **No spend authorization signature.** RedDSA rests on discrete logarithms. So there is no
   $\mathsf{rk}$ and no $\alpha$, and knowledge of $\mathsf{sk}$ authorizes the spend.
 - **Two inputs under one set of keys.** The inputs share $\mathsf{ak}$, $\mathsf{nk}$, and
@@ -577,12 +582,65 @@ takes <!--fig:tx_ironwood_joinsplit_one_step_less_pct-->21<!--/fig-->% less time
 makes the opening proof as well.<!--/guard--> The steps' time leaves the opening proof to an
 aggregator.
 
+## The Bonsai Lite option
+
+Proving the statement above needs $\mathsf{sk}$ where the proof is made. So a hardware wallet would
+have to give its spending key to a host, or prove the statement itself.
+
+The IronwoodJoinSplit with Bonsai Lite auth is this statement with a second way to authorize a
+spend. A device signs $\mathsf{SigHash}$ and a range of input indices with [Bonsai
+Lite](auth-bonsai.md#bonsai-lite), and the host's proof verifies the signature.
+
+It is one statement that allows either authorization. An auxiliary input $\mathsf{derivation}$
+chooses between them, and it takes the place of ZIP 2005's $\mathsf{use\_qsk}$
+[\[ZIP-2005\]](#ref-zip2005). Its value is $\textsf{SK}$ or $\textsf{BONSAI\_LITE}$. A third value,
+$\textsf{QSK}$, is reserved, and it is not planned to be implemented initially. So a spend of either
+kind is the same statement, and it does not show which kind of wallet made it. That improves
+privacy, and it costs little beside the signature's verifier.
+
+If $\mathsf{derivation} = \textsf{SK}$, the conditions are those above. If
+$\mathsf{derivation} = \textsf{BONSAI\_LITE}$, the design that the model prices has these in place
+of the derivations from $\mathsf{sk}$:
+
+- $\mathsf{ak}$ and $\mathsf{nk}$ are auxiliary inputs.
+- $\mathsf{qk}$ is a hash of the Bonsai Lite public key.
+- $\mathsf{rivk\_ext}$ is ZIP 2005's $\mathsf{H^{rivk\_ext}_{qk}}(\mathsf{ak}, \mathsf{nk})$, with
+  another first byte for its $\mathsf{PRF^{expand}}$. Each value of $\mathsf{derivation}$ is to have
+  its own byte: ZIP 2005's $\mathtt{0x0D}$ is that of $\textsf{QSK}$, and $\mathtt{0x0E}$ is that of
+  $\textsf{BONSAI\_LITE}$. So a full viewing key can be authorized only by the derivation that was
+  intended for it.
+- A Bonsai Lite signature verifies under the public key. It is over $\mathsf{SigHash}$ and a
+  half-open range $i \leq \mathsf{index} < j$ of the transaction's Ironwood input indices, each end
+  $i, j$ a 16-bit integer. Its signing context is
+  $\texttt{“Zcash ZIP XXXX Bonsai Lite auth”}$, with the number of the ZIP that defines it.
+- The statement has its starting index as a primary input, and $i$ and $j$ as auxiliary inputs.
+  The range $i \leq \mathsf{index} < j$ has to cover all of the statement's Ironwood input
+  indices. $\mathsf{SigHash}$ commits to the nullifiers in their positions. So one signature
+  authorizes the inputs in its range and no others, and several proofs can share it.
+
+The public key and the signature are auxiliary inputs, so the statement does not reveal either.
+
+The option is priced, and it is not specified. The [Bonsai
+page](auth-bonsai.md#the-ironwoodjoinsplit-with-bonsai-lite-auth) has the design that the model
+prices it by, in which the two authorizations share three compressions of BLAKE2b. It also has both
+statements at three sizes, in each family. At this page's size, in Kishu at the 147-bit floor with
+zero knowledge:
+
+| | Circuit | One proof |
+|---|---|---|
+| The IronwoodJoinSplit | <!--fig:app_ironwood_joinsplit_kishu-->2.25 million<!--/fig--> digits | <!--fig:tx_ironwood_joinsplit_one_step_s-->0.320<!--/fig--> s |
+| With Bonsai Lite auth | <!--fig:app_ijs_with_bonsai_lite_kishu-->9.32 million<!--/fig--> digits | <!--fig:tx_ijs_with_bonsai_lite_one_step_s-->0.656<!--/fig--> s |
+
+Hinoki's prototype has a statement with Bonsai Lite auth alone, and no spending key. Its [measured
+times](hinoki-measurements.md#in-the-zakura-repository) are of that statement.
+
 ## What is not settled
 
-- **Hardware wallets.** Proving this statement needs $\mathsf{sk}$ where the proof is made. A route
-  by which a device authorizes a spend with a hash-based signature, which the host's proof verifies,
-  is under discussion and is not modelled. The frontier page prices a [Bonsai](auth-bonsai.md)
-  verifier alone as an application.
+- **The Bonsai Lite option.** [The option](#the-bonsai-lite-option) is priced by a design that has
+  not been built, and its conditions are not written out as a statement. The values of
+  $\mathsf{derivation}$ do not have an encoding yet. The signed range is defined for Ironwood
+  inputs alone, and its form for another pool is left for later. Bonsai Lite is an experimental
+  profile, and it has changed since the release that the model prices.
 - **What an output's memo and ciphertext need.** The statement says nothing about note encryption.
 
 ## References

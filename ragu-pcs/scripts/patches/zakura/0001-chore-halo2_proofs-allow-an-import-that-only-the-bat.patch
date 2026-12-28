@@ -1,0 +1,32 @@
+From 75792731964d87dbe4aeda99ee5feac551b45983 Mon Sep 17 00:00:00 2001
+From: Daira-Emma Hopwood <daira@jacaranda.org>
+Date: Sat, 26 Dec 2026 18:55:49 +0000
+Subject: [PATCH 01/10] chore(halo2_proofs): allow an import that only the
+ batch verifier uses
+
+Without the `batch` feature, as when another crate of the workspace is
+built by itself, `IntoParallelIterator` is imported and not used, and
+the compiler warns.
+
+Co-Authored-By: Claude Mythos 5.2 <noreply@anthropic.com>
+---
+ crates/halo2_proofs/src/multicore.rs | 2 ++
+ 1 file changed, 2 insertions(+)
+
+diff --git a/crates/halo2_proofs/src/multicore.rs b/crates/halo2_proofs/src/multicore.rs
+index 36accef7..6479b2bc 100644
+--- a/crates/halo2_proofs/src/multicore.rs
++++ b/crates/halo2_proofs/src/multicore.rs
+@@ -11,7 +11,9 @@ compile_error!(
+     "The multicore feature flag is not supported on wasm32 architectures without atomics"
+ );
+ 
++// Only the batch verifier uses `IntoParallelIterator`.
+ #[cfg(feature = "std")]
++#[allow(unused_imports)]
+ pub use maybe_rayon::{
+     iter::{IntoParallelIterator, ParallelIterator},
+     scope,
+-- 
+2.55.0
+

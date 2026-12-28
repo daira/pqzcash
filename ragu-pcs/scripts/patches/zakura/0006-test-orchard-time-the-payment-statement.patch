@@ -1,0 +1,80 @@
+From 0e4860451b5213af4c844f64e57b9317e8bd6ec4 Mon Sep 17 00:00:00 2001
+From: Daira-Emma Hopwood <daira@jacaranda.org>
+Date: Sat, 26 Dec 2026 21:35:05 +0000
+Subject: [PATCH 06/10] test(orchard): time the payment statement
+
+Two ignored tests prove payments of two and of five notes. They print
+what the circuit benchmark's Recovery mode prints, so that a payment
+can be compared with the plain join-split. The benchmark has no mode
+for a payment, since an honest one comes from the tests' wallet.
+
+Co-Authored-By: Claude Mythos 5.2 <noreply@anthropic.com>
+---
+ .../ironwood_join_split/proof/payment.rs      | 51 +++++++++++++++++++
+ 1 file changed, 51 insertions(+)
+
+diff --git a/crates/orchard/src/circuit/halo2/recovery/ironwood_join_split/proof/payment.rs b/crates/orchard/src/circuit/halo2/recovery/ironwood_join_split/proof/payment.rs
+index 7d91cbfb..01d1b4c2 100644
+--- a/crates/orchard/src/circuit/halo2/recovery/ironwood_join_split/proof/payment.rs
++++ b/crates/orchard/src/circuit/halo2/recovery/ironwood_join_split/proof/payment.rs
+@@ -305,6 +305,57 @@ mod tests {
+         binds_every_public_input::<5>();
+     }
+ 
++    /// Times payments of `N` notes. It prints what the circuit benchmark's Recovery mode
++    /// prints, so that the two can be compared. `HINOKI_MASKED_FP64_SAMPLES` sets the
++    /// number of measured proofs after one warm-up.
++    ///
++    /// ```console
++    /// RAYON_NUM_THREADS=1 cargo test --release -p zakura-orchard \
++    ///     --features recovery-circuit --lib payment_bench \
++    ///     -- --ignored --nocapture --test-threads=1
++    /// ```
++    fn time_payments<const N: usize>() {
++        use std::{println, time::Instant};
++
++        let samples = std::env::var("HINOKI_MASKED_FP64_SAMPLES").map_or(10, |count| {
++            count.parse().expect("number of measured proofs")
++        });
++        let (mut wallet, authorization) = Wallet::with_bonsai_key();
++        let witness: JoinSplitWitness<N> = wallet.witness();
++        let key = JoinSplitKey::<N>::new().unwrap();
++        let instance = witness.instance(SIGHASH);
++        println!("hash suite {}", hinoki::HASH_SUITE);
++        println!("join-split tree depth {}", super::super::super::tree::DEPTH);
++        println!(
++            "fp64 Payment layout notes={N} packed_words={}",
++            key.key.packed_words()
++        );
++        for run in 0..=samples {
++            let start = Instant::now();
++            let proof = key.prove(&authorization, &witness, SIGHASH).unwrap();
++            let synthesis_prove_ms = start.elapsed().as_secs_f64() * 1_000.0;
++            let start = Instant::now();
++            assert!(key.verify(&instance, &proof));
++            let decode_verify_ms = start.elapsed().as_secs_f64() * 1_000.0;
++            println!(
++                "recovery run={run} bytes={} synthesis_prove_ms={synthesis_prove_ms:.3} decode_verify_ms={decode_verify_ms:.3}",
++                proof.as_ref().len(),
++            );
++        }
++    }
++
++    #[test]
++    #[ignore = "a timing harness, not a check"]
++    fn payment_bench_of_two_notes() {
++        time_payments::<2>();
++    }
++
++    #[test]
++    #[ignore = "a timing harness, not a check"]
++    fn payment_bench_of_five_notes() {
++        time_payments::<5>();
++    }
++
+     /// The parts of an honest payment of 2 notes, for tests that change one of them.
+     struct Honest {
+         witness: JoinSplitWitness<2>,
+-- 
+2.55.0
+

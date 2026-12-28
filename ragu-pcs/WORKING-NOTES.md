@@ -11519,3 +11519,446 @@ None of the gadget, the port, or the tables is in the repository yet.
    hashes timed natively at the same vectorization.
 5. Then the switch's branch: the baseline, the frontier page's control, the guards one by one, and
    the prose.
+
+## 2026-12-26, last: both hashes in one build of the prototype, and the statements' sizes
+
+### Decided (the user)
+
+- **A choice that affects consensus or security is a compiler flag, not a Cargo feature.** A feature
+  is additive, and another crate can enable it by accident.
+- **The Bonsai payment should not be the default spend.** A prover that holds the spending key pays
+  more for it and gains nothing. Its use is for hardware wallets.
+- **A view, not yet a decision: implement proof-carrying data**, so that proof trees of different
+  sizes cannot be told apart. The question that is left is whether to expose the Bonsai option
+  before then.
+- **A suggestion under consideration:** a 2×2 with the spending-key route alone, and a larger size
+  that is one circuit with both routes, chosen in the witness. The sizes are wanted first.
+- **Prover timing is not treated as a leak between the two routes.** An implementation typically
+  makes proofs by one route only.
+- **The model is to gain** the verification of a Bonsai Lite signature as an application of its
+  own, the payment at 2×2 and at 5×5, and the IronwoodJoinSplit at 5×5. They go with the page's
+  change, in one pull request that is stacked on the costing one.
+
+### What was done
+
+- **Hinoki has moved to the repository zakura-core/common.** Its tree is BLAKE2s-256 there, with the
+  address in the salt and the personalization `ZcashIRW`. That differs from the tree-hash page,
+  which has the address in the personalization. The prover's own hashing is BLAKE2s too, with
+  four-lane NEON code of its own.
+- **A local branch of that repository makes the hash a compiler flag.** `--cfg hinoki_hash="blake3"`
+  selects BLAKE3 for the prover's suite and for the recovery trees, with vector code that mirrors
+  the BLAKE2s code and is tested against the `blake3` crate. Two more flags give a tree of 30
+  levels, and join-splits of other sizes. The branch is not pushed, and nothing of it is tracked
+  here yet.
+- **Benchmarks on that branch**, on mains with one worker: 200 proofs for each variant, in four
+  interleaved rounds.
+- **An issue for a NEON backend** is filed as oconnor663/blake2_simd#36. Nothing was filed at
+  BLAKE3-team/BLAKE3, where every point has an issue or a pull request already.
+- **The Bonsai page has a section on Bonsai Lite**, on a branch stacked on the costing one.
+
+### What was learnt
+
+- **Zakura's zero suffix** (zakura-core/common#1082) makes a code's dimension the occupied length.
+  The domain stays a power of two, so the prover's step remains and the proof's size follows what
+  is used.
+- **BLAKE2s against BLAKE3, with every other optimization the same.** Synthesis and proof take
+  345 ms against 212 ms for the 2×2 join-split, 702 ms against 568 ms for the 5×5, 397 ms against
+  300 ms for OrchardRecovery, and 533 ms against 457 ms for SaplingRecovery. Where the two share a
+  layout, BLAKE2s costs 17% to 32% more. The 2×2 also crosses a step, and costs 63% more.
+- **A tree of 30 levels matters only where it changes the layout.** It takes the 2×2 with BLAKE2s
+  from 345 ms to 251 ms. Where the layout stays, the difference is under 1%.
+- **A single proof's time spreads by about 10%**, since the proof-of-work searches take a random
+  number of attempts. Ten samples do not resolve a difference of 2%.
+- **The payment costs one signature check whatever its size**: 536 ms against 352 ms at 2×2, and
+  899 ms against 700 ms at 5×5. It verifies Bonsai Lite, an experimental profile with nodes of 18
+  bytes, and not ZIP 274's parameters. That profile has changed since the release that the
+  prototype pins.
+- **Occupied words, with BLAKE2s and 32 levels.** A layout is the least power of two that holds the
+  data words and 2,048 pads. The plain join-split has 30,916 words at 2×2, 43,737 at 3×3, 56,512 at
+  4×4, 69,332 at 5×5, 82,105 at 6×6, 94,880 at 7×7, and 107,653 at 8×8. The payment has 62,280,
+  75,101, 87,874, 100,656, 113,429, 126,202, and 139,014. So a note is about 12,790 words, and the
+  signature check about 31,340 at every size.
+- **With 30 levels** the plain join-split has 30,426, 43,001, 55,531, 68,106, 80,633, 93,163, and
+  105,690 words, and the payment 61,790, 74,365, 86,893, 99,430, 111,957, 124,485, and 137,052.
+- **The row count of the Halo 2 side does not change the occupied words.** It only decides whether
+  a size builds.
+- **A level of one path is 122.5 words with BLAKE2s and 87.8 with BLAKE3.** With BLAKE3 the 2×2 has
+  28,616 words at 32 levels and the 5×5 has 63,549.
+- **A deadlock in the prototype**, not in the local branch: a lazily set lock's initializer runs
+  parallel code on the pool that its callers run on. It showed once, in a test run.
+- **The `blake3` crate has NEON only for the chunks of one long message.** Short messages are
+  compressed by its portable code. Vector code for them was worth about 30% of the proving time.
+
+### Next
+
+1. For each hash and each depth, the largest join-split that fits each layout, plain and with the
+   Bonsai check, with the proof sizes. BLAKE2s is built for sizes up to 20. BLAKE3 is not yet.
+2. The deadlock's fix, as a pull request of its own to that repository.
+3. The model's new applications, and a count of Bonsai Lite's verifier from its specification.
+4. The local branch as tracked patches and a script, with the measurements as tables.
+5. A comment on the BLAKE3 tracker with the figure for vector code on AArch64.
+
+## 2026-12-27: the largest statement for each layout, and what limits the largest layout
+
+### Decided (the user)
+
+- **The selection between the two authorizations may be estimated**, without building the statement
+  that has both.
+- **An authorization that is not used takes a fixed trace as its witness**, which the prover copies.
+  So the choice of authorization does not gate any compression.
+- **The benchmarks are not run again for the tracked tables.** The tables are of the rounds that
+  were already taken.
+
+### What was done
+
+- **The local branch of the Zakura repository is tracked here** as ten patches, with a script for
+  the sizes and one for the times, and their tables under `estimates/`. The regeneration chapter has
+  the commands. Applied to the pinned revision, the patches give the branch's tree. The branch is
+  also on a fork of that repository. The earlier entry's sentence that nothing of it was tracked is
+  of its own time.
+- **The branch counts more than it did.** It compiles join-splits of up to 20 notes, and takes the
+  opening's profile from the environment. It prints what an opening's policy occupies and
+  discloses, and a test maps what each profile accepts. It also counts the payment with its keys
+  derived from a spending key as well, which is what a statement with either authorization
+  occupies before it selects between the two.
+- **Every size was counted from the patched clone**, with one verified proof each, for BLAKE2s and
+  BLAKE3 and for trees of 32 and 30 levels.
+
+### What was learnt
+
+A layout of $2^k$ words holds $2^k - 2{,}048$ occupied words. In what follows the four variants are
+in the order BLAKE2s with 32 levels, BLAKE2s with 30, BLAKE3 with 32, and BLAKE3 with 30.
+
+- **The largest plain join-split.** $2^{15}$ words hold none, 2×2, 2×2, and 2×2. $2^{16}$ words
+  hold 4×4, 4×4, 4×4, and 5×5. $2^{17}$ words hold 9×9, 9×9, 10×10, and 10×10.
+- **The derivation from a spending key adds 1,177 words to a payment** of up to 9 notes. It is
+  three calls of BLAKE2b, their reductions, and the multiplication that gives `ak`. At 15 notes and
+  more it adds 1,690 words, which is not explained.
+- **The largest statement with either authorization is 2×2 in $2^{16}$ words and 7×7 in
+  $2^{17}$**, for every variant, before the selection. The 2×2 occupies 63,457, 62,966, 61,159,
+  and 60,807 words, so it has 31, 522, 2,329, and 2,681 to spare. The 7×7 occupies 127,378,
+  125,661, 119,335, and 118,105 words.
+- **The selection is estimated at about 30 words, and is not built.** It is `rivk_ext` as a
+  witness with its range check, a bit for the choice, and conditional equalities on cells that the
+  payment has already. So the 2×2 with BLAKE2s and 32 levels is too close to call.
+- **$2^{18}$ words are limited by the mask, and not by the domain.** The opening's policy refuses
+  parameters under which it would disclose more values than the mask has pad words, which is
+  2,048. What it discloses is 16 values for each query of the first level, 7 for each of the
+  second, a few for each fold, and the final message. With folds of 16 and 8 the final message is
+  the occupied length over 128. At $2^{17}$ words a full domain discloses 1,926 values. At $2^{18}$
+  the final message alone would reach 2,048 words, and the join-split's profile is accepted up to
+  156,032 occupied words of 260,096.
+- **So under its own profile $2^{18}$ words hold 9×9 with BLAKE2s and 10×10 with BLAKE3**, for the
+  payment and for either authorization.
+- **Other profiles lift that limit.** A second fold of 16 accepts 234,496 words, which hold 15×15,
+  15×15, 16×16, and 17×17 with either authorization. With a first rate of 1/128 as well, the profile
+  accepts 254,976 words, which hold 16×16, 17×17, 18×18, and 18×18. With 24 bits of query grinding
+  as well, it accepts the whole domain, which holds 17×17, 17×17, 19×19, and 19×19.
+- **Near misses.** The plain 2×2 with BLAKE2s and 32 levels is 196 words over $2^{15}$. The plain
+  5×5 with BLAKE3 and 32 levels is 61 words over $2^{16}$. The 8×8 with either authorization, with
+  BLAKE3 and 30 levels, is 529 words over $2^{17}$ before the selection, where the payment alone
+  fits with 647 to spare.
+- **Proof sizes.** The largest statements' proofs are 62 to 63 kbytes in $2^{15}$ words, 68 to 72 in
+  $2^{16}$, 81 to 84 in $2^{17}$, and 85 to 91 in $2^{18}$. A proof's size varies by about half a
+  kbyte from run to run.
+- **The hang of the earlier entry is not a deadlock among the prototype's locks.** It is a stall of
+  minutes near a run's start, after which the run goes at the normal pace. At the Zakura
+  repository's unmodified main, four of eight runs of the recovery tests stalled. The 28 tests of
+  the join-split's `proof` module reproduce it alone, in two of five runs, where a healthy run takes
+  15 seconds. Thirteen of them are stuck together, and each of those builds a key of its own.
+- **In a stall, every thread that is not waiting is inside `vm_copy`.** The `realloc` of macOS calls
+  it to move a large block, as a vector of the circuit's builder grows. A healthy run sampled at 30
+  seconds has almost none of its time there. The lazily set lock's initializer does not run parallel
+  code, so the earlier entry's explanation was wrong. What holds the threads there, and what
+  releases them, is not known. It is filed as zakura-core/common#1137.
+- **A reading of 0% CPU from `ps` on macOS proves nothing** where `ps` lacks the entitlement that it
+  asks for. It reports 0.0 for a process that is busy on every core.
+
+### Next
+
+1. What triggers the stall: which of the thirteen tests, and how many keys built at once. The
+   payment's tests alone did not stall in six runs. Then the builder's vectors sized ahead, as a
+   mitigation to try.
+2. The model's new applications, and a count of Bonsai Lite's verifier from its specification.
+3. A comment on the BLAKE3 tracker with the figure for vector code on AArch64.
+4. Why the derivation from a spending key adds more words at 15 notes than at 9.
+5. A count of one BLAKE2b compression in this circuit, for what sharing compressions between the
+   two authorizations would save.
+
+## 2026-12-27, later: the Zakura tables on the measurements page, and a Bonsai Lite verifier in the model
+
+### Decided (the user)
+
+- **The tree's address stays in the personalization.** The prototype's salt is its own choice.
+- **The prototype's payment statement is the IronwoodJoinSplit with Bonsai Lite auth here**, and
+  `ijs_with_bonsai_lite` in identifiers. The prototype's own names are cited as they are. (Its
+  identifier was later renamed to `ijs_bonsai_lite_only`, when that name came to mean a statement
+  that allows either authorization.)
+- **A link to Hinoki is to its directory at a pinned commit**, and not to the repository alone.
+
+### What was done
+
+- **The measurements page has a section on the Zakura repository.** Every figure in it is the
+  model's. The model reads the four tables and checks them against one another.
+- **The statement's identifiers are renamed** in the scripts, the tables, and the model.
+- **A Bonsai Lite verifier is an application of the model**, counted from the released
+  specification, with its account on the Bonsai page.
+- **This branch's pull request is open as a draft**, zcash/pqzcash#101, stacked on #98.
+- **The stall's issue has a reproduction that takes 15 seconds when healthy**, and a sample of
+  healthy runs to set a stalled one against.
+- **A comment on BLAKE3-team/BLAKE3#386** has the figure for vector code on AArch64.
+
+### What was learnt
+
+- **Bonsai Lite's verifier is 327 compressions of BLAKE2s and 48 of BLAKE2b.** Every short hash is
+  one block, since a node is 18 bytes. It is 7.10 million digits in Kishu, where Bonsai is 16.5
+  million, and Kishu proves it alone in 0.555 s with a proof of 75 kbytes.
+- **The prototype's own signature check is about 4.0 million bits**, where the model's uniform count
+  for BitZ is 6.68 million.
+- **A healthy run of the prototype's tests has almost none of its time in `vm_copy`**: under 5
+  thread-samples of about 70,000, at 30 seconds. A stalled run has every working thread there.
+- **The 28 tests that reproduce the stall do so together and not in parts.** The whole group stalled
+  in two of five runs on 16 threads, and in none of three on 4. Its three parts alone did not stall
+  in six runs each, though one run of the join-split's proof tests took three times the usual.
+- **The circuit compiler's hash tables are not seeded**, so they do not vary from run to run. That
+  rules out one way in which a random value could make one build pathological.
+
+### Next
+
+1. The IronwoodJoinSplit at 5×5 as an application: the record with each note's parts taken five
+   times.
+2. The IronwoodJoinSplit with Bonsai Lite auth at both sizes. Its record is the join-split's, less
+   the derivation from the spending key, plus two range checks, the hash of the public key, the
+   derivation of `rivk_ext`, and one verifier.
+3. A statement that allows either authorization, as an estimate.
+4. The pull request's description, which says that the model does not have these applications.
+5. The stall: the group at 1, 2, and 8 test threads, a sample of a healthy run in its first 15
+   seconds, and whether a stalled run's builders grow larger vectors.
+
+## 2026-12-27, later still: one statement for either authorization, and the IronwoodJoinSplit at more sizes
+
+### Decided (the user)
+
+- **The IronwoodJoinSplit with Bonsai Lite auth allows both kinds of authorization in one
+  statement.** That improves privacy, and it costs very little. The prototype's statement differs:
+  it has Bonsai Lite auth alone.
+- **The prototype's statement is `ijs_bonsai_lite_only` in identifiers**, and "the statement with
+  Bonsai Lite auth alone" in prose. A statement that allows both authorizations is not described
+  with "alone".
+- **The model has the IronwoodJoinSplit at 2×2, 5×5, and 7×7, each with and without Bonsai Lite
+  auth.** The statement with Bonsai Lite auth alone is not among its applications.
+- **The sharing of compressions between the two authorizations is priced**, in each arithmetization
+  by its own rules.
+- **The multiplication that gives `ak` from `ask` stays** in the statement that allows either.
+- **An application's name has one form**: an IronwoodJoinSplit, with Bonsai Lite auth or not, then
+  its Ironwood notes in under one key, and its notes out.
+
+### What was done
+
+- **The prototype's statement is renamed** in the scripts, the tables, the model, and the pages.
+  Both tables regenerate unchanged under the new name.
+- **Five applications are in the model**, on the frontier page, and in a section of the Bonsai page.
+- **The statement with either authorization is priced by a design that has not been built.** Each of
+  the spending key's three hashes shares its BLAKE2b compression with a hash that only the signature
+  needs. `H^ask` shares with the hash of the public key to `qk`. `H^nk` shares with the block of the
+  padded seed that starts Bonsai Lite's wide hash. `H^rivk_legacy` shares with the hash of `ak` and
+  `nk` under `qk`. The choice's bit selects their messages. With the spending key the signature
+  cannot verify, so the verifier's checks are gated by the choice. The pairing and the gating are
+  this study's, to be confirmed.
+
+### What was learnt
+
+- **Bonsai Lite auth adds 7.07 million digits in Kishu at every size**, to 2.25 million at 2×2, 5.25
+  million at 5×5, and 7.25 million at 7×7. One signature authorizes every input.
+- **Kishu proves each statement in one proof**, at the 147-bit floor with zero knowledge. The plain
+  statement takes 0.320 s, 0.481 s, and 0.580 s at the three sizes. With Bonsai Lite auth it takes
+  0.656 s, 0.797 s, and 0.890 s. Every proof is 74 to 76 kbytes.
+- **The sharing saves three BLAKE2b compressions and a reduction**: 116,251 digits in Kishu, and
+  109,531 AND gates in BitZ or Flock. The statement then has 51 compressions of BLAKE2b in its keys
+  and its verifier.
+- **The selection is small in every arithmetization.** It is 1,586 AND gates where bit logic is AND
+  gates, one for each selected or gated bit. In Kishu it is 400 product terms and 13 digits. A
+  message word is an addend of one addition in each round, so a selected word is a term in each and
+  not a digit.
+- **A selection between two constants costs nothing.** A shared compression's initial state, its
+  counter, and its last-block flag are constants of each use, so each is linear in the choice's bit.
+- **BitZ has a cliff between these statements.** It proves up to 14.2 million bits in one proof, in
+  0.108 s with a proof of 342 kbytes. The plain 7×7 and the two larger statements with Bonsai Lite
+  auth are 19.6 to 26.3 million bits, and take two steps: 1.25 s and 572 kbytes.
+- **Tanuki's estimate** is 567 ms for the plain 5×5 and 683 ms for the plain 7×7. With Bonsai Lite
+  auth it is 643 ms at 2×2 and 816 ms at 5×5. The 7×7 with Bonsai Lite auth pads past the lengths
+  that the estimate prices.
+
+### Next
+
+1. The pull request's description, which says that the model does not have these applications.
+2. The design that prices the statement with either authorization, to be confirmed: which hashes
+   pair, and which of the verifier's checks are gated.
+3. The IronwoodJoinSplit's statement page has the spending key alone. A statement that allows either
+   authorization is not specified there.
+4. Tanuki's price for the 7×7 with Bonsai Lite auth.
+5. The stall: the group at 1, 2, and 8 test threads, a sample of a healthy run in its first 15
+   seconds, and whether a stalled run's builders grow larger vectors.
+
+## 2026-12-27, last: the Bonsai Lite option on the statement's page, the stall retested, and a review
+
+### Decided (the user)
+
+- **ZIP 2005 is to be updated for the Bonsai Lite option.** The update has not been started.
+- **The stall is to be retested on a newer macOS.** Upstream did not see it there.
+
+### What was done
+
+- **The IronwoodJoinSplit's page has a section, "The Bonsai Lite option".** It says that the
+  signature's route follows ZIP 2005's `use_qsk` branch, with a Bonsai Lite public key where that
+  branch has `qsk`, and with the signature in place of `SoK^qsk`. It says that the option is priced
+  and is not specified. That framing is this study's, to be confirmed.
+- **The pull request's description and title cover the five applications and that section.**
+- **The stall of zakura-core/common#1137 was retested**, after upstream closed the issue as fixed by
+  zakura-core/common#1149 and zakura-core/common#1150. The runs were at the merge of the second, and
+  at the revision just before the first as a control. A comment on the issue has the result.
+- **zcash/pqzcash#135 was reviewed**, and the review is posted there. The pull request adds an
+  executable BLAKE2s and BLAKE2Xs in Lean, a specification of five oracles for Hinoki's BLAKE2s
+  suite, and a check of a key digest. Tal Derei is taking it over.
+
+### What was learnt
+
+- **The stall is still there on macOS 15.3.1 after both fixes.** The test was the 30 tests of
+  `recovery::ironwood_join_split::proof` at 16 test threads, which take 5.6 to 6.6 s in a healthy
+  run. Before the fixes, 3 runs of 31 stalled, for 19 s, 72 s, and 180 s. At the merge of the second
+  fix, 2 runs of 40 stalled, for 26 s and 86 s. With so few stalls, the runs cannot tell the two
+  rates apart. Five runs of the whole `recovery` group at that merge were healthy, at 59 to 63 s.
+- **A stalled run is in the same place in the allocator, at other call sites.** In the one that was
+  sampled, every working thread was in `realloc`, under `szone_realloc`, `vm_copy`, and
+  `mach_msg2_trap`. Seven threads came from `pasta_curves::glv::batch_mul_same_scalar_in_place`, and
+  two from Hinoki's `circuit::relation::Compiler` and `circuit::layout::Layout::compile`. Those are
+  not the vectors that the second fix sizes ahead. So sizing vectors ahead at one site seems to move
+  the stall to another.
+- **Upstream's runs on macOS 26.7.3 did not stall.**
+- **A run that spans a sleep of the machine reads as a stall.** The control's runs after the machine
+  first slept were discarded. An unattended batch is launched so that the machine cannot sleep
+  (`caffeinate -i -s` on a MacBook), and the power log is read before any time is.
+- **How the prototype makes `qk` for a Bonsai Lite key.** It is the first 32 bytes of BLAKE2b-512
+  over the public key, with the personalization `Zcash_Bonsai_qk_` and no key. The public key is 36
+  bytes, an 18-byte seed and an 18-byte root, so the hash is one compression. The prototype marks
+  that personalization, and its signing context, as not assigned yet. From `qk` on it follows
+  ZIP 2005: `rivk_ext` is `PRF^expand` under `qk`, over the domain byte `0x0D`, `ak`, and `nk`. ZIP
+  2005 itself has `qk` as a hash of `qsk`, by BLAKE3's key derivation, and it does not have a Bonsai
+  Lite key.
+- **From the review of zcash/pqzcash#135:**
+  - Its BLAKE2s agrees with an independent implementation on 1,320 inputs of 0 to 329 bytes, and on
+    18 streams. Every digest in the change recomputes.
+  - Its injectivity theorem is over a description of a call, and not over BLAKE2s's inputs. A
+    Merkle hash that is given the transcript's personalization leaves the whole build passing.
+  - Its checks are over inlined copies of the label bytes and the personalizations, and not over the
+    definitions that it exports. The kernel can check those definitions directly, on upstream's
+    pinned vectors.
+  - In upstream's transcript, a state's digest is never a challenge. The transcript expands the
+    digest with BLAKE2Xs, takes that many bytes of the stream, and absorbs them back. A fifth
+    personalization, `HinokiKC`, hashes chunked sections of key digests.
+
+### Next
+
+1. ZIP 2005's update for the Bonsai Lite option. As this study sees it, the update has four points
+   to settle:
+   - the hash to `qk`, and its personalization;
+   - which key and which profile;
+   - whether the hash's input binds the profile; and
+   - how the route is kept apart from that of `qsk`.
+2. Then the option's conditions, written out on the IronwoodJoinSplit's page.
+3. The design that prices the statement with either authorization, and the framing of the
+   signature's route, to be confirmed.
+4. Tanuki's price for the 7×7 with Bonsai Lite auth.
+5. The stall on a newer macOS, with the same two batches.
+6. A review of Tal Derei's formalization of Hinoki.
+
+## 2026-12-28: `derivation` in place of `use_qsk`
+
+### Decided (the user)
+
+- **An auxiliary input, `derivation`, chooses how an IronwoodJoinSplit's spend is authorized**, as
+  the SaplingRecovery statement's input of that name chooses a key derivation. It replaces ZIP
+  2005's `use_qsk`.
+- **Its options are `SK` and `BONSAI_LITE`.** `QSK` is a reserved option, and it is not planned to
+  be implemented initially.
+- **ZIP 2005 is to be updated to match the model.**
+- **The personalization of the hash to `qk` is to be `ZcashBonsaiLt_qk`.** The prototype's is
+  `Zcash_Bonsai_qk_`, which is acceptable, but the scheme is Bonsai Lite and not Bonsai.
+- **The signing context is to be `Zcash ZIP XXXX Bonsai Lite auth`**, with the number of whichever
+  ZIP defines it. The prototype's is `Zcash Ironwood HW spend`. That names hardware, and such a
+  signature could be of use outside hardware wallets. A context that named the IronwoodJoinSplit
+  would be too specific as well. The design could change so that it is not a join-split, or is used
+  for a different pool, and it would keep the same authorization.
+- **`H^rivk_ext` pins the derivation: each derivation has its own first byte of `PRF^expand`.** ZIP
+  2005's `H^rivk_ext` under `qk` is `ToScalar^Orchard` of `PRF^expand` under `qk`, over the byte
+  `0x0D`, `ak`, and `nk`. That byte is to mean that `derivation` is `QSK`. The byte for
+  `BONSAI_LITE` is `0x0E`. It had been used tentatively for `H^ρ`, in a design that was then
+  rejected, so it is free.
+- **Why (the user's reasoning).** With the derivation pinned, a full viewing key can be authorized
+  only by the derivation that was intended for it. That can be analysed with a clean binding or
+  collapsing assumption on a single hash: `PRF^expand`, instantiated as BLAKE2b-512 and reduced
+  modulo $r_{\mathbb{P}}$. If `qk` can instead be derived in several ways under one `H^rivk_ext`,
+  the statement has to allow each of them for any full viewing key. The analysis then needs an
+  assumption across hashes, here between BLAKE3's key derivation and another instance of
+  BLAKE2b-512. An attack does not look likely, but that assumption is very ad hoc. That the
+  prototype's hash to `qk` differs from ZIP 2005's does not remove the need for it.
+- **The route by `sk` is covered by the same hash.** `H^rivk_legacy(sk)` is `ToScalar^Orchard` of
+  `PRF^expand` under `sk`, over the byte `0x08`. So every route gives `rivk_ext` as
+  `ToScalar^Orchard` of `PRF^expand` under a key, over a first byte and the rest. A collision
+  between two routes is a collision of that function on two inputs that differ, since their first
+  bytes do.
+- **A Bonsai Lite signature is over `SigHash` and a range of input indices.** The range is
+  half-open, $i \leq \mathsf{index} < j$, over the transaction's Ironwood input indices, and each
+  end is a uint16. A proof has its starting index as a public input and the signature's range as an
+  auxiliary input, and it checks that the signature covers all of its inputs. So a signature
+  authorizes every input of its join-split, and it can be shared across proofs.
+- **Why indices are enough.** `SigHash` commits to all of the effecting data, with the nullifiers
+  in their positions. So signing over indices is equivalent to signing over the nullifiers at those
+  positions.
+- **The range is defined for the Ironwood inputs alone.** Bonsai Lite auth is only for new keys, so
+  how a range is encoded for another pool is left for later.
+
+### What was done
+
+- **The IronwoodJoinSplit's page, the Bonsai page, and the model's comments name `derivation`.**
+  The statement that the page specifies is the case `SK`. Its section on the Bonsai Lite option
+  describes the case `BONSAI_LITE` by the design that the model prices, and not as a branch of
+  `use_qsk`.
+- **The model prices `derivation` as one bit, and the signed range as four uint16s of witness.**
+  They are the range's two ends, and the two differences that the comparisons range-check. Where
+  bit logic is AND gates, the two additions that compare are charged as well. The model asserts
+  that the first stage of the signature's digest is still one compression.
+
+### What was learnt
+
+- **A proof cannot be moved between positions** (str4d's observation, by way of the user). A
+  nullifier is a public input and is unique.
+- **A Bonsai Lite signature is not over the nullifiers, so it is what could be transplanted** (the
+  user). The Sapling and Orchard protocols had a theoretical issue of this kind. A spend
+  authorization signature could be moved from one input to another with the same `ak`, which the
+  holder had not intended to sign for. It needed the same `α`, and so the same `rk`. The
+  prototype's signature is on `SigHash` alone, and it is meant to authorize every input of its
+  join-split, or of its group of recovered inputs. `SigHash` commits to every nullifier of the
+  transaction, so such a signature cannot serve another transaction. Within its transaction,
+  whoever holds it could use it in another statement that spends under a key bound to its public
+  key. This is potentially relevant for cases where multiple parties are jointly constructing a
+  transaction, including the case of a hardware signer and a host wallet. The signed range closes
+  that potential attack.
+- **The first stage of the signature's digest has 40 bytes for the context and whatever else is
+  signed.** It is one BLAKE2b compression over the randomizer, the public key, two bytes that frame
+  the context, the context, and `SigHash`, which is 88 bytes without the context. A starting
+  nullifier would take 32 of the 40, and leave 8 for the context. The range's two uint16s take 4,
+  so the 31-byte context fits.
+
+### What is open
+
+- **The encoding of `derivation`'s values.** The SaplingRecovery statement encodes its two values as
+  0 and 1. With `QSK` reserved, this input has a third.
+- **What the model does not fix about the Bonsai Lite route**, which ZIP 2005's update has to
+  settle: which key and which profile, and whether the hash's input binds the profile.
+
+### Next
+
+The list of the entry above, with one change. Its first item is ZIP 2005's update to match the
+model: `derivation` in place of `use_qsk`, and the route for `BONSAI_LITE`. The framing in its third
+item is settled by this entry, and the pricing design is still to be confirmed.

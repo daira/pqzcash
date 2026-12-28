@@ -1,0 +1,274 @@
+From 741d902291b086556605ce2cd17a9641755c7ec2 Mon Sep 17 00:00:00 2001
+From: Daira-Emma Hopwood <daira@jacaranda.org>
+Date: Sat, 26 Dec 2026 22:25:14 +0000
+Subject: [PATCH 07/10] feat(orchard): a compiler flag to size join-splits of
+ other sizes
+
+Under `--cfg ironwood_sizes` a join-split of any size compiles, with
+its domain size taken from the environment variable IRONWOOD_ROW_LOG.
+The benchmark's Recovery mode and the payment's timing tests then
+accept sizes up to 8. This is for finding where each size lands against
+the powers of two of the opening's layout.
+
+A size of 1 still does not build, since the circuit takes two notes at
+least. The pinned key digests are not checked under the flag. Without
+it, only the sizes with a domain size of their own compile, as before.
+
+The benchmark fixture's note values repeat beyond five notes.
+
+Co-Authored-By: Claude Mythos 5.2 <noreply@anthropic.com>
+---
+ crates/orchard/Cargo.toml                     |  2 +
+ crates/orchard/benches/circuit.rs             | 12 +++++
+ .../halo2/recovery/ironwood_join_split/mod.rs | 23 ++++++++
+ .../ironwood_join_split/proof/layout.rs       |  4 +-
+ .../recovery/ironwood_join_split/proof/mod.rs | 13 +++--
+ .../ironwood_join_split/proof/payment.rs      | 52 ++++++++++++++++++-
+ .../recovery/ironwood_join_split/recovery.rs  |  5 +-
+ .../recovery/ironwood_join_split/testing.rs   |  4 +-
+ 8 files changed, 102 insertions(+), 13 deletions(-)
+
+diff --git a/crates/orchard/Cargo.toml b/crates/orchard/Cargo.toml
+index 4b7b276a..af5ad88a 100644
+--- a/crates/orchard/Cargo.toml
++++ b/crates/orchard/Cargo.toml
+@@ -201,4 +201,6 @@ check-cfg = [
+     'cfg(hinoki_hash, values("blake3"))',
+     # The depth of the join-split's tree, to measure what two levels cost.
+     'cfg(ironwood_tree_depth, values("30"))',
++    # JoinSplits of other sizes, with a domain size from the environment, to see where each fits.
++    'cfg(ironwood_sizes)',
+ ]
+diff --git a/crates/orchard/benches/circuit.rs b/crates/orchard/benches/circuit.rs
+index 15c1259a..59724f2c 100644
+--- a/crates/orchard/benches/circuit.rs
++++ b/crates/orchard/benches/circuit.rs
+@@ -139,6 +139,18 @@ mod recovery {
+         match notes.as_str() {
+             "2" => join_split::<2>(),
+             "5" => join_split::<5>(),
++            #[cfg(ironwood_sizes)]
++            "1" => join_split::<1>(),
++            #[cfg(ironwood_sizes)]
++            "3" => join_split::<3>(),
++            #[cfg(ironwood_sizes)]
++            "4" => join_split::<4>(),
++            #[cfg(ironwood_sizes)]
++            "6" => join_split::<6>(),
++            #[cfg(ironwood_sizes)]
++            "7" => join_split::<7>(),
++            #[cfg(ironwood_sizes)]
++            "8" => join_split::<8>(),
+             _ => panic!("RECOVERY_NOTES is 2 or 5"),
+         }
+     }
+diff --git a/crates/orchard/src/circuit/halo2/recovery/ironwood_join_split/mod.rs b/crates/orchard/src/circuit/halo2/recovery/ironwood_join_split/mod.rs
+index 98900564..e4ac0be1 100644
+--- a/crates/orchard/src/circuit/halo2/recovery/ironwood_join_split/mod.rs
++++ b/crates/orchard/src/circuit/halo2/recovery/ironwood_join_split/mod.rs
+@@ -188,6 +188,29 @@ pub(super) const fn row_log(inputs: usize, outputs: usize) -> u32 {
+     }
+ }
+ 
++/// [`row_log`] for a JoinSplit of `N` inputs and `N` outputs, which is checked when the
++/// size is compiled.
++#[cfg(not(ironwood_sizes))]
++pub(super) const fn join_split_row_log<const N: usize>() -> u32 {
++    const { row_log(N, N) }
++}
++
++/// Under the compiler flag `--cfg ironwood_sizes`, a JoinSplit of any size compiles, to
++/// find where each size fits. Its domain size is then the environment's.
++#[cfg(ironwood_sizes)]
++pub(super) fn join_split_row_log<const N: usize>() -> u32 {
++    searched_row_log()
++}
++
++/// The domain size that the environment variable `IRONWOOD_ROW_LOG` gives.
++#[cfg(ironwood_sizes)]
++pub(super) fn searched_row_log() -> u32 {
++    std::env::var("IRONWOOD_ROW_LOG")
++        .expect("IRONWOOD_ROW_LOG sets the domain size under the sizes flag")
++        .parse()
++        .expect("IRONWOOD_ROW_LOG is a number")
++}
++
+ // The public inputs, by instance column and row. `Config::configure` creates the
+ // columns in this order.
+ const INSTANCE_COLUMNS: usize = 3;
+diff --git a/crates/orchard/src/circuit/halo2/recovery/ironwood_join_split/proof/layout.rs b/crates/orchard/src/circuit/halo2/recovery/ironwood_join_split/proof/layout.rs
+index 8a1e3f2d..94e6e47f 100644
+--- a/crates/orchard/src/circuit/halo2/recovery/ironwood_join_split/proof/layout.rs
++++ b/crates/orchard/src/circuit/halo2/recovery/ironwood_join_split/proof/layout.rs
+@@ -14,7 +14,7 @@ use hinoki::{CellAddress, CircuitLayout, advice_column_index};
+ 
+ use super::super::{
+     Config, Fp, IronwoodJoinSplit, PRF_EXPAND_PERSONALIZATION, ROOT_LIMBS, ROOT_REGION,
+-    bonsai_payment, payment::LEAF_REGION, row_log,
++    bonsai_payment, join_split_row_log, payment::LEAF_REGION,
+ };
+ use super::preimages;
+ 
+@@ -39,7 +39,7 @@ impl<const N: usize> Layout<N> {
+         let config = Config::<N>::configure::<BINARY_BLAKE2B>(&mut ConstraintSystem::default());
+         let lengths = preimages::lengths(N, N);
+         let lengths = BINARY_BLAKE2B.then_some(&lengths[..]);
+-        Self::discover(row_log(N, N), circuit, &config, lengths)
++        Self::discover(join_split_row_log::<N>(), circuit, &config, lengths)
+     }
+ 
+     /// Find the cells of a circuit over `2^k` rows that is built on `config`. If it
+diff --git a/crates/orchard/src/circuit/halo2/recovery/ironwood_join_split/proof/mod.rs b/crates/orchard/src/circuit/halo2/recovery/ironwood_join_split/proof/mod.rs
+index 29aef0cd..a699cc84 100644
+--- a/crates/orchard/src/circuit/halo2/recovery/ironwood_join_split/proof/mod.rs
++++ b/crates/orchard/src/circuit/halo2/recovery/ironwood_join_split/proof/mod.rs
+@@ -6,10 +6,12 @@ use hinoki::{
+     BinaryCircuitBuilder, HinokiKey, HinokiProof, InstanceShape, InstanceValue, OpeningProfile,
+ };
+ 
++#[cfg(test)]
++use super::row_log;
+ use super::{
+     BALANCE_COLUMN, BALANCE_ROW, Fp, INSTANCE_COLUMNS, InputNote, Instance, IronwoodJoinSplit,
+     NULLIFIER_ROW, PRIMARY_COLUMN, ROOT_LIMBS, ROOT_ROW, SIGHASH_COLUMN, SIGHASH_WORD_BYTES,
+-    SIGHASH_WORDS, commitment_row, primary_len, row_log,
++    SIGHASH_WORDS, commitment_row, join_split_row_log, primary_len,
+     tree::{DIGEST_BYTES, ROOT_LIMB_BYTES, RecoveryPath},
+ };
+ 
+@@ -73,8 +75,11 @@ impl<const N: usize> RecoveryKey<N> {
+     ) -> Result<Self, String> {
+         let key = Self::compile_layout(circuit, layout, PROFILE)?;
+         // The pinned keys are for BLAKE2s and a tree of 32 levels.
+-        if cfg!(not(any(hinoki_hash = "blake3", ironwood_tree_depth = "30")))
+-            && key.key_digest() != pinned_digest(N)
++        if cfg!(not(any(
++            hinoki_hash = "blake3",
++            ironwood_tree_depth = "30",
++            ironwood_sizes
++        ))) && key.key_digest() != pinned_digest(N)
+         {
+             return Err("compiled Recovery key differs from the pinned digest".into());
+         }
+@@ -104,7 +109,7 @@ impl<const N: usize> RecoveryKey<N> {
+             None,
+         )?;
+         let key = HinokiKey::from_circuit_with_separated_binary(
+-            const { row_log(N, N) },
++            join_split_row_log::<N>(),
+             circuit,
+             TRANSCRIPT_DOMAIN,
+             instance_shape(N),
+diff --git a/crates/orchard/src/circuit/halo2/recovery/ironwood_join_split/proof/payment.rs b/crates/orchard/src/circuit/halo2/recovery/ironwood_join_split/proof/payment.rs
+index 01d1b4c2..0ffd5cb6 100644
+--- a/crates/orchard/src/circuit/halo2/recovery/ironwood_join_split/proof/payment.rs
++++ b/crates/orchard/src/circuit/halo2/recovery/ironwood_join_split/proof/payment.rs
+@@ -89,8 +89,11 @@ impl<const N: usize> JoinSplitKey<N> {
+     pub fn new() -> Result<Self, String> {
+         let key = Self::compile()?;
+         // The pinned keys are for BLAKE2s and a tree of 32 levels.
+-        if cfg!(not(any(hinoki_hash = "blake3", ironwood_tree_depth = "30")))
+-            && key.key.key_digest() != pinned_digest(N)
++        if cfg!(not(any(
++            hinoki_hash = "blake3",
++            ironwood_tree_depth = "30",
++            ironwood_sizes
++        ))) && key.key.key_digest() != pinned_digest(N)
+         {
+             return Err("compiled payment key differs from the pinned digest".into());
+         }
+@@ -102,7 +105,10 @@ impl<const N: usize> JoinSplitKey<N> {
+         let circuit = BonsaiPayment::<N>::unknown();
+         let config = BonsaiPayment::<N>::configure(&mut ConstraintSystem::default());
+         let lengths = preimages::payment_lengths(N);
++        #[cfg(not(ironwood_sizes))]
+         let k = const { payment_row_log(N) };
++        #[cfg(ironwood_sizes)]
++        let k = super::super::searched_row_log();
+         let layout = Layout::<N>::discover(k, &circuit, &config, Some(&lengths))?;
+         let signature_cells = (layout.signature.as_slice())
+             .try_into()
+@@ -356,6 +362,48 @@ mod tests {
+         time_payments::<5>();
+     }
+ 
++    #[cfg(ironwood_sizes)]
++    #[test]
++    #[ignore = "a timing harness, not a check"]
++    fn payment_bench_of_size_1() {
++        time_payments::<1>();
++    }
++
++    #[cfg(ironwood_sizes)]
++    #[test]
++    #[ignore = "a timing harness, not a check"]
++    fn payment_bench_of_size_3() {
++        time_payments::<3>();
++    }
++
++    #[cfg(ironwood_sizes)]
++    #[test]
++    #[ignore = "a timing harness, not a check"]
++    fn payment_bench_of_size_4() {
++        time_payments::<4>();
++    }
++
++    #[cfg(ironwood_sizes)]
++    #[test]
++    #[ignore = "a timing harness, not a check"]
++    fn payment_bench_of_size_6() {
++        time_payments::<6>();
++    }
++
++    #[cfg(ironwood_sizes)]
++    #[test]
++    #[ignore = "a timing harness, not a check"]
++    fn payment_bench_of_size_7() {
++        time_payments::<7>();
++    }
++
++    #[cfg(ironwood_sizes)]
++    #[test]
++    #[ignore = "a timing harness, not a check"]
++    fn payment_bench_of_size_8() {
++        time_payments::<8>();
++    }
++
+     /// The parts of an honest payment of 2 notes, for tests that change one of them.
+     struct Honest {
+         witness: JoinSplitWitness<2>,
+diff --git a/crates/orchard/src/circuit/halo2/recovery/ironwood_join_split/recovery.rs b/crates/orchard/src/circuit/halo2/recovery/ironwood_join_split/recovery.rs
+index fad9a7bb..c84717f9 100644
+--- a/crates/orchard/src/circuit/halo2/recovery/ironwood_join_split/recovery.rs
++++ b/crates/orchard/src/circuit/halo2/recovery/ironwood_join_split/recovery.rs
+@@ -144,9 +144,8 @@ impl<const N: usize> JoinSplitRecoveryWitness<N> {
+         outputs: [(Address, NoteValue); N],
+         rng: impl CryptoRng,
+     ) -> Result<Self, JoinSplitRecoveryWitnessError> {
+-        const {
+-            super::row_log(N, N);
+-        }
++        // A size that has no domain size does not compile.
++        super::join_split_row_log::<N>();
+         let fvk = FullViewingKey::from(&sk);
+         let inputs = inputs.map(|input| (input.note, input.path));
+         let notes = JoinSplitWitness::build(fvk, anchor, inputs, outputs, rng, |checked| {
+diff --git a/crates/orchard/src/circuit/halo2/recovery/ironwood_join_split/testing.rs b/crates/orchard/src/circuit/halo2/recovery/ironwood_join_split/testing.rs
+index 1f89a715..1d1c0aee 100644
+--- a/crates/orchard/src/circuit/halo2/recovery/ironwood_join_split/testing.rs
++++ b/crates/orchard/src/circuit/halo2/recovery/ironwood_join_split/testing.rs
+@@ -41,9 +41,9 @@ pub(super) const FIXTURE_BALANCE: i64 = 1;
+ /// A fixed digest: the proof binds it through the transcript.
+ const FIXTURE_SIGHASH: [u8; SIGHASH_BYTES] = [0x5a; SIGHASH_BYTES];
+ 
+-/// The first `N` of `values`.
++/// The first `N` of `values`, which repeat for a fixture of more notes than they are.
+ fn first<const N: usize>(values: [u64; 5]) -> [u64; N] {
+-    core::array::from_fn(|index| values[index])
++    core::array::from_fn(|index| values[index % values.len()])
+ }
+ 
+ /// The join-split of the stored proof, with an input under each address scope.
+-- 
+2.55.0
+

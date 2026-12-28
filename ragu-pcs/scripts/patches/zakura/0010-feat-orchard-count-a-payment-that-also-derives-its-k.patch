@@ -1,0 +1,126 @@
+From b10c24c0474228a10cecd03f42420c5124343e18 Mon Sep 17 00:00:00 2001
+From: Daira-Emma Hopwood <daira@jacaranda.org>
+Date: Sat, 26 Dec 2026 23:41:39 +0000
+Subject: [PATCH 10/10] feat(orchard): count a payment that also derives its
+ keys from a key
+
+Under `--cfg ironwood_sizes`, the payment circuit can also derive
+`ak`, `nk`, and `rivk_ext` from a fixed spending key, as the
+IronwoodJoinSplit statement does from its own. It does so when
+IRONWOOD_BOTH_ROUTES is set in the environment.
+
+The circuit does not select between the two sets of keys, so it is
+not a statement to deploy. It counts what a statement that allows
+either authorization would occupy, before the selection. The
+derivation adds 1,177 occupied words to a payment of 2 notes.
+
+Co-Authored-By: Claude Mythos 5.2 <noreply@anthropic.com>
+---
+ .../ironwood_join_split/bonsai_payment.rs     | 27 +++++++++++++++++++
+ .../ironwood_join_split/proof/preimages.rs    | 12 +++++++++
+ 2 files changed, 39 insertions(+)
+
+diff --git a/crates/orchard/src/circuit/halo2/recovery/ironwood_join_split/bonsai_payment.rs b/crates/orchard/src/circuit/halo2/recovery/ironwood_join_split/bonsai_payment.rs
+index 20454719..e8dcb136 100644
+--- a/crates/orchard/src/circuit/halo2/recovery/ironwood_join_split/bonsai_payment.rs
++++ b/crates/orchard/src/circuit/halo2/recovery/ironwood_join_split/bonsai_payment.rs
+@@ -38,11 +38,28 @@ pub(super) const REGION: &str = "Bonsai signature check";
+ /// The number of cells of [`REGION`].
+ pub(super) const CELLS: usize = FIELD_WORDS + SIGHASH_WORDS + 1;
+ 
++/// A spending key for the count of a statement with both routes, under the compiler flag
++/// `--cfg ironwood_sizes`. It is not the key of any input.
++#[cfg(ironwood_sizes)]
++pub(super) const BOTH_ROUTES_SK: [u8; KEY_BYTES] = [0x42; KEY_BYTES];
++
++/// Whether the environment variable `IRONWOOD_BOTH_ROUTES` asks for that count. The
++/// payment then also derives `ak`, `nk` and `rivk_ext` from [`BOTH_ROUTES_SK`], as the
++/// IronwoodJoinSplit statement does from its `sk`. The circuit does not select between
++/// the two sets of keys. So this counts what both routes occupy, and it is not a
++/// statement to deploy.
++#[cfg(ironwood_sizes)]
++pub(super) fn both_routes() -> bool {
++    std::env::var_os("IRONWOOD_BOTH_ROUTES").is_some()
++}
++
+ /// The payment circuit with `N` inputs and `N` outputs, with its private inputs.
+ pub(super) struct BonsaiPayment<const N: usize> {
+     pub(super) ak: Value<[u8; FIELD_BYTES]>,
+     nk: Value<[u8; FIELD_BYTES]>,
+     pub(super) qk: Value<[u8; KEY_BYTES]>,
++    #[cfg(ironwood_sizes)]
++    sk: Value<[u8; KEY_BYTES]>,
+     pub(super) inputs: [InputNote; N],
+     outputs: [OutputNote; N],
+ }
+@@ -59,6 +76,8 @@ impl<const N: usize> BonsaiPayment<N> {
+             ak: Value::known(ak),
+             nk: Value::known(nk),
+             qk: Value::known(qk),
++            #[cfg(ironwood_sizes)]
++            sk: Value::known(BOTH_ROUTES_SK),
+             inputs,
+             outputs,
+         }
+@@ -70,6 +89,8 @@ impl<const N: usize> BonsaiPayment<N> {
+             ak: Value::unknown(),
+             nk: Value::unknown(),
+             qk: Value::unknown(),
++            #[cfg(ironwood_sizes)]
++            sk: Value::unknown(),
+             inputs: core::array::from_fn(|_| InputNote::unknown()),
+             outputs: core::array::from_fn(|_| OutputNote::unknown()),
+         }
+@@ -123,6 +144,12 @@ impl<const N: usize> Circuit<Fp> for BonsaiPayment<N> {
+             },
+         )?;
+ 
++        // Counted only: the keys as the IronwoodJoinSplit statement derives them.
++        #[cfg(ironwood_sizes)]
++        if both_routes() {
++            super::derive_keys(&config, layouter.namespace(|| "keys from sk"), self.sk)?;
++        }
++
+         let rivk = rivk_limbs(
+             // The lane that derives the keys from `sk` in the recovery statement.
+             &config.input_hashes[0],
+diff --git a/crates/orchard/src/circuit/halo2/recovery/ironwood_join_split/proof/preimages.rs b/crates/orchard/src/circuit/halo2/recovery/ironwood_join_split/proof/preimages.rs
+index 5bddf2ba..7f8c1143 100644
+--- a/crates/orchard/src/circuit/halo2/recovery/ironwood_join_split/proof/preimages.rs
++++ b/crates/orchard/src/circuit/halo2/recovery/ironwood_join_split/proof/preimages.rs
+@@ -16,6 +16,8 @@ use crate::keys::{
+     CommitIvkRandomness, NullifierDerivingKey, SpendAuthorizingKey, SpendValidatingKey, SpendingKey,
+ };
+ 
++#[cfg(ironwood_sizes)]
++use super::super::bonsai_payment::{BOTH_ROUTES_SK, both_routes};
+ use super::super::{
+     FIELD_BYTES, InputNote, IronwoodJoinSplit, JoinSplitWitness, KEY_BYTES, OutputNote, key_bytes,
+     note::{PREIMAGE_BYTES, qr_preimage, qr_preimage_from_parts},
+@@ -76,6 +78,11 @@ pub(crate) fn validity_lengths() -> Vec<usize> {
+ pub(super) fn payment_lengths(notes: usize) -> Vec<usize> {
+     let mut lengths = lengths(notes, notes).split_off(SPENDING_KEY_CALLS - 1);
+     lengths[0] = INTERNAL_PREIMAGE_BYTES;
++    // The count of both routes derives the keys from a spending key first.
++    #[cfg(ironwood_sizes)]
++    if both_routes() {
++        lengths.splice(0..0, [KEY_PREIMAGE_BYTES; SPENDING_KEY_CALLS]);
++    }
+     lengths
+ }
+ 
+@@ -126,6 +133,11 @@ pub(super) fn capture_payment<const N: usize>(
+         prf(qk, QK_RIVK_DOMAIN, &[&ak, &nk]),
+         prf(&rivk, INTERNAL_RIVK_DOMAIN, &[&ak, &nk]),
+     ];
++    #[cfg(ironwood_sizes)]
++    if both_routes() {
++        let calls = [ASK_DOMAIN, NK_DOMAIN, LEGACY_RIVK_DOMAIN];
++        preimages.splice(0..0, calls.map(|domain| prf(&BOTH_ROUTES_SK, domain, &[])));
++    }
+     push_note_calls(&mut preimages, &inputs, &outputs)?;
+     Ok(preimages)
+ }
+-- 
+2.55.0
+

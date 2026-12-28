@@ -1,0 +1,815 @@
+From 31f07ed7209e2bc9c8a90a294840551c170a79e3 Mon Sep 17 00:00:00 2001
+From: Daira-Emma Hopwood <daira@jacaranda.org>
+Date: Sat, 26 Dec 2026 20:06:03 +0000
+Subject: [PATCH 05/10] perf(hinoki): batch BLAKE3 hashing with AArch64 NEON
+ under the flag
+
+Under `--cfg hinoki_hash="blake3"` the commitment's rows and Merkle
+parents, the stream output, and both proof-of-work searches now hash
+four inputs in a batch on AArch64, as the BLAKE2s suite does. The
+`blake3` crate vectorizes only the chunks of one long message, so
+these short inputs went one compression at a time.
+
+The new module has the interface and the structure of the BLAKE2s one.
+They differ where the hashes do: in the rounds, in how a block is
+finalized, and in a stream's output block, which is 64 bytes here.
+Each function is tested against the `blake3` crate.
+
+The default suite is unchanged.
+
+Co-Authored-By: Claude Mythos 5.2 <noreply@anthropic.com>
+---
+ crates/hinoki/src/pcs/commitment.rs           |  17 +-
+ .../hinoki/src/proof/reductions/sumcheck.rs   |   8 +-
+ crates/hinoki/src/suite/blake3.rs             |  35 +-
+ crates/hinoki/src/transcript/blake3_neon.rs   | 598 ++++++++++++++++++
+ crates/hinoki/src/transcript/mod.rs           |  28 +-
+ 5 files changed, 663 insertions(+), 23 deletions(-)
+ create mode 100644 crates/hinoki/src/transcript/blake3_neon.rs
+
+diff --git a/crates/hinoki/src/pcs/commitment.rs b/crates/hinoki/src/pcs/commitment.rs
+index 16116ba1..02290c9a 100644
+--- a/crates/hinoki/src/pcs/commitment.rs
++++ b/crates/hinoki/src/pcs/commitment.rs
+@@ -17,11 +17,10 @@ use crate::{
+ #[cfg(all(
+     target_arch = "aarch64",
+     target_feature = "neon",
+-    target_endian = "little",
+-    not(hinoki_hash = "blake3")
++    target_endian = "little"
+ ))]
+ mod batch {
+-    pub(super) use crate::transcript::blake2s_neon::{BATCH_SIZE, hash_padded};
++    pub(super) use crate::transcript::neon::{BATCH_SIZE, hash_padded};
+ 
+     pub(super) fn enabled() -> bool {
+         true
+@@ -680,8 +679,7 @@ fn hash_salted_leaves(codeword: &[F], salts: &[Seed], lanes: usize, leaves: &mut
+         all(
+             target_arch = "aarch64",
+             target_feature = "neon",
+-            target_endian = "little",
+-            not(hinoki_hash = "blake3")
++            target_endian = "little"
+         ),
+         all(
+             target_arch = "x86_64",
+@@ -715,8 +713,7 @@ fn hash_salted_leaves(codeword: &[F], salts: &[Seed], lanes: usize, leaves: &mut
+     all(
+         target_arch = "aarch64",
+         target_feature = "neon",
+-        target_endian = "little",
+-        not(hinoki_hash = "blake3")
++        target_endian = "little"
+     ),
+     all(
+         target_arch = "x86_64",
+@@ -732,8 +729,7 @@ const fn padded_leaf_bytes(lanes: usize) -> usize {
+     all(
+         target_arch = "aarch64",
+         target_feature = "neon",
+-        target_endian = "little",
+-        not(hinoki_hash = "blake3")
++        target_endian = "little"
+     ),
+     all(
+         target_arch = "x86_64",
+@@ -785,8 +781,7 @@ fn hash_parents(children: &[Hash]) -> Vec<Hash> {
+         all(
+             target_arch = "aarch64",
+             target_feature = "neon",
+-            target_endian = "little",
+-            not(hinoki_hash = "blake3")
++            target_endian = "little"
+         ),
+         all(
+             target_arch = "x86_64",
+diff --git a/crates/hinoki/src/proof/reductions/sumcheck.rs b/crates/hinoki/src/proof/reductions/sumcheck.rs
+index 51448c76..006ad4ef 100644
+--- a/crates/hinoki/src/proof/reductions/sumcheck.rs
++++ b/crates/hinoki/src/proof/reductions/sumcheck.rs
+@@ -75,11 +75,10 @@ fn first_nonce(seed: &[u8; 32]) -> Option<u64> {
+ #[cfg(all(
+     target_arch = "aarch64",
+     target_feature = "neon",
+-    target_endian = "little",
+-    not(hinoki_hash = "blake3")
++    target_endian = "little"
+ ))]
+ fn first_nonce(seed: &[u8; 32]) -> Option<u64> {
+-    crate::transcript::blake2s_neon::first_sumcheck_nonce(seed, WORK_BITS)
++    crate::transcript::neon::first_sumcheck_nonce(seed, WORK_BITS)
+ }
+ 
+ #[cfg(not(any(
+@@ -92,8 +91,7 @@ fn first_nonce(seed: &[u8; 32]) -> Option<u64> {
+     all(
+         target_arch = "aarch64",
+         target_feature = "neon",
+-        target_endian = "little",
+-        not(hinoki_hash = "blake3")
++        target_endian = "little"
+     )
+ )))]
+ fn first_nonce(_: &[u8; 32]) -> Option<u64> {
+diff --git a/crates/hinoki/src/suite/blake3.rs b/crates/hinoki/src/suite/blake3.rs
+index 57c7b133..4a8f5750 100644
+--- a/crates/hinoki/src/suite/blake3.rs
++++ b/crates/hinoki/src/suite/blake3.rs
+@@ -94,9 +94,36 @@ pub(super) fn stream_block(root: &[u8; OUTBYTES], index: u32) -> [u8; STREAM_BLO
+ }
+ 
+ /// Write the whole batches of output blocks that `out` has room for, from
+-/// block `index` on, and return the number of bytes written. This backend
+-/// has no batched code, so it is zero.
++/// block `index` on, and return the number of bytes written. It is zero
++/// where the target has no batched code.
+ pub(super) fn stream_batches(root: &[u8; OUTBYTES], index: u32, out: &mut [u8]) -> usize {
+-    let _ = (root, index, out);
+-    0
++    #[cfg(all(
++        target_arch = "aarch64",
++        target_feature = "neon",
++        target_endian = "little"
++    ))]
++    {
++        use crate::transcript::blake3_neon::{BATCH_SIZE, xof_four};
++
++        const BATCH_BYTES: usize = BATCH_SIZE * STREAM_BLOCK;
++        let (batches, _) = out.as_chunks_mut::<BATCH_BYTES>();
++        // The caller's stream bound ensures the last batch ends within the 32-bit indices.
++        for (i, batch) in batches.iter_mut().enumerate() {
++            xof_four(
++                root,
++                index + (i * BATCH_SIZE) as u32,
++                batch.as_chunks_mut::<STREAM_BLOCK>().0.try_into().unwrap(),
++            );
++        }
++        batches.len() * BATCH_BYTES
++    }
++    #[cfg(not(all(
++        target_arch = "aarch64",
++        target_feature = "neon",
++        target_endian = "little"
++    )))]
++    {
++        let _ = (root, index, out);
++        0
++    }
+ }
+diff --git a/crates/hinoki/src/transcript/blake3_neon.rs b/crates/hinoki/src/transcript/blake3_neon.rs
+new file mode 100644
+index 00000000..793b9e5c
+--- /dev/null
++++ b/crates/hinoki/src/transcript/blake3_neon.rs
+@@ -0,0 +1,598 @@
++//! Four independent BLAKE3 hashes per NEON batch, with the interface of the
++//! BLAKE2s module beside it. Each vector holds the corresponding word of four
++//! messages. The two modules differ where the hashes do: in the rounds, in how
++//! a block is finalized, and in the length of a stream's output block.
++//!
++//! Every search returns the smallest valid nonce, as the scalar search does,
++//! including the search that splits the nonces across workers.
++
++#![allow(unsafe_code)]
++
++use core::arch::aarch64::{
++    uint32x4_t, vaddq_u32, vdupq_n_u32, veorq_u32, vgetq_lane_u32, vld1q_u8, vld1q_u32,
++    vreinterpretq_u8_u32, vreinterpretq_u32_u8, vreinterpretq_u32_u64, vreinterpretq_u64_u32,
++    vsetq_lane_u32, vshlq_n_u32, vsriq_n_u32, vst1q_u8, vtrn1q_u32, vtrn1q_u64, vtrn2q_u32,
++    vtrn2q_u64,
++};
++use core::sync::atomic::{AtomicU64, Ordering};
++
++use super::{SUMCHECK_WORK_DOMAIN, WORK_DOMAIN};
++use crate::multicore::prelude::*;
++use crate::suite::{BLOCKBYTES, OUTBYTES, PERSONAL, PERSONALBYTES};
++
++type Word = uint32x4_t;
++type Digest = [u8; OUTBYTES];
++
++pub(crate) const BATCH_SIZE: usize = 4;
++const VECTOR_BYTES: usize = size_of::<Word>();
++/// A stream's output block is the sixteen words of one compression.
++pub(crate) const STREAM_BLOCK: usize = 16 * size_of::<u32>();
++// One chunk holds at most sixteen blocks.
++const CHUNK_BLOCKS: usize = 16;
++
++// BLAKE3's IV, flags and message schedule (the BLAKE3 paper, sections 2.2 to 2.4).
++const IV: [u32; 8] = [
++    0x6A09E667, 0xBB67AE85, 0x3C6EF372, 0xA54FF53A, 0x510E527F, 0x9B05688C, 0x1F83D9AB, 0x5BE0CD19,
++];
++const CHUNK_START: u32 = 1;
++const CHUNK_END: u32 = 2;
++const ROOT: u32 = 8;
++const KEYED_HASH: u32 = 16;
++
++const SCHEDULE: [[usize; 16]; 7] = [
++    [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15],
++    [2, 6, 3, 10, 7, 0, 4, 13, 1, 11, 12, 5, 9, 14, 15, 8],
++    [3, 4, 10, 12, 13, 2, 7, 14, 6, 5, 9, 0, 11, 15, 8, 1],
++    [10, 7, 12, 9, 14, 3, 13, 15, 4, 0, 11, 2, 5, 8, 1, 6],
++    [12, 13, 9, 11, 15, 10, 14, 8, 7, 2, 5, 3, 0, 1, 6, 4],
++    [9, 14, 11, 5, 8, 12, 15, 1, 13, 3, 0, 10, 2, 6, 4, 7],
++    [11, 15, 5, 0, 1, 9, 8, 6, 14, 10, 2, 12, 3, 4, 7, 13],
++];
++
++#[inline(always)]
++fn splat(x: u32) -> Word {
++    // SAFETY: the module requires the NEON target feature.
++    unsafe { vdupq_n_u32(x) }
++}
++
++#[inline(always)]
++fn lanes(x: Word) -> [u32; 4] {
++    // SAFETY: NEON is enabled and each index is in 0..4.
++    unsafe {
++        [
++            vgetq_lane_u32::<0>(x),
++            vgetq_lane_u32::<1>(x),
++            vgetq_lane_u32::<2>(x),
++            vgetq_lane_u32::<3>(x),
++        ]
++    }
++}
++
++#[inline(always)]
++fn mix(v: &mut [Word; 16], [a, b, c, d]: [usize; 4], x: Word, y: Word) {
++    // SAFETY: the module requires the NEON target feature.
++    unsafe {
++        v[a] = vaddq_u32(vaddq_u32(v[a], v[b]), x);
++        let t = veorq_u32(v[d], v[a]);
++        v[d] = vsriq_n_u32::<16>(vshlq_n_u32::<16>(t), t);
++        v[c] = vaddq_u32(v[c], v[d]);
++        let t = veorq_u32(v[b], v[c]);
++        v[b] = vsriq_n_u32::<12>(vshlq_n_u32::<20>(t), t);
++        v[a] = vaddq_u32(vaddq_u32(v[a], v[b]), y);
++        let t = veorq_u32(v[d], v[a]);
++        v[d] = vsriq_n_u32::<8>(vshlq_n_u32::<24>(t), t);
++        v[c] = vaddq_u32(v[c], v[d]);
++        let t = veorq_u32(v[b], v[c]);
++        v[b] = vsriq_n_u32::<7>(vshlq_n_u32::<25>(t), t);
++    }
++}
++
++#[inline(always)]
++fn round(v: &mut [Word; 16], m: &[Word; 16], s: [usize; 16]) {
++    mix(v, [0, 4, 8, 12], m[s[0]], m[s[1]]);
++    mix(v, [1, 5, 9, 13], m[s[2]], m[s[3]]);
++    mix(v, [2, 6, 10, 14], m[s[4]], m[s[5]]);
++    mix(v, [3, 7, 11, 15], m[s[6]], m[s[7]]);
++    mix(v, [0, 5, 10, 15], m[s[8]], m[s[9]]);
++    mix(v, [1, 6, 11, 12], m[s[10]], m[s[11]]);
++    mix(v, [2, 7, 8, 13], m[s[12]], m[s[13]]);
++    mix(v, [3, 4, 9, 14], m[s[14]], m[s[15]]);
++}
++
++/// Compress one block in each lane. The first eight words of the result are
++/// the next chaining value, and all sixteen are an output block. `counter`
++/// holds each lane's low counter word, and the high word is zero.
++#[inline(always)]
++fn compress(
++    cv: &[Word; 8],
++    m: &[Word; 16],
++    counter: Word,
++    block_len: u32,
++    flags: u32,
++) -> [Word; 16] {
++    let mut v = [splat(0); 16];
++    v[..8].copy_from_slice(cv);
++    v[8..12].copy_from_slice(&[IV[0], IV[1], IV[2], IV[3]].map(splat));
++    v[12] = counter;
++    v[14] = splat(block_len);
++    v[15] = splat(flags);
++    // Keep the word indices constant across all seven rounds.
++    round(&mut v, m, SCHEDULE[0]);
++    round(&mut v, m, SCHEDULE[1]);
++    round(&mut v, m, SCHEDULE[2]);
++    round(&mut v, m, SCHEDULE[3]);
++    round(&mut v, m, SCHEDULE[4]);
++    round(&mut v, m, SCHEDULE[5]);
++    round(&mut v, m, SCHEDULE[6]);
++    // SAFETY: the module requires the NEON target feature.
++    core::array::from_fn(|i| unsafe {
++        if i < 8 {
++            veorq_u32(v[i], v[i + 8])
++        } else {
++            veorq_u32(v[i], cv[i - 8])
++        }
++    })
++}
++
++/// The key that stands for a personalization: its eight bytes, then zeros.
++fn keyed_state(personal: &[u8; PERSONALBYTES]) -> [Word; 8] {
++    let mut key = [0; 8];
++    key[0] = u32::from_le_bytes(personal[..4].try_into().unwrap());
++    key[1] = u32::from_le_bytes(personal[4..].try_into().unwrap());
++    key.map(splat)
++}
++
++// Transpose between the words of one message and one word across messages.
++#[inline(always)]
++fn transpose([a, b, c, d]: [Word; BATCH_SIZE]) -> [Word; BATCH_SIZE] {
++    // SAFETY: The module requires NEON, and these operations only use registers.
++    unsafe {
++        let ab0 = vreinterpretq_u64_u32(vtrn1q_u32(a, b));
++        let ab1 = vreinterpretq_u64_u32(vtrn2q_u32(a, b));
++        let cd0 = vreinterpretq_u64_u32(vtrn1q_u32(c, d));
++        let cd1 = vreinterpretq_u64_u32(vtrn2q_u32(c, d));
++        [
++            vreinterpretq_u32_u64(vtrn1q_u64(ab0, cd0)),
++            vreinterpretq_u32_u64(vtrn1q_u64(ab1, cd1)),
++            vreinterpretq_u32_u64(vtrn2q_u64(ab0, cd0)),
++            vreinterpretq_u32_u64(vtrn2q_u64(ab1, cd1)),
++        ]
++    }
++}
++
++/// Write each lane's words to its own output, in little-endian order.
++fn write_lanes<const N: usize>(words: &[Word], out: &mut [[u8; N]; BATCH_SIZE]) {
++    assert_eq!(words.len() * size_of::<u32>(), N);
++    for (i, part) in words.as_chunks::<BATCH_SIZE>().0.iter().enumerate() {
++        for (bytes, word) in out.iter_mut().zip(transpose(*part)) {
++            // SAFETY: NEON is available and the output has VECTOR_BYTES writable bytes here.
++            unsafe {
++                vst1q_u8(
++                    bytes.as_mut_ptr().add(i * VECTOR_BYTES),
++                    vreinterpretq_u8_u32(word),
++                )
++            };
++        }
++    }
++}
++
++/// Hash four equal-length messages padded with zeros to a block boundary.
++/// Each message is at most one chunk.
++pub(crate) fn hash_padded<const PADDED: usize>(
++    input: &[[u8; PADDED]; BATCH_SIZE],
++    len: usize,
++    personal: &[u8; PERSONALBYTES],
++    out: &mut [Digest; BATCH_SIZE],
++) {
++    assert!(len > 0 && PADDED == len.next_multiple_of(BLOCKBYTES));
++    let blocks = PADDED / BLOCKBYTES;
++    assert!(blocks <= CHUNK_BLOCKS);
++    let mut state = keyed_state(personal);
++    for block in 0..blocks {
++        let mut message = [splat(0); 16];
++        for (group, dest) in message
++            .as_chunks_mut::<BATCH_SIZE>()
++            .0
++            .iter_mut()
++            .enumerate()
++        {
++            let offset = block * BLOCKBYTES + group * VECTOR_BYTES;
++            *dest = transpose(core::array::from_fn(|i| {
++                // SAFETY: NEON is available and the padded block has VECTOR_BYTES readable bytes.
++                unsafe { vreinterpretq_u32_u8(vld1q_u8(input[i].as_ptr().add(offset))) }
++            }));
++        }
++        let mut flags = KEYED_HASH;
++        if block == 0 {
++            flags |= CHUNK_START;
++        }
++        let last = block + 1 == blocks;
++        if last {
++            flags |= CHUNK_END | ROOT;
++        }
++        let bytes = if last {
++            len - block * BLOCKBYTES
++        } else {
++            BLOCKBYTES
++        };
++        let next = compress(&state, &message, splat(0), bytes as u32, flags);
++        state.copy_from_slice(&next[..8]);
++    }
++    write_lanes(&state, out);
++}
++
++/// Expand four consecutive output blocks of the stream under `root`.
++pub(crate) fn xof_four(root: &Digest, index: u32, out: &mut [[u8; STREAM_BLOCK]; BATCH_SIZE]) {
++    let mut key = [splat(0); 8];
++    for (dst, src) in key.iter_mut().zip(root.as_chunks::<4>().0) {
++        *dst = splat(u32::from_le_bytes(*src));
++    }
++    let counters: [u32; BATCH_SIZE] = core::array::from_fn(|i| index + i as u32);
++    // SAFETY: NEON is available and counters contains four u32 values.
++    let counter = unsafe { vld1q_u32(counters.as_ptr()) };
++    // The stream is the keyed output of the empty message, which is one
++    // empty block that starts and ends its chunk.
++    let state = compress(
++        &key,
++        &[splat(0); 16],
++        counter,
++        0,
++        KEYED_HASH | CHUNK_START | CHUNK_END | ROOT,
++    );
++    write_lanes(&state, out);
++}
++
++// Where a work message places its nonce, and which hash word is checked.
++#[derive(Clone, Copy)]
++enum Layout {
++    // 79 bytes precede the nonce. Leading zeros are counted in word 1.
++    Opening,
++    // 72 bytes precede the nonce. Leading zeros are counted in word 0.
++    Sumcheck,
++}
++
++struct Work {
++    state: [Word; 8],
++    block: [Word; 16],
++    layout: Layout,
++}
++
++impl Work {
++    /// The work that follows `parts`, which fill the first block and start
++    /// the second. The nonce completes the message.
++    fn after(parts: &[&[u8]], layout: Layout) -> Self {
++        let mut bytes = [0u8; 128];
++        let mut dst = &mut bytes[..];
++        for part in parts {
++            let (out, rest) = dst.split_at_mut(part.len());
++            out.copy_from_slice(part);
++            dst = rest;
++        }
++        let words: [Word; 32] = core::array::from_fn(|i| {
++            splat(u32::from_le_bytes(
++                bytes[4 * i..4 * i + 4].try_into().unwrap(),
++            ))
++        });
++        let first = compress(
++            &keyed_state(PERSONAL),
++            words[..16].try_into().unwrap(),
++            splat(0),
++            BLOCKBYTES as u32,
++            KEYED_HASH | CHUNK_START,
++        );
++        Self {
++            state: first[..8].try_into().unwrap(),
++            block: words[16..].try_into().unwrap(),
++            layout,
++        }
++    }
++
++    fn new(digest: &[u8; 32], bits: u32) -> Self {
++        // Same length-prefixed domain, digest and difficulty as work_seed.
++        const PREFIX_LEN: usize = 8 + WORK_DOMAIN.len() + 32 + 4;
++        const { assert!(PREFIX_LEN == 79) }; // batch() places the nonce at this offset.
++        Self::after(
++            &[
++                &(WORK_DOMAIN.len() as u64).to_le_bytes(),
++                WORK_DOMAIN.as_bytes(),
++                digest,
++                &bits.to_le_bytes(),
++            ],
++            Layout::Opening,
++        )
++    }
++
++    fn sumcheck(seed: &[u8; 32]) -> Self {
++        // Same length-prefixed domain and seed as the sumcheck work.
++        const PREFIX_LEN: usize = 8 + SUMCHECK_WORK_DOMAIN.len() + 32;
++        const { assert!(PREFIX_LEN == 72) }; // batch() places the nonce at this offset.
++        Self::after(
++            &[
++                &(SUMCHECK_WORK_DOMAIN.len() as u64).to_le_bytes(),
++                SUMCHECK_WORK_DOMAIN.as_bytes(),
++                seed,
++            ],
++            Layout::Sumcheck,
++        )
++    }
++
++    #[inline(always)]
++    fn batch(&self, base: u64) -> [Word; 8] {
++        const LAST: u32 = KEYED_HASH | CHUNK_END | ROOT;
++        let mut m = self.block;
++        debug_assert_eq!(base % 4, 0);
++        // SAFETY: NEON is enabled and each index is in 0..4.
++        let offsets = unsafe {
++            let offsets = vsetq_lane_u32::<1>(1, splat(0));
++            let offsets = vsetq_lane_u32::<2>(2, offsets);
++            vsetq_lane_u32::<3>(3, offsets)
++        };
++        // Aligned groups of four never carry out of the lowest nonce byte.
++        // SAFETY: the module requires the NEON target feature.
++        let nonces = unsafe { vaddq_u32(splat(base as u32), offsets) };
++        let state = match self.layout {
++            Layout::Opening => {
++                // The nonce starts at byte 15 of the last block, spanning words 3–5.
++                // SAFETY: the module requires the NEON target feature.
++                m[3] = unsafe { veorq_u32(m[3], vshlq_n_u32::<24>(nonces)) };
++                m[4] = splat((base >> 8) as u32);
++                m[5] = splat((base >> 40) as u32);
++                // The last block holds the 23 bytes after the first 64 of 87.
++                compress(&self.state, &m, splat(0), 23, LAST)
++            }
++            Layout::Sumcheck => {
++                // The nonce fills words 2 and 3 of the last block.
++                m[2] = nonces;
++                m[3] = splat((base >> 32) as u32);
++                // The last block holds the 16 bytes after the first 64 of 80.
++                compress(&self.state, &m, splat(0), 16, LAST)
++            }
++        };
++        state[..8].try_into().unwrap()
++    }
++
++    /// The first valid nonce in the groups of four from `start` through
++    /// `last`, both multiples of four. A search stops early once `bound`
++    /// holds a nonce below the group it has reached.
++    fn search(&self, start: u64, last: u64, bits: u32, bound: Option<&AtomicU64>) -> Option<u64> {
++        debug_assert!((1..=32).contains(&bits));
++        let word = match self.layout {
++            Layout::Opening => 1,
++            Layout::Sumcheck => 0,
++        };
++        let mut base = start;
++        let mut group = 0u32;
++        loop {
++            if let Some(best) = bound
++                && group.is_multiple_of(64)
++                && base >= best.load(Ordering::Relaxed)
++            {
++                return None;
++            }
++            let hash = lanes(self.batch(base)[word]);
++            if let Some(i) = hash.iter().position(|x| x.leading_zeros() >= bits) {
++                return Some(base + i as u64);
++            }
++            if base == last {
++                return None;
++            }
++            base += 4;
++            group = group.wrapping_add(1);
++        }
++    }
++
++    /// Split the nonces across the workers in windows of fixed chunks. Each
++    /// window finishes before its smallest valid nonce is read.
++    fn search_across_workers(&self, bits: u32, threads: usize) -> Option<u64> {
++        // A chunk of 4,096 nonces outlasts the cost of scheduling it, and a
++        // window of them bounds the work past the first valid nonce.
++        const CHUNK: u64 = 4_096;
++        let chunks = threads as u64 * 2;
++        let mut window = 0u64;
++        loop {
++            let best = AtomicU64::new(u64::MAX);
++            (0..chunks).into_par_iter().for_each(|chunk| {
++                // The last window can run past the final group of four.
++                let Some(start) = window.checked_add(chunk * CHUNK) else {
++                    return;
++                };
++                let last = start.saturating_add(CHUNK - 4).min(LAST_GROUP);
++                if let Some(found) = self.search(start, last, bits, Some(&best)) {
++                    best.fetch_min(found, Ordering::Relaxed);
++                }
++            });
++            match best.load(Ordering::Relaxed) {
++                u64::MAX => window = window.checked_add(chunks * CHUNK)?,
++                found => return Some(found),
++            }
++        }
++    }
++}
++
++// The final aligned group of four nonces.
++const LAST_GROUP: u64 = u64::MAX - 3;
++
++// Smaller searches finish before the workers could share them.
++const PARALLEL_BITS: u32 = 17;
++
++pub(super) fn first_nonce(digest: &[u8; 32], bits: u32) -> Option<u64> {
++    // For up to 32 leading zeros in the little-endian u64, only word 1 matters.
++    debug_assert!((1..=32).contains(&bits));
++    let work = Work::new(digest, bits);
++    let threads = crate::multicore::current_num_threads();
++    if bits >= PARALLEL_BITS && threads > 1 {
++        return work.search_across_workers(bits, threads);
++    }
++    work.search(0, LAST_GROUP, bits, None)
++}
++
++/// The first nonce for the sumcheck work of `proof::reductions::sumcheck::grind`.
++pub(crate) fn first_sumcheck_nonce(seed: &[u8; 32], bits: u32) -> Option<u64> {
++    Work::sumcheck(seed).search(0, LAST_GROUP, bits, None)
++}
++
++#[cfg(test)]
++mod tests {
++    use super::super::Blake2sTranscript;
++    use super::*;
++
++    fn key(personal: &[u8; PERSONALBYTES]) -> [u8; blake3::KEY_LEN] {
++        let mut key = [0; blake3::KEY_LEN];
++        key[..PERSONALBYTES].copy_from_slice(personal);
++        key
++    }
++
++    fn padded_hashes_match<const PADDED: usize>(len: usize) {
++        let personal = b"testHash";
++        let input: [[u8; PADDED]; BATCH_SIZE] = core::array::from_fn(|lane| {
++            core::array::from_fn(|i| {
++                if i < len {
++                    (31 * i + 7 * lane + 1) as u8
++                } else {
++                    0
++                }
++            })
++        });
++        let mut out = [[0; OUTBYTES]; BATCH_SIZE];
++        hash_padded(&input, len, personal, &mut out);
++        for (message, digest) in input.iter().zip(out) {
++            let expected = blake3::keyed_hash(&key(personal), &message[..len]);
++            assert_eq!(&digest, expected.as_bytes(), "{len} bytes");
++        }
++    }
++
++    #[test]
++    fn padded_hashes_match_the_library_up_to_one_chunk() {
++        padded_hashes_match::<64>(1);
++        padded_hashes_match::<64>(63);
++        padded_hashes_match::<64>(64);
++        padded_hashes_match::<128>(65);
++        padded_hashes_match::<192>(160);
++        padded_hashes_match::<320>(288);
++        padded_hashes_match::<320>(320);
++        padded_hashes_match::<1024>(1023);
++        padded_hashes_match::<1024>(1024);
++    }
++
++    #[test]
++    fn stream_blocks_match_the_library() {
++        let root: Digest = core::array::from_fn(|i| (5 * i + 3) as u8);
++        for index in [0, 1, 4, 1 << 20, u32::MAX - 3] {
++            let mut out = [[0; STREAM_BLOCK]; BATCH_SIZE];
++            xof_four(&root, index, &mut out);
++            for (lane, block) in out.iter().enumerate() {
++                let mut reader = blake3::Hasher::new_keyed(&root).finalize_xof();
++                reader.set_position(STREAM_BLOCK as u64 * (u64::from(index) + lane as u64));
++                let mut expected = [0; STREAM_BLOCK];
++                reader.fill(&mut expected);
++                assert_eq!(block, &expected, "block {index} + {lane}");
++            }
++        }
++    }
++
++    #[test]
++    fn all_lanes_match_the_full_library_hash_across_nonce_carries() {
++        for bits in [12, 18, 32] {
++            let digest = core::array::from_fn(|i| i as u8);
++            let seed = Blake2sTranscript::work_seed(&digest, bits);
++            let work = Work::new(&digest, bits);
++            for base in [
++                0,
++                4,
++                252,
++                256,
++                (1 << 32) - 4,
++                1 << 32,
++                (1 << 40) - 4,
++                1 << 40,
++                u64::MAX - 3,
++            ] {
++                let hashes = work.batch(base).map(lanes);
++                for lane in 0..4 {
++                    let nonce = base + lane as u64;
++                    let expected = seed.clone().update(&nonce.to_le_bytes()).finalize();
++                    let actual = hashes.map(|word| word[lane].to_le_bytes());
++                    assert_eq!(
++                        actual.as_flattened(),
++                        expected.as_bytes(),
++                        "nonce {nonce}, bits {bits}"
++                    );
++                }
++            }
++        }
++    }
++
++    #[test]
++    fn batched_search_returns_the_first_valid_nonce() {
++        for (digest, bits) in [
++            ([0; 32], 12),
++            ([0xff; 32], 13),
++            ([42; 32], 16),
++            ([7; 32], 17),
++            ([42; 32], 18),
++            ([99; 32], 18),
++        ] {
++            let seed = Blake2sTranscript::work_seed(&digest, bits);
++            let expected = (0..=u64::MAX).find(|&n| Blake2sTranscript::valid_work(&seed, n, bits));
++            assert_eq!(first_nonce(&digest, bits), expected);
++            let work = Work::new(&digest, bits);
++            assert_eq!(work.search(0, LAST_GROUP, bits, None), expected);
++            // Search across workers whatever the bits and the thread count.
++            for threads in [1, 2, 3, 8] {
++                assert_eq!(work.search_across_workers(bits, threads), expected);
++            }
++        }
++    }
++
++    #[test]
++    fn search_covers_its_last_group_and_no_more() {
++        let digest = [5; 32];
++        let bits = 12;
++        let work = Work::new(&digest, bits);
++        let first = work.search(0, LAST_GROUP, bits, None).unwrap();
++        let group = first / 4 * 4;
++        assert_eq!(work.search(group, group, bits, None), Some(first));
++        if group > 0 {
++            assert_eq!(work.search(0, group - 4, bits, None), None);
++        }
++        // The final group of the nonce space ends the search without overflow.
++        let seed = Blake2sTranscript::work_seed(&digest, bits);
++        let expected =
++            (LAST_GROUP..=u64::MAX).find(|&n| Blake2sTranscript::valid_work(&seed, n, bits));
++        assert_eq!(work.search(LAST_GROUP, LAST_GROUP, bits, None), expected);
++    }
++
++    #[test]
++    fn sumcheck_lanes_match_the_full_library_hash_across_nonce_carries() {
++        let seed = core::array::from_fn(|i| (i * 17) as u8);
++        let mut hasher = crate::suite::domain(SUMCHECK_WORK_DOMAIN);
++        hasher.update(&seed);
++        let work = Work::sumcheck(&seed);
++        for base in [0, 4, 252, 256, (1 << 32) - 4, 1 << 32, u64::MAX - 3] {
++            let hashes = work.batch(base).map(lanes);
++            for lane in 0..4 {
++                let nonce = base + lane as u64;
++                let expected = hasher.clone().update(&nonce.to_le_bytes()).finalize();
++                let actual = hashes.map(|word| word[lane].to_le_bytes());
++                assert_eq!(actual.as_flattened(), expected.as_bytes(), "nonce {nonce}");
++            }
++        }
++    }
++
++    #[test]
++    fn sumcheck_search_returns_the_first_valid_nonce() {
++        for seed in [
++            [0u8; 32],
++            [0x5a; 32],
++            core::array::from_fn(|i| (i * 17) as u8),
++        ] {
++            let mut work = crate::suite::domain(SUMCHECK_WORK_DOMAIN);
++            work.update(&seed);
++            let expected = (0u64..).find(|&n| {
++                let digest = work.clone().update(&n.to_le_bytes()).finalize();
++                u32::from_le_bytes(digest.as_bytes()[..4].try_into().unwrap()).leading_zeros() >= 10
++            });
++            assert_eq!(first_sumcheck_nonce(&seed, 10), expected);
++        }
++    }
++}
+diff --git a/crates/hinoki/src/transcript/mod.rs b/crates/hinoki/src/transcript/mod.rs
+index 57ad2cf2..93d051fe 100644
+--- a/crates/hinoki/src/transcript/mod.rs
++++ b/crates/hinoki/src/transcript/mod.rs
+@@ -15,6 +15,29 @@ const FIELDS_PER_BATCH: usize = 512;
+     not(hinoki_hash = "blake3")
+ ))]
+ pub(crate) mod blake2s_neon;
++#[cfg(all(
++    target_arch = "aarch64",
++    target_feature = "neon",
++    target_endian = "little",
++    hinoki_hash = "blake3"
++))]
++pub(crate) mod blake3_neon;
++
++// The batched code of the suite in use.
++#[cfg(all(
++    target_arch = "aarch64",
++    target_feature = "neon",
++    target_endian = "little",
++    not(hinoki_hash = "blake3")
++))]
++pub(crate) use blake2s_neon as neon;
++#[cfg(all(
++    target_arch = "aarch64",
++    target_feature = "neon",
++    target_endian = "little",
++    hinoki_hash = "blake3"
++))]
++pub(crate) use blake3_neon as neon;
+ 
+ // AVX2 is detected at runtime, which needs `std`.
+ #[cfg(all(
+@@ -111,11 +134,10 @@ impl Blake2sTranscript {
+         #[cfg(all(
+             target_arch = "aarch64",
+             target_feature = "neon",
+-            target_endian = "little",
+-            not(hinoki_hash = "blake3")
++            target_endian = "little"
+         ))]
+         if (12..=32).contains(&bits) {
+-            return blake2s_neon::first_nonce(digest, bits);
++            return neon::first_nonce(digest, bits);
+         }
+         // The AVX2 search declines when the CPU lacks AVX2.
+         #[cfg(all(
+-- 
+2.55.0
+
