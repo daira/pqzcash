@@ -11799,3 +11799,75 @@ in the order BLAKE2s with 32 levels, BLAKE2s with 30, BLAKE3 with 32, and BLAKE3
 4. Tanuki's price for the 7×7 with Bonsai Lite auth.
 5. The stall: the group at 1, 2, and 8 test threads, a sample of a healthy run in its first 15
    seconds, and whether a stalled run's builders grow larger vectors.
+
+## 2026-12-27, last: the Bonsai Lite option on the statement's page, the stall retested, and a review
+
+### Decided (the user)
+
+- **ZIP 2005 is to be updated for the Bonsai Lite option.** The update has not been started.
+- **The stall is to be retested on a newer macOS.** Upstream did not see it there.
+
+### What was done
+
+- **The IronwoodJoinSplit's page has a section, "The Bonsai Lite option".** It says that the
+  signature's route follows ZIP 2005's `use_qsk` branch, with a Bonsai Lite public key where that
+  branch has `qsk`, and with the signature in place of `SoK^qsk`. It says that the option is priced
+  and is not specified. That framing is this study's, to be confirmed.
+- **The pull request's description and title cover the five applications and that section.**
+- **The stall of zakura-core/common#1137 was retested**, after upstream closed the issue as fixed by
+  zakura-core/common#1149 and zakura-core/common#1150. The runs were at the merge of the second, and
+  at the revision just before the first as a control. A comment on the issue has the result.
+- **zcash/pqzcash#135 was reviewed**, and the review is posted there. The pull request adds an
+  executable BLAKE2s and BLAKE2Xs in Lean, a specification of five oracles for Hinoki's BLAKE2s
+  suite, and a check of a key digest. Tal Derei is taking it over.
+
+### What was learnt
+
+- **The stall is still there on macOS 15.3.1 after both fixes.** The test was the 30 tests of
+  `recovery::ironwood_join_split::proof` at 16 test threads, which take 5.6 to 6.6 s in a healthy
+  run. Before the fixes, 3 runs of 31 stalled, for 19 s, 72 s, and 180 s. At the merge of the second
+  fix, 2 runs of 40 stalled, for 26 s and 86 s. With so few stalls, the runs cannot tell the two
+  rates apart. Five runs of the whole `recovery` group at that merge were healthy, at 59 to 63 s.
+- **A stalled run is in the same place in the allocator, at other call sites.** In the one that was
+  sampled, every working thread was in `realloc`, under `szone_realloc`, `vm_copy`, and
+  `mach_msg2_trap`. Seven threads came from `pasta_curves::glv::batch_mul_same_scalar_in_place`, and
+  two from Hinoki's `circuit::relation::Compiler` and `circuit::layout::Layout::compile`. Those are
+  not the vectors that the second fix sizes ahead. So sizing vectors ahead at one site seems to move
+  the stall to another.
+- **Upstream's runs on macOS 26.7.3 did not stall.**
+- **A run that spans a sleep of the machine reads as a stall.** The control's runs after the machine
+  first slept were discarded. An unattended batch is launched so that the machine cannot sleep
+  (`caffeinate -i -s` on a MacBook), and the power log is read before any time is.
+- **How the prototype makes `qk` for a Bonsai Lite key.** It is the first 32 bytes of BLAKE2b-512
+  over the public key, with the personalization `Zcash_Bonsai_qk_` and no key. The public key is 36
+  bytes, an 18-byte seed and an 18-byte root, so the hash is one compression. The prototype marks
+  that personalization, and its signing context, as not assigned yet. From `qk` on it follows
+  ZIP 2005: `rivk_ext` is `PRF^expand` under `qk`, over the domain byte `0x0D`, `ak`, and `nk`. ZIP
+  2005 itself has `qk` as a hash of `qsk`, by BLAKE3's key derivation, and it does not have a Bonsai
+  Lite key.
+- **From the review of zcash/pqzcash#135:**
+  - Its BLAKE2s agrees with an independent implementation on 1,320 inputs of 0 to 329 bytes, and on
+    18 streams. Every digest in the change recomputes.
+  - Its injectivity theorem is over a description of a call, and not over BLAKE2s's inputs. A
+    Merkle hash that is given the transcript's personalization leaves the whole build passing.
+  - Its checks are over inlined copies of the label bytes and the personalizations, and not over the
+    definitions that it exports. The kernel can check those definitions directly, on upstream's
+    pinned vectors.
+  - In upstream's transcript, a state's digest is never a challenge. The transcript expands the
+    digest with BLAKE2Xs, takes that many bytes of the stream, and absorbs them back. A fifth
+    personalization, `HinokiKC`, hashes chunked sections of key digests.
+
+### Next
+
+1. ZIP 2005's update for the Bonsai Lite option. As this study sees it, the update has four points
+   to settle:
+   - the hash to `qk`, and its personalization;
+   - which key and which profile;
+   - whether the hash's input binds the profile; and
+   - how the route is kept apart from that of `qsk`.
+2. Then the option's conditions, written out on the IronwoodJoinSplit's page.
+3. The design that prices the statement with either authorization, and the framing of the
+   signature's route, to be confirmed.
+4. Tanuki's price for the 7×7 with Bonsai Lite auth.
+5. The stall on a newer macOS, with the same two batches.
+6. A review of Tal Derei's formalization of Hinoki.
