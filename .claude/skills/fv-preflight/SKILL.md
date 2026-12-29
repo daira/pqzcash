@@ -1,6 +1,6 @@
 ---
 name: fv-preflight
-description: Explicitly invoked only. Pre-PR audit of a formal-verification branch against the violations reviewers flag most — census inclusion and reachability, unnecessary trust-base growth (trusted definitions, `native_decide`, axioms), `noncomputable` on reductions, break-event fabricability, vacuous `Assumptions` / `Spec` in Clean circuits, overclaiming prose, and merge-artifact churn. Use before opening or updating a PR, when self-reviewing a branch, after a rebase or merge, when adding endpoints / `native_decide` / `noncomputable` / break structures / Clean `Assumptions` clauses, or when asked to "preflight", "pre-PR check", or "audit the branch". Do NOT auto-trigger on general FV or Lean questions; only invoke when the user explicitly types `/fv-preflight` or asks by name.
+description: Explicitly invoked only. Pre-PR audit of a formal-verification branch against the violations reviewers flag most — census inclusion and reachability, unnecessary trust-base growth (trusted definitions, `native_decide`, axioms), `noncomputable` on reductions, break-event fabricability, vacuous circuit assumptions or specifications (`Assumptions` / `Spec` in the case of Clean circuits), circuit inputs whose specified types or canonical representations are not enforced, overclaiming prose, and merge-artifact churn. Use before opening or updating a PR, when self-reviewing a branch, after a rebase or merge, when adding endpoints / `native_decide` / `noncomputable` / break structures / circuit assumptions, or when asked to "preflight", "pre-PR check", or "audit the branch". Do NOT auto-trigger on general FV or Lean questions; only invoke when the user explicitly types `/fv-preflight` or asks by name.
 ---
 
 # FV preflight (compiled from review feedback)
@@ -100,10 +100,11 @@ prevents only a limited class of mistakes; it does not address this expansion of
 base.
 
 Trusted, and manually inspected: the definitions that statements are made in — a break-event
-structure, a statement's specification, and, for a circuit formalized in Clean, the `Inputs` /
-`Outputs` struct definitions, `Spec`, `Assumptions`, and their prover-side variants. Untrusted:
-proofs. A diff that touches a trusted definition is a trust change even when every proof still
-closes — name it in the PR and justify it.
+structure, a statement's specification, and, for a formalized circuit, the definitions of its
+inputs and outputs, its specification, and its assumptions (in Clean, the `Inputs` / `Outputs`
+struct definitions, `Spec`, `Assumptions`, and their prover-side variants). Untrusted: proofs.
+A diff that touches a trusted definition is a trust change even when every proof still closes —
+name it in the PR and justify it.
 
 ## 3. `noncomputable` — props for specs, defs for reductions
 
@@ -155,32 +156,80 @@ For each new break/violation structure and each new hypothesis on an endpoint:
   withholds, a public input fixed where the adversary chooses it, queries the bound does not
   count) narrows the theorem. State strictly-stronger-adversary framings as such.
 
-### `Assumptions` and `Spec` in Clean circuits — can the theorem hold for nothing?
+### A circuit's assumptions and specification — can the theorem hold for nothing?
 
-This subsection is Clean-specific: it audits the `Assumptions` and `Spec` of a circuit
-formalized in Clean. Formalizing is an under-constraint audit, and the place a missing
-constraint hides is a hypothesis that was added to make a proof close.
+This subsection audits the assumptions and the specification of a formalized circuit. In Clean
+those are a circuit's `Assumptions` and `Spec`. Formalizing is an under-constraint audit, and
+the place a missing constraint hides is a hypothesis that was added to make a proof close.
 
-For each new `Assumptions` / `ProverAssumptions` clause and each new or changed `Spec`:
+For each new assumption of a circuit and each new or changed specification (in Clean, each
+`Assumptions` / `ProverAssumptions` clause and each `Spec`):
 
 - **Vacuity test.** Exhibit a concrete input satisfying every hypothesis. If none exists,
-  soundness certifies nothing. Then try to satisfy `Spec` with a degenerate output — zero, the
-  identity, a wire the constraints never touch: if `Spec` accepts an output the Rust gadget
-  would reject, the spec is too weak and an under-constrained wire can hide behind it.
-- **Caller obligation vs missing constraint.** An `Assumptions` clause is a precondition the
-  caller can guarantee without the gadget (`IsBool x`, an on-curve input, a no-collision
-  condition), named as such in the docstring with who guarantees it. A hypothesis discovered
-  *while* proving soundness is classified before it is kept: a legitimate obligation goes to
-  `Assumptions` and the caller is checked to actually guarantee it; anything else is a missing
+  soundness certifies nothing. Then try to satisfy the specification (or a substatement of it)
+  with a degenerate input or output — e.g. zero, the identity, a wire the constraints never
+  touch. If it accepts an input/output that another expression of the statement or circuit
+  would reject, then the specification is too weak and an under-constrained wire can hide
+  behind it. Other expressions of the circuit can be the corresponding Rust gadget, a reference
+  implementation, documentation, the intended mathematical abstraction, etc.
+- **Caller obligation vs missing constraint.** An assumption is a precondition the caller can
+  guarantee without the gadget (`IsBool x`, an on-curve input, a no-collision condition), named
+  as such in the docstring with who guarantees it. A hypothesis discovered *while* proving
+  soundness is classified before it is kept: a legitimate obligation goes to the circuit's
+  assumptions and the caller is checked to actually guarantee it; anything else is a missing
   constraint in the Rust gadget, and the fix is there. Never bury a discovered precondition.
 - **Empty and short inputs.** Empty-length and `Fin 0` cases must fail safe, as above: a short
   input unsatisfies the spec rather than silently satisfying it.
-- **Interface completeness.** The Lean `Inputs` / `Outputs` and hint types mirror the Rust
-  interface. A silently narrower Lean interface (a fixed length where Rust is polymorphic, a
-  hint exposing a sub-gadget's internals, an input the Rust gadget takes but Lean fixes)
-  narrows the theorem; state a strictly-weaker framing as such. `Inputs := { y, x }` plus a
-  proof of `x < y` shadows a Rust gadget that checks the wrong direction, so field names are
-  checked against the Rust struct by hand.
+- **Interface completeness.** The Lean types of a circuit's inputs, outputs, and hints (`Inputs`
+  / `Outputs` in Clean) mirror the Rust interface. A silently narrower Lean interface (a fixed
+  length where Rust is polymorphic, a hint exposing a sub-gadget's internals, an input the Rust
+  gadget takes but Lean fixes) narrows the theorem; state a strictly-weaker framing as such.
+  `Inputs := { y, x }` plus a proof of `x < y` shadows a Rust gadget that checks the wrong
+  direction, so field names are checked against the Rust struct by hand.
+
+### Inputs of a circuit — is each specified type enforced, and each representation canonical?
+
+This subsection applies to every circuit that implements a specified statement, in Clean or as a
+Rust gadget. A circuit implementation must enforce the types that are specified for its inputs,
+and (unless explicitly specified otherwise) canonicity wherever a bit or byte representation is
+used. A circuit that accepts a value outside an input's type, or two representations of one
+value, implements another statement, whether or not the difference can be exploited. So for some
+inputs security may not need the check, and the proof that the circuit is an accurate
+implementation of the statement as specified still does.
+
+For each input of the statement, and each place where the circuit uses a representation in bits
+or bytes:
+
+- **Type test.** Name the constraint that enforces the input's specified type: its range, that a
+  point is on its curve and in its subgroup, that a value is not zero, that a scalar is below its
+  group's order. At the top level of a statement there is no caller to guarantee it.
+- **Canonicity test.** Wherever a bit or byte representation is used, name the constraint that
+  makes it the canonical one, or the sentence of the specification that explicitly allows
+  another. The usual places are the input of a hash or of a commitment scheme, a comparison, and
+  an encoding that is a public input. A specification that is silent means the canonical one. A
+  second representation hides in a field element bound to bits at the field's full width, in an
+  element of an emulated field that is held unreduced, and in a point's encoding. Try it as a
+  forged witness: the circuit has to refuse it.
+- **The encoding is part of the specification.** An implementation takes its inputs as field
+  elements, or as bits where the arithmetization has bit inputs. A full specification says how
+  those correspond to the statement's types: how a byte sequence is divided into field elements,
+  which bits hold an integer, how a point is given. Both requirements are checked against that
+  correspondence. Where a statement does not say it, report that as a gap in the specification.
+- **Auxiliary inputs are inputs.** Both requirements apply to the auxiliary inputs as the
+  statement takes them, and not only to the primary ones.
+- **Internal witness representations are the implementation's to choose.** Below the level of
+  abstraction of the specified statement, a circuit implementation is free to optimize how it
+  represents its witness: the limbs, quotients, and unreduced intermediate values of an emulated
+  field, or a slope. That freedom lasts until the circuit is deployed. Deployment fixes the
+  verification key, and with it one particular set of representations. This is about what the
+  statement requires, and not about what to test: tests of the implementation may well cover
+  those values, and probably should.
+- **The specification decides which a value is.** A statement can take a point of a subgroup as
+  an auxiliary input. A preimage of that point under multiplication by the cofactor is then an
+  internal witness of the circuit, which has to imply the point's specified type. Or the
+  statement can spell that optimization out, and take the preimage as its auxiliary input. The
+  preimage is then an input, and has to have exactly the type that the statement gives it. So
+  read the statement for what it names as an input before calling a witness internal.
 
 ## 5. Claims — the prose may not outrun the proof term
 
