@@ -54,10 +54,10 @@ So without the rule, one note in both inputs would have its value counted twice.
 
 ### A proof is bound to its transaction
 
-Each statement has $\mathsf{SigHash}$ as a primary input, and its proof is a signature of knowledge
-on it. $\mathsf{SigHash}$ has to commit to every statement's other primary inputs that the
-transaction holds: the anchors, the nullifiers, the new note commitments, and the pool balance
-values. A proof is authorizing data, so it is not itself committed to.
+Each statement takes $\mathsf{SigHash}$ as a primary input. Its proof is a signature of knowledge
+on that hash. $\mathsf{SigHash}$ commits to every statement's nullifiers, new note commitments,
+and pool balance values. [Anchors](#anchors-and-device-signing) and proofs are authorizing data
+and are excluded from $\mathsf{SigHash}$.
 
 So a proof verifies only in the transaction that it was made for. The statements rely on that, and a
 transaction that recovers relies on it most. Its recovery statement and its IronwoodJoinSplit do not
@@ -65,6 +65,14 @@ share any witness. Without the binding, someone could take the recovery statemen
 transaction, and pair it with an IronwoodJoinSplit of their own that makes notes for another
 recipient. The result would still balance. With the binding, that pairing has other note commitments
 and so another $\mathsf{SigHash}$, and the recovery statement's proof does not verify for it.
+
+### Anchors and device signing
+
+As in [ZIP 248](https://zips.z.cash/zip-0248), anchors are authorizing data. Each proof commits
+to its anchor, while $\mathsf{SigHash}$ excludes it. With
+[Bonsai Lite](statement-ironwood-joinsplit.md#the-bonsai-lite-option), this lets the host choose
+an anchor after the hardware wallet has signed, or regenerate the proof against a newer root
+without asking the user to sign again.
 
 ### Balance
 
