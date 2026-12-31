@@ -12290,3 +12290,92 @@ Work out what the Bonsai Lite verifier does for its hashes that the rest of the 
 and whether it can be applied there (the user). Then the pricing of statements that are not built. A
 pull request for the variant of the statement, the chained value commitments, and a page of
 variations. ZIP 2005's update follows the statement.
+
+## 2026-12-31, later: Hinoki's measurements page back in the book, and Hinoki on the frontier from Zakura Common
+
+### Decided (the user)
+
+- **Hinoki's measurements page is a chapter of the book again.** It had been taken out as stale, and
+  its measurements in Zakura Common are current.
+- **The page has the current measurements alone.** Its parts on earlier builds are deleted as stale.
+  This supersedes the ruling of 2026-12-10 that an analysis made only at an earlier revision stays,
+  in a section of its own. The condensing of the page by zcash/pqzcash#137 is kept: "there was too
+  much detail".
+- **Old figures of Hinoki are not kept for the sake of another page's references to them.** Tanuki's
+  page has lost its passages on them. It says that its figures are stale, for two reasons: they rest
+  on an earlier build of Hinoki, and that build hashed with BLAKE3. Tanuki is not going to be
+  deployed.
+- **The frontier plots Hinoki as it is measured in Zakura Common, with BLAKE2s and 32 levels.** Its
+  configurations show whether zero knowledge is required or not. Synthesis is measured apart, and
+  the popup gives it.
+- **The families that were priced with BLAKE3 as their own hash are to be priced with BLAKE2s.**
+  Hinoki is measured with BLAKE2s, so leaving them at BLAKE3 would misleadingly favour them. They
+  are BitZ, the binary-field family, and Flock-Akita. Akita's variants, WHIR, and Plonky3 have no
+  configuration under BLAKE2s, and are to have one. For now a BLAKE2s compression is estimated at
+  10/7 of a BLAKE3 one, natively and in a prime field's gates, which is the ratio of their rounds.
+  The estimate is to be documented as one.
+
+### What was done
+
+- **The chapter is restored**, in its old place, in place of the redirect that stood for it. The
+  Hinoki chapter's opening, the frontier page, and the protocol's page of reported performance link
+  to it.
+- **The page is its six sections on Zakura Common.** It links to the Hinoki chapter's other pages
+  for the commitment domain, the mask, the compiled relation, and the application circuits. The
+  model lost the 48 guards that only the deleted sentences carried.
+- **Synthesis is timed apart from proving.** The benchmark script has a fifth set, which runs each
+  statement with the prover's own trace on. The trace has a line before a proof's synthesis and one
+  after it, and a new table has the time between them, over two rounds of 50 proofs.
+- **Hinoki's configurations on the frontier are the eight statements that are timed with BLAKE2s and
+  32 levels**, each for its own application: the IronwoodJoinSplit and the one with Bonsai Lite auth
+  at 2, 5, and 7 notes, OrchardRecovery, and SaplingRecovery. A time leaves synthesis out, as every
+  family's does. The earlier builds' configurations, and their estimates of other circuits, are not
+  made any more. So Hinoki has no configuration for an application that it does not build.
+
+### What was learnt
+
+- **zcash/pqzcash#137 moved nothing out of the measurements page.** It condensed it in place. What
+  overlaps with the page is the protocol chapter's figures from Hinoki's own document: a benchmark
+  of the payment statement on twelve workers, and a table of sizes.
+- **Hinoki's own document is of an earlier revision than the model's.** It has the 2×2 payment
+  statement at 60,599 words, where the count at the model's revision is 61,776. Between the two
+  revisions that statement came to allow a spending key as well, and to sign a range of inputs.
+- **Synthesis is small, but for SaplingRecovery.**
+
+  | Statement | Synthesis | Of its time |
+  |---|---:|---:|
+  | IronwoodJoinSplit, 2×2 | 4.69 ms | 1.5% |
+  | IronwoodJoinSplit, 5×5 | 10.5 ms | 1.7% |
+  | IronwoodJoinSplit, 7×7 | 13.9 ms | 2.0% |
+  | With Bonsai Lite auth, 2×2 | 4.92 ms | 1.2% |
+  | With Bonsai Lite auth, 5×5 | 10.6 ms | 1.5% |
+  | With Bonsai Lite auth, 7×7 | 15.5 ms | 2.0% |
+  | OrchardRecovery | 3.79 ms | 1.1% |
+  | SaplingRecovery | 89.9 ms | 19% |
+
+  Why SaplingRecovery's is so much longer is not traced. Bonsai Lite auth adds almost nothing to
+  synthesis, since its hashes are in the binary relation, which is evaluated after synthesis.
+- **A traced proof's time, with its synthesis, is within 4% of an untraced one's**, for each of the
+  eight statements.
+- **By the time that is plotted, Hinoki's 2×2 IronwoodJoinSplit takes 4.2 times the model's estimate
+  for BitZ with zero knowledge.** By the earlier build's time it was 3.7 times.
+- **Only Kishu and Hinoki can be all BLAKE2s at the 128-bit and 147-bit floors.** Kishu has a
+  BLAKE2s policy for its own hashes and the application's. BitZ, the binary-field family, and
+  Flock-Akita are priced with BLAKE3 as their own hash under every policy. Akita's variants, WHIR,
+  and Plonky3 have BLAKE3 or an arithmetic hash, since the model has no count of a BLAKE2s
+  compression in a prime field.
+
+### What is open
+
+- **The model still holds the earlier builds' tables and figures of Hinoki**, with the patches and
+  the regeneration chapter's sections for them. Nothing plots them. Tanuki's estimates are computed
+  from them, and so is Kishu's rate for a constraint's product term, which is the earlier hybrid
+  prover's bit sum-check.
+- **The protocol chapter's sizes and its payment benchmark** are of Hinoki's document's revision.
+- **Whether BLAKE2s becomes the frontier page's default conventional hash.** It is BLAKE3, with
+  BLAKE2s priced beside it.
+- **Estimates of Hinoki for statements that are not built**, as in the entry above.
+
+### Next
+
+BLAKE2s for the families that are priced with BLAKE3. Then as in the entry above.
