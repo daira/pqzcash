@@ -310,15 +310,17 @@ and the sum over rounds from its `commit ... samples N` lines.
 
 ## Hinoki
 
-These instructions reproduce the model's figures of Hinoki. Every section but the one on the Zakura
-repository is of earlier builds, which the configurations of the [PCS
-frontier](pcs-frontier.md#hinoki) are measured at. The model records the Orchard and Halo 2
-revisions for the baseline (`HINOKI`), the masked profiles (`HINOKI_HYBRID_REVISIONS`), and two
-cross-checks (`HINOKI_EARLIER` and `HINOKI_REPLAY`). [Hinoki's Measurements and
-Estimates](../../../ragu-pcs/hinoki-measurements.md) has the study's measurements in Zakura Common.
-The [Bonsai payment measurements](hinoki/protocol/performance.md) come from a separate run there.
+These instructions reproduce the model's figures of Hinoki. The configurations of the [PCS
+frontier](pcs-frontier.md#hinoki) are measured in Zakura Common, by the section on the Zakura
+repository. Every other section is of earlier builds. The frontier does not plot those builds. The
+model still reads their tables, for Tanuki's estimates and for the rate of a bit sum-check. It
+records their Orchard and Halo 2 revisions for the baseline (`HINOKI`), the masked profiles
+(`HINOKI_HYBRID_REVISIONS`), and two cross-checks (`HINOKI_EARLIER` and `HINOKI_REPLAY`). [Hinoki's
+Measurements and Estimates](../../../ragu-pcs/hinoki-measurements.md) has the study's measurements
+in Zakura Common. The [Bonsai payment measurements](hinoki/protocol/performance.md) come from a
+separate run there.
 
-### The revision of the configurations
+### The baseline's revision
 
 The patches for this revision are
 [`scripts/patches/orchard/0005-*`](../../../ragu-pcs/scripts/patches/orchard/), which builds against
@@ -329,8 +331,8 @@ synthesis apart from proving, time the verifier's stages, and record what each g
 adds to the relation. None changes what is proved. Apply them to side-by-side `halo2` and `orchard`
 clones at the revisions recorded in `HINOKI`.
 
-- **The profiles' table** (`HINOKI_VARIANTS`, from which `HINOKI` and the measured configurations
-  are read) is [`estimates/hinoki-variants.tsv`](../../../ragu-pcs/estimates/hinoki-variants.tsv),
+- **The profiles' table** (`HINOKI_VARIANTS`, from which `HINOKI` and the measured profiles are
+  read) is [`estimates/hinoki-variants.tsv`](../../../ragu-pcs/estimates/hinoki-variants.tsv),
   written by [`scripts/hinoki-variants.sh`](../../../ragu-pcs/scripts/hinoki-variants.sh) through
   [`scripts/hinoki-variants.py`](../../../ragu-pcs/scripts/hinoki-variants.py) and
   [`scripts/hinoki-stages.py`](../../../ragu-pcs/scripts/hinoki-stages.py). For each of twelve
