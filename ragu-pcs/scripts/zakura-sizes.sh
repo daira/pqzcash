@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # Where join-splits of each size land in Hinoki's layouts, in the Zakura repository: the tables
 # of estimates/zakura-sizes.tsv and estimates/zakura-policy-map.tsv. It also counts a
-# statement's relation by kind, for estimates/zakura-relation-counts.tsv. It compiles a key for
-# each statement and makes one proof with it, which it verifies. It is a count: nothing here is
-# a timing.
+# statement's relation by kind and by region, for estimates/zakura-relation-counts.tsv and
+# estimates/zakura-census.tsv. It compiles a key for each statement and makes one proof with
+# it, which it verifies. It is a count: nothing here is a timing.
 #
 #   zakura-sizes.sh build CLONE [VARIANT...]
 #   zakura-sizes.sh count CLONE DIRECTORY [VARIANT...]
@@ -11,6 +11,7 @@
 #   zakura-sizes.sh map CLONE > zakura-policy-map.tsv
 #   zakura-sizes.sh relation CLONE DIRECTORY
 #   zakura-sizes.sh relation-table DIRECTORY > zakura-relation-counts.tsv
+#   zakura-sizes.sh census-table DIRECTORY > zakura-census.tsv
 #
 # CLONE is a clone of zakura-core/common at the revision that the regeneration chapter names,
 # with patches/zakura/* applied. The patches add three compiler flags, and with none of them
@@ -42,6 +43,10 @@
 # the binary relation starts in them, the equations, the products, and the binary relation's
 # bits, gates, and products. It takes the binaries of `build CLONE blake2s-32`. Its logs go in
 # DIRECTORY/blake2s-32, in a DIRECTORY of their own, and `relation-table` reads them.
+#
+# The same logs have a census: what each region of a statement's circuit adds to its relation,
+# by the region's name, with lines for the lookups and for what is written after the gates.
+# `census-table` reads it. Its rows sum to the relation's counts.
 set -uo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
 
@@ -231,6 +236,9 @@ relation)
 relation-table)
     python "$here/zakura-sizes.py" relation "$2"
     ;;
+census-table)
+    python "$here/zakura-sizes.py" census "$2"
+    ;;
 map)
     clone=$(cd "$2" && pwd)
     cd "$clone" || exit 1
@@ -240,7 +248,8 @@ map)
     ;;
 *)
     echo "usage: $0 build CLONE [VARIANT...] | count CLONE DIRECTORY [VARIANT...] |" \
-        "table DIRECTORY | map CLONE | relation CLONE DIRECTORY | relation-table DIRECTORY" >&2
+        "table DIRECTORY | map CLONE | relation CLONE DIRECTORY | relation-table DIRECTORY |" \
+        "census-table DIRECTORY" >&2
     exit 2
     ;;
 esac

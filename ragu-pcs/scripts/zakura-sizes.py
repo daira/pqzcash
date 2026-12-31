@@ -3,6 +3,7 @@
     python zakura-sizes.py table DIRECTORY > zakura-sizes.tsv
     python zakura-sizes.py map < TEST_OUTPUT > zakura-policy-map.tsv
     python zakura-sizes.py relation DIRECTORY > zakura-relation-counts.tsv
+    python zakura-sizes.py census DIRECTORY > zakura-census.tsv
 
 A row of the first table is one run: a statement of some number of notes, under one opening
 profile, at one domain size of the Halo 2 side. `accepted` says whether a key was compiled and
@@ -22,6 +23,12 @@ A row of the third table is a statement's relation by kind, from a run that was 
 `bits` is the witness's bits, of which those from `binary_start` on are the binary relation's.
 `products` is the products of the equations over the field, and `rows` and `advice_len` are of
 the Halo 2 side. `final_lanes` is the first fold of 16 times the opening's second fold.
+
+A row of the fourth table is what the regions of one name add to a statement's relation:
+how many regions have the name, and the witness bits, products, and equations that their
+gates write. A name in brackets is no region: the lookups, or what the compiler writes after
+the gates, which is mostly the binary relation. A statement's rows sum to its relation's
+counts.
 """
 
 import pathlib
@@ -158,6 +165,31 @@ def relation(directory):
         print("\t".join(row))
 
 
+CENSUS = re.compile(r"count region\t([^\t\n]*)\t(\d+)\t(-?\d+)\t(-?\d+)\t(-?\d+)$", re.MULTILINE)
+
+
+def census(directory):
+    logs = sorted(pathlib.Path(directory).glob("*/*.log"))
+    assert logs, f"{directory}: no logs"
+    rows = []
+    for log in logs:
+        text = log.read_text(errors="replace")
+        head, status = HEAD.match(text), STATUS.search(text)
+        assert head and status, f"{log}: not a complete log of zakura-sizes.sh"
+        hash_name, levels, statement, _, notes, _ = head.groups()
+        if status.group(1) != "0":
+            assert "NotEnoughRowsAvailable" in text, f"{log}: a run that failed"
+            continue
+        regions = sorted(set(CENSUS.findall(text)))
+        assert regions, f"{log}: no census"
+        assert len({name for name, *_ in regions}) == len(regions), f"{log}: a region twice"
+        key = (RELATION_STATEMENTS.index(statement), int(notes))
+        rows += [(key, (hash_name, levels, statement, notes, *region)) for region in regions]
+    print("hash\tlevels\tstatement\tnotes\tregion\tregions\tbits\tproducts\tequations")
+    for _, row in sorted(rows):
+        print("\t".join(row))
+
+
 def policy_map(lines):
     # The test prints its first line after its own name, on one line.
     rows = [line.split("map\t", 1)[1].rstrip("\n") for line in lines if "map\t" in line]
@@ -172,5 +204,7 @@ if __name__ == "__main__":
         policy_map(sys.stdin)
     elif sys.argv[1] == "relation":
         relation(sys.argv[2])
+    elif sys.argv[1] == "census":
+        census(sys.argv[2])
     else:
         sys.exit(__doc__)

@@ -12246,6 +12246,19 @@ section, and the pages. Then the benchmarks.
   | OrchardRecovery | 34,525 | 4,243,856 | 2,144,430 | 46,028 |
   | SaplingRecovery | 51,932 | 6,488,678 | 1,803,018 | 130,478 |
 
+- **The census is carried to the head.** The earlier patches did not apply, since the compiler has
+  changed. It numbers a gate's cells after copies are resolved, and it writes the gates of a
+  repeated shape later on other workers. Two things made the port short. The layout keeps a number
+  with each gate that nothing reads, and static synthesis already visits each advice cell with its
+  region's name. Under the flag that number is the gate's owner, which is the cell of its first
+  advice query on its row. The compiler adds up what each gate writes, by its owner. The rows of a
+  statement sum to its relation's counts.
+- **A fixed-base multiplication still pays for itself.** By the census of the 2×2 IronwoodJoinSplit
+  it is about 1,755 products and 65,000 witness bits, in 64 windows of four bits. A variable-base
+  multiplication is about 6,007 products and 226,000 bits. The model's inventory of a join-split has
+  the census's regions exactly, at 2, 5, and 7 notes.
+- **SaplingRecovery's products are its arithmetic over Jubjub's field.** Nearly all of its 130,478
+  are in 6,238 congruences on limbs and 582 selections of a point.
 - **The model's estimates of Hinoki on circuits of hashes are of an earlier revision's rates, and
   are far above the head's.** They give a Bonsai Lite verifier alone 0.94 s, where Bonsai Lite auth
   adds under 0.1 s to a measured statement.
@@ -12256,14 +12269,9 @@ section, and the pages. Then the benchmarks.
   the method, which is to be carried to the head. It is a census of the relation by region, and
   rates for a witness bit, a product over Pallas, and the binary relation. The rates are checked on
   the circuits that are measured. The head's measurements add a term for each word of the layout.
-  The fit above is in the model. Pricing a statement that is not built needs its counts, by a census
-  of regions or by its gadgets. The census's patches are of an earlier revision of the compiler, and
-  do not carry over as they are. At the head the compiler numbers a gate's cells after copies are
-  resolved, inlines advice that is linear in other cells, and leaves the gates of a repeated shape
-  to be written later by other workers. What helps is that the prototype's static synthesis already
-  visits each advice cell with its region's name. Its own census switch prints two totals and
-  nothing by region. The other route is the one of 2026-12-08: compile each gadget at two
-  multiplicities and take the difference.
+  The fit above is in the model, and so is the census by region, which a twelfth patch prints.
+  Pricing a statement that is not built still needs the binary relation's bits by hash call, which
+  the census does not divide, and an inventory of the statement.
 - **The frontier's configurations of Hinoki** are measured at the earlier revisions.
 - **The design that prices the IronwoodJoinSplit with Bonsai Lite auth** allows exactly one
   authorization. Two of its three shared compressions do not hold in the variant above.

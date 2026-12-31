@@ -608,6 +608,45 @@ priced here. The [rates](#rates) and the [estimates of other circuits](#estimati
 earlier on this page are of an earlier revision of the prototype, and are not to be set beside
 these.
 
+### What a gadget adds to a relation
+
+Another of the patches makes the prototype's compiler count what each region of a circuit adds to
+its relation. [`estimates/zakura-census.tsv`](estimates/zakura-census.tsv) has that count for the
+same statements. A gate is counted in the region that it is in, and a statement's rows sum to its
+relation's counts. The binary relation's bits are not divided by hash call.
+
+These are the gadgets of the Pallas side, from the regions of the 2×2 IronwoodJoinSplit:
+
+| Gadget | Products over Pallas | Witness bits |
+|---|---:|---:|
+| A fixed-base multiplication | <!--fig:zakura_fixed_base_products-->1,755<!--/fig--> | <!--fig:zakura_fixed_base_bits-->65,029<!--/fig--> |
+| A variable-base multiplication | <!--fig:zakura_variable_base_products-->6,007<!--/fig--> | <!--fig:zakura_variable_base_bits-->226,132<!--/fig--> |
+| A Sinsemilla chunk | <!--fig:zakura_chunk_products-->8.6<!--/fig--> | <!--fig:zakura_chunk_bits-->1,677<!--/fig--> |
+| A Poseidon permutation | <!--fig:zakura_poseidon_products-->1,586<!--/fig--> | <!--fig:zakura_poseidon_bits-->34,552<!--/fig--> |
+
+A fixed-base multiplication is <!--fig:zakura_windows-->64<!--/fig--> windows of four bits. A
+window's selection is <!--fig:zakura_window_products-->22<!--/fig--> products, an incomplete
+addition between two windows is <!--fig:zakura_incomplete_products-->4<!--/fig-->, and the complete
+addition of the last
+is <!--fig:zakura_complete_products-->102<!--/fig-->. <!--guard:zakura_fixed_base_under_a_third:d29995-->So
+a fixed-base multiplication takes under a third of a variable-base one's products.<!--/guard--> The
+ratio is <!--fig:zakura_fixed_base_fewer_x-->3.4<!--/fig-->. By the fit's rate for a product, a
+fixed-base multiplication is about <!--fig:zakura_fixed_base_ms-->2.7<!--/fig--> ms of a proof, and
+a variable-base one about <!--fig:zakura_variable_base_ms-->9.4<!--/fig--> ms. The fit prices every
+product alike, whatever its degree, so those times are less sure than the counts.
+
+These are the gadgets that the model counts. <!--guard:zakura_inventory_is_the_census:37d9c5-->The
+model's inventory of an IronwoodJoinSplit has these gadgets as the census has their regions, at 2,
+5, and 7 notes, with Bonsai Lite auth and without.<!--/guard--> The four kinds
+are <!--fig:zakura_gadgets_share_pct-->94<!--/fig-->% of the 2×2's products.
+
+SaplingRecovery is of another kind. It holds Jubjub's field on limbs,
+and <!--fig:zakura_sapling_jubjub_share_pct-->99.8<!--/fig-->% of its products are in that
+arithmetic. They are <!--fig:zakura_sapling_congruences-->6,238<!--/fig--> congruences
+at <!--fig:zakura_sapling_congruence_products-->13.6<!--/fig--> products each,
+and <!--fig:zakura_sapling_selections-->582<!--/fig--> selections of a point
+at <!--fig:zakura_sapling_selection_products-->78<!--/fig--> products each.
+
 ## Checks made at earlier revisions
 
 The study checked its estimates against two archived benchmarks. The first used an IronwoodJoinSplit

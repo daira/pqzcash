@@ -8225,6 +8225,22 @@ for (_statement, _notes), _row in ZAKURA_RELATION.items():
         assert _row["second_fold"] == 1 << int(ZAKURA_PROFILE[_statement].split(",")[1])
 
 
+# What the regions of each name add to a statement's relation (scripts/zakura-sizes.sh
+# census-table), with rows in brackets for the lookups and for what is written after the
+# gates. A statement's rows sum to its relation's counts.
+ZAKURA_CENSUS = {}
+with (HERE / "estimates" / "zakura-census.tsv").open() as f:
+    for _r in csv.DictReader(f, delimiter="\t"):
+        assert (_r["hash"], _r["levels"]) == ("blake2s", "32"), _r
+        ZAKURA_CENSUS.setdefault((_r["statement"], int(_r["notes"])), {})[_r["region"]] = {
+            k: int(_r[k]) for k in ("regions", "bits", "products", "equations")
+        }
+assert set(ZAKURA_CENSUS) == set(ZAKURA_RELATION)
+for _key, _regions in ZAKURA_CENSUS.items():
+    for _k in ("bits", "products", "equations"):
+        assert sum(r[_k] for r in _regions.values()) == ZAKURA_RELATION[_key][_k], (_key, _k)
+
+
 def least_squares(rows, values):
     """The coefficients that fit `values` to `rows` with the least sum of squared errors, by
     the normal equations, which are solved by elimination with pivoting."""
@@ -17780,6 +17796,95 @@ def define_zakura_figures():
             for k in ("binary_bits", "products")
         ),
     )
+    # The census: the gadgets of the Pallas side, by the regions of the 2x2 IronwoodJoinSplit.
+    census = ZAKURA_CENSUS[plain, 2]
+
+    def each(region, by=None):
+        row = census[region]
+        by = row["regions"] if by is None else by
+        return row["products"] / by, row["bits"] / by
+
+    def total(*terms):
+        return tuple(sum(n * cost[i] for n, cost in terms) for i in (0, 1))
+
+    windows = ceil_div(BITS_PER_VALUE, HINOKI_WINDOW_BITS)
+    chunks = census["Sinsemilla symbol"]["regions"]
+    gadgets = {
+        "fixed_base": total(
+            (windows, each("select fixed-base window")),
+            (windows - 2, each("incomplete fixed-base addition")),
+            (1, each("complete point addition")),
+        ),
+        "variable_base": total((1, each("variable-base scalar mul")), (1, each("overflow check"))),
+        # a hash's additions are one region, so they are shared over the statement's chunks
+        "chunk": total((1, each("Sinsemilla symbol")), (1, each("Sinsemilla additions", chunks))),
+        "poseidon": each("permute state"),
+    }
+    for name, (products, bits) in gadgets.items():
+        fig(f"zakura_{name}_products", sig(products, 2) if products < 100 else fmt(round(products)))
+        fig(f"zakura_{name}_bits", fmt(round(bits)))
+    fig("zakura_windows", windows)
+    fig("zakura_window_products", f"{each('select fixed-base window')[0]:.0f}")
+    fig("zakura_incomplete_products", f"{each('incomplete fixed-base addition')[0]:.0f}")
+    fig("zakura_complete_products", f"{each('complete point addition')[0]:.0f}")
+    ratio = gadgets["variable_base"][0] / gadgets["fixed_base"][0]
+    fig("zakura_fixed_base_fewer_x", f"{ratio:.1f}")
+    guard(
+        "zakura_fixed_base_under_a_third",
+        "A fixed-base multiplication takes under a third of a variable-base multiplication's "
+        "products.",
+        ratio > 3,
+    )
+    for name in ("fixed_base", "variable_base"):
+        fig(f"zakura_{name}_ms", f"{gadgets[name][0] * product / 1e6:.1f}")
+    # The model's inventory of a join-split has the census's regions, at each size counted.
+    kinds = {
+        Op.FIXED_BASE: ("select fixed-base window", windows),
+        Op.VARIABLE_BASE: ("variable-base scalar mul", 1),
+        Op.CHUNK: ("Sinsemilla symbol", 1),
+        Op.POSEIDON_PALLAS: ("permute state", 1),
+    }
+    guard(
+        "zakura_inventory_is_the_census",
+        "The model's inventory of an IronwoodJoinSplit has the census's regions at 2, 5, and 7 "
+        "notes, with and without Bonsai Lite auth: its fixed-base windows, its variable-base "
+        "multiplications, its Sinsemilla chunks, and its Poseidon permutations.",
+        all(
+            ZAKURA_CENSUS[statement, notes][region]["regions"]
+            == each_one * ironwood_joinsplit_sized(notes)[op]
+            for statement in (plain, auth)
+            for notes in (2, 5, 7)
+            for op, (region, each_one) in kinds.items()
+        ),
+    )
+    covered = sum(
+        n * gadgets[name][0]
+        for name, n in (
+            ("fixed_base", IRONWOOD_JOINSPLIT[Op.FIXED_BASE]),
+            ("variable_base", IRONWOOD_JOINSPLIT[Op.VARIABLE_BASE]),
+            ("chunk", IRONWOOD_JOINSPLIT[Op.CHUNK]),
+            ("poseidon", IRONWOOD_JOINSPLIT[Op.POSEIDON_PALLAS]),
+        )
+    )
+    fig("zakura_gadgets_share_pct", f"{100 * covered / ZAKURA_RELATION[plain, 2]['products']:.0f}")
+    # SaplingRecovery's products are in its arithmetic over Jubjub's field, held on limbs.
+    sapling = ZAKURA_CENSUS["sapling-recovery", 2]
+    congruences, selections = sapling["foreign congruence"], sapling["select a point"]
+    fig("zakura_sapling_congruences", fmt(congruences["regions"]))
+    fig(
+        "zakura_sapling_congruence_products",
+        f"{congruences['products'] / congruences['regions']:.1f}",
+    )
+    fig("zakura_sapling_selections", fmt(selections["regions"]))
+    fig(
+        "zakura_sapling_selection_products",
+        f"{selections['products'] / selections['regions']:.0f}",
+    )
+    fig(
+        "zakura_sapling_jubjub_share_pct",
+        f"{100 * (congruences['products'] + selections['products']) / ZAKURA_RELATION['sapling-recovery', 2]['products']:.1f}",
+    )
+
     # The sizes between those that were timed, at the layouts that the count of sizes has.
     for short_name, statement in (("plain", plain), ("with", auth)):
         fold = ZAKURA_RELATION[statement, 2]["second_fold"]
