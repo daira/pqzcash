@@ -12565,3 +12565,16 @@ The text's figures under BLAKE2s, a section at a time.
 ### Next
 
 The five claims, and that part's figures. Then the rest of the text's figures.
+
+## 2026-12-31, the split: the switch on its own pull request
+
+### Decided (the user)
+
+- **The work is in two pull requests.** zcash/pqzcash#141 has the work on Hinoki: the measurements
+  chapter, Hinoki on the frontier from Zakura Common, Tanuki's staleness, and the
+  IronwoodJoinSplit's page quoting Hinoki from Zakura Common. zcash/pqzcash#99 has the switch from
+  BLAKE3 to BLAKE2s, stacked on it.
+
+### Next
+
+On the switch's branch, the five claims and the rest of the text's figures.
