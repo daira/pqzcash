@@ -11,6 +11,10 @@ Tanuki is priced here from parts that are measured or counted elsewhere, to see 
 building. Like Hinoki it is one proof with no accumulation. The masked estimates use Hinoki's
 zero-knowledge masking. The end-to-end zero-knowledge analysis for that masking remains open.
 
+The estimates on this page rest on measurements of an earlier build of Hinoki than [Hinoki's
+Measurements and Estimates](hinoki-measurements.md) has. Those measurements are not presented in
+this book, so the page gives its estimates without all of how they were made.
+
 Its comparison is mainly with Hinoki. Both are hash-based and rest on no lattice assumption, and
 they make different trades. Hinoki proves Pallas arithmetic natively and keeps a relation over the
 binary field for its hashes. Tanuki has one small checking field for everything, and pays to emulate
@@ -51,9 +55,8 @@ Every part of the price is taken from somewhere else.
 - Building the witness is at the rate that [the experiment below](#an-implementation) measures for
   it, <!--fig:tanuki_witness_ns-->3.2<!--/fig--> ns a bit. Synthesis, which is running the circuit,
   is not included in any family's time here.
-- The product trees are at the time that Hinoki's
-  [hybrid prover](hinoki-measurements.md#the-hybrid-prover) measures for its own, which are of two
-  digits, for each column of the grid that the witness fills. That measurement is of a masked
+- The product trees are at the time that Hinoki's hybrid prover measures for its own, which are of
+  two digits, for each column of the grid that the witness fills. That measurement is of a masked
   proof.
 - The bit sum-check is at the rate that the hybrid prover measures for its own, which is over the
   same 64-bit field: <!--fig:tanuki_bit_sumcheck_ns-->7.0<!--/fig--> ns for each bit of the padded
@@ -135,8 +138,7 @@ digits directly.
 ## Against Hinoki, part by part
 
 The table sets Tanuki's estimate for the IronwoodJoinSplit, with Hinoki's masking, against the
-measured proof of Hinoki's [hybrid prover](hinoki-measurements.md#the-hybrid-prover), which is
-masked.
+measured proof of Hinoki's hybrid prover, which is masked.
 
 <table class="compact">
 <thead><tr><th>Part</th><th>Hinoki's hybrid, measured</th><th>Tanuki, estimated</th><th>Saving</th></tr></thead>
@@ -175,15 +177,6 @@ has <!--fig:tanuki_bits_over_hinoki_x-->1.1<!--/fig--> times the bits of the hyb
 the same length.<!--/guard--> Hinoki's curve arithmetic is native, a slot for each field element.
 Tanuki's commits a result of 255 bits for each product, and one quotient for all of them.
 
-Hinoki's [hybrid prover](hinoki-measurements.md#the-hybrid-prover) keeps the binary relation's bits
-out of the lift, in columns of their own, and
-measures <!--fig:hinoki_hybrid_separate_ms-->34<!--/fig--> ms for
-that. <!--guard:tanuki_binary_lift:711037-->The earlier prover's stages had predicted a saving
-between <!--fig:hinoki_binary_lift_min_ms-->32<!--/fig-->
-and <!--fig:hinoki_binary_lift_max_ms-->65<!--/fig--> ms, the less if the bit sum-check and the rest
-of the opening follow the padded length.<!--/guard--> Tanuki does not use the change: its hashes are
-bits of the one witness and go through the lift.
-
 ## With zero knowledge
 
 Tanuki's commitment and opening are Hinoki's, so its zero knowledge is taken to be Hinoki's compact
@@ -213,14 +206,10 @@ Three cautions go with these figures. The masking has no security analysis that 
 It is one implementation, measured before any tuning, so its cost is probably an upper estimate. And
 a part of what is measured is over Pallas: Hinoki hides the products of its sum-check over Pallas
 with committed multiplication triples. Tanuki would need the same kind of mask for its constraints,
-with triples in the 64-bit field's extension, and that is not what was measured. It is a small
-part. <!--guard:tanuki_zk_pallas_layers:5dbc26-->Hinoki's masking was also measured [layer by
-layer](hinoki-measurements.md#the-masking-by-layer), and the two layers over Pallas
-add <!--fig:hinoki_layers_pallas_ms-->6.5<!--/fig--> ms of
-the <!--fig:hinoki_layers_total_ms-->102<!--/fig--> ms that full masking adds.<!--/guard--> Tanuki's
-estimate has no separate figure for masking its own two sum-checks, since their rate is the masked
-hybrid's. The rest of the masking is in the commitment and the opening, which Tanuki has as Hinoki
-has them.
+with triples in the 64-bit field's extension, and that is not what was measured. It is a small part.
+Tanuki's estimate has no separate figure for masking its own two sum-checks, since their rate is the
+masked hybrid's. The rest of the masking is in the commitment and the opening, which Tanuki has as
+Hinoki has them.
 
 ## Circuits of hashes alone
 
@@ -244,15 +233,14 @@ extrapolate the rates.
 
 ## Its verifier
 
-Hinoki's verifier was timed by stage for the IronwoodJoinSplit, and
-[most of it](hinoki-measurements.md#the-verifiers-stages) is work that Tanuki does not have: the
-binary relation and the products over Pallas. What Tanuki keeps is the opening's verification,
-which is taken from that measurement with the part that the lift's digits set at two digits of
-three: <!--fig:tanuki_verify_opening_ms-->8.57<!--/fig--> ms. To that is added the evaluation of
-the constraints at a point, as one pass over Kishu's coefficients for the circuit and a
-multiplication for each product term, <!--fig:tanuki_verify_constraints_ms-->12<!--/fig--> ms
-for the IronwoodJoinSplit. That is a verifier that evaluates the constraints itself, as Hinoki's
-does, with no commitment to them.
+Hinoki's verifier was timed by stage for the IronwoodJoinSplit, and most of it is work that Tanuki
+does not have: the binary relation and the products over Pallas. What Tanuki keeps is the opening's
+verification, which is taken from that measurement with the part that the lift's digits set at two
+digits of three: <!--fig:tanuki_verify_opening_ms-->8.57<!--/fig--> ms. To that is added the
+evaluation of the constraints at a point, as one pass over Kishu's coefficients for the circuit and
+a multiplication for each product term, <!--fig:tanuki_verify_constraints_ms-->12<!--/fig--> ms for
+the IronwoodJoinSplit. That is a verifier that evaluates the constraints itself, as Hinoki's does,
+with no commitment to them.
 
 So <!--guard:tanuki_verify:67cd72-->the estimate is <!--fig:tanuki_verify_ms-->21<!--/fig--> ms for
 the IronwoodJoinSplit, under a third of Hinoki's
@@ -296,12 +284,9 @@ The experiment has four variants, and the same build runs the hybrid.
 <tr><td>the same, with the gates' advice substituted, up to degree five</td><td style="text-align: right">505 ms</td><td style="text-align: right">117 ms</td><td style="text-align: right">70.5 kbytes</td><td style="text-align: right">189 Mbytes</td></tr><!--/fig--></tbody>
 </table>
 
-The <!--guard:tanuki_experiment_control:93ad49-->hybrid in this build is of an earlier revision than
-[its own table](hinoki-measurements.md#the-hybrid-prover), and
-takes <!--fig:tanuki_experiment_control_over_pct-->18<!--/fig-->%
-longer.<!--/guard--> <!--guard:tanuki_experiment_slower:34d2a0-->Every variant of the experiment is
-slower than it.<!--/guard--> <!--guard:tanuki_experiment_binary_fastest:cbda56-->The fastest keeps
-the hashes in Hinoki's binary relation,
+Every <!--guard:tanuki_experiment_slower:34d2a0-->variant of the experiment is slower than the
+hybrid from the same build.<!--/guard--> <!--guard:tanuki_experiment_binary_fastest:cbda56-->The
+fastest keeps the hashes in Hinoki's binary relation,
 at <!--fig:tanuki_experiment_binary_over_pct-->38<!--/fig-->%
 more.<!--/guard--> <!--guard:tanuki_experiment_best:5c72cf-->Of the three with the hashes in the
 small field, which are the ones like Tanuki, the last is the fastest,

@@ -310,11 +310,13 @@ and the sum over rounds from its `commit ... samples N` lines.
 
 ## Hinoki
 
-These instructions reproduce the PCS study in [Hinoki's Measurements and
-Estimates](../../../ragu-pcs/hinoki-measurements.md). The model records the Orchard and Halo 2
+These instructions reproduce the model's figures of Hinoki. Every section but the one on the Zakura
+repository is of earlier builds, which the configurations of the [PCS
+frontier](pcs-frontier.md#hinoki) are measured at. The model records the Orchard and Halo 2
 revisions for the baseline (`HINOKI`), the masked profiles (`HINOKI_HYBRID_REVISIONS`), and two
-cross-checks (`HINOKI_EARLIER` and `HINOKI_REPLAY`). The [Bonsai payment
-measurements](hinoki/protocol/performance.md) come from a separate run in Zakura Common.
+cross-checks (`HINOKI_EARLIER` and `HINOKI_REPLAY`). [Hinoki's Measurements and
+Estimates](../../../ragu-pcs/hinoki-measurements.md) has the study's measurements in Zakura Common.
+The [Bonsai payment measurements](hinoki/protocol/performance.md) come from a separate run there.
 
 ### The revision of the configurations
 

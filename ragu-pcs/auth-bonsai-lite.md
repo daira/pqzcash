@@ -153,7 +153,7 @@ the proof opens, and a layout is the power of two of words that a statement land
 Bonsai Lite auth adds <!--fig:zakura_auth_words-->30,860<!--/fig--> words at 2 notes. It adds
 between <!--fig:zakura_with_added_ms_least-->88<!--/fig--> ms
 and <!--fig:zakura_with_added_ms_most-->97<!--/fig--> ms to the proof's time at each of the three
-sizes. [Hinoki's measurements](hinoki-measurements.md#in-the-zakura-repository) have how these were
+sizes. [Hinoki's measurements](hinoki-measurements.md) have how these were
 taken, the other hashes and depths, and what a layout costs.
 
 ### In the other families
@@ -226,7 +226,7 @@ The tables have the IronwoodJoinSplit at three sizes, and with Bonsai Lite auth 
 three. <!--guard:ijs_largest_variant_is_largest_either_auth_in_17:5bd5d3-->Seven notes in and seven
 out is the largest size at which a statement with either authorization fits the prototype's layout
 of $2^{17}$ words<!--/guard-->. The [count of its
-sizes](hinoki-measurements.md#in-the-zakura-repository) shows that. Each family is at its best
+sizes](hinoki-measurements.md) shows that. Each family is at its best
 configuration, at the 147-bit floor with zero knowledge, on one core.
 
 In Kishu, in one proof:

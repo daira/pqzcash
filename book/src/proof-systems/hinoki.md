@@ -13,4 +13,4 @@ checks use the same witness bits and share one opening.
 Protocol](hinoki/protocol.md) follows a proof from key generation to verification and gives the
 [Bonsai payment benchmarks](hinoki/protocol/performance.md#bonsai-payments). [Hinoki's Measurements
 and Estimates](hinoki/measurements.md) has the study's own measurements of the application
-statements, and the inputs to the [PCS frontier](pcs-frontier.md#hinoki) comparison.
+statements.

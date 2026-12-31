@@ -632,7 +632,7 @@ zero knowledge:
 | With Bonsai Lite auth | <!--fig:app_ijs_with_bonsai_lite_kishu-->9.16 million<!--/fig--> digits | <!--fig:tx_ijs_with_bonsai_lite_one_step_s-->0.654<!--/fig--> s |
 
 Hinoki's prototype has a statement that allows either authorization, which it calls its payment
-statement. Its [sizes and times](hinoki-measurements.md#in-the-zakura-repository) are measured.
+statement. Its [sizes and times](hinoki-measurements.md) are measured.
 
 ## What is not settled
 

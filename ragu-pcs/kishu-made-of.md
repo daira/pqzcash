@@ -318,8 +318,7 @@ check from small tables. It can do that because every entry is a small digit and
 equality polynomial. A constraint's product term has neither: its factors gather digits from
 anywhere in the table, and its weight is a sum over the constraints that use it. So a term is
 charged the measured rate of a weighted sum-check over the same field that has no such tables. That
-is the bit sum-check of [Hinoki's hybrid
-prover](hinoki-measurements.md#the-hybrid-prover), <!--fig:constraint_term_ns-->7.0<!--/fig--> ns
+is the bit sum-check of Hinoki's hybrid prover, <!--fig:constraint_term_ns-->7.0<!--/fig--> ns
 for each bit of its padded witness. <!--guard:constraint_term_over_range:6aa2a6-->A term's charge
 is <!--fig:constraint_term_over_range_x-->2.2<!--/fig--> times that of a product of the range
 check.<!--/guard-->
