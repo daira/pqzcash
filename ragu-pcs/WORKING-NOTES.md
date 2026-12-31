@@ -12511,3 +12511,57 @@ The text's figures under BLAKE2s, a section at a time. Then as in the entries ab
 ### Next
 
 The text's figures under BLAKE2s, a section at a time.
+
+## 2026-12-31, at the day's end: the statements' costs with BLAKE2s, and what is left of the requoting
+
+### Decided (the user)
+
+- **The requoting of the text's figures goes on in this pull request**, and is not left for a later
+  one.
+
+### What was done
+
+- **The statements' costs are quoted with BLAKE2s**, in Kishu, BitZ, and Flock. They are 62 figures,
+  for the IronwoodJoinSplit and its variants, the recovery statements, and a Bonsai verifier. No
+  guard failed.
+- **The model's choice of Kishu's best configuration takes a hash policy**, and a view of the
+  configurations that pins a conventional hash has that hash's configurations.
+
+### What was learnt
+
+- **Kishu takes between 5% and 9% longer for a join-split with BLAKE2s**, at the 147-bit floor with
+  zero knowledge, in one proof.
+
+  | Statement | With BLAKE3 | With BLAKE2s |
+  |---|---:|---:|
+  | IronwoodJoinSplit, 2 notes | 2.25 million digits, 0.320 s | 2.56 million digits, 0.336 s |
+  | IronwoodJoinSplit, 5 notes | 5.25 million digits, 0.481 s | 6.03 million digits, 0.524 s |
+  | IronwoodJoinSplit, 7 notes | 7.25 million digits, 0.580 s | 8.35 million digits, 0.629 s |
+  | With Bonsai Lite auth, 2 notes | 9.16 million digits, 0.654 s | 9.47 million digits, 0.688 s |
+
+- **The figures are requoted a part at a time.** A part of the model's figures is given BLAKE2s
+  explicitly, the model is run, and what fails is worked out again. Switching the model's baseline
+  at once stops at the first figure of a configuration that BLAKE2s does not have.
+- **The next part moves 201 figures and fails five guards.** It is every other figure of Kishu's
+  transactions. The five claims are these.
+  - A lineage step of Zoodles' sorted tree is under a sixth of a bucket's digits.
+  - The lineage step's best length is longer than the spend's own, and at that length the spend
+    costs under a tenth more than its least.
+  - Kishu's best configuration for the earlier recovery circuit takes two steps with zero knowledge,
+    each shorter than the one step that it takes without.
+  - The rule of thumb for a transaction's cost is within an eighth of the step table.
+  - A merge's sum-checks cost the same for each digit in use, at every step length of the table.
+
+### What is open
+
+- **Those five claims under BLAKE2s**, and the 201 figures with them.
+- **The rest of the text's figures**: Akita, WHIR, the frontier page's account of hashes, and the
+  170-bit floor's comparisons. Then the model's baseline, and the frontier page's sentence that its
+  text still quotes BLAKE3.
+- **Hinoki's comparison with BLAKE3 on the frontier.** The statement with Bonsai Lite auth is not
+  timed with BLAKE3.
+- **BitZ measured with BLAKE2s, and both hashes timed natively at the same vectorization.**
+
+### Next
+
+The five claims, and that part's figures. Then the rest of the text's figures.
