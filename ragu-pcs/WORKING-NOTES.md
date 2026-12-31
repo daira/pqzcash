@@ -12467,6 +12467,11 @@ The text's figures under BLAKE2s, a section at a time. Then as in the entries ab
   the switch had.
 - **`H^qk` is BLAKE3 by definition.** It is going to be removed, and until it is removed it stays
   BLAKE3.
+- **The tree-hash page is as intended**, with a hash's address in its personalization. Zakura's tree
+  differs from it: it omits the pool, the level, and the position. That should not affect the
+  performance significantly.
+- **A BLAKE2s compression in a prime field is taken at Sapling's count**, 21,006 constraints, in
+  place of the estimate scaled from BLAKE3's.
 
 ### What was done
 
