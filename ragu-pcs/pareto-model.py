@@ -14800,12 +14800,12 @@ def define_figures():
     fig("orchard_recovery_check_mults", ORCHARD_RECOVERY_PARTS["checks"][1][Op.FIELD_MULT])
     fig("diversify_hash_map_mults", DIVERSIFY_HASH_MAP_MULTS)
     fig(
-        "ciphertext_leaf_blake3_calls",
-        NUMBER_WORDS[study_calls(HashPolicy.BLAKE3, "ciphertext_leaf")],
+        "ciphertext_leaf_calls",
+        NUMBER_WORDS[study_calls(HashPolicy.BLAKE2S, "ciphertext_leaf")],
     )
     fig(
-        "ciphertext_rho_leaf_blake3_calls",
-        NUMBER_WORDS[study_calls(HashPolicy.BLAKE3, "ciphertext_rho_leaf")],
+        "ciphertext_rho_leaf_calls",
+        NUMBER_WORDS[study_calls(HashPolicy.BLAKE2S, "ciphertext_rho_leaf")],
     )
     fig("sapling_recovery_chacha20_digits", fmt(CHACHA20_BITS))
     fig("sapling_recovery_blake2s_digits", fmt(BLAKE2S_BITS))

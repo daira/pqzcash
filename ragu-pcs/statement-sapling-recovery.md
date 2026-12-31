@@ -631,8 +631,8 @@ The counts are first ones, and several rest on choices that are not final:
   is <!--fig:sapling_recovery_blake2s_digits-->16,096<!--/fig-->: a quarter-round is BLAKE2's G
   function without its two additions of message words. No circuit for it has been written.
 - **The leaf's hash** is charged as a message of the tree's hash: the commitment, the ephemeral key,
-  and 52 bytes. That is <!--fig:ciphertext_leaf_blake3_calls-->two<!--/fig--> compressions of
-  BLAKE3.
+  and 52 bytes. That is <!--fig:ciphertext_leaf_calls-->two<!--/fig--> compressions of
+  BLAKE2s.
 - **The path** is charged as the model's tree for a pool that takes no more notes.
 - **Not counted**: the key derivation's addition modulo $r_{\mathbb{J}}$; the selection between the
   two key derivations; the selection by the spend limit's comparison of whether $\mathsf{ask}$ has

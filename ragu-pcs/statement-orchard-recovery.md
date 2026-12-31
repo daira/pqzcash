@@ -626,8 +626,8 @@ The counts are first ones, and several rest on choices that are not final:
 - **The ChaCha20 block** and **the path** are as on the [SaplingRecovery statement's
   page](statement-sapling-recovery.md#what-the-model-charges).
 - **The leaf's hash** is charged as a message of the tree's hash: the commitment, $\text{ρ}$, the
-  ephemeral key, and 52 bytes. That is <!--fig:ciphertext_rho_leaf_blake3_calls-->three<!--/fig-->
-  compressions of BLAKE3.
+  ephemeral key, and 52 bytes. That is <!--fig:ciphertext_rho_leaf_calls-->three<!--/fig-->
+  compressions of BLAKE2s.
 - **Not counted**: a point's encoding beyond its coordinate's bits, which is the sign of its other
   coordinate; the selection of what an input reveals by whether its value is zero; and the
   comparison of a position with the last one.
