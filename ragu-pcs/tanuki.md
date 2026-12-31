@@ -11,8 +11,9 @@ Tanuki is priced here from parts that are measured or counted elsewhere, to see 
 building. Like Hinoki it is one proof with no accumulation. The masked estimates use Hinoki's
 zero-knowledge masking. The end-to-end zero-knowledge analysis for that masking remains open.
 
-The estimates on this page rest on measurements of an earlier build of Hinoki than [Hinoki's
-Measurements and Estimates](hinoki-measurements.md) has. Those measurements are not presented in
+The figures on this page are stale, for two reasons. They rest on measurements of an earlier build
+of Hinoki than [Hinoki's Measurements and Estimates](hinoki-measurements.md) has. And that build
+hashed with BLAKE3, where Hinoki now hashes with BLAKE2s. Those measurements are not presented in
 this book, so the page gives its estimates without all of how they were made.
 
 Its comparison is mainly with Hinoki. Both are hash-based and rest on no lattice assumption, and
