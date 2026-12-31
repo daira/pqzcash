@@ -354,7 +354,8 @@ code { font-family: var(--mono); font-size: 0.92em; }
   circuits (conventional ones that match the floor, BLAKE3 at every floor, or Poseidon 1.1 too)
   are selectable. The WHIR-type and Plonky3
   families start unticked in the families list, since Akita beats them on every measure and their
-  many configurations crowd the picture.</p>
+  many configurations crowd the picture. Tanuki starts unticked as well, since its figures are
+  stale.</p>
   <p>Each class, pre-quantum (Pedersen-IPA) and post‑quantum (the rest), has its own frontier: the
   configurations of the class, among the selection above, that nothing else in the class dominates.
   A configuration dominates another when it is at least as good on seven axes and better on at least
@@ -1316,7 +1317,7 @@ code { font-family: var(--mono); font-size: 0.92em; }
   <span class="noteref" data-note="tanuki" data-section="#an-implementation">page on Tanuki</span>
   reports it. Tanuki's figures here are stale. They are from an earlier build of Hinoki than the
   one that <a href="#hinoki">Hinoki's configurations</a> are measured at, and that build
-  hashed with BLAKE3.</p>
+  hashed with BLAKE3. So Tanuki starts unticked in the families list.</p>
   <h3 id="bitz">BitZ</h3>
   <p>BitZ <a href="#ref-bgk26">[BGK+26]</a> is a hash-based commitment for multilinears over any
   finitely generated ring. So it does not pay the price that
@@ -2409,7 +2410,7 @@ const COLORS = { ragu_pedersen: 'var(--c-pedersen)', akita_fp128: 'var(--c-fp128
 const css = getComputedStyle(document.querySelector('#pareto .top'));  // the plot's theme, live; in the book the plot and controls keep the dark one
 const color = f => css.getPropertyValue(COLORS[f].slice(4, -1)).trim();
 let plotResizer = null;
-const OFF_BY_DEFAULT = ['ragu_pedersen', 'whir_pasta_arc', 'whir_gold_arc', 'whir_pasta_gold_arc', 'plonky3_gold_arc', 'whir_pasta_rec', 'whir_gold_rec', 'whir_pasta_gold_rec', 'plonky3_gold_rec'];
+const OFF_BY_DEFAULT = ['ragu_pedersen', 'whir_pasta_arc', 'whir_gold_arc', 'whir_pasta_gold_arc', 'plonky3_gold_arc', 'whir_pasta_rec', 'whir_gold_rec', 'whir_pasta_gold_rec', 'plonky3_gold_rec', 'tanuki'];
 // The family list's sections, each under its heading: the pre-quantum scheme; the lattice-based
 // schemes; the hash-based ones.
 const GROUPS = [  // heading, the section it links to, families
@@ -2436,6 +2437,7 @@ GROUPS.forEach(([heading, href, group], i) => {
     const swatches = shapes.map(s => `<span class="swatch ${s}" style="background:${COLORS[f]}"></span>`).join('');
     // The WHIR-type families and Plonky3 start unticked: Akita beats them on every measure,
     // and their many configurations crowd the picture; the families list turns them on.
+    // Tanuki starts unticked too, since its figures are stale.
     const on = OFF_BY_DEFAULT.includes(f) ? '' : 'checked';
     l.innerHTML = `<input type="checkbox" class="fam" value="${f}" id="fam-${f}" ${on}><span class="swatches">${swatches}</span><span>${DATA.labels[f]}</span>`;
     famBox.appendChild(l);
