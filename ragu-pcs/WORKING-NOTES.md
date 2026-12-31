@@ -12381,3 +12381,76 @@ variations. ZIP 2005's update follows the statement.
 ### Next
 
 BLAKE2s for the families that are priced with BLAKE3. Then as in the entry above.
+
+## 2026-12-31, last: BLAKE2s as the frontier page's conventional hash
+
+### Decided (the user)
+
+- **BLAKE2s replaces BLAKE3 as the conventional hash on the frontier page**, in both of its options
+  for conventional hashes, and at the 170-bit floor as the alternative to a hash that matches it.
+  "Everything that referenced BLAKE3 should be referencing BLAKE2s instead unless there is a very
+  good reason." With arithmetic hashes allowed, the Poseidon configurations join the BLAKE2s ones.
+- **The text's figures are to be requoted under BLAKE2s too.** Those of every family but Kishu are
+  then estimates.
+- **A family's BLAKE2s is estimated from its BLAKE3 where it is not counted**, and the code and the
+  prose say so. A compression is 10/7 of BLAKE3's in a prime field's gates and natively. Its block
+  in a Flock-style witness is $2^{15}$ bits, which may be conservative.
+- **BitZ's measured times are charged the difference of the native costs** for each compression of
+  its commitment's tree and of its verifier's paths. BitZ is to be measured again with BLAKE2s.
+- **Tanuki starts unticked on the frontier page**, since its figures are stale.
+
+### What was done
+
+- **Every family has configurations under BLAKE2s** at the 128-bit and 147-bit floors. Akita's
+  variants, WHIR, and Plonky3 take the estimated gates and native cost. BitZ, the binary-field
+  family, and Flock-Akita have their own hash as a setting that is in force while a configuration is
+  priced, as a digit's price is.
+- **The page's options select BLAKE2s**, for the configurations shown and for an application's
+  hashes. The 170-bit floor's policy with BLAKE3 is replaced by one with BLAKE2s, and its eight
+  figures on the signature page and the security floors page are requoted.
+- **The page says how BLAKE2s is estimated**, and that the figures that its text quotes are still of
+  configurations with BLAKE3, which the plot does not show.
+
+### What was learnt
+
+- **Under BLAKE2s a merge of BitZ or the binary-field family has about twice the gates**, since the
+  block doubles. Its prover is between 1.6 and 2.8 times its BLAKE3 one, and its decider between 1.2
+  and 1.7 times. BitZ has fewer configurations, since more of its merges are past the measured
+  sizes.
+- **At the 170-bit floor with BLAKE2s, Kishu's merge with zero knowledge is 2.3 million digits**,
+  where it was 1.7 million with BLAKE3. Its commitments are 15% cheaper than with BLAKE2b-384, where
+  they were 39% cheaper.
+- **The new zero-knowledge configurations of Akita's own fields are all past the longest measured
+  opening.** They have no transaction prover.
+- **The differences between the two hashes beyond their rounds do not change a cost in the model.**
+  - A message's compressions are counted for each hash as it is specified. BLAKE2s is sequential, a
+    compression for each 64 bytes. BLAKE3 has a parent compression for each chunk of a long message.
+    A transcript under BLAKE3 is a chain of keyed calls, a compression a block, which is BLAKE2s's
+    own count.
+  - A tree's node is one compression with either, and a leaf is a compression for each 64 bytes.
+  - The model uses BLAKE3's extendable output nowhere.
+  - A domain separator costs nothing with either. BLAKE3 takes one as a key of 32 bytes. BLAKE2s has
+    8 bytes of personalization and 8 of salt, and its tree parameters, which have a node's depth and
+    offset. A longer constant separator is a first block, and the state after it is a constant in a
+    circuit.
+  - A direct count by the model's method for BLAKE3, 80 quarter-rounds at 262 gates and 256 gates of
+    output, is 21,216 gates for a BLAKE2s compression. The estimate by the rounds' ratio is 21,286.
+- **The requoting is a re-derivation and not a substitution.** A figure in the text is of a
+  particular configuration, such as a step of $2^{21}$ digits, and under BLAKE2s that configuration
+  may not exist. With the model's baseline switched, it stops at the first such figure.
+
+### What is open
+
+- **The text's figures under BLAKE2s.** The model has 230 uses of the BLAKE3 policy in the code of
+  its figures, and the prose has 129 figures and 18 guards that are named for BLAKE3. Each claim is
+  to be derived again.
+- **The commitment tree's hash.** Its page specifies BLAKE3 in its keyed mode, at every floor, with
+  its reasons. Whether it becomes BLAKE2s, and how the pool, the level, and the position are then
+  encoded, is a decision about the protocol.
+- **BitZ measured with BLAKE2s.**
+- **The model's BLAKE3 configurations** are still made and are in the page's data, for the text's
+  figures and the page's self-check.
+
+### Next
+
+The text's figures under BLAKE2s, a section at a time. Then as in the entries above.
