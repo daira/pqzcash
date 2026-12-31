@@ -302,6 +302,7 @@ code { font-family: var(--mono); font-size: 0.92em; }
       <div id="hashesgroup">
       <label><input type="radio" name="hashes" value="matching" checked id="hashesmatching"> conventional hashes matching the selected floor only</label>
       <label><input type="radio" name="hashes" value="blake2s" id="hashesblake2s"> conventional hashes only (BLAKE2s)</label>
+      <label><input type="radio" name="hashes" value="blake3" id="hashesblake3"> BLAKE3 in place of BLAKE2s, for comparison</label>
       <label><input type="radio" name="hashes" value="poseidon" id="hashesposeidon"> arithmetic hashes allowed (Poseidon 1.1)</label>
       </div>
       <hr class="sep">
@@ -351,7 +352,7 @@ code { font-family: var(--mono); font-size: 0.92em; }
   merge gates; the atoms that the merge circuit absorbs; the decider's verification work; the prover
   work for a whole transaction; the accumulator's memory; or the peak memory of a fuse. The
   hash-based families' rate and grinding, the security floor, zero knowledge, and the hashes allowed in
-  circuits (conventional ones that match the floor, BLAKE2s at every floor, or Poseidon 1.1 too)
+  circuits (conventional ones that match the floor, BLAKE2s at every floor, BLAKE3 for comparison, or Poseidon 1.1 too)
   are selectable. The WHIR-type and Plonky3
   families start unticked in the families list, since Akita beats them on every measure and their
   many configurations crowd the picture. Tanuki starts unticked as well, since its figures are
@@ -1473,7 +1474,8 @@ code { font-family: var(--mono); font-size: 0.92em; }
     1.1, rather than its default Poseidon2, and at 128 proven bits rather than the roughly 100
     conjectured bits its deployments target.</li>
     <li><strong>Hashes in circuits:</strong> conventional ones that match the selected floor, the
-    default; conventional only (BLAKE2s); or arithmetic allowed (Poseidon 1.1). The
+    default; conventional only (BLAKE2s); BLAKE3 in place of BLAKE2s, for comparison; or arithmetic
+    allowed (Poseidon 1.1). The
     <a href="#hashes-in-circuits">Hashes section</a> below says what each changes.</li>
   </ul>
   <p>The marker shape says what a configuration needs beyond its family. A circle needs parameter
@@ -1845,8 +1847,9 @@ code { font-family: var(--mono); font-size: 0.92em; }
   times are with BLAKE3. So each compression of its commitment's tree, and of its verifier's
   paths, is charged the difference of the two native costs. BitZ has not been measured with
   BLAKE2s.</p>
-  <p>The figures that this page's text quotes are of configurations with BLAKE3, except where
-  a sentence names BLAKE2s. The plot does not show those configurations.</p>
+  <p>BLAKE3 is kept as a comparison. The option "BLAKE3 in place of BLAKE2s, for comparison" shows
+  the configurations with BLAKE3 at the 128‑ and 147‑bit floors. The figures that this page's
+  text quotes are still of those configurations, except where a sentence names BLAKE2s.</p>
   <p>The default also asks that the conventional hash match the security floor. At those two floors
   BLAKE2s does. At <span class="noteref" data-note="security-floors" data-section="#the-170-bit-floor">the 170‑bit floor</span> the hash is BLAKE2b-384, or SHA3-384
   where its box is ticked, for the merge's transcript and for the hashes that this study chooses in
@@ -2500,10 +2503,12 @@ function selected() {
   const hashLevel = +document.querySelector('input[name=hashlevel]:checked').value;
   const grind = document.getElementById('grind').value;
   const hashes = hashesChoice();
+  // BLAKE2s is the conventional hash; BLAKE3 is shown in its place where that is chosen, for comparison.
+  const conventional = hashes === 'blake3' ? 'blake3' : 'blake2s';
   const level3 = level3Policy(hashes);
   return DATA.points.filter(p => fams.includes(p.family) && (p.step_rank === null || stepRanks.includes(Math.floor(p.step_rank)))    && (p.packing === null || packings.includes(p.packing ? 'packed' : 'today')) && (!paramsOnly || p.change === 'none')
     && (p.zk === null || p.zk === zk) && (p.floor === null || !p.pq || p.floor === (hashBased(p.family) ? hashLevel : floor))
-    && (!p.pq || p.hashes === 'any' || p.hashes === 'blake2s' || p.hashes === level3 || (hashes === 'poseidon' && p.hashes === 'poseidon'))  // the option adds the Poseidon-priced configurations to the BLAKE2s ones; the 170-bit floor's configurations are under one of its policies alone
+    && (!p.pq || p.hashes === 'any' || p.hashes === conventional || p.hashes === level3 || (hashes === 'poseidon' && p.hashes === 'poseidon'))  // the option adds the Poseidon-priced configurations to the BLAKE2s ones; the 170-bit floor's configurations are under one of its policies alone
     && (p.grind === undefined || p.grind === null || String(p.grind) === grind));
 }
 const hashesChoice = () => document.querySelector('input[name=hashes]:checked').value;
@@ -3243,7 +3248,7 @@ function render() {
   // masked prover extra).
   // The policy for a configuration with no hashing of its own. Those are at the two lower
   // floors, where a hash that matches the floor is BLAKE2s.
-  const txPolicy = hashesChoice() === 'poseidon' ? 'poseidon' : 'blake2s';
+  const txPolicy = hashesChoice() === 'poseidon' ? 'poseidon' : hashesChoice() === 'blake3' ? 'blake3' : 'blake2s';
   // The PCD header is the application's choice and applies to every configuration alike: the
   // configurations are priced without one, and the selected header adds its elements at 64 bytes
   // each. A Tachyon transaction or the recovery circuit forces Tachyon's nine; the radio is greyed
