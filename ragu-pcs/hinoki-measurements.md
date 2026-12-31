@@ -549,6 +549,65 @@ to $2^{17}$ words, the IronwoodJoinSplit's proof
 takes <!--fig:zakura_layout_verify_pct-->11<!--/fig-->% longer to verify and
 is <!--fig:zakura_layout_proof_pct-->3<!--/fig-->% smaller.
 
+### A statement's time from its relation
+
+The prototype compiles a statement to a relation: a witness of bits, equations over Pallas that are
+sums of products, and a binary relation of gates on further bits. One of the patches prints a
+statement's counts of these. The table has them for the statements that this section times with
+BLAKE2s and 32 levels.
+
+<table>
+<thead><tr><th>Statement</th><th>Words</th><th>Witness bits</th><th>Bits of the binary relation</th><th>Products over Pallas</th></tr></thead>
+<tbody><!--fig:zakura_relation_rows-->
+<tr><td>IronwoodJoinSplit, 2×2</td><td style="text-align: right">30,916</td><td style="text-align: right">3,792,238</td><td style="text-align: right">1,578,798</td><td style="text-align: right">37,522</td></tr>
+<tr><td>IronwoodJoinSplit, 5×5</td><td style="text-align: right">69,332</td><td style="text-align: right">8,686,201</td><td style="text-align: right">3,720,249</td><td style="text-align: right">84,889</td></tr>
+<tr><td>IronwoodJoinSplit, 7×7</td><td style="text-align: right">94,880</td><td style="text-align: right">11,948,843</td><td style="text-align: right">5,147,883</td><td style="text-align: right">116,467</td></tr>
+<tr><td>With Bonsai Lite auth, 2×2</td><td style="text-align: right">61,776</td><td style="text-align: right">7,730,356</td><td style="text-align: right">5,517,997</td><td style="text-align: right">37,534</td></tr>
+<tr><td>With Bonsai Lite auth, 5×5</td><td style="text-align: right">100,352</td><td style="text-align: right">12,649,949</td><td style="text-align: right">7,659,988</td><td style="text-align: right">84,901</td></tr>
+<tr><td>With Bonsai Lite auth, 7×7</td><td style="text-align: right">125,697</td><td style="text-align: right">15,886,961</td><td style="text-align: right">9,087,082</td><td style="text-align: right">116,479</td></tr>
+<tr><td>OrchardRecovery</td><td style="text-align: right">34,525</td><td style="text-align: right">4,243,856</td><td style="text-align: right">2,144,430</td><td style="text-align: right">46,028</td></tr>
+<tr><td>SaplingRecovery</td><td style="text-align: right">51,932</td><td style="text-align: right">6,488,678</td><td style="text-align: right">1,803,018</td><td style="text-align: right">130,478</td></tr><!--/fig--></tbody>
+</table>
+
+A proof's time follows the binary relation's bits, the products over Pallas, and the layout's words.
+A least-squares fit was made of this section's <!--fig:zakura_fit_points-->20<!--/fig--> times with
+BLAKE2s and 32 levels. It
+is <!--fig:zakura_fit_constant_ms-->33<!--/fig--> ms, <!--fig:zakura_fit_binary_bit_ns-->28<!--/fig--> ns
+for each bit of the binary relation, <!--fig:zakura_fit_product_us-->1.6<!--/fig--> µs for each
+product over Pallas, and <!--fig:zakura_fit_layout_us_fold8-->2.6<!--/fig--> µs
+or <!--fig:zakura_fit_layout_us_fold16-->2.5<!--/fig--> µs for each word of the layout, with a
+second fold of 8 or of 16. <!--guard:zakura_time_fit_within_tolerance:a05313-->It returns each of
+those times within 5%.<!--/guard--> The worst is <!--fig:zakura_fit_worst_pct-->4.2<!--/fig-->% out.
+OrchardRecovery is <!--fig:zakura_fit_orchard_low_pct-->4.0<!--/fig-->% low by the fit, and
+SaplingRecovery is <!--fig:zakura_fit_sapling_low_pct-->4.2<!--/fig-->% low.
+
+The witness's bits outside the binary relation have no term of their own. In these statements they
+move with the products. <!--guard:zakura_fit_other_bits_negative:42641d-->A term for them comes out
+with a negative rate.<!--/guard-->
+
+So a statement's words do not give its time. SaplingRecovery
+has <!--fig:zakura_sapling_products_x-->3.5<!--/fig--> times the products of the 2×2
+IronwoodJoinSplit. Bonsai Lite auth is the other case: at 2 notes it
+adds <!--fig:zakura_auth_binary_bits-->3.94 million<!--/fig--> bits to the binary relation
+and <!--fig:zakura_auth_products-->12<!--/fig--> products.
+
+A join-split's counts grow evenly with its
+notes. <!--guard:zakura_join_split_counts_linear:d1b210-->For either kind, the products and the
+binary relation's bits at 7 notes are within 0.1% of the line through those at 2 and at 5
+notes.<!--/guard--> So the fit prices the sizes between the ones that were timed, each at the layout
+that it lands in:
+
+| | 3×3 | 4×4 | 6×6 |
+|---|---|---|---|
+| IronwoodJoinSplit | <!--fig:zakura_estimate_plain_3-->353 ms in $2^{16}$<!--/fig--> | <!--fig:zakura_estimate_plain_4-->398 ms in $2^{16}$<!--/fig--> | <!--fig:zakura_estimate_plain_6-->659 ms in $2^{17}$<!--/fig--> |
+| With Bonsai Lite auth | <!--fig:zakura_estimate_with_3-->616 ms in $2^{17}$<!--/fig--> | <!--fig:zakura_estimate_with_4-->661 ms in $2^{17}$<!--/fig--> | <!--fig:zakura_estimate_with_6-->751 ms in $2^{17}$<!--/fig--> |
+
+These are estimates, where the tables above are measurements. The fit is of one hash, one depth, one
+worker, and these two opening profiles. A statement that is not built has no counts, so it is not
+priced here. The [rates](#rates) and the [estimates of other circuits](#estimating-another-circuit)
+earlier on this page are of an earlier revision of the prototype, and are not to be set beside
+these.
+
 ## Checks made at earlier revisions
 
 The study checked its estimates against two archived benchmarks. The first used an IronwoodJoinSplit

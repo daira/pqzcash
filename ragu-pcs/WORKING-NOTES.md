@@ -12222,16 +12222,18 @@ section, and the pages. Then the benchmarks.
   OrchardRecovery, and 98 in SaplingRecovery. So the words that hold arithmetic over Pallas are 61%
   of the 2×2 join-split's, and 95% and 97% of the two recovery statements'. Pricing those words and
   the binary relation's words apart does not close the gap: fitted on the join-splits, it is 14% and
-  26% under. The recovery statements' counts are in no tracked table yet.
+  26% under.
 - **A proof's time at the head follows the binary relation's bits, the products over Pallas, and the
-  layout.** A further patch for the prototype prints a statement's relation by kind, and the eight
+  layout.** An eleventh patch for the prototype prints a statement's relation by kind, and the eight
   measured statements were counted with it, with BLAKE2s and 32 levels. The fit is 33 ms, 28 ns for
   each bit of the binary relation, 1.6 µs for each product over Pallas, and 2.6 µs or 2.5 µs for
   each word of the layout, by the second fold. It returns all twenty measured times within 4.2%. The
   two recovery statements are 4% under. A term for the witness's other bits does not help: with the
   products in, its rate comes out negative. So the recovery statements take longer for their words
-  because they have more products over Pallas for each word, SaplingRecovery most. This is a scratch
-  fit. The patch is not among the tracked ones yet, and the counts are in no tracked table.
+  because they have more products over Pallas for each word, SaplingRecovery most. The fit is in the
+  model, with a guard that it returns each measured time within 5%, and the counts are a tracked
+  table. The measurements page has both, with the fit's prices for the join-splits of 3, 4, and 6
+  notes.
 
   | Statement | Words | Bits | Bits of the binary relation | Products over Pallas |
   |---|---:|---:|---:|---:|
@@ -12254,9 +12256,8 @@ section, and the pages. Then the benchmarks.
   the method, which is to be carried to the head. It is a census of the relation by region, and
   rates for a witness bit, a product over Pallas, and the binary relation. The rates are checked on
   the circuits that are measured. The head's measurements add a term for each word of the layout.
-  The fit above is the form to put in the model, with its counts in a tracked table. Pricing a
-  statement that is not built then needs its counts, by a census of regions or by its gadgets. The
-  census's patches are of an earlier revision of the compiler.
+  The fit above is in the model. Pricing a statement that is not built needs its counts, by a census
+  of regions or by its gadgets. The census's patches are of an earlier revision of the compiler.
 - **The frontier's configurations of Hinoki** are measured at the earlier revisions.
 - **The design that prices the IronwoodJoinSplit with Bonsai Lite auth** allows exactly one
   authorization. Two of its three shared compressions do not hold in the variant above.

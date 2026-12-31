@@ -1,12 +1,16 @@
 #!/usr/bin/env bash
 # Where join-splits of each size land in Hinoki's layouts, in the Zakura repository: the tables
-# of estimates/zakura-sizes.tsv and estimates/zakura-policy-map.tsv. It compiles a key for each
-# size and makes one proof with it, which it verifies. It is a count: nothing here is a timing.
+# of estimates/zakura-sizes.tsv and estimates/zakura-policy-map.tsv. It also counts a
+# statement's relation by kind, for estimates/zakura-relation-counts.tsv. It compiles a key for
+# each statement and makes one proof with it, which it verifies. It is a count: nothing here is
+# a timing.
 #
 #   zakura-sizes.sh build CLONE [VARIANT...]
 #   zakura-sizes.sh count CLONE DIRECTORY [VARIANT...]
 #   zakura-sizes.sh table DIRECTORY > zakura-sizes.tsv
 #   zakura-sizes.sh map CLONE > zakura-policy-map.tsv
+#   zakura-sizes.sh relation CLONE DIRECTORY
+#   zakura-sizes.sh relation-table DIRECTORY > zakura-relation-counts.tsv
 #
 # CLONE is a clone of zakura-core/common at the revision that the regeneration chapter names,
 # with patches/zakura/* applied. The patches add three compiler flags, and with none of them
@@ -31,6 +35,13 @@
 #
 # `map` prints, for each packed length and each of ten profiles, the most occupied words that
 # a policy accepts. A test computes it with the prover's own constructor of a policy.
+#
+# `relation` counts the relation of each statement that the benchmarks time with the
+# repository's own hash and depth: each join-split statement at 2, 5, and 7 notes, and the
+# OrchardRecovery and SaplingRecovery statements. The counts are the witness's bits and where
+# the binary relation starts in them, the equations, the products, and the binary relation's
+# bits, gates, and products. It takes the binaries of `build CLONE blake2s-32`. Its logs go in
+# DIRECTORY/blake2s-32, in a DIRECTORY of their own, and `relation-table` reads them.
 set -uo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
 
@@ -190,6 +201,36 @@ count)
 table)
     python "$here/zakura-sizes.py" table "$2"
     ;;
+relation)
+    clone=$(cd "$2" && pwd)
+    mkdir -p "$3"
+    directory=$(cd "$3" && pwd)
+    variant=blake2s-32
+    mkdir -p "$directory/$variant"
+    cd "$clone/crates/orchard" || exit 1
+    for notes in 2 5 7; do
+        first_fit "$variant" plain "$own_plain" "$notes" || exit 1
+        first_fit "$variant" ijs-with-bonsai-lite "$own_with" "$notes" || exit 1
+    done
+    # A recovery statement has one size, and its own domain size, which is written as 0.
+    for statement in orchard-recovery sapling-recovery; do
+        log=$directory/$variant/$statement.log
+        printf 'sizes variant=%s statement=%s profile=own notes=2 rows=0\n' \
+            "$variant" "$statement" > "$log"
+        env HINOKI_COUNT=1 HINOKI_MASKED_FP64_SAMPLES=0 RAYON_NUM_THREADS=1 \
+            "$clone/target/sizes-$variant/circuit" "--$statement" >> "$log" 2>&1
+        status=$?
+        printf 'sizes status=%s\n' "$status" >> "$log"
+        if [ "$status" -ne 0 ]; then
+            echo "$variant $statement: failed" >&2
+            exit 1
+        fi
+        echo "$variant $statement: counted" >&2
+    done
+    ;;
+relation-table)
+    python "$here/zakura-sizes.py" relation "$2"
+    ;;
 map)
     clone=$(cd "$2" && pwd)
     cd "$clone" || exit 1
@@ -199,7 +240,7 @@ map)
     ;;
 *)
     echo "usage: $0 build CLONE [VARIANT...] | count CLONE DIRECTORY [VARIANT...] |" \
-        "table DIRECTORY | map CLONE" >&2
+        "table DIRECTORY | map CLONE | relation CLONE DIRECTORY | relation-table DIRECTORY" >&2
     exit 2
     ;;
 esac

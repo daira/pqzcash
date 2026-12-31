@@ -2,6 +2,7 @@
 
     python zakura-sizes.py table DIRECTORY > zakura-sizes.tsv
     python zakura-sizes.py map < TEST_OUTPUT > zakura-policy-map.tsv
+    python zakura-sizes.py relation DIRECTORY > zakura-relation-counts.tsv
 
 A row of the first table is one run: a statement of some number of notes, under one opening
 profile, at one domain size of the Halo 2 side. `accepted` says whether a key was compiled and
@@ -16,6 +17,11 @@ The sizes are in packed words of 128 bits. `data_words` is what the statement oc
 `message_end` is that with the pad words, in whole blocks of the final fold, and `views` is
 the number of values that the opening discloses. A proof's size varies a little from run to
 run, with the positions that are queried.
+
+A row of the third table is a statement's relation by kind, from a run that was accepted.
+`bits` is the witness's bits, of which those from `binary_start` on are the binary relation's.
+`products` is the products of the equations over the field, and `rows` and `advice_len` are of
+the Halo 2 side. `final_lanes` is the first fold of 16 times the opening's second fold.
 """
 
 import pathlib
@@ -96,6 +102,62 @@ def table(directory):
         print("\t".join(row))
 
 
+RELATION_COLUMNS = (
+    "hash",
+    "levels",
+    "statement",
+    "notes",
+    "packed_log",
+    "data_words",
+    "final_lanes",
+    "bits",
+    "binary_start",
+    "equations",
+    "products",
+    "bit_products",
+    "slots",
+    "rows",
+    "advice_len",
+    "binary_bits",
+    "binary_gates",
+    "binary_products",
+)
+RELATION_STATEMENTS = (*STATEMENTS, "orchard-recovery", "sapling-recovery")
+LANES = re.compile(
+    r"count policy packed_log=(\d+) data_words=(\d+) message_end=\d+ final_lanes=(\d+) "
+)
+RELATION = re.compile(r"count relation ((?:\w+=\d+ ?)+)")
+
+
+def relation(directory):
+    logs = sorted(pathlib.Path(directory).glob("*/*.log"))
+    assert logs, f"{directory}: no logs"
+    rows = []
+    for log in logs:
+        text = log.read_text(errors="replace")
+        head, status = HEAD.match(text), STATUS.search(text)
+        assert head and status, f"{log}: not a complete log of zakura-sizes.sh"
+        hash_name, levels, statement, _, notes, _ = head.groups()
+        if status.group(1) != "0":
+            # A domain size with too few rows, after which the next size was tried.
+            assert "NotEnoughRowsAvailable" in text, f"{log}: a run that failed"
+            continue
+        assert f"hash suite {hash_name}\n" in text, f"{log}: another hash than {hash_name}"
+        policies, relations = set(LANES.findall(text)), set(RELATION.findall(text))
+        assert len(policies) == 1 and len(relations) == 1, f"{log}: not one policy and relation"
+        counts = dict(item.split("=") for item in relations.pop().split())
+        packed_log, data_words, final_lanes = policies.pop()
+        counts.update(packed_log=packed_log, data_words=data_words, final_lanes=final_lanes)
+        key = (RELATION_STATEMENTS.index(statement), int(notes))
+        rows.append(
+            (key, (hash_name, levels, statement, notes, *(counts[c] for c in RELATION_COLUMNS[4:])))
+        )
+    assert len({key for key, _ in rows}) == len(rows), f"{directory}: a statement counted twice"
+    print("\t".join(RELATION_COLUMNS))
+    for _, row in sorted(rows):
+        print("\t".join(row))
+
+
 def policy_map(lines):
     # The test prints its first line after its own name, on one line.
     rows = [line.split("map\t", 1)[1].rstrip("\n") for line in lines if "map\t" in line]
@@ -108,5 +170,7 @@ if __name__ == "__main__":
         table(sys.argv[2])
     elif sys.argv[1] == "map":
         policy_map(sys.stdin)
+    elif sys.argv[1] == "relation":
+        relation(sys.argv[2])
     else:
         sys.exit(__doc__)

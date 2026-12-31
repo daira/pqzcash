@@ -1,7 +1,7 @@
 From 56e3717d21f7ee087ec0e12749a0132ee4b2f7f3 Mon Sep 17 00:00:00 2001
 From: Daira-Emma Hopwood <daira@jacaranda.org>
 Date: Sat, 26 Dec 2026 21:35:05 +0000
-Subject: [PATCH 06/10] test(orchard): time the payment statement
+Subject: [PATCH 06/11] test(orchard): time the payment statement
 
 Two ignored tests prove payments of two and of five notes. They print
 what the circuit benchmark's Recovery mode prints, so that a payment

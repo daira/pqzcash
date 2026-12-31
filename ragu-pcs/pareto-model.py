@@ -4229,7 +4229,21 @@ OP_NOUNS = {  # an operation in a table's cell: one of it, and several
     Op.CIPHERTEXT_LEAF: ("hash of the leaf", "hashes of leaves"),
     Op.CIPHERTEXT_RHO_LEAF: ("hash of the leaf", "hashes of leaves"),
 }
-NUMBER_WORDS = ("no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten")
+NUMBER_WORDS = (
+    "no",
+    "one",
+    "two",
+    "three",
+    "four",
+    "five",
+    "six",
+    "seven",
+    "eight",
+    "nine",
+    "ten",
+    "eleven",
+    "twelve",
+)
 
 
 def ops_text(part, notes):
@@ -8187,6 +8201,130 @@ def zakura_layout_bench(name):
 ZAKURA_BENCH = zakura_bench("zakura-bench.tsv")
 ZAKURA_IJS_WITH_BONSAI_LITE_BENCH = zakura_bench("zakura-ijs-with-bonsai-lite-bench.tsv")
 ZAKURA_LAYOUT_BENCH = zakura_layout_bench("zakura-layout-bench.tsv")
+# A statement's relation by kind (scripts/zakura-sizes.sh relation), for the statements that the
+# benchmarks time with BLAKE2s and 32 levels: the witness's bits, the products of its equations
+# over Pallas, and the binary relation's bits, with what the opening's policy has for it.
+ZAKURA_FIRST_FOLD = 16
+ZAKURA_RELATION = {}
+with (HERE / "estimates" / "zakura-relation-counts.tsv").open() as f:
+    for _r in csv.DictReader(f, delimiter="\t"):
+        assert (_r["hash"], _r["levels"]) == ("blake2s", "32"), _r
+        ZAKURA_RELATION[_r["statement"], int(_r["notes"])] = {
+            k: int(v) for k, v in _r.items() if k not in ("hash", "levels", "statement", "notes")
+        }
+for (_statement, _notes), _row in ZAKURA_RELATION.items():
+    _row["second_fold"], _rest = divmod(_row["final_lanes"], ZAKURA_FIRST_FOLD)
+    assert _rest == 0, (_statement, _notes)
+    if _statement in ZAKURA_PROFILE:
+        # The same statement as the table of sizes has, under its own profile.
+        _sized = ZAKURA_SIZES[_statement, "blake2s", 32, ZAKURA_PROFILE[_statement], _notes]
+        assert (_row["packed_log"], _row["data_words"]) == (
+            _sized["packed_log"],
+            _sized["data_words"],
+        ), (_statement, _notes)
+        assert _row["second_fold"] == 1 << int(ZAKURA_PROFILE[_statement].split(",")[1])
+
+
+def least_squares(rows, values):
+    """The coefficients that fit `values` to `rows` with the least sum of squared errors, by
+    the normal equations, which are solved by elimination with pivoting."""
+    n = len(rows[0])
+    a = [
+        [sum(r[i] * r[j] for r in rows) for j in range(n)]
+        + [sum(r[i] * v for r, v in zip(rows, values))]
+        for i in range(n)
+    ]
+    for i in range(n):
+        pivot = max(range(i, n), key=lambda k: abs(a[k][i]))
+        a[i], a[pivot] = a[pivot], a[i]
+        for k in range(i + 1, n):
+            factor = a[k][i] / a[i][i]
+            a[k] = [x - factor * y for x, y in zip(a[k], a[i])]
+    x = [0.0] * n
+    for i in reversed(range(n)):
+        x[i] = (a[i][n] - sum(a[i][j] * x[j] for j in range(i + 1, n))) / a[i][i]
+    return x
+
+
+# A proof's time at the head is fitted by a constant, the binary relation's bits, the products
+# over Pallas, and the layout's words, at a rate for each second fold. The columns are in
+# millions of bits, millions of products, and thousands of words, so that the fit's
+# coefficients are milliseconds for those. `other_bits` adds a column for the witness's bits
+# outside the binary relation, to show that it does not belong.
+def zakura_time_columns(counts, layout_words, fold, other_bits=False):
+    return (
+        1.0,
+        counts["binary_bits"] / 1e6,
+        counts["products"] / 1e6,
+        layout_words / 1e3 if fold == 8 else 0.0,
+        layout_words / 1e3 if fold == 16 else 0.0,
+        *((counts["binary_start"] / 1e6,) if other_bits else ()),
+    )
+
+
+def zakura_time_points():
+    """Every time measured with BLAKE2s and 32 levels: a label, the statement's counts, its
+    layout's words, its second fold, and the mean time in milliseconds."""
+    points = []
+    for table in (ZAKURA_BENCH, ZAKURA_IJS_WITH_BONSAI_LITE_BENCH):
+        for (statement, notes, hash_name, levels), row in table.items():
+            if (hash_name, levels) != ("blake2s", 32):
+                continue
+            counts = ZAKURA_RELATION[ZAKURA_BENCH_STATEMENT.get(statement, statement), notes]
+            assert int(row["packed_words"]) == 1 << counts["packed_log"], (statement, notes)
+            points.append(
+                (
+                    (statement, notes),
+                    counts,
+                    int(row["packed_words"]),
+                    counts["second_fold"],
+                    float(row["prove_mean_ms"]),
+                )
+            )
+    for (statement, fold, k), row in ZAKURA_LAYOUT_BENCH.items():
+        counts = ZAKURA_RELATION[ZAKURA_BENCH_STATEMENT[statement], 2]
+        points.append(((statement, 2), counts, 1 << k, fold, float(row["prove_mean_ms"])))
+    return points
+
+
+ZAKURA_TIME_POINTS = zakura_time_points()
+ZAKURA_TIME_FIT = least_squares(
+    [zakura_time_columns(c, w, f) for _, c, w, f, _ in ZAKURA_TIME_POINTS],
+    [ms for *_, ms in ZAKURA_TIME_POINTS],
+)
+assert all(rate > 0 for rate in ZAKURA_TIME_FIT), ZAKURA_TIME_FIT
+ZAKURA_TIME_FIT_WITH_OTHER_BITS = least_squares(
+    [zakura_time_columns(c, w, f, other_bits=True) for _, c, w, f, _ in ZAKURA_TIME_POINTS],
+    [ms for *_, ms in ZAKURA_TIME_POINTS],
+)
+ZAKURA_TIME_TOLERANCE = 0.05
+
+
+def zakura_estimate_ms(counts, layout_words, fold):
+    """A proof's time by the fit, in milliseconds, synthesis and proof together."""
+    return sum(
+        rate * column
+        for rate, column in zip(ZAKURA_TIME_FIT, zakura_time_columns(counts, layout_words, fold))
+    )
+
+
+def zakura_time_residuals():
+    """Each measured time's estimate over it, less one, by the point's statement."""
+    residuals = {}
+    for key, counts, layout_words, fold, ms in ZAKURA_TIME_POINTS:
+        residuals.setdefault(key, []).append(
+            zakura_estimate_ms(counts, layout_words, fold) / ms - 1
+        )
+    return residuals
+
+
+def zakura_join_split_counts(statement, notes):
+    """A join-split's counts at a number of notes between those that were counted, which are
+    linear in the notes: the line through the counts at 2 and at 5 notes."""
+    low, high = ZAKURA_RELATION[statement, 2], ZAKURA_RELATION[statement, 5]
+    return {k: low[k] + (high[k] - low[k]) * (notes - 2) // 3 for k in ("binary_bits", "products")}
+
+
 BLAKE2B_BLOCK_BYTES = 128
 HINOKI_RATE_ROWS = [
     r for r in HINOKI_PROFILE_ROWS if all(r[k] == v for k, v in HINOKI_PROFILE.items())
@@ -17574,6 +17712,86 @@ def define_zakura_figures():
     )
     shrink = 1 - int(larger["proof_bytes_median"]) / int(smaller["proof_bytes_median"])
     fig("zakura_layout_proof_pct", f"{shrink * 100:.0f}")
+
+    # A statement's time from its relation: the counts, the fit, and what the fit returns.
+    titles = {
+        plain: "IronwoodJoinSplit",
+        auth: "With Bonsai Lite auth",
+        "orchard-recovery": "OrchardRecovery",
+        "sapling-recovery": "SaplingRecovery",
+    }
+
+    def right(cell):
+        return f'<td style="text-align: right">{cell}</td>'
+
+    relation_rows = []
+    for (statement, notes), row in ZAKURA_RELATION.items():
+        size = f", {notes}×{notes}" if statement in ZAKURA_PROFILE else ""
+        cells = (row["data_words"], row["bits"], row["binary_bits"], row["products"])
+        relation_rows.append(
+            f"<tr><td>{titles[statement]}{size}</td>"
+            + "".join(right(fmt(c)) for c in cells)
+            + "</tr>"
+        )
+    fig("zakura_relation_rows", "\n" + "\n".join(relation_rows))
+    constant, binary_bit, product, layout_8, layout_16 = ZAKURA_TIME_FIT
+    fig("zakura_fit_points", len(ZAKURA_TIME_POINTS))
+    fig("zakura_fit_constant_ms", f"{constant:.0f}")
+    fig("zakura_fit_binary_bit_ns", f"{binary_bit:.0f}")  # ms a million bits is ns a bit
+    fig("zakura_fit_product_us", f"{product / 1000:.1f}")
+    fig("zakura_fit_layout_us_fold8", f"{layout_8:.1f}")  # ms a thousand words is µs a word
+    fig("zakura_fit_layout_us_fold16", f"{layout_16:.1f}")
+    residuals = zakura_time_residuals()
+    worst = max(abs(r) for rs in residuals.values() for r in rs)
+    fig("zakura_fit_worst_pct", f"{worst * 100:.1f}")
+    guard(
+        "zakura_time_fit_within_tolerance",
+        "The fit returns each measured time within 5%.",
+        ZAKURA_TIME_TOLERANCE == 0.05 and worst < ZAKURA_TIME_TOLERANCE,
+    )
+    for statement in ("orchard-recovery", "sapling-recovery"):
+        (residual,) = residuals[statement, 2]
+        assert residual < 0, statement
+        fig(f"zakura_fit_{statement.split('-')[0]}_low_pct", f"{-residual * 100:.1f}")
+    guard(
+        "zakura_fit_other_bits_negative",
+        "With a term for the witness's bits outside the binary relation, that term's rate "
+        "comes out negative.",
+        ZAKURA_TIME_FIT_WITH_OTHER_BITS[-1] < 0,
+    )
+    counts_2, counts_auth = ZAKURA_RELATION[plain, 2], ZAKURA_RELATION[auth, 2]
+    fig(
+        "zakura_sapling_products_x",
+        f"{ZAKURA_RELATION['sapling-recovery', 2]['products'] / counts_2['products']:.1f}",
+    )
+    fig(
+        "zakura_auth_binary_bits",
+        millions(counts_auth["binary_bits"] - counts_2["binary_bits"], 3),
+    )
+    fig("zakura_auth_products", counts_auth["products"] - counts_2["products"])
+    guard(
+        "zakura_join_split_counts_linear",
+        "A join-split's products and its binary relation's bits at 7 notes are within 0.1% of "
+        "the line through those at 2 and at 5 notes, for each of the two statements.",
+        all(
+            abs(zakura_join_split_counts(statement, 7)[k] / ZAKURA_RELATION[statement, 7][k] - 1)
+            < 0.001
+            for statement in (plain, auth)
+            for k in ("binary_bits", "products")
+        ),
+    )
+    # The sizes between those that were timed, at the layouts that the count of sizes has.
+    for short_name, statement in (("plain", plain), ("with", auth)):
+        fold = ZAKURA_RELATION[statement, 2]["second_fold"]
+        for notes in (3, 4, 6):
+            sized = ZAKURA_SIZES[statement, *blake2s, ZAKURA_PROFILE[statement], notes]
+            estimate = zakura_estimate_ms(
+                zakura_join_split_counts(statement, notes), 1 << sized["packed_log"], fold
+            )
+            fig(
+                f"zakura_estimate_{short_name}_{notes}",
+                f"{estimate:.0f}\u00a0ms in {tex_pow2(sized['packed_log'])}",
+            )
 
 
 define_zakura_figures()
