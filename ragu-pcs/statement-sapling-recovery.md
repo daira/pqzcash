@@ -490,6 +490,12 @@ graph BT
   non-canonical encoding of $\mathsf{pk_d}$ in the plaintext of an outgoing ciphertext, which a
   decryption has to reject. That case does not arise here. The statement does not read an outgoing
   ciphertext, and it computes $\mathsf{pk_d}$ from $\mathsf{ivk}_i$ and $\mathsf{g_d}_i$.
+- **Small-order points.** The Spend statement checks that $\mathsf{g_d}$ and $\mathsf{ak}$ are not
+  of small order. Here $\mathsf{ak}$ is not, since $\mathsf{ask}$ is not zero, and $\mathsf{g_d}$ is
+  not, since $\mathsf{DiversifyHash^{Sapling}}$ gives a point of the subgroup of prime order other
+  than the identity. $\mathsf{epk}$ is not either, by a consensus rule: § 4.5 of the specification
+  requires that an Output description's $\mathsf{cv}$ and $\mathsf{epk}$ are not of small order, and
+  the ephemeral key in a leaf is an Output description's.
 - **Decryption.** The shared secret, the key derivation, and one ChaCha20 block give the 52 bytes
   that encode the note, as under [The mechanism](#the-mechanism).
 - **The diversified base.** $\mathsf{g_d}$ is computed from the plaintext's diversifier. If it were
@@ -657,10 +663,6 @@ The counts are first ones, and several rest on choices that are not final:
   argument for the binding of note commitments, with decryption under a fresh key in the place of
   its hash, and the ChaCha permutation modelled directly, since an adversary knows and can influence
   the key. Before any argument, more attempts to break the mechanism.
-- **Small-order points.** The Spend statement checks that $\mathsf{g_d}$ and $\mathsf{ak}$ are not
-  of small order. Here $\mathsf{ak}$ is not, since $\mathsf{ask}$ is not zero, and $\mathsf{g_d}$ is
-  not, since $\mathsf{DiversifyHash^{Sapling}}$ gives a point of the subgroup of prime order other
-  than the identity. What this statement needs of $\mathsf{epk}$ is not worked out.
 - **Should the lead byte be constrained to be consistent with $\mathsf{pos}$?** That is possible
   because we know which positions are before and after Canopy activation. (In the "grace period", as
   extended by wallet implementations at the time, both lead bytes can be allowed.) This constraint
