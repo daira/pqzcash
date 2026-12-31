@@ -12578,3 +12578,55 @@ The five claims, and that part's figures. Then the rest of the text's figures.
 ### Next
 
 On the switch's branch, the five claims and the rest of the text's figures.
+
+## 2026-12-31, carried over: three decisions, and points of 25 to 28 December that these notes did not have
+
+### Decided (the user)
+
+- **The chained value commitments, and authorization by $t$ of 2 keys, come in a pull request after
+  zcash/pqzcash#99.**
+- **Zoodles' epoch nullifier with BLAKE2s has the nullifier key and rho as its message, and the
+  epoch in the personalization.** The message is 64 bytes, which is one compression. The question
+  had been open since 25 December.
+- **A statement that allows both authorizations is not described with the word "alone".** That word
+  is for a statement with the signature's route only. Decided on 27 December.
+
+### What was done
+
+- **The model has that message for the epoch nullifier under BLAKE2s.** Its count was one
+  compression already, of rho and the epoch with the key in no block, as under BLAKE3's keyed mode.
+  No figure moved. The Zoodles messages page says how the nullifier is keyed with BLAKE2s.
+- **The SaplingRecovery page has its small-order points among the reasons for its conditions**, and
+  not among what is not settled. The security sketch's list of what is open loses them too.
+
+### What was learnt
+
+- **A consensus rule keeps a Sapling ephemeral key of small order off the chain.** § 4.5 of the
+  protocol specification requires that an Output description's $\mathsf{cv}$ and $\mathsf{epk}$
+  are not of small order. The SaplingRecovery page had said that what the statement needs of
+  $\mathsf{epk}$ was not worked out.
+- **One message is most of what Hinoki's transcript absorbs.** A proof of the 2×2 IronwoodJoinSplit
+  absorbs about 1.74 Mbytes. The opening's weight vector alone is 1,638,400 bytes: 25 bytes for each
+  of the $2^{16}$ packed words, which are 16 of the word's value and 9 of framing. The verifier
+  absorbs the same. This was read on 26 December, at an earlier revision of Zakura Common than the
+  model's.
+- **A route that a proof does not take keeps its hashes in the statement**, so that the two cases
+  cannot be told apart. What can be saved is in generating the witness: those hashes' inputs are
+  fixed, so their trace is computed once. Settled with the user on 26 and 31 December.
+- **Zakura Common is licensed as MIT or Apache-2.0, as this repository is.** The tracked patches of
+  it are derived from its sources, and are under the same terms.
+
+### What is open
+
+- **The Zoodles messages page's table has no column for BLAKE2s.** It comes with the requoting of
+  that page.
+- **Whether the long transcript message costs the prover anything that matters.** It is not
+  measured. The user expects that it does not. A side hash for the messages that are expected to be
+  long would be the remedy. No issue is filed for it.
+- **Whether a conventional assumption can stand in for the model of the ChaCha20 block.** A
+  reduction to the block's security as a pseudorandom function does not go through as it stands,
+  since the adversary sees the key. This is not looked into further.
+
+### Next
+
+As in the entry above. These points do not change its order.
