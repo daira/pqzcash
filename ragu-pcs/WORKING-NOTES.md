@@ -11963,6 +11963,174 @@ The list of the entry above, with one change. Its first item is ZIP 2005's updat
 model: `derivation` in place of `use_qsk`, and the route for `BONSAI_LITE`. The framing in its third
 item is settled by this entry, and the pricing design is still to be confirmed.
 
+## 2026-12-29: SaplingRecovery over Jubjub's base field, the layout's step, and what an estimate of Hinoki has to show
+
+### Decided (the user)
+
+- **SaplingRecovery could be proved over Jubjub's base field.** It is a proof of its own, so Hinoki
+  could be instantiated over that field for it, and Jubjub's arithmetic would be native. This is an
+  idea to price, and nothing is decided. The model is to have the code that counts it, and a second
+  SaplingRecovery application that assumes native constraints over Jubjub "when the proof system can
+  be run that way".
+- **Hinoki is to have estimates for circuits that are not built, beside its measurements.** "The
+  fact that the model of Hinoki only includes measurements and not estimates for other circuits is a
+  hindrance, given that only a small number of circuits are implemented." Mixing the two raises a
+  question of comparability, which is met if the frontier page's popup says which a configuration
+  is.
+- **A measured circuit that is a variant of its specified statement is checked against an
+  estimate.** The page shows the estimated performance of the statement as specified. The estimator
+  is also run on the circuit that was measured, and the two have to match within a tolerance, or the
+  gap is documented.
+- **The Montgomery form would gain little for Jubjub's scalar multiplications**: "it doesn't change
+  the rank, with or without the change to use the native Jubjub base field". Its exceptional cases
+  would also have to be proved not to occur.
+- **A circuit enforces the type that its statement specifies for each input**, primary or auxiliary,
+  and canonicity wherever a representation as bits or bytes is used. Below the statement's level of
+  abstraction, an implementation is free in how it represents its witness.
+- **The study's pin of the Zakura repository is to move to the prototype's head**: "ten patches are
+  not hard to rebase. We need to update and remeasure anyway".
+
+### What was done
+
+- **zcash/pqzcash#139 is filed**, on the step in the prover's time at a layout's boundary. It gives
+  three routes round the step: floating the rate at a crossing; a grid with as many columns as are
+  occupied, which the prototype partly has; and several codewords of different lengths. It notes
+  that a binary field does not allow a domain of three times a power of two.
+- **The fv-preflight skill has a subsection on the inputs of a circuit**, on a branch of its own,
+  with three places generalized from Clean. It has no pull request yet.
+- **A suggestion is posted on zcash/pqzcash#136**, which adds the classical random-oracle caveats to
+  the query-bounded bounds. The user reviewed that pull request and found no problem.
+- **zcash/pqzcash#82 is retitled** by the user, as "Optimize Jubjub's scalar multiplications in
+  SaplingRecovery". Its body is still the original.
+
+### What was learnt
+
+- **How the prototype holds Jubjub's field over Pallas.** An element is four limbs of 68 bits. A
+  congruence is checked modulo $p$ natively and modulo $2^{272}$ on the limbs, with a quotient of
+  259 bits and two carries of 73 bits.
+- **What a native instantiation leaves open.** Whether the prototype has anything specific to Pallas
+  is not checked. A second instantiation is also one more to verify and to formalize.
+- **Only Hinoki's price changes with a native field.** Kishu, Tanuki, and BitZ price a Jubjub
+  multiplication as a Pallas one already, since both are emulated there.
+- **The prover's step at a layout's boundary is 37% for the 2×2 join-split**, measured at the
+  earlier pin. zakura-core/common#1082 made a proof's size and its queries follow the occupied
+  length, and left the layout a power of two, so the step stays. The model's estimator of Hinoki
+  predicts 9.3% for the same step, since only its commitment term follows the padded length.
+
+**A count of the variants of Jubjub's arithmetic in SaplingRecovery**, by the structure of the
+prototype's gadgets. It is a scratch count that is not in the model, and only the statement's total
+is measured. The statement is 51,931 words at the earlier pin, of which Jubjub's arithmetic is about
+36,000.
+
+| Variant | Jubjub's words | The statement's words | Against the prototype's | Layout |
+|---|---:|---:|---|---|
+| Over Pallas, an addition in four congruences | 33,199 | 49,131 | 5% fewer | $2^{16}$ |
+| Over Pallas, two additions a bit with the gate as it is | 44,613 | 60,545 | 17% more | $2^{16}$ |
+| Over Pallas, Montgomery operations in the windows | 32,424 | 48,356 | 7% fewer | $2^{16}$ |
+| Over Pallas, Montgomery operations in the windows and the fixed sums | 28,442 | 44,374 | 15% fewer | $2^{16}$ |
+| Native, Edwards operations in windows | 9,188 | 25,120 | 52% fewer | $2^{15}$ |
+| Native, two additions a bit with three cells | 9,069 | 25,000 | 52% fewer | $2^{15}$ |
+| Native, two additions a bit with two cells | 7,100 | 23,032 | 56% fewer | $2^{15}$ |
+
+An addition in four congruences takes $d\,u\,v$ as an operand's third coordinate. The Montgomery
+variants are not charged for their exceptional cases. The native variants are not priced in time or
+in proof size.
+
+### What is open
+
+- **Which families can run SaplingRecovery over Jubjub's base field**, and the tolerance for an
+  estimate against a measurement. Both are the user's to say.
+- **The rewrite of zcash/pqzcash#82** from the model's figures.
+- **A reply on zcash/pqzcash#135**, which was read again at its new head.
+
+### Next
+
+The patches' rebase on the prototype's head. Then the model: an estimator of Hinoki for the
+statements that are not built, its check against the ones that are measured, and SaplingRecovery
+over Jubjub's base field as a second application.
+
+## 2026-12-30: the patches rebased on the prototype's head, and designs under discussion for the IronwoodJoinSplit
+
+### Decided (the user)
+
+- **A transaction's IronwoodJoinSplit proofs chain value commitments**, which hides each proof's
+  balance without a homomorphic commitment. Each proof has an input and an output commitment. The
+  output of each but the last is the input of the next. The first input commits to 0 and the last
+  output commits to the pool balance, both with fixed randomness. The running value has the type
+  $\{-\mathsf{MAX\_MONEY}\,..\,\mathsf{MAX\_MONEY}\}$. Each proof checks that its output is its
+  input plus its own balance over the integers, so the number of proofs needs no limit. A statement
+  is written with such types, and is not fully specified until their encodings as inputs are given.
+- **The order of work**: finish the pull request that moves the Zakura measurements, "and then make
+  another one that adds the value commitments to the current IronwoodJoinSplit (they are needed
+  anyway), and adds another page exploring variations".
+
+### Under discussion, and not decided
+
+- **Whether the 2×2 size is needed at all.** "Hinoki proving is really very efficient, and we may
+  not need the 2×2 case at all. That would simplify things."
+- **A separate spending key for each input**, where no Bonsai Lite signature is used. The
+  $\mathsf{PRF^{expand}}$ calls of the further keys could be multiplexed into the compressions of
+  the Bonsai Lite verifier, which are idle then. A key has four such calls, a multiplication
+  $[\mathsf{ask}]\,\mathcal{G}$, and its $\mathsf{Commit^{ivk}}$.
+- **Spend authorization by $t$ of $n$ keys**, which zcash/pqzcash#69 asks for: any two of three
+  keys, one never sufficing, indistinguishable on chain from a single signer, and with the pair that
+  signed hidden. The user's idea is to combine several proofs: what has been authorized so far is
+  remembered in the commitments that are passed between a transaction's proofs. To keep it simple,
+  $n$ has a cap, and the set of signers is a bit vector of that length. The key hashes are in a
+  Merkle tree. A proof shows that the key that it verifies a signature for is at position $i$ of the
+  tree, and it sets bit $i$. The coordinator may be a party, by its spending key and without a
+  Bonsai Lite signature. Then 2 of $n$ with the coordinator as a party is one ordinary proof.
+- **What that leaves open:**
+  - The policy's encoding. A tree of 16 leaves has 4 levels of hashing.
+  - The state has to hold $t$ as well as the root. Otherwise a proof that spends nothing could close
+    a run under a smaller threshold.
+  - A key that is listed twice counts twice, which only the members can check when the policy is
+    made.
+  - Runs of two policies in one transaction.
+  - Whether a signed commitment to $\mathsf{SigHash}$ is wanted.
+
+### What was done
+
+- **The patches are rebased on zakura-core/common at 46bd38c7a3b3**, as nine commits. The patch that
+  counted a payment with both derivations is dropped, since the repository's payment statement now
+  allows either authorization itself.
+- **Each of the nine commits type-checks by itself**, with the repository's own hash and under the
+  flag for BLAKE3. At the tip the tests pass in both configurations.
+- **The comparison of the two hashes stays fair.** On AArch64 every vector path of the prover goes
+  through one alias, which the flag points at the BLAKE3 code. What is only BLAKE2s is outside a
+  proof's time: the lists of blocks that are built ahead, a seed of the low-memory prover, and the
+  paths for x86.
+
+### What was learnt
+
+- **What changed in the prototype between the pins.** Its modules are renamed. A node of the tree is
+  split into a prepared node and its compression. The mask has 3,072 pad words. The payment
+  statement allows either authorization, chosen by a private bit, and computes both derivations. It
+  verifies Bonsai Lite as that scheme's own first release has it.
+- **The statements' sizes at the head**, with BLAKE2s and 32 levels. The IronwoodJoinSplit is 30,916
+  words at 2 notes and 43,737 at 3, so a note is 12,821 words and the rest is 5,274. With either
+  authorization it is 61,776, 74,597, and 100,352 words at 2, 3, and 5 notes, so the rest is 36,134.
+  The 2×2 with either authorization has 688 words to spare in $2^{16}$, and the 5×5 has 27,648 to
+  spare in $2^{17}$.
+- **A tree of 30 levels brings the 2×2 back under $2^{15}$ words only with 2,342 pad words or
+  fewer.** The statement is 30,426 words at 30 levels, as at the earlier pin.
+- **A limit on the number of proofs is not needed for the chained values.** With at most 4,096
+  proofs a running sum would fit 64 signed bits, and the check in each proof makes the limit
+  unnecessary.
+- **What the further keys' hashes could share.** The Bonsai Lite verifier has 48 compressions of
+  BLAKE2b. One hash of the external $\mathsf{rivk}$ cannot be shared with them, since the route by
+  signature needs it.
+
+### What is open
+
+- **Whether the prototype's pad words come down again**, which decides whether 30 levels save the
+  2×2 a layout.
+
+### Next
+
+The measurements at the head, in this repository: the patches, the scripts, the tables, the model's
+section, and the pages. Then the benchmarks.
+
 ## 2026-12-31: the Zakura measurements at the prototype's head, Bonsai Lite's first release, and a page for it
 
 ### Decided (the user)
@@ -11979,15 +12147,8 @@ item is settled by this entry, and the pricing design is still to be confirmed.
   the first.
 - **The statement for Bonsai Lite verification will need to be spelled out.** The pages give it by
   reference to the scheme.
-- **For the pull request that follows this branch**, and not on a page yet:
-  - A transaction's IronwoodJoinSplit proofs chain value commitments, which hides each proof's
-    balance without a homomorphic commitment. Each proof has an input and an output commitment. The
-    output of each but the last is the input of the next. The first input commits to 0 and the last
-    output commits to the pool balance, both with fixed randomness. The running value has the type
-    $\{-\mathsf{MAX\_MONEY}\,..\,\mathsf{MAX\_MONEY}\}$. Each proof checks that its output is its
-    input plus its own balance over the integers, so the number of proofs needs no limit. A
-    statement is written with such types, and is not fully specified until their encodings as inputs
-    are given.
+- **For the pull request that follows this branch**, beside the chained value commitments of the
+  entry above, and not on a page yet:
   - The Bonsai Lite form of $\mathsf{H^{rivk\_ext}}$ hashes $[\mathtt{0x0E}]$, $\mathsf{ak}$,
     $\mathsf{nk}$, and then three bytes $[t, n, \mathsf{sk\_can\_approve}]$, under $\mathsf{qk}$. So
     a full viewing key is
@@ -12056,18 +12217,23 @@ item is settled by this entry, and the pricing design is still to be confirmed.
   statement's.** The fit is 24 ms, 3.5 µs for each occupied word, and 2.6 µs or 2.5 µs for each word
   of the layout, by the second fold. It returns each of the eighteen measured times of the two
   join-split statements within 4%. It is 10% under for OrchardRecovery and 21% under for
-  SaplingRecovery, which were counted at the head at 34,525 and 51,932 words. Pricing the arithmetic
-  columns' words and the binary relation's words apart does not close that gap. The count is in no
-  tracked table yet.
+  SaplingRecovery, which were counted at the head at 34,525 and 51,932 words. The prototype prints a
+  statement's arithmetic columns, of 512 words each: 9 and 14 for each note in a join-split, 64 in
+  OrchardRecovery, and 98 in SaplingRecovery. So the words that hold arithmetic over Pallas are 61%
+  of the 2×2 join-split's, and 95% and 97% of the two recovery statements'. Pricing those words and
+  the binary relation's words apart does not close the gap: fitted on the join-splits, it is 14% and
+  26% under. The recovery statements' counts are in no tracked table yet.
 - **The model's estimates of Hinoki on circuits of hashes are of an earlier revision's rates, and
   are far above the head's.** They give a Bonsai Lite verifier alone 0.94 s, where Bonsai Lite auth
   adds under 0.1 s to a measured statement.
 
 ### What is open
 
-- **An estimator of Hinoki at the prototype's head.** It needs the counts of a statement's relation
-  by kind, its products over Pallas first, which a counting patch would print, and then the prover's
-  times by stage.
+- **An estimator of Hinoki at the prototype's head.** The entries of 2026-12-08 and 2026-12-09 have
+  the method, which is to be carried to the head. It is a census of the relation by region, and
+  rates for a witness bit, a product over Pallas, and the binary relation. The rates are checked on
+  the circuits that are measured. The head's measurements add a term for each word of the layout.
+  The census's patches are of an earlier revision of the compiler.
 - **The frontier's configurations of Hinoki** are measured at the earlier revisions.
 - **The design that prices the IronwoodJoinSplit with Bonsai Lite auth** allows exactly one
   authorization. Two of its three shared compressions do not hold in the variant above.
