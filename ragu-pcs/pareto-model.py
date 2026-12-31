@@ -237,7 +237,7 @@ DEFAULT_FLOOR = 147
 LEVEL3_FLOOR = 170
 # The level with BLAKE2s for the transcript and for the application, which is the frontier
 # page's alternative to a hash that matches the level. The trees are BLAKE2b-384 all the same.
-# For a family other than Kishu its BLAKE2s is estimated from BLAKE3's (BLAKE2S_GATES).
+# For a family other than Kishu its BLAKE2s is Sapling's count in a prime field (BLAKE2S_GATES).
 LEVEL3_BLAKE2S = HashPolicy.LEVEL3_BLAKE2S
 LEVEL3_BLAKE2B = HashPolicy.LEVEL3_BLAKE2B  # the level with BLAKE2b-384 as its hash
 LEVEL3_SHA3_384 = HashPolicy.LEVEL3_SHA3_384  # the level with SHA3-384 as its hash
@@ -1009,8 +1009,8 @@ def conventional_policy(policy):
 
 # The policies that the text's figures of the prime-field families are under. A hash-based
 # variant, and an Akita variant whose merge is a prime-field circuit, also has configurations
-# under BLAKE2s. Their hashing is estimated from BLAKE3's (BLAKE2S_GATES and BLAKE2S_NATIVE),
-# so the text quotes none of them. Kishu counts a hash in digits, and its BLAKE2s is counted.
+# under BLAKE2s. Its compression there is Sapling's count in a circuit (BLAKE2S_GATES) and is
+# estimated from BLAKE3's natively (BLAKE2S_NATIVE), so the text quotes none of them. Kishu counts a hash in digits, and its BLAKE2s is counted.
 QUOTED_HASH_POLICIES = tuple(hp for hp in HASH_POLICIES if hp != HashPolicy.BLAKE2S)
 
 
@@ -3000,12 +3000,16 @@ BLAKE2S_ROUNDS = 10
 BLAKE2S_BITS = blake2or3_bits(BLAKE2S_ROUNDS, 32, 33, 34, BLAKE2_CHAIN_WORDS)
 BLAKE2S_ANDS = BLAKE2S_ROUNDS * 8 * BLAKE2OR3_G_ADDITIONS * 31
 BLAKE2S_PIOP = blake2or3_piop(BLAKE2S_ROUNDS, 32, "blake2")
-# A BLAKE2s compression is not counted in a prime field's R1CS, and is not measured natively.
-# Each is ESTIMATED from BLAKE3's by the ratio of their rounds, ten to seven (the user,
-# 2026-12-31: "For now just estimate that as 10/7 times BLAKE3"). The two have the same G
-# function, and a block and a state of the same sizes.
+# A BLAKE2s compression in a prime field's R1CS is the Sapling circuit's count: 21,006
+# constraints, which are 262 for each of its 80 G functions and the rest for its output. That
+# count is of a field of 255 bits and of a message's first block, where the chaining words are
+# constants. It is taken here for every prime field and for a block at any position, which is
+# an approximation (the user, 2026-12-31).
+BLAKE2S_GATES = 21_006
+# Natively a BLAKE2s compression is not measured. It is ESTIMATED from BLAKE3's by the ratio of
+# their rounds, ten to seven (the user, 2026-12-31: "For now just estimate that as 10/7 times
+# BLAKE3"). The two have the same G function, and a block and a state of the same sizes.
 BLAKE3_ROUNDS = 7
-BLAKE2S_GATES = round(BLAKE3_GATES * BLAKE2S_ROUNDS / BLAKE3_ROUNDS)
 BLAKE3_NATIVE = 200  # word multiplications per compression natively, about 70 ns at 3e9
 BLAKE2S_NATIVE = BLAKE3_NATIVE * BLAKE2S_ROUNDS / BLAKE3_ROUNDS
 # A BLAKE2s compression's share of a Flock witness, as BLAKE3_ANDS_PADDED is BLAKE3's. Flock has
@@ -6896,7 +6900,8 @@ def hv(variant, hp):
         # digest whatever the transcript's hash.
         return dict(v, gates=BLAKE2B_384_GATES, leaf_perms=v["leaf_bytes"] / BLAKE2B_BLOCK)
     if hp == HashPolicy.BLAKE2S:
-        # BLAKE2s trees: a compression a node, as with BLAKE3, at the estimated costs.
+        # BLAKE2s trees: a compression a node, as with BLAKE3, at Sapling's count in a circuit
+        # and the estimated cost natively.
         return dict(
             v,
             gates=BLAKE2S_GATES,
