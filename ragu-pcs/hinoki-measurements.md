@@ -132,6 +132,24 @@ in the layout below it.<!--/guard--> So the 7×7
 takes <!--fig:zakura_with_7_over_5_pct-->13<!--/fig-->% longer than the 5×5, and the 5×5
 takes <!--fig:zakura_with_5_over_2_pct-->72<!--/fig-->% longer than the 2×2.
 
+Synthesis was timed apart, in runs of their own with the prover's trace on. A figure is the mean
+of <!--fig:zakura_synthesis_samples-->100<!--/fig--> proofs,
+in <!--fig:zakura_synthesis_rounds-->2<!--/fig--> rounds.
+
+| | 2×2 | 5×5 | 7×7 |
+|---|---|---|---|
+| IronwoodJoinSplit | <!--fig:zakura_synthesis_ironwood_joinsplit-->4.69<!--/fig--> ms | <!--fig:zakura_synthesis_ironwood_joinsplit_5x5-->10.5<!--/fig--> ms | <!--fig:zakura_synthesis_ironwood_joinsplit_7x7-->13.9<!--/fig--> ms |
+| With Bonsai Lite auth | <!--fig:zakura_synthesis_ijs_with_bonsai_lite-->4.92<!--/fig--> ms | <!--fig:zakura_synthesis_ijs_with_bonsai_lite_5x5-->10.6<!--/fig--> ms | <!--fig:zakura_synthesis_ijs_with_bonsai_lite_7x7-->15.5<!--/fig--> ms |
+
+OrchardRecovery's synthesis is <!--fig:zakura_synthesis_orchard_recovery-->3.79<!--/fig--> ms, and
+SaplingRecovery's is <!--fig:zakura_synthesis_sapling_recovery-->89.9<!--/fig--> ms. That
+is <!--fig:zakura_synthesis_sapling_pct-->19<!--/fig-->% of SaplingRecovery's
+time. <!--guard:zakura_synthesis_small:8bd475-->For every other statement it is under
+3%.<!--/guard--> <!--guard:zakura_trace_agrees:59db86-->A traced proof's time, with its synthesis,
+is within 4% of the untraced one's for each statement.<!--/guard--> The [frontier
+page](pareto-template.html#hinoki) plots each of these statements at its time without synthesis, as
+it does for every family, and its popup gives the synthesis.
+
 ## What a layout costs
 
 A statement that is just over a layout takes the whole of the next one. To measure what that costs

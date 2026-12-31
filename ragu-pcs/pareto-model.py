@@ -8202,6 +8202,60 @@ def zakura_layout_bench(name):
 ZAKURA_BENCH = zakura_bench("zakura-bench.tsv")
 ZAKURA_IJS_WITH_BONSAI_LITE_BENCH = zakura_bench("zakura-ijs-with-bonsai-lite-bench.tsv")
 ZAKURA_LAYOUT_BENCH = zakura_layout_bench("zakura-layout-bench.tsv")
+
+
+def zakura_synthesis(name):
+    """The table of synthesis apart from proving (scripts/zakura-bench.sh, the set `synthesis`),
+    by statement and notes. It is of the repository's own hash and depth."""
+    with (HERE / "estimates" / name).open() as f:
+        rows = list(csv.DictReader(f, delimiter="\t"))
+    assert all((_r["hash"], _r["levels"]) == ("blake2s", "32") for _r in rows), name
+    table = {(_r["statement"], int(_r["notes"])): _r for _r in rows}
+    assert len(table) == len(rows), name
+    return table
+
+
+ZAKURA_SYNTHESIS = zakura_synthesis("zakura-synthesis.tsv")
+# The statements that Hinoki's configurations on the frontier are of, by application: the
+# benchmark's statement, its notes, the table that has its time, and its name in a label. They
+# are the statements that are timed with BLAKE2s and 32 levels (the user, 2026-12-31). A
+# join-split's time is of the rounds that timed the two kinds side by side.
+ZAKURA_PLOTTED = {
+    "ironwood_joinsplit": ("join-split", 2, ZAKURA_IJS_WITH_BONSAI_LITE_BENCH),
+    "ironwood_joinsplit_5x5": ("join-split", 5, ZAKURA_IJS_WITH_BONSAI_LITE_BENCH),
+    "ironwood_joinsplit_7x7": ("join-split", 7, ZAKURA_IJS_WITH_BONSAI_LITE_BENCH),
+    "ijs_with_bonsai_lite": ("ijs-with-bonsai-lite", 2, ZAKURA_IJS_WITH_BONSAI_LITE_BENCH),
+    "ijs_with_bonsai_lite_5x5": ("ijs-with-bonsai-lite", 5, ZAKURA_IJS_WITH_BONSAI_LITE_BENCH),
+    "ijs_with_bonsai_lite_7x7": ("ijs-with-bonsai-lite", 7, ZAKURA_IJS_WITH_BONSAI_LITE_BENCH),
+    "orchard_recovery": ("orchard-recovery", 2, ZAKURA_BENCH),
+    "sapling_recovery": ("sapling-recovery", 2, ZAKURA_BENCH),
+}
+ZAKURA_PLOTTED_NAMES = {
+    "join-split": "the IronwoodJoinSplit of {} notes",
+    "ijs-with-bonsai-lite": "the IronwoodJoinSplit with Bonsai Lite auth of {} notes",
+    "orchard-recovery": "OrchardRecovery",
+    "sapling-recovery": "SaplingRecovery",
+}
+
+
+def zakura_plotted_record(app):
+    """A plotted statement as it was measured, with times in milliseconds. `prove_ms` is the
+    proof without its synthesis: the benchmark times the two together, and synthesis is timed
+    apart in traced runs of its own."""
+    statement, notes, table = ZAKURA_PLOTTED[app]
+    row = table[statement, notes, "blake2s", 32]
+    synthesis = float(ZAKURA_SYNTHESIS[statement, notes]["synthesis_mean_ms"])
+    return {
+        "name": ZAKURA_PLOTTED_NAMES[statement].format(notes),
+        "join_split": statement in ZAKURA_BENCH_STATEMENT,
+        "packed_log": int(row["packed_words"]).bit_length() - 1,
+        "synthesis_ms": synthesis,
+        "prove_ms": float(row["prove_mean_ms"]) - synthesis,
+        "verify_ms": float(row["verify_mean_ms"]),
+        "proof_bytes": int(row["proof_bytes_median"]),
+    }
+
+
 # A statement's relation by kind (scripts/zakura-sizes.sh relation), for the statements that the
 # benchmarks time with BLAKE2s and 32 levels: the witness's bits, the products of its equations
 # over Pallas, and the binary relation's bits, with what the opening's policy has for it.
@@ -9889,98 +9943,65 @@ points.append(
 FIELD[Family.FLOCK_AKITA_Q128] = Arithmetization.BOOLEAN
 
 
-# Hinoki's measured configurations, of the IronwoodJoinSplit: one for each plotted profile. Each
-# is one proof with no accumulation. A profile with masking is shown where zero knowledge is
-# required, and one without where it is not. The opening is BEEP's, so they are ranked with the
-# configurations derived from BEEP.
-def hinoki_point(r, prover):
-    work = round(r["prove_ms"][0] * WORD_MULTS_PER_MS)
-    verify = round(r["verify_ms"][0] * WORD_MULTS_PER_MS)
+# What every one-proof configuration has: no accumulation, and none of a merge's measures. The
+# opening is BEEP's, so such a configuration is ranked with the configurations derived from BEEP.
+ONE_PROOF = {
+    "profile": "beep",
+    "pq": True,
+    "step_rank": None,
+    "E": None,
+    "binders": None,
+    "floor": 128,
+    "groups": None,
+    "packing": None,
+    "circuits": None,
+    "change": "design",
+    "memory": 0,
+    "accumulation_prover": 0,
+    "fold": 0,
+    "accumulation": 0,
+    "gates": 0,
+    "folded": 0,
+    "frontier": False,  # it is in no frontier of the model's own, which are over a merge's measures
+    "measures": ("transaction", "verify"),
+}
+
+
+# Hinoki's configurations, measured in Zakura Common: one for each statement that is timed there
+# with BLAKE2s and 32 levels, carrying that statement's application alone. A proof there is
+# masked, and there is no other prover, so a configuration is shown whether zero knowledge is
+# required or not. It is measured with BLAKE2s and is shown under every hash policy. Its time
+# leaves synthesis out, as every family's does, and it carries the synthesis for the page's
+# popup. The prover's peak memory is not measured.
+def hinoki_point(app):
+    r = zakura_plotted_record(app)
+    work = round(r["prove_ms"] * WORD_MULTS_PER_MS)
+    verify = round(r["verify_ms"] * WORD_MULTS_PER_MS)
     return dict(
+        ONE_PROOF,
         family=Family.HINOKI_PASTA,
-        profile="beep",
-        pq=True,
-        step_rank=None,
-        E=None,
-        binders=None,
-        floor=128,
-        groups=None,
-        packing=None,
-        circuits=None,
-        change="design",
-        zk=r["masked"],
+        zk=None,
+        hashes=HashPolicy.ANY,
         bytes=r["proof_bytes"],
-        memory=0,
-        peak_memory=r["peak_bytes"],
+        peak_memory=None,
         prover=work,
-        accumulation_prover=0,
         step_prover=work,
-        fold=0,
-        accumulation=0,
-        gates=0,
         verify=verify,
-        folded=0,
-        frontier=False,  # it is in no frontier of the model's own, which are over a merge's measures
-        measured={"ironwood_joinsplit": work},
+        measured={app: work},
         # A one-proof configuration's verifier is of the circuit that it carries.
-        verify_by_app={"ironwood_joinsplit": verify},
-        label=f"2^{r['padded_log']} witness bits in 2^{r['rows_log']} rows, rates 1/{2 ** r['rate_logs'][0]} and 1/{2 ** r['rate_logs'][1]}, later folds by {2 ** r['fold_log']}, {r['query_grinding_bits']}-bit grinding, BLAKE3 tree, measured, "
-        + ("zero-knowledge masking" if r["masked"] else "no zero knowledge")
-        + prover,
+        verify_by_app={app: verify},
+        synthesis=round(r["synthesis_ms"] * WORD_MULTS_PER_MS),
+        label=f"{r['name']} as built, in a layout of 2^{r['packed_log']} words, BLAKE2s"
+        + (", a tree of 32 levels" if r["join_split"] else "")
+        + ", measured, zero-knowledge masking",
     )
 
 
-for _name in HINOKI_PLOTTED_HYBRID:
-    points.append(
-        hinoki_point(
-            hinoki_record_of(HINOKI_HYBRID_VARIANTS[_name]),
-            f", bit sum-check over the 64-bit field, {HINOKI_HYBRID_PROFILES[_name]}",
-        )
-    )
-for _name in HINOKI_PLOTTED_RATES:
-    points.append(
-        hinoki_point(
-            hinoki_record_of(HINOKI_RATE_VARIANTS[_name]),
-            f", bit sum-check over the 64-bit field, {HINOKI_HYBRID_PROFILES[HINOKI_HYBRID]}",
-        )
-    )
-for _masked in (True, False):
-    for _name in HINOKI_PLOTTED_PROFILES[_masked]:
-        if _name != HINOKI_UNMASKED:
-            points.append(hinoki_point(hinoki_variant_record(_name), ""))
-# The record's own profile is last, and the estimated configurations are made from it. Each of
-# those is for a design and a padded length, carrying the applications whose witnesses pad to
-# that length. It has a transaction's time, a proof's size, and a verifier's time, and no
-# memory; it is plotted against those alone (`measures`).
-assert HINOKI_PLOTTED_PROFILES[False][0] == HINOKI_UNMASKED
-points.append(hinoki_point(hinoki_variant_record(HINOKI_UNMASKED), ""))
-_hinoki_measured = points[-1]
-assert len({p["label"] for p in points if p["family"] == Family.HINOKI_PASTA}) == sum(
-    map(len, HINOKI_PLOTTED_PROFILES.values())
-) + len(HINOKI_PLOTTED_HYBRID) + len(HINOKI_PLOTTED_RATES)
-for _design, _name in HINOKI_DESIGNS.items():
-    _by_length = {}
-    for (_app, _d), _e in HINOKI_ESTIMATES.items():
-        if _d == _design:
-            _by_length.setdefault(_e["padded_log"], {})[_app] = _e
-    for _padded_log, _apps in sorted(_by_length.items()):
-        _work = {a: round(e["prove_ms"] * WORD_MULTS_PER_MS) for a, e in _apps.items()}
-        points.append(
-            dict(
-                _hinoki_measured,
-                bytes=round(max(e["proof_bytes"] for e in _apps.values())),
-                prover=max(_work.values()),
-                step_prover=max(_work.values()),
-                verify=round(max(e["verify_ms"] for e in _apps.values()) * WORD_MULTS_PER_MS),
-                measured=_work,
-                verify_by_app={
-                    a: round(e["verify_ms"] * WORD_MULTS_PER_MS) for a, e in _apps.items()
-                },
-                measures=("transaction", "verify"),
-                estimated=_design,
-                label=f"2^{_padded_log} witness bits, {_name}, estimated from the measured circuit's rates, no zero knowledge",
-            )
-        )
+for _app in ZAKURA_PLOTTED:
+    points.append(hinoki_point(_app))
+assert len({p["label"] for p in points if p["family"] == Family.HINOKI_PASTA}) == len(
+    ZAKURA_PLOTTED
+)
 FIELD[Family.HINOKI_PASTA] = Arithmetization.PASTA
 # Tanuki's configurations, all estimated: one for each padded length of the witness, carrying
 # the applications whose witnesses pad to it. Each has a transaction's time and a proof's
@@ -9995,7 +10016,7 @@ for _zk in (False, True):
         _work = {a: round(e["prove_ms"] * WORD_MULTS_PER_MS) for a, e in _apps.items()}
         points.append(
             dict(
-                _hinoki_measured,
+                ONE_PROOF,
                 family=Family.TANUKI,
                 zk=_zk,
                 bytes=round(max(e["proof_bytes"] for e in _apps.values())),
@@ -10023,7 +10044,7 @@ FIELD[Family.TANUKI] = KISHU_ARITH[TANUKI_ROUTE]
 for p in points:
     p.setdefault(
         "hashes", HashPolicy.ANY
-    )  # the 𝔽₂ family and BitZ hash with BLAKE3 natively, under either policy
+    )  # the 𝔽₂ family and BitZ are priced with BLAKE3 as their own hash, under every policy
 
 seen, deduped = set(), []
 for p in points:
@@ -13311,11 +13332,12 @@ def define_figures():
     fig("hinoki_binary_pct", round(100 * hk["stage_ms"]["binary"] / hk_traced))
     fig("hinoki_commitment_pct", round(100 * hk["stage_ms"]["commitment"] / hk_traced))
     fig("hinoki_witness_stage_pct", round(100 * hk["stage_ms"]["witness"] / hk_traced))
-    fig("hinoki_over_bitz_x", sig(hy["prove_ms"][0] / 1000 * RATE_PER_S / bitz_js[1], 2))
+    head_js_s = zakura_plotted_record("ironwood_joinsplit")["prove_ms"] / 1000
+    fig("hinoki_over_bitz_x", sig(head_js_s * RATE_PER_S / bitz_js[1], 2))
     guard(
         "bitz_probably_optimistic",
         "Hinoki's measured time for the IronwoodJoinSplit with zero-knowledge masking is over three times this model's time for BitZ in one proof with zero knowledge",
-        hy["prove_ms"][0] / 1000 * RATE_PER_S > 3 * bitz_js[1],
+        head_js_s * RATE_PER_S > 3 * bitz_js[1],
     )
     # Masked hybrid profiles and baseline controls.
     fig("hinoki_plotted_hybrid", len(HINOKI_PLOTTED_HYBRID))
@@ -17244,10 +17266,13 @@ def define_zakura_figures():
 
     # The statement with Bonsai Lite auth beside the plain one of its size, in rounds of
     # their own.
-    pay = ZAKURA_IJS_WITH_BONSAI_LITE_BENCH
+    ijs_with_and_without_bonsai_lite = ZAKURA_IJS_WITH_BONSAI_LITE_BENCH
     added = []
     for notes in (2, 5, 7):
-        plain_row, auth_row = pay[js, notes, *blake2s], pay[auth, notes, *blake2s]
+        plain_row, auth_row = (
+            ijs_with_and_without_bonsai_lite[js, notes, *blake2s],
+            ijs_with_and_without_bonsai_lite[auth, notes, *blake2s],
+        )
         added.append(float(auth_row["prove_mean_ms"]) - float(plain_row["prove_mean_ms"]))
         fig(f"zakura_with_{notes}_js_ms", f"{float(plain_row['prove_mean_ms']):.0f}")
         fig(f"zakura_with_{notes}_ms", f"{float(auth_row['prove_mean_ms']):.0f}")
@@ -17261,26 +17286,94 @@ def define_zakura_figures():
         fig(f"zakura_with_{notes}_kb", f"{int(auth_row['proof_bytes_median']) / 1000:.1f}")
     fig("zakura_with_added_ms_least", f"{min(added):.0f}")
     fig("zakura_with_added_ms_most", f"{max(added):.0f}")
-    fig("zakura_with_7_over_5_pct", pct(ms(pay, auth, 7, blake2s), ms(pay, auth, 5, blake2s)))
-    fig("zakura_with_5_over_2_pct", pct(ms(pay, auth, 5, blake2s), ms(pay, auth, 2, blake2s)))
+    fig(
+        "zakura_with_7_over_5_pct",
+        pct(
+            ms(ijs_with_and_without_bonsai_lite, auth, 7, blake2s),
+            ms(ijs_with_and_without_bonsai_lite, auth, 5, blake2s),
+        ),
+    )
+    fig(
+        "zakura_with_5_over_2_pct",
+        pct(
+            ms(ijs_with_and_without_bonsai_lite, auth, 5, blake2s),
+            ms(ijs_with_and_without_bonsai_lite, auth, 2, blake2s),
+        ),
+    )
+    # Synthesis apart from proving, from traced runs of their own, and the plotted statements.
+    records = {app: zakura_plotted_record(app) for app in ZAKURA_PLOTTED}
+    for app, (statement, notes, table) in ZAKURA_PLOTTED.items():
+        fig(f"zakura_synthesis_{app}", sig(records[app]["synthesis_ms"], 3))
+    synthesis_rows = list(ZAKURA_SYNTHESIS.values())
+    fig("zakura_synthesis_samples", synthesis_rows[0]["samples"])
+    fig("zakura_synthesis_rounds", synthesis_rows[0]["rounds"])
+    assert len({(r["samples"], r["rounds"]) for r in synthesis_rows}) == 1
+    assert set(ZAKURA_SYNTHESIS) == {(s, n) for s, n, _ in ZAKURA_PLOTTED.values()}
+    share = {
+        app: r["synthesis_ms"] / (r["synthesis_ms"] + r["prove_ms"]) for app, r in records.items()
+    }
+    fig("zakura_synthesis_sapling_pct", round(100 * share["sapling_recovery"]))
+    guard(
+        "zakura_synthesis_small",
+        "Synthesis is under 3% of the time of each statement but SaplingRecovery, and over a tenth of SaplingRecovery's.",
+        all(s < 0.03 for app, s in share.items() if app != "sapling_recovery")
+        and share["sapling_recovery"] > 0.1,
+    )
+    guard(
+        "zakura_trace_agrees",
+        "For each statement a traced proof's time, with its synthesis, is within 4% of the untraced one's.",
+        all(
+            abs(
+                float(ZAKURA_SYNTHESIS[statement, notes]["traced_prove_mean_ms"])
+                / float(table[statement, notes, *blake2s]["prove_mean_ms"])
+                - 1
+            )
+            < 0.04
+            for statement, notes, table in ZAKURA_PLOTTED.values()
+        ),
+    )
+    hinoki_points = [p for p in points if p["family"] == Family.HINOKI_PASTA]
+    fig("hinoki_plotted_statements", len(hinoki_points))
+    guard(
+        "hinoki_plotted_statements",
+        "Hinoki's configurations are of the IronwoodJoinSplit and the one with Bonsai Lite auth, each at 2, 5, and 7 notes, OrchardRecovery, and SaplingRecovery, and each is for its own application alone.",
+        sorted(app for p in hinoki_points for app in p["measured"])
+        == sorted(
+            [
+                f"{kind}{size}"
+                for kind in ("ironwood_joinsplit", "ijs_with_bonsai_lite")
+                for size in ("", "_5x5", "_7x7")
+            ]
+            + ["orchard_recovery", "sapling_recovery"]
+        )
+        and all(len(p["measured"]) == 1 for p in hinoki_points),
+    )
+    guard(
+        "hinoki_plotted_either_way",
+        "Each of Hinoki's configurations is shown whether zero knowledge is required or not, and has no measure but the transaction prover and the decider.",
+        all(
+            p["zk"] is None and tuple(p["measures"]) == ("transaction", "verify")
+            for p in hinoki_points
+        ),
+    )
     # Each statement's words and its layout at those sizes, for the page on Bonsai Lite. A
     # benchmark's layout is the one that the count of sizes has.
     for notes in (2, 5, 7):
         for short_name, statement in (("plain", plain), ("with", auth)):
             row = ZAKURA_SIZES[statement, *blake2s, ZAKURA_PROFILE[statement], notes]
             bench_statement = js if statement == plain else auth
-            assert int(pay[bench_statement, notes, *blake2s]["packed_words"]) == (
-                1 << row["packed_log"]
-            ), (statement, notes)
+            assert int(
+                ijs_with_and_without_bonsai_lite[bench_statement, notes, *blake2s]["packed_words"]
+            ) == (1 << row["packed_log"]), (statement, notes)
             fig(f"zakura_{short_name}_{notes}_words", fmt(row["data_words"]))
             fig(f"zakura_{short_name}_{notes}_layout", tex_pow2(row["packed_log"]))
     guard(
         "zakura_with_layouts",
         "With Bonsai Lite auth the 5x5 and the 7x7 are in one layout, and the 2x2 is in the "
         "layout below it.",
-        int(pay[auth, 5, *blake2s]["packed_words"])
-        == int(pay[auth, 7, *blake2s]["packed_words"])
-        == 2 * int(pay[auth, 2, *blake2s]["packed_words"]),
+        int(ijs_with_and_without_bonsai_lite[auth, 5, *blake2s]["packed_words"])
+        == int(ijs_with_and_without_bonsai_lite[auth, 7, *blake2s]["packed_words"])
+        == 2 * int(ijs_with_and_without_bonsai_lite[auth, 2, *blake2s]["packed_words"]),
     )
 
     # What a layout costs: each statement of 2 notes at its own layout and at larger ones, and
@@ -17576,18 +17669,26 @@ def check_zakura_citations():
     assert not re.findall(r"\b[0-9a-f]{40}\b", section)
     patches = len(list((HERE / "scripts" / "patches" / "zakura").glob("*.patch")))
     profiles = len({profile for _, profile in ZAKURA_POLICY_MAP})
-    tables = (ZAKURA_BENCH, ZAKURA_IJS_WITH_BONSAI_LITE_BENCH, ZAKURA_LAYOUT_BENCH)
+    tables = (
+        ZAKURA_BENCH,
+        ZAKURA_IJS_WITH_BONSAI_LITE_BENCH,
+        ZAKURA_LAYOUT_BENCH,
+        ZAKURA_SYNTHESIS,
+    )
     round_samples = {
         int(r["samples"]) / int(r["rounds"]) for table in tables for r in table.values()
     }
     assert len(round_samples) == 1, round_samples
     layout_rounds = {int(r["rounds"]) for r in ZAKURA_LAYOUT_BENCH.values()}
     assert len(layout_rounds) == 1, layout_rounds
+    synthesis_rounds = {int(r["rounds"]) for r in ZAKURA_SYNTHESIS.values()}
+    assert len(synthesis_rounds) == 1, synthesis_rounds
     for sentence in (
         f"with the {NUMBER_WORDS[patches]} patches of",
         f"each of {NUMBER_WORDS[profiles]} opening profiles",
         f"rounds of {round_samples.pop():g} measured proofs",
         f"The third table is of {NUMBER_WORDS[layout_rounds.pop()]} rounds.",
+        f"The table of synthesis is of {NUMBER_WORDS[synthesis_rounds.pop()]} rounds.",
     ):
         assert sentence in section, f"the regeneration chapter's Zakura section lacks: {sentence}"
 

@@ -515,14 +515,19 @@ side by side.
 - **The times of a statement at larger layouts than its own**, and under the other statement's
   second fold, are
   [`estimates/zakura-layout-bench.tsv`](../../../ragu-pcs/estimates/zakura-layout-bench.tsv).
+- **Synthesis apart from proving**, for each statement that the first two tables time with the
+  repository's own hash and depth, is
+  [`estimates/zakura-synthesis.tsv`](../../../ragu-pcs/estimates/zakura-synthesis.tsv).
 
-All three are written by [`scripts/zakura-bench.sh`](../../../ragu-pcs/scripts/zakura-bench.sh)
+All four are written by [`scripts/zakura-bench.sh`](../../../ragu-pcs/scripts/zakura-bench.sh)
 through [`scripts/zakura-bench.py`](../../../ragu-pcs/scripts/zakura-bench.py). A table is rounds of
 50 measured proofs for each of its benchmarks, on one worker, with the rounds in alternating order.
 The builds of the first two tables' statements at 2 and 5 notes do not set the flag for other sizes.
 So the repository's own variant is checked against the key digests that the repository pins. The
 statements at 7 notes and the larger layouts need that flag, and take the binaries of
-`scripts/zakura-sizes.sh build CLONE blake2s-32`.
+`scripts/zakura-sizes.sh build CLONE blake2s-32`. The table of synthesis is from runs of their own
+with the prover's trace on. The trace has a line before a proof's synthesis and one after it, each
+with the time of day, and the table has the time between the two.
 
 ```
 scripts/zakura-bench.sh build CLONE
@@ -544,13 +549,17 @@ scripts/zakura-bench.sh run CLONE LAYOUT 1 layout-up forward 50
 scripts/zakura-bench.sh run CLONE LAYOUT 2 layout-up reverse 50
 scripts/zakura-bench.sh run CLONE LAYOUT 3 layout-up forward 50
 scripts/zakura-bench.sh table LAYOUT > estimates/zakura-layout-bench.tsv
+scripts/zakura-bench.sh run CLONE SYNTHESIS 1 synthesis forward 50
+scripts/zakura-bench.sh run CLONE SYNTHESIS 2 synthesis reverse 50
+scripts/zakura-bench.sh synthesis-table SYNTHESIS > estimates/zakura-synthesis.tsv
 ```
 
 The rounds of the first two tables were run with the patches `0001` to `0009` applied, before the
 tenth was written. The tenth changes nothing unless its variable is set in the environment. The last
-three were written after every round. They only count and print. The rounds at 7 notes were run
-after the four rounds of the other two sizes, and not among them. The third table is of three
-rounds. A fourth began as the machine woke from sleep, ran up to 6% fast, and was left out.
+three were written after every round of the first three tables. They only count and print. The
+rounds at 7 notes were run after the four rounds of the other two sizes, and not among them. The
+third table is of three rounds. A fourth began as the machine woke from sleep, ran up to 6% fast,
+and was left out. The table of synthesis is of two rounds. They were run with every patch applied.
 
 ### The earlier measurement
 

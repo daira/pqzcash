@@ -1,0 +1,9 @@
+statement	notes	hash	levels	rounds	samples	synthesis_mean_ms	synthesis_se_ms	synthesis_median_ms	traced_prove_mean_ms	traced_prove_se_ms
+join-split	2	blake2s	32	2	100	4.69	0.021	4.75	299.4	2.48
+join-split	5	blake2s	32	2	100	10.51	0.051	10.54	593.7	4.41
+join-split	7	blake2s	32	2	100	13.95	0.066	14.12	683.3	4.66
+ijs-with-bonsai-lite	2	blake2s	32	2	100	4.92	0.013	4.90	407.0	2.11
+ijs-with-bonsai-lite	5	blake2s	32	2	100	10.64	0.074	10.49	691.3	3.51
+ijs-with-bonsai-lite	7	blake2s	32	2	100	15.47	0.104	15.85	788.9	3.80
+orchard-recovery	2	blake2s	32	2	100	3.79	0.008	3.79	347.3	2.32
+sapling-recovery	2	blake2s	32	2	100	89.90	0.092	89.74	481.7	2.22

@@ -1,12 +1,13 @@
 #!/usr/bin/env bash
 # Hinoki's benchmarks in the Zakura repository: the tables of estimates/zakura-bench.tsv,
-# estimates/zakura-ijs-with-bonsai-lite-bench.tsv, and estimates/zakura-layout-bench.tsv. A run
-# has one worker. It is a warm-up proof and then SAMPLES measured proofs, each of which is
+# estimates/zakura-ijs-with-bonsai-lite-bench.tsv, estimates/zakura-layout-bench.tsv, and
+# estimates/zakura-synthesis.tsv. A run has one worker. It is a warm-up proof and then SAMPLES measured proofs, each of which is
 # verified.
 #
 #   zakura-bench.sh build CLONE
 #   zakura-bench.sh run CLONE DIRECTORY ROUND SET forward|reverse SAMPLES
 #   zakura-bench.sh table DIRECTORY > TABLE
+#   zakura-bench.sh synthesis-table DIRECTORY > TABLE
 #
 # CLONE is as for zakura-sizes.sh. `build` compiles the benchmark of each variant, and the
 # tests of the repository's own variant, under CLONE/target/bench-VARIANT. The sizes flag is
@@ -31,6 +32,13 @@
 # second fold. A benchmark of this set has a fourth word, the least layout as a logarithm,
 # and may have a fifth, the profile. All its runs are of the binaries of
 # `zakura-sizes.sh build CLONE blake2s-32`. Its table is estimates/zakura-layout-bench.tsv.
+#
+# A fifth set, `synthesis`, times synthesis apart from proving. It proves each statement that
+# the other sets time with the repository's own hash and depth, with the prover's trace on.
+# The trace has a line before a proof's synthesis and one after it, each with the time of
+# day, in the run's error output. `synthesis-table` gives each statement's synthesis time
+# from those lines, as estimates/zakura-synthesis.tsv. A traced proof's own time is in that
+# table only to be set beside the untraced one.
 #
 # `run` takes every benchmark of a set once, in the listed order or in reverse, with its
 # output in DIRECTORY/ROUND/LABEL.out. Rounds in alternating order interleave the benchmarks,
@@ -66,6 +74,16 @@ with_bonsai_lite=(
 seven_notes=(
     "ijs-with-bonsai-lite 7 blake2s-32"
     "join-split 7 blake2s-32"
+)
+synthesis=(
+    "join-split 2 blake2s-32"
+    "join-split 5 blake2s-32"
+    "join-split 7 blake2s-32"
+    "ijs-with-bonsai-lite 2 blake2s-32"
+    "ijs-with-bonsai-lite 5 blake2s-32"
+    "ijs-with-bonsai-lite 7 blake2s-32"
+    "orchard-recovery 2 blake2s-32"
+    "sapling-recovery 2 blake2s-32"
 )
 layout_up=(
     "join-split 2 blake2s-32 16"
@@ -150,6 +168,9 @@ bench() {
     if [ -n "$profile" ]; then
         settings+=(IRONWOOD_PROFILE="$profile")
     fi
+    if [ -n "$trace" ]; then
+        settings+=(HALO2_FULL_BITZ_TRACE=1)
+    fi
     case $statement in
     ijs-with-bonsai-lite)
         case $notes in
@@ -185,13 +206,18 @@ run)
     clone=$(cd "$2" && pwd)
     mkdir -p "$3/$4"
     directory=$(cd "$3/$4" && pwd)
+    trace=''
     case $5 in
     hashes) benchmarks=("${hashes[@]}") ;;
     ijs-with-bonsai-lite) benchmarks=("${with_bonsai_lite[@]}") ;;
     seven-notes) benchmarks=("${seven_notes[@]}") ;;
     layout-up) benchmarks=("${layout_up[@]}") ;;
+    synthesis)
+        benchmarks=("${synthesis[@]}")
+        trace=1
+        ;;
     *)
-        echo "a set is hashes, ijs-with-bonsai-lite, seven-notes, or layout-up" >&2
+        echo "a set is hashes, ijs-with-bonsai-lite, seven-notes, layout-up, or synthesis" >&2
         exit 2
         ;;
     esac
@@ -222,9 +248,13 @@ run)
 table)
     python "$here/zakura-bench.py" "$2"
     ;;
+synthesis-table)
+    python "$here/zakura-bench.py" --synthesis "$2"
+    ;;
 *)
     echo "usage: $0 build CLONE |" \
-        "run CLONE DIRECTORY ROUND SET forward|reverse SAMPLES | table DIRECTORY" >&2
+        "run CLONE DIRECTORY ROUND SET forward|reverse SAMPLES | table DIRECTORY |" \
+        "synthesis-table DIRECTORY" >&2
     exit 2
     ;;
 esac

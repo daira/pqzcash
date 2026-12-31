@@ -418,7 +418,7 @@ code { font-family: var(--mono); font-size: 0.92em; }
   <p>How well the figures are founded is a separate requirement from the assumption. Its levels
   are the bases of <a href="#time-basis">Where the times come from</a>, in their order: measured,
   calibrated, modelled, and last estimated, which is a configuration priced from another's measured
-  rates and not from a run or a count of its own, as <a href="#hinoki">Hinoki's estimated
+  rates and not from a run or a count of its own, as <a href="#tanuki">Tanuki's
   configurations</a> are. A configuration is dominated only by one whose figures are at least as
   well founded. So a modelled configuration never removes a measured one from a frontier, however
   much cheaper it claims to be, and an estimate removes nothing but another estimate.</p>
@@ -427,9 +427,9 @@ code { font-family: var(--mono); font-size: 0.92em; }
   decider work for the second and the transaction prover for the third, with the IronwoodJoinSplit
   as the transaction. Those are measures that every configuration has.</p>
   <p>A configuration that proves
-  a transaction in one proof, with no accumulation, has only three of the eight: the transaction
-  prover, decider work, and peak fuse memory. It has no coordinate on any other, so the page shows
-  it only where both chosen measures are among those three. <a href="#hinoki">Hinoki's</a>
+  a transaction in one proof, with no accumulation, has only two of the eight: the transaction
+  prover and decider work. It has no coordinate on any other, so the page shows
+  it only where both chosen measures are among those two. <a href="#hinoki">Hinoki's</a>
   configurations are such, and choosing the accumulation prover, say, as a measure hides them.</p>
   <p>The transaction prover may be both measures, each with its
   own application, so that two applications can be compared. The frontier is taken on proof bytes
@@ -701,7 +701,8 @@ code { font-family: var(--mono); font-size: 0.92em; }
     measured opening of a binary source at one size, extrapolated, and taken as ten times
     slower on one thread than on the threads it ran on</td><td>Akita's implementation's</td></tr>
     <tr><td>Hinoki</td><td><!--fig:time_basis_hinoki-->measured<!--/fig--></td><td>the study's
-    IronwoodJoinSplit benchmark, on one thread of the machine that measured Ragu's fuse</td><td>portable
+    benchmarks of its statements in Zakura Common, on one worker of the machine that measured
+    Ragu's fuse</td><td>portable
     field arithmetic and the processor's carry-less multiplication</td></tr>
   </tbody></table></div>
   <p>So the lattice-based configurations at the Pasta and 128‑bit commitment moduli are the ones with no
@@ -1288,19 +1289,19 @@ code { font-family: var(--mono); font-size: 0.92em; }
   uses BitZ with BEEP for Halo 2 circuits. It produces one proof without accumulation.
   <span class="noteref" data-note="hinoki-arithmetization" data-section="">Hinoki's Arithmetization</span>
   describes the compiled relation. <span class="noteref" data-note="hinoki-measurements" data-section="">Hinoki's Measurements and Estimates</span>
-  has the study's measurements of the statements in Zakura Common, which is a later build than
-  the configurations here are of.</p>
-  <p>The study measured the IronwoodJoinSplit on one thread of an Apple M4 Max.
-  When zero knowledge is required, the frontier shows the masked profile
-  at <!--fig:hinoki_plotted_hybrid_rates-->3<!--/fig--> rates of its first code.
-  Otherwise it shows the <!--fig:hinoki_plotted_unmasked-->2<!--/fig--> unmasked baseline profiles.
-  It groups these configurations with those derived from BEEP at the 128-bit
-  <a href="#hash-based-soundness">hash-based soundness</a> target.</p>
-  <p>The study estimates other circuits from the unmasked baseline's rates and each circuit's
-  padded witness length. It plots these estimates only when zero knowledge is optional and
-  the axes show transaction proving or
-  verification time. Under the study's <a href="#requirements">rules</a>, estimates cannot
-  displace any other configuration from the frontier.</p>
+  has the measurements that are plotted here.</p>
+  <p>The study measured <!--fig:hinoki_plotted_statements-->8<!--/fig--> statements in Zakura Common
+  on one worker of an Apple M4 Max, with BLAKE2s as the hash and a join-split's tree of 32 levels.
+  <!--guard:hinoki_plotted_statements:d3fae1-->They are the IronwoodJoinSplit and the one with Bonsai Lite
+  auth, each at 2, 5, and 7 notes, OrchardRecovery, and SaplingRecovery. Each is a configuration
+  for its own application alone.<!--/guard--> <!--guard:hinoki_plotted_either_way:3aadf0-->Hinoki's proofs
+  are masked and it has no other prover, so a configuration is shown whether zero knowledge is
+  required or not. It has a transaction's time, a proof's size, and a verifier's time, so it is
+  plotted against the transaction prover and the decider alone.<!--/guard--> Its time leaves
+  synthesis out, as every family's does, and its popup gives the synthesis. The frontier groups
+  these configurations with those derived from BEEP at the 128-bit
+  <a href="#hash-based-soundness">hash-based soundness</a> target. Hinoki has no configuration
+  for an application that it does not build.</p>
   <h3 id="tanuki">Tanuki, an estimated design</h3>
   <p><span class="noteref" data-note="tanuki" data-section="">Tanuki</span> is Kishu's arithmetization
   over Hinoki's commitment and opening. Its configurations are estimated,
@@ -1956,7 +1957,7 @@ code { font-family: var(--mono); font-size: 0.92em; }
   rest on its proof of concept's measured commitment and opening, with the PIOP's share taken from
   its paper's table for SHA-256 and multiplications modulo $2^{32}$, where these circuits are
   arithmetic in a field of 255 bits. For the IronwoodJoinSplit, the study's masked
-  <a href="#hinoki">Hinoki</a> run took <!--fig:hinoki_over_bitz_x-->3.7<!--/fig--> times the
+  <a href="#hinoki">Hinoki</a> run took <!--fig:hinoki_over_bitz_x-->4.2<!--/fig--> times the
   model's estimate for BitZ with zero knowledge on one thread of the same machine.</p>
   <p>An application that hands over a hardware wallet's leaf, or takes one in, has no configuration
   with the checkbox ticked. Taking in a leaf is a merge. Its circuit holds the verifier of a fold,
@@ -3171,7 +3172,7 @@ const stepsText = (p, side) => { const n = p[`steps_${side}`]; return n == null 
 // is 0.3 em of the text's size. The inner size brings the line back to 125%.
 const hoverTitle = s => `<span style="font-size:50%"><sup><span style="font-size:${(125 / 0.5 / 0.7).toFixed(1)}%">${s}</span></sup></span>`;
 function hover(p, pinned = false) {
-  const text = `${hoverTitle(famName(p.family))}<br>${powers(wrapLabel(labelOf(p)))}<br>bytes ${fmt(p.bytes)}<br>prover commitments ${fmtWork(val(p, 'prover'))} ${unitName()}${p.measured ? '' : `<br>accumulation prover ${fmtWork(val(p, 'accumulation_prover'))} ${unitName()}`}<br>decider ${fmtWork(val(p, 'verify'))} ${unitName()}${p.measured ? '' : `<br>accumulation atoms ${p.accumulation}<br>merge circuit ${fmt(p.gates)} ${DATA.merge_units[p.family]}<br>accumulator bytes ${fmt(p.memory)}`}<br>peak fuse bytes ${fmt(p.peak_memory)}${txSides().map(side => p[`transaction_${side}`] === null ? '' : `<br>transaction prover, ${side} measure (${txName(side)}):<br>\u00a0\u00a0${fmtWork(val(p, `transaction_${side}`))} ${unitName()} in ${stepsText(p, side)}`).join('')}<br>${CHANGE[p.change]}`;
+  const text = `${hoverTitle(famName(p.family))}<br>${powers(wrapLabel(labelOf(p)))}<br>bytes ${fmt(p.bytes)}<br>prover commitments ${fmtWork(val(p, 'prover'))} ${unitName()}${p.measured ? '' : `<br>accumulation prover ${fmtWork(val(p, 'accumulation_prover'))} ${unitName()}`}<br>decider ${fmtWork(val(p, 'verify'))} ${unitName()}${p.measured ? '' : `<br>accumulation atoms ${p.accumulation}<br>merge circuit ${fmt(p.gates)} ${DATA.merge_units[p.family]}<br>accumulator bytes ${fmt(p.memory)}`}${p.measures && !p.measures.includes('peak_memory') ? '' : `<br>peak fuse bytes ${fmt(p.peak_memory)}`}${p.synthesis === undefined ? '' : `<br>synthesis ${fmtWork(p.synthesis * unitFactor())} ${unitName()}, not in the prover's time`}${txSides().map(side => p[`transaction_${side}`] === null ? '' : `<br>transaction prover, ${side} measure (${txName(side)}):<br>\u00a0\u00a0${fmtWork(val(p, `transaction_${side}`))} ${unitName()} in ${stepsText(p, side)}`).join('')}<br>${CHANGE[p.change]}`;
   // Margins, which Plotly's boxes do not give. At each end of every line, two characters for
   // the hover box and one for the pinned box, which has some padding of its own. Below the
   // hover box's last line, a little space: an invisible space set large and lowered, as a
