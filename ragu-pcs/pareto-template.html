@@ -1287,16 +1287,19 @@ code { font-family: var(--mono); font-size: 0.92em; }
   <p>Tal Derei's <a href="https://github.com/zakura-core/common/tree/main/crates/hinoki">Hinoki</a>
   uses BitZ with BEEP for Halo 2 circuits. It produces one proof without accumulation.
   <span class="noteref" data-note="hinoki-arithmetization" data-section="">Hinoki's Arithmetization</span>
-  describes the compiled relation.</p>
+  describes the compiled relation. <span class="noteref" data-note="hinoki-measurements" data-section="">Hinoki's Measurements and Estimates</span>
+  describes the IronwoodJoinSplit measurements used here.</p>
   <p>The study measured the IronwoodJoinSplit on one thread of an Apple M4 Max.
-  When zero knowledge is required, the frontier shows the masked profile
+  When zero knowledge is required, the frontier shows the
+  <span class="noteref" data-note="hinoki-measurements" data-section="#the-hybrid-prover">masked profile</span>
   at <!--fig:hinoki_plotted_hybrid_rates-->3<!--/fig--> rates of its first code.
-  Otherwise it shows the <!--fig:hinoki_plotted_unmasked-->2<!--/fig--> unmasked baseline profiles.
+  Otherwise it shows the <!--fig:hinoki_plotted_unmasked-->2<!--/fig--> unmasked
+  <span class="noteref" data-note="hinoki-measurements" data-section="#the-openings-profiles">baseline profiles</span>.
   It groups these configurations with those derived from BEEP at the 128-bit
   <a href="#hash-based-soundness">hash-based soundness</a> target.</p>
-  <p>The study estimates other circuits from the unmasked baseline's rates and each circuit's
-  padded witness length. It plots these estimates only when zero knowledge is optional and
-  the axes show transaction proving or
+  <p>The study <span class="noteref" data-note="hinoki-measurements" data-section="#estimating-another-circuit">estimates other circuits</span>
+  from the unmasked baseline's rates and each circuit's padded witness length. It plots these
+  estimates only when zero knowledge is optional and the axes show transaction proving or
   verification time. Under the study's <a href="#requirements">rules</a>, estimates cannot
   displace any other configuration from the frontier.</p>
   <h3 id="tanuki">Tanuki, an estimated design</h3>

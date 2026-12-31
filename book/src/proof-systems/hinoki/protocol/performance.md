@@ -23,3 +23,7 @@ number of Merkle siblings. One kB is 1,000 bytes.
 | --- | ---: | ---: | ---: |
 | 2×2 | 303.4 ms | 38.6 ms | 68.1 kB |
 | 5×5 | 414.3 ms | 59.4 ms | 72.6 kB |
+
+The study's own measurements are in [Hinoki's Measurements and
+Estimates](../measurements.md#in-the-zakura-repository). They time the application statements on one
+worker, at the revision that the model records.
