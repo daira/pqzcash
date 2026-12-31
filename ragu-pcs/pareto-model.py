@@ -4808,21 +4808,48 @@ BONSAI_BLAKE2B_NARROW = {
 }
 assert sum(BONSAI_BLAKE2B_NARROW.values()) == 439
 # Bonsai Lite is an experimental profile of Bonsai with nodes of 18 bytes, which Hinoki's
-# prototype verifies in a circuit. It is counted at its release, and its messages are that
-# release's specification's, which personalizes BLAKE2 where the revision above labels. F, a
-# chain step or a FORS leaf, and H, a parent, are BLAKE2s-256 after the padded seed's block. T,
-# of the FORS roots and of a one-time key's chain ends, is BLAKE2b-512 after the padded seed's
-# block. The digit hash is personalized BLAKE2s-256, and the digest's two stages are
-# personalized BLAKE2b-512. A chain has one step, so a layer's remaining steps are its chains
-# less the digit sum. The message is a transaction's digest under the prototype's context.
-BONSAI_LITE_RELEASE = "zpq-blake2-160-v0.5.0-alpha.1"
-BONSAI_LITE_SIG_BYTES = 9134
+# prototype verifies in a circuit. It is counted as its own first release has it, the tag
+# below, and its messages are that release's specification's, which personalizes BLAKE2 where
+# the revision above labels. F, a chain step or a FORS leaf, and H, a parent, are BLAKE2s-256
+# after the padded seed's block. T, of the FORS roots and of a one-time key's chain ends, is
+# BLAKE2b-512 after the padded seed's block. The digit hash is personalized BLAKE2s-256, and
+# the digest's two stages are personalized BLAKE2b-512. A chain has one step, so a layer's
+# remaining steps are its chains less the digit sum. The message is a transaction's digest
+# under the prototype's context.
+#
+# An earlier form was released in Bonsai's own package, at the second tag below. It had 18
+# FORS trees, a top layer of height 11, six bits of the digest that had to be zero, and
+# signatures of 9,134 bytes. Its keys and signatures do not verify under this one.
+BONSAI_LITE_RELEASE = "zpq-blake2-144-v0.1.0-alpha.1"
+BONSAI_LITE_EARLIER_RELEASE = "zpq-blake2-160-v0.5.0-alpha.1"
 BONSAI_LITE_NODE = 18
-BONSAI_LITE_HEIGHTS = (9, 11)  # the hypertree's layers, bottom first
+BONSAI_LITE_HEIGHTS = (9, 12)  # the hypertree's layers, bottom first
 BONSAI_LITE_CHAINS, BONSAI_LITE_DIGIT_SUM = 144, 91
 BONSAI_LITE_LAYER_STEPS = BONSAI_LITE_CHAINS - BONSAI_LITE_DIGIT_SUM
-BONSAI_LITE_FORS_TREES, BONSAI_LITE_FORS_HEIGHT = 18, 10
+BONSAI_LITE_FORS_TREES, BONSAI_LITE_FORS_HEIGHT = 17, 10
+# The digest's bits choose a leaf of each FORS tree and then the position in the hypertree.
+# The bits after those have to be zero. All are within the one output of BLAKE2b-512.
+BONSAI_LITE_ZERO_BITS = 5
+assert (
+    BONSAI_LITE_FORS_TREES * BONSAI_LITE_FORS_HEIGHT
+    + sum(BONSAI_LITE_HEIGHTS)
+    + BONSAI_LITE_ZERO_BITS
+    <= 512
+)
 BONSAI_LITE_COUNTER_BYTES = 4
+# A signature is the randomizer, each FORS tree's secret and path, each layer's chain values
+# and path, and each layer's counter.
+BONSAI_LITE_SIG_BYTES = (
+    BONSAI_LITE_NODE
+    * (
+        1
+        + BONSAI_LITE_FORS_TREES * (1 + BONSAI_LITE_FORS_HEIGHT)
+        + len(BONSAI_LITE_HEIGHTS) * BONSAI_LITE_CHAINS
+        + sum(BONSAI_LITE_HEIGHTS)
+    )
+    + len(BONSAI_LITE_HEIGHTS) * BONSAI_LITE_COUNTER_BYTES
+)
+assert BONSAI_LITE_SIG_BYTES == 8954
 BONSAI_LITE_CONTEXT_BYTES, BONSAI_LITE_MESSAGE_BYTES = 23, 32
 BONSAI_APPS = (*BONSAI_VARIANTS, "bonsai_lite")
 
@@ -4867,7 +4894,7 @@ def bonsai_lite_calls(wide_seed_block=True):
 
 
 BONSAI_LITE_BLAKE2S, BONSAI_LITE_BLAKE2B = bonsai_lite_calls()
-assert sum(BONSAI_LITE_BLAKE2S.values()) == 327 and sum(BONSAI_LITE_BLAKE2B.values()) == 48
+assert sum(BONSAI_LITE_BLAKE2S.values()) == 317 and sum(BONSAI_LITE_BLAKE2B.values()) == 48
 BONSAI_LITE_BLAKE2B_SHARED = bonsai_lite_calls(wide_seed_block=False)[1]
 assert sum(BONSAI_LITE_BLAKE2B_SHARED.values()) == 47
 
@@ -5061,7 +5088,6 @@ IJS_AUTH_MESSAGE_SELECTS = {
 # The bits of each value that the choice gates outside the messages. They are ak and nk
 # against the derived keys, the verifier's root, the digest's bits that have to be zero, and
 # each layer's digit sum.
-BONSAI_LITE_ZERO_BITS = 6
 IJS_AUTH_GATED_BITS = (
     BITS_PER_VALUE,
     BITS_PER_VALUE,
@@ -17573,6 +17599,22 @@ def check_zakura_citations():
 
 
 check_zakura_citations()
+
+
+def check_bonsai_lite_citations():
+    """Each link to Bonsai Lite's document is at the release that the model counts, or at the
+    release of the earlier form, and the first of those is linked."""
+    link = re.compile(r"valargroup/bonsai/blob/([^/)\s]+)/docs/lite\.md")
+    cited = {
+        release
+        for name in PROSE_FILES
+        for release in link.findall((HERE / name).read_text(encoding="utf-8"))
+    }
+    assert BONSAI_LITE_RELEASE in cited, cited
+    assert cited <= {BONSAI_LITE_RELEASE, BONSAI_LITE_EARLIER_RELEASE}, cited
+
+
+check_bonsai_lite_citations()
 # A guard's sentence sits between `<!--guard:names:hash-->` and `<!--/guard-->`, the names
 # comma-separated where one sentence carries several guards, the hash the first six hex digits
 # of SHA-256 over the guards' texts, so that rewording a guard stales its sentence's marker.

@@ -158,19 +158,22 @@ It is experimental. Its authors describe it as opt-in and pending independent re
 yet established its security level, or how many signatures a key may make. They say that Bonsai's
 signing budgets and formal results do not carry over to it.
 
-The profile has changed since its first release. The table has it as released in version
-0.5.0-alpha.1 of the reference implementation, and as that repository's main branch had it on 25
-December 2026. Keys and signatures of the first do not verify under the second.
+The table has the profile as its own first release has it, which is version 0.1.0-alpha.1 of the
+package `zpq-blake2-144`. An earlier form was released in version 0.5.0-alpha.1 of Bonsai's own
+package. It had 18 FORS trees, a top layer of height 11, six bits of the message digest that had to
+be zero, and signatures of 9,134 bytes. Keys and signatures of that form do not verify under the
+profile.
 
-| | Bonsai | Bonsai Lite, as released | Bonsai Lite, later |
-|---|---|---|---|
-| Node | 20 bytes | 18 bytes | 18 bytes |
-| Public key | 40 bytes | 36 bytes | 36 bytes |
-| FORS | 18 trees of height 10 | 18 trees of height 10 | 17 trees of height 10 |
-| Hypertree layers, from the top | heights 16, 8, and 8 | heights 11 and 9 | heights 12 and 9 |
-| Live heights of a regular key, from the top | 9, 7, and 7 | 10 and 7 | 10 and 7 |
-| One-time signature | 53 chains of seven steps, with digits that sum to 232 | 144 chains of one step, with digits that sum to 91 | the same |
-| Signature | 7,812 bytes | 9,134 bytes | 8,954 bytes |
+| | Bonsai | Bonsai Lite |
+|---|---|---|
+| Node | 20 bytes | 18 bytes |
+| Public key | 40 bytes | 36 bytes |
+| FORS | 18 trees of height 10 | 17 trees of height 10 |
+| Hypertree layers, from the top | heights 16, 8, and 8 | heights 12 and 9 |
+| Live heights of a regular key, from the top | 9, 7, and 7 | 10 and 7 |
+| Bits of the message digest that have to be zero | none | 5 |
+| One-time signature | 53 chains of seven steps, with digits that sum to 232 | 144 chains of one step, with digits that sum to 91 |
+| Signature | 7,812 bytes | 8,954 bytes |
 
 A verifier of Bonsai Lite does less chain work and more of the rest. Its digits are bits, and a
 chain is hashed once where its digit is zero. So a layer takes 53 chain steps where a layer of
@@ -185,11 +188,11 @@ choose the verifier from the protocol that it implements.
 A prototype of a statement for the interim protocol verifies a Bonsai Lite signature in its circuit
 [\[Payment\]](#ref-payment). An address commits to a hash of a Bonsai Lite public key. One signature
 over the transaction's digest and a range of its inputs verifies under that key, whatever the number
-of inputs. The key and the signature stay private. That prototype has the later profile.
+of inputs. The key and the signature stay private. That prototype verifies the profile of the table.
 
 The counts on the rest of this page are for Bonsai.
 
-A verification of Bonsai Lite is <!--fig:bonsai_lite_blake2s_compressions-->327<!--/fig-->
+A verification of Bonsai Lite is <!--fig:bonsai_lite_blake2s_compressions-->317<!--/fig-->
 compressions of BLAKE2s and <!--fig:bonsai_lite_blake2b_compressions-->48<!--/fig--> of BLAKE2b.
 Every short hash is one block, since a node is 18 bytes. The count is made as Bonsai's is above: the
 verifier's hashes, with each layer's remaining chain steps, and the signature's bytes as its input.
@@ -198,14 +201,14 @@ with BLAKE2s, where Bonsai's count is of an earlier revision's messages. And the
 transaction's digest under the prototype's context
 of <!--fig:bonsai_lite_context_bytes-->23<!--/fig--> bytes.
 
-The verifier alone is <!--fig:app_bonsai_lite_kishu-->7.10 million<!--/fig--> digits in
-Kishu, <!--fig:app_bonsai_lite_bitz-->6.68 million<!--/fig--> bits in BitZ,
-and <!--fig:app_bonsai_lite_flock-->6.61 million<!--/fig--> AND gates in Flock. Each family is at
+The verifier alone is <!--fig:app_bonsai_lite_kishu-->6.94 million<!--/fig--> digits in
+Kishu, <!--fig:app_bonsai_lite_bitz-->6.53 million<!--/fig--> bits in BitZ,
+and <!--fig:app_bonsai_lite_flock-->6.46 million<!--/fig--> AND gates in Flock. Each family is at
 its best configuration, at the 147-bit floor with zero knowledge, on one core:
 
 | Proof system | Steps | Time | Proof |
 |---|---|---|---|
-| Kishu, in one proof | 1 | <!--fig:tx_bonsai_lite_one_step_s-->0.555<!--/fig--> s | <!--fig:tx_bonsai_lite_one_step_kb-->75 kbytes<!--/fig--> |
+| Kishu, in one proof | 1 | <!--fig:tx_bonsai_lite_one_step_s-->0.553<!--/fig--> s | <!--fig:tx_bonsai_lite_one_step_kb-->75 kbytes<!--/fig--> |
 | BitZ | <!--fig:tx_bonsai_lite_bitz_zk_steps-->1<!--/fig--> | <!--fig:tx_bonsai_lite_bitz_zk_s-->0.0732<!--/fig--> s | <!--fig:tx_bonsai_lite_bitz_zk_kb-->315 kbytes<!--/fig--> |
 | Flock | <!--fig:tx_bonsai_lite_flock_zk_steps-->2<!--/fig--> | <!--fig:tx_bonsai_lite_flock_zk_s-->0.646<!--/fig--> s | <!--fig:tx_bonsai_lite_flock_zk_kb-->378 kbytes<!--/fig--> |
 
@@ -261,7 +264,7 @@ and <!--fig:ijs_auth_shared_ands-->109,531<!--/fig--> AND gates in BitZ or Flock
 priced in each arithmetization by its own rules:
 
 - In BitZ and Flock, bit logic is AND gates, and a selected or gated bit is one gate. That
-  is <!--fig:ijs_auth_selection_ands-->1,586<!--/fig--> gates.
+  is <!--fig:ijs_auth_selection_ands-->1,585<!--/fig--> gates.
 - In Kishu, a message word is an addend of one addition in each round. So a selected word is a
   product term in each, and it does not take a digit. A gated value is a term for each field element
   that it takes. That is <!--fig:ijs_auth_selection_kishu_terms-->400<!--/fig--> terms,
@@ -278,7 +281,7 @@ hashes <!--fig:ijs_auth_first_stage_bytes-->123<!--/fig--> bytes, which is stil
 One signature authorizes every input in its
 range. <!--guard:ijs_bonsai_lite_auth_adds_the_same_at_every_size:48d64d-->So Bonsai Lite auth adds
 the same to the statement at every
-size<!--/guard-->: <!--fig:ijs_auth_added_kishu-->7.07 million<!--/fig--> digits in Kishu.
+size<!--/guard-->: <!--fig:ijs_auth_added_kishu-->6.91 million<!--/fig--> digits in Kishu.
 
 The tables have the IronwoodJoinSplit at three sizes, and with Bonsai Lite auth at the same
 three. <!--guard:ijs_largest_variant_is_largest_either_auth_in_17:5bd5d3-->Seven notes in and seven
@@ -294,9 +297,9 @@ In Kishu, in one proof:
 | IronwoodJoinSplit, 2 in and 2 out | <!--fig:app_ironwood_joinsplit_kishu-->2.25 million<!--/fig--> | <!--fig:tx_ironwood_joinsplit_one_step_s-->0.320<!--/fig--> s | <!--fig:tx_ironwood_joinsplit_one_step_kb-->74 kbytes<!--/fig--> |
 | IronwoodJoinSplit, 5 in and 5 out | <!--fig:app_ironwood_joinsplit_5x5_kishu-->5.25 million<!--/fig--> | <!--fig:tx_ironwood_joinsplit_5x5_one_step_s-->0.481<!--/fig--> s | <!--fig:tx_ironwood_joinsplit_5x5_one_step_kb-->75 kbytes<!--/fig--> |
 | IronwoodJoinSplit, 7 in and 7 out | <!--fig:app_ironwood_joinsplit_7x7_kishu-->7.25 million<!--/fig--> | <!--fig:tx_ironwood_joinsplit_7x7_one_step_s-->0.580<!--/fig--> s | <!--fig:tx_ironwood_joinsplit_7x7_one_step_kb-->75 kbytes<!--/fig--> |
-| With Bonsai Lite auth, 2 in and 2 out | <!--fig:app_ijs_with_bonsai_lite_kishu-->9.32 million<!--/fig--> | <!--fig:tx_ijs_with_bonsai_lite_one_step_s-->0.656<!--/fig--> s | <!--fig:tx_ijs_with_bonsai_lite_one_step_kb-->76 kbytes<!--/fig--> |
-| With Bonsai Lite auth, 5 in and 5 out | <!--fig:app_ijs_with_bonsai_lite_5x5_kishu-->12.3 million<!--/fig--> | <!--fig:tx_ijs_with_bonsai_lite_5x5_one_step_s-->0.797<!--/fig--> s | <!--fig:tx_ijs_with_bonsai_lite_5x5_one_step_kb-->76 kbytes<!--/fig--> |
-| With Bonsai Lite auth, 7 in and 7 out | <!--fig:app_ijs_with_bonsai_lite_7x7_kishu-->14.3 million<!--/fig--> | <!--fig:tx_ijs_with_bonsai_lite_7x7_one_step_s-->0.890<!--/fig--> s | <!--fig:tx_ijs_with_bonsai_lite_7x7_one_step_kb-->76 kbytes<!--/fig--> |
+| With Bonsai Lite auth, 2 in and 2 out | <!--fig:app_ijs_with_bonsai_lite_kishu-->9.16 million<!--/fig--> | <!--fig:tx_ijs_with_bonsai_lite_one_step_s-->0.654<!--/fig--> s | <!--fig:tx_ijs_with_bonsai_lite_one_step_kb-->76 kbytes<!--/fig--> |
+| With Bonsai Lite auth, 5 in and 5 out | <!--fig:app_ijs_with_bonsai_lite_5x5_kishu-->12.2 million<!--/fig--> | <!--fig:tx_ijs_with_bonsai_lite_5x5_one_step_s-->0.794<!--/fig--> s | <!--fig:tx_ijs_with_bonsai_lite_5x5_one_step_kb-->76 kbytes<!--/fig--> |
+| With Bonsai Lite auth, 7 in and 7 out | <!--fig:app_ijs_with_bonsai_lite_7x7_kishu-->14.2 million<!--/fig--> | <!--fig:tx_ijs_with_bonsai_lite_7x7_one_step_s-->0.888<!--/fig--> s | <!--fig:tx_ijs_with_bonsai_lite_7x7_one_step_kb-->76 kbytes<!--/fig--> |
 
 In BitZ:
 
@@ -305,9 +308,9 @@ In BitZ:
 | IronwoodJoinSplit, 2 in and 2 out | <!--fig:app_ironwood_joinsplit_bitz-->6.02 million<!--/fig--> | <!--fig:tx_ironwood_joinsplit_bitz_zk_steps-->1<!--/fig--> | <!--fig:tx_ironwood_joinsplit_bitz_zk_s-->0.0732<!--/fig--> s | <!--fig:tx_ironwood_joinsplit_bitz_zk_kb-->315 kbytes<!--/fig--> |
 | IronwoodJoinSplit, 5 in and 5 out | <!--fig:app_ironwood_joinsplit_5x5_bitz-->14.2 million<!--/fig--> | <!--fig:tx_ironwood_joinsplit_5x5_bitz_zk_steps-->1<!--/fig--> | <!--fig:tx_ironwood_joinsplit_5x5_bitz_zk_s-->0.108<!--/fig--> s | <!--fig:tx_ironwood_joinsplit_5x5_bitz_zk_kb-->342 kbytes<!--/fig--> |
 | IronwoodJoinSplit, 7 in and 7 out | <!--fig:app_ironwood_joinsplit_7x7_bitz-->19.6 million<!--/fig--> | <!--fig:tx_ironwood_joinsplit_7x7_bitz_zk_steps-->2<!--/fig--> | <!--fig:tx_ironwood_joinsplit_7x7_bitz_zk_s-->1.25<!--/fig--> s | <!--fig:tx_ironwood_joinsplit_7x7_bitz_zk_kb-->572 kbytes<!--/fig--> |
-| With Bonsai Lite auth, 2 in and 2 out | <!--fig:app_ijs_with_bonsai_lite_bitz-->12.7 million<!--/fig--> | <!--fig:tx_ijs_with_bonsai_lite_bitz_zk_steps-->1<!--/fig--> | <!--fig:tx_ijs_with_bonsai_lite_bitz_zk_s-->0.108<!--/fig--> s | <!--fig:tx_ijs_with_bonsai_lite_bitz_zk_kb-->342 kbytes<!--/fig--> |
-| With Bonsai Lite auth, 5 in and 5 out | <!--fig:app_ijs_with_bonsai_lite_5x5_bitz-->20.8 million<!--/fig--> | <!--fig:tx_ijs_with_bonsai_lite_5x5_bitz_zk_steps-->2<!--/fig--> | <!--fig:tx_ijs_with_bonsai_lite_5x5_bitz_zk_s-->1.25<!--/fig--> s | <!--fig:tx_ijs_with_bonsai_lite_5x5_bitz_zk_kb-->572 kbytes<!--/fig--> |
-| With Bonsai Lite auth, 7 in and 7 out | <!--fig:app_ijs_with_bonsai_lite_7x7_bitz-->26.3 million<!--/fig--> | <!--fig:tx_ijs_with_bonsai_lite_7x7_bitz_zk_steps-->2<!--/fig--> | <!--fig:tx_ijs_with_bonsai_lite_7x7_bitz_zk_s-->1.25<!--/fig--> s | <!--fig:tx_ijs_with_bonsai_lite_7x7_bitz_zk_kb-->572 kbytes<!--/fig--> |
+| With Bonsai Lite auth, 2 in and 2 out | <!--fig:app_ijs_with_bonsai_lite_bitz-->12.5 million<!--/fig--> | <!--fig:tx_ijs_with_bonsai_lite_bitz_zk_steps-->1<!--/fig--> | <!--fig:tx_ijs_with_bonsai_lite_bitz_zk_s-->0.108<!--/fig--> s | <!--fig:tx_ijs_with_bonsai_lite_bitz_zk_kb-->342 kbytes<!--/fig--> |
+| With Bonsai Lite auth, 5 in and 5 out | <!--fig:app_ijs_with_bonsai_lite_5x5_bitz-->20.7 million<!--/fig--> | <!--fig:tx_ijs_with_bonsai_lite_5x5_bitz_zk_steps-->2<!--/fig--> | <!--fig:tx_ijs_with_bonsai_lite_5x5_bitz_zk_s-->1.25<!--/fig--> s | <!--fig:tx_ijs_with_bonsai_lite_5x5_bitz_zk_kb-->572 kbytes<!--/fig--> |
+| With Bonsai Lite auth, 7 in and 7 out | <!--fig:app_ijs_with_bonsai_lite_7x7_bitz-->26.1 million<!--/fig--> | <!--fig:tx_ijs_with_bonsai_lite_7x7_bitz_zk_steps-->2<!--/fig--> | <!--fig:tx_ijs_with_bonsai_lite_7x7_bitz_zk_s-->1.25<!--/fig--> s | <!--fig:tx_ijs_with_bonsai_lite_7x7_bitz_zk_kb-->572 kbytes<!--/fig--> |
 
 In Flock:
 
@@ -336,10 +339,10 @@ Hinoki's measurements.
   SPHINCS+C: Compressing SPHINCS+ With (Almost) No Cost. IEEE Symposium on Security and Privacy
   2023. <https://eprint.iacr.org/2022/778>
 - <a id="ref-bonsailite"></a>[BonsaiLite] Valar Group. Bonsai Lite. 2026. The document
-  `docs/lite.md` of the Bonsai repository, at its [release
-  0.5.0-alpha.1](https://github.com/valargroup/bonsai/blob/zpq-blake2-160-v0.5.0-alpha.1/docs/lite.md)
-  and at a [later
-  revision](https://github.com/valargroup/bonsai/blob/744c75e05ab4e2ec718dd01c220d29603eae8389/docs/lite.md).
+  `docs/lite.md` of the Bonsai repository, at the [first release of
+  `zpq-blake2-144`](https://github.com/valargroup/bonsai/blob/zpq-blake2-144-v0.1.0-alpha.1/docs/lite.md).
+  The earlier form is the same document at [release 0.5.0-alpha.1 of
+  `zpq-blake2-160`](https://github.com/valargroup/bonsai/blob/zpq-blake2-160-v0.5.0-alpha.1/docs/lite.md).
 - <a id="ref-payment"></a>[Payment] The payment statement of the Hinoki prototype, in the repository
   zakura-core/common:
   [`bonsai_payment.rs`](https://github.com/zakura-core/common/blob/46bd38c7a3b3514ad378da983b10225801c3d321/crates/orchard/src/circuit/halo2/pq_shielded/ironwood_joinsplit/bonsai_payment.rs).
