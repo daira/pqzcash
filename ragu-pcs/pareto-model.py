@@ -149,7 +149,7 @@ class HashPolicy(enum.Enum):
     BLAKE3 = "blake3"
     BLAKE2S = "blake2s"
     POSEIDON = "poseidon"
-    LEVEL3_BLAKE3 = "level3_blake3"
+    LEVEL3_BLAKE2S = "level3_blake2s"
     LEVEL3_BLAKE2B = "level3_blake2b"
     LEVEL3_SHA3_384 = "level3_sha3_384"
     ANY = "any"
@@ -235,10 +235,13 @@ DEFAULT_FLOOR = 147
 # Nothing at the level is measured. The openings are planned by Akita's planner
 # (AKITA_170_PLANNED); the rest of a configuration is derived from its 147-bit configuration.
 LEVEL3_FLOOR = 170
-LEVEL3_BLAKE3 = HashPolicy.LEVEL3_BLAKE3  # the level with BLAKE3 throughout
+# The level with BLAKE2s for the transcript and for the application, which is the frontier
+# page's alternative to a hash that matches the level. The trees are BLAKE2b-384 all the same.
+# For a family other than Kishu its BLAKE2s is estimated from BLAKE3's (BLAKE2S_GATES).
+LEVEL3_BLAKE2S = HashPolicy.LEVEL3_BLAKE2S
 LEVEL3_BLAKE2B = HashPolicy.LEVEL3_BLAKE2B  # the level with BLAKE2b-384 as its hash
 LEVEL3_SHA3_384 = HashPolicy.LEVEL3_SHA3_384  # the level with SHA3-384 as its hash
-LEVEL3_POLICIES = (LEVEL3_BLAKE3, LEVEL3_BLAKE2B, LEVEL3_SHA3_384)
+LEVEL3_POLICIES = (LEVEL3_BLAKE2S, LEVEL3_BLAKE2B, LEVEL3_SHA3_384)
 # The level's policies whose hash matches the level: a digest of 384 bits, and a state of at
 # least twice the level's bits.
 LEVEL3_MATCHING = (LEVEL3_BLAKE2B, LEVEL3_SHA3_384)
@@ -247,7 +250,7 @@ LEVEL3_MATCHING = (LEVEL3_BLAKE2B, LEVEL3_SHA3_384)
 TRANSCRIPT_HASH = {
     HashPolicy.BLAKE3: TranscriptHash.BLAKE3,
     HashPolicy.BLAKE2S: TranscriptHash.BLAKE2S,
-    LEVEL3_BLAKE3: TranscriptHash.BLAKE3,
+    LEVEL3_BLAKE2S: TranscriptHash.BLAKE2S,
     LEVEL3_BLAKE2B: TranscriptHash.BLAKE2B_384,
     LEVEL3_SHA3_384: TranscriptHash.SHA3_384,
 }
@@ -1088,7 +1091,7 @@ HASH_LABEL = {
     HashPolicy.BLAKE3: ", BLAKE3",
     HashPolicy.BLAKE2S: ", BLAKE2s",
     HashPolicy.POSEIDON: ", Poseidon",
-    LEVEL3_BLAKE3: ", BLAKE3",
+    LEVEL3_BLAKE2S: ", BLAKE2s",
     LEVEL3_BLAKE2B: ", BLAKE2b-384",
     LEVEL3_SHA3_384: ", SHA3-384",
 }
@@ -1232,7 +1235,7 @@ LEVEL3_RING_SWITCH_LOSS = {k: 2 * d - 1 for k, d in LEVEL3_INNER_RING_DIMENSION.
 # at every work up to the level's when c is twice the level. BLAKE3's chaining value is 256
 # bits and SHA3-384's capacity 768. A Merkle tree's binding at the level needs the same of a
 # digest: a collision search of work T succeeds with about T^2/2^n for n bits of output.
-BLAKE3_STATE_BITS = 256
+BLAKE2S_STATE_BITS = 256
 SHA3_384_CAPACITY_BITS = 768
 IMAGE_BYTES = 128
 
@@ -3525,7 +3528,7 @@ STUDY_HASH = {
     HashPolicy.BLAKE3: ApplicationHash.BLAKE3,
     HashPolicy.BLAKE2S: ApplicationHash.BLAKE2S,
     HashPolicy.POSEIDON: ApplicationHash.BLAKE3,
-    LEVEL3_BLAKE3: ApplicationHash.BLAKE3,
+    LEVEL3_BLAKE2S: ApplicationHash.BLAKE2S,
     LEVEL3_BLAKE2B: ApplicationHash.BLAKE2B_384,
     LEVEL3_SHA3_384: ApplicationHash.KECCAK,
 }
@@ -6507,12 +6510,12 @@ def application_policy(hashes, policy):
     """The hash policy that an application's own hashing is counted under for a configuration: the
     page's policy for a configuration that has no hashing of its own; at the 170-bit floor, the
     configuration's own policy where its hash matches the floor, so that the study's hashes in
-    the application are that hash too, and BLAKE3's count under the BLAKE3 policy."""
+    the application are that hash too, and BLAKE2s's count under the level's BLAKE2s policy."""
     if hashes == HashPolicy.ANY:
         return policy
     if hashes in LEVEL3_MATCHING:
         return hashes
-    return HashPolicy.BLAKE3 if hashes in LEVEL3_POLICIES else hashes
+    return HashPolicy.BLAKE2S if hashes in LEVEL3_POLICIES else hashes
 
 
 def floor_policies(floor):
@@ -15562,7 +15565,7 @@ def define_figures():
     settings = {
         "147": dict(floor=DEFAULT_FLOOR, hashes=HashPolicy.BLAKE3),
         "level3_blake2b": dict(floor=LEVEL3_FLOOR, hashes=LEVEL3_BLAKE2B),
-        "level3_blake3": dict(floor=LEVEL3_FLOOR, hashes=LEVEL3_BLAKE3),
+        "level3_blake2s": dict(floor=LEVEL3_FLOOR, hashes=LEVEL3_BLAKE2S),
         "level3_sha3_384": dict(floor=LEVEL3_FLOOR, hashes=LEVEL3_SHA3_384),
     }
     signature_apps = {"leansphincs": "zoodles_leansphincs_blake3", "slhdsa": "zoodles_slhdsa192s"}
@@ -15590,7 +15593,7 @@ def define_figures():
         all(tx_table[("slhdsa", s_)] > tx_table[("leansphincs", s_)] for s_ in settings)
         and all(
             tx_table[(g, "147")]
-            < tx_table[(g, "level3_blake3")]
+            < tx_table[(g, "level3_blake2s")]
             < tx_table[(g, "level3_blake2b")]
             < tx_table[(g, "level3_sha3_384")]
             for g in signature_apps
@@ -15750,11 +15753,11 @@ def define_figures():
         == {LatticeVariant.FP128: 32, LatticeVariant.FP64: 24, LatticeVariant.KISHU: 24},
     )
     fig("level3_state_bits_needed", 2 * LEVEL3_FLOOR)
-    fig("level3_blake3_provable_work", tex_pow2(BLAKE3_STATE_BITS - LEVEL3_FLOOR))
+    fig("level3_blake2s_provable_work", tex_pow2(BLAKE2S_STATE_BITS - LEVEL3_FLOOR))
     guard(
         "level3_transcript_hash_requirement",
-        "a hash is provable at the 170-bit floor with a state and a digest of twice that floor's bits, which BLAKE2b's chaining value, SHA3-384's capacity, and a digest of 384 bits exceed, and BLAKE3's chaining value does not",
-        BLAKE3_STATE_BITS
+        "a hash is provable at the 170-bit floor with a state and a digest of twice that floor's bits, which BLAKE2b's chaining value, SHA3-384's capacity, and a digest of 384 bits exceed, and BLAKE2s's chaining value does not",
+        BLAKE2S_STATE_BITS
         < 2 * LEVEL3_FLOOR
         <= min(BLAKE2B_STATE_BITS, SHA3_384_CAPACITY_BITS, 8 * SHA3_384_DIGEST),
     )
@@ -15844,27 +15847,27 @@ def define_figures():
 
     k147 = kishu_shortest(hashes=HashPolicy.BLAKE3)
     k170 = kishu_shortest(floor=LEVEL3_FLOOR, hashes=LEVEL3_BLAKE2B)
-    k170_blake3 = kishu_shortest(floor=LEVEL3_FLOOR, hashes=LEVEL3_BLAKE3)
+    k170_blake2s = kishu_shortest(floor=LEVEL3_FLOOR, hashes=LEVEL3_BLAKE2S)
     k170_sha3_384 = kishu_shortest(floor=LEVEL3_FLOOR, hashes=LEVEL3_SHA3_384)
     for name, configuration in (
         ("kishu", k147),
         ("level3_kishu", k170),
-        ("level3_blake3_kishu", k170_blake3),
+        ("level3_blake2s_kishu", k170_blake2s),
         ("level3_sha3_384_kishu", k170_sha3_384),
     ):
         fig(f"{name}_shortest_step", tex_step(step_rank_text(configuration)))
         fig(f"{name}_merge_digits_m", sig(configuration["gates"] / 1e6, 2))
     fig("level3_kishu_prover_x", sig(k170["prover"] / k147["prover"]))
     fig(
-        "level3_blake3_kishu_prover_pct",
-        round(100 * (1 - k170_blake3["prover"] / k170["prover"])),
+        "level3_blake2s_kishu_prover_pct",
+        round(100 * (1 - k170_blake2s["prover"] / k170["prover"])),
     )
     fig("level3_kishu_bytes_pct", round(100 * (k170["bytes"] / k147["bytes"] - 1)))
     fig("level3_sha3_384_kishu_prover_x", sig(k170_sha3_384["prover"] / k170["prover"]))
     guard(
         "level3_sha3_384_kishu_dearer",
-        "at the 170-bit floor Kishu's merge, its commitments, and its shortest step are less with BLAKE3 than with BLAKE2b-384, and greater with SHA3-384",
-        all(k170_blake3[k] < k170[k] < k170_sha3_384[k] for k in ("gates", "prover", "step_rank")),
+        "at the 170-bit floor Kishu's merge, its commitments, and its shortest step are less with BLAKE2s than with BLAKE2b-384, and greater with SHA3-384",
+        all(k170_blake2s[k] < k170[k] < k170_sha3_384[k] for k in ("gates", "prover", "step_rank")),
     )
     guard(
         "level3_lattice_configurations_dearer",
@@ -16385,6 +16388,11 @@ def define_figures():
     fig("flock_block_log", f"$2^{{{round(math.log2(BLAKE3_ANDS_PADDED))}}}$")
     fig("flock_block_bits", fmt(BLAKE3_ANDS_PADDED))
     fig("blake3_ands", fmt(BLAKE3_ANDS))
+    # The estimates of a BLAKE2s compression for the families other than Kishu.
+    fig("blake2s_gates", fmt(BLAKE2S_GATES))
+    fig("blake2s_native", fmt(round(BLAKE2S_NATIVE)))
+    fig("blake2s_ands", fmt(BLAKE2S_ANDS))
+    fig("blake2s_flock_bits", fmt(int(round(BLAKE2S_FLOCK_BITS, -2))))
     fig("flock_blake3_per_second", fmt(BLAKE3_PER_SECOND))
     fig("flock_witness_pct", sig(100 * FLOCK_PIOP_SHARE[0], 2))
     fig("flock_check_pct", sig(100 * FLOCK_PIOP_SHARE[1], 2))
