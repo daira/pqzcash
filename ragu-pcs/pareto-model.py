@@ -3555,8 +3555,10 @@ SHA3_SEPARATOR_BYTES = 4
 # exponential quantum attacks (Grover, Brassard–Høyer–Tapp, and the like), are outside the
 # threat model for Faerie gold attacks. An epoch nullifier is a function of rho and the epoch, of
 # EPOCH_BYTES, keyed by the nullifier key. Under BLAKE3 that is its keyed mode, where the key
-# is the chaining value and the message is rho and the epoch. Under a 384-bit hash the key is
-# in the message before them: BLAKE2b's keyed mode would spend a block on the key. A note's
+# is the chaining value and the message is rho and the epoch. Under BLAKE2s the message is the
+# key and rho, which is one block, and the epoch is in the personalization (the user,
+# 2026-12-31). Under a 384-bit hash the key is in the message before rho and the epoch. The
+# keyed mode of BLAKE2s or of BLAKE2b would spend a block on the key. A note's
 # commitment is its payment key, a digest, its value, rho, and the randomness: 104 bytes and
 # two compressions of BLAKE3, and 120 bytes and one of BLAKE2b.
 MESSAGES = {
@@ -3576,6 +3578,10 @@ MESSAGES = {
     "ciphertext_rho_leaf": (0, 3, 52, 0),
 }
 
+# What BLAKE2s absorbs where that differs: an epoch nullifier's message is the nullifier key
+# and rho, and the epoch is not in it.
+BLAKE2S_MESSAGES = {"nullifier": (0, 2, 0, 0)}
+
 # Zoodles's own messages: all but the rehashed trees' leaves with a ciphertext, which the
 # recovery statements hash.
 ZOODLES_MESSAGES = tuple(
@@ -3588,7 +3594,10 @@ def digest_bytes(hp):
 
 
 def message_bytes(name, hp):
-    digests, keys, other, more = MESSAGES[name]
+    fields = MESSAGES[name]
+    if STUDY_HASH[hp] == ApplicationHash.BLAKE2S:
+        fields = BLAKE2S_MESSAGES.get(name, fields)
+    digests, keys, other, more = fields
     wide = hp in LEVEL3_MATCHING
     separator = SHA3_SEPARATOR_BYTES if STUDY_HASH[hp] == ApplicationHash.KECCAK else 0
     return separator + digests * digest_bytes(hp) + keys * KEY_BYTES + other + (more if wide else 0)
@@ -3629,6 +3638,8 @@ def study_piop(hp, *names, times=1):
 
 
 assert [study_calls(HashPolicy.BLAKE3, name) for name in ZOODLES_MESSAGES] == [1, 1, 1, 1, 2]
+assert [study_calls(HashPolicy.BLAKE2S, name) for name in ZOODLES_MESSAGES] == [1, 1, 1, 1, 2]
+assert message_bytes("nullifier", HashPolicy.BLAKE2S) == BLAKE2S_BLOCK
 assert study_calls(HashPolicy.BLAKE3, "ciphertext_leaf") == 2
 assert study_calls(LEVEL3_BLAKE2B, "ciphertext_leaf") == 1
 assert study_calls(HashPolicy.BLAKE3, "ciphertext_rho_leaf") == 3
