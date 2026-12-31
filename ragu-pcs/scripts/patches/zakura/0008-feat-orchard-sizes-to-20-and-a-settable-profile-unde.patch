@@ -1,7 +1,7 @@
 From c62c1434d43661eb41b7f4c63f606fde47662310 Mon Sep 17 00:00:00 2001
 From: Daira-Emma Hopwood <daira@jacaranda.org>
 Date: Sat, 26 Dec 2026 23:35:26 +0000
-Subject: [PATCH 08/12] feat(orchard): sizes to 20 and a settable profile under
+Subject: [PATCH 08/13] feat(orchard): sizes to 20 and a settable profile under
  the sizes flag
 
 Under `--cfg ironwood_sizes` the benchmark's Recovery mode and the

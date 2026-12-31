@@ -1,7 +1,7 @@
 From 439878d17c5ed656bcaebca97e639b32940ec244 Mon Sep 17 00:00:00 2001
 From: Daira-Emma Hopwood <daira@jacaranda.org>
 Date: Sat, 26 Dec 2026 22:25:14 +0000
-Subject: [PATCH 07/12] feat(orchard): a compiler flag to size join-splits of
+Subject: [PATCH 07/13] feat(orchard): a compiler flag to size join-splits of
  other sizes
 
 Under `--cfg ironwood_sizes` a join-split of any size compiles, with

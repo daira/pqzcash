@@ -1,7 +1,7 @@
 From d7fb092fcdf9cb71a2b26061a4ea824fe31b80db Mon Sep 17 00:00:00 2001
 From: Daira-Emma Hopwood <daira@jacaranda.org>
 Date: Sat, 26 Dec 2026 19:15:40 +0000
-Subject: [PATCH 02/12] feat(hinoki): select the hash suite by a compiler flag
+Subject: [PATCH 02/13] feat(hinoki): select the hash suite by a compiler flag
 
 The suite module is now one interface over two backends. BLAKE2s, with
 BLAKE2Xs for the streams, is the default, and its behaviour does not

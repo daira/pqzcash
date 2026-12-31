@@ -1,7 +1,7 @@
 From b0f69c8b31e53ce4b592de062bb3c268a6581c73 Mon Sep 17 00:00:00 2001
 From: Daira-Emma Hopwood <daira@jacaranda.org>
 Date: Sat, 26 Dec 2026 19:56:18 +0000
-Subject: [PATCH 04/12] feat(orchard): a compiler flag for a join-split tree of
+Subject: [PATCH 04/13] feat(orchard): a compiler flag for a join-split tree of
  30 levels
 
 `--cfg ironwood_tree_depth="30"` gives the rehashed tree that a

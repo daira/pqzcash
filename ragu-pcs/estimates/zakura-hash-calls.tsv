@@ -1,0 +1,68 @@
+hash	levels	statement	notes	kind	message_bits	calls	bits
+blake2s	32	plain	2	BLAKE2b-512	264	3	92862
+blake2s	32	plain	2	BLAKE2b-512	520	4	134404
+blake2s	32	plain	2	BLAKE2b-512	776	1	36550
+blake2s	32	plain	2	BLAKE2b-512	1352	4	270312
+blake2s	32	plain	2	BLAKE2s-256 of a level of a path	512	64	1004608
+blake2s	32	plain	2	BLAKE2s-256 of a tree's node	512	2	29854
+blake2s	32	plain	2	one compression of BLAKE2b	0	16	527984
+blake2s	32	plain	2	one compression of BLAKE2s	0	66	982410
+blake2s	32	plain	5	BLAKE2b-512	264	3	92862
+blake2s	32	plain	5	BLAKE2b-512	520	10	321232
+blake2s	32	plain	5	BLAKE2b-512	776	1	36550
+blake2s	32	plain	5	BLAKE2b-512	1352	10	660282
+blake2s	32	plain	5	BLAKE2s-256 of a level of a path	512	160	2511520
+blake2s	32	plain	5	BLAKE2s-256 of a tree's node	512	5	74635
+blake2s	32	plain	5	one compression of BLAKE2b	0	34	1098638
+blake2s	32	plain	5	one compression of BLAKE2s	0	165	2456025
+blake2s	32	plain	7	BLAKE2b-512	264	3	92862
+blake2s	32	plain	7	BLAKE2b-512	520	14	445784
+blake2s	32	plain	7	BLAKE2b-512	776	1	36550
+blake2s	32	plain	7	BLAKE2b-512	1352	14	920262
+blake2s	32	plain	7	BLAKE2s-256 of a level of a path	512	224	3516128
+blake2s	32	plain	7	BLAKE2s-256 of a tree's node	512	7	104489
+blake2s	32	plain	7	one compression of BLAKE2b	0	46	1479074
+blake2s	32	plain	7	one compression of BLAKE2s	0	231	3438435
+blake2s	32	ijs-with-bonsai-lite	2	BLAKE2b-512	264	3	92862
+blake2s	32	ijs-with-bonsai-lite	2	BLAKE2b-512	520	4	134404
+blake2s	32	ijs-with-bonsai-lite	2	BLAKE2b-512	776	2	73100
+blake2s	32	ijs-with-bonsai-lite	2	BLAKE2b-512	1352	4	268764
+blake2s	32	ijs-with-bonsai-lite	2	BLAKE2s-256 of a level of a path	512	64	1004608
+blake2s	32	ijs-with-bonsai-lite	2	BLAKE2s-256 of a tree's node	512	2	29854
+blake2s	32	ijs-with-bonsai-lite	2	one compression of BLAKE2b	0	66	1606762
+blake2s	32	ijs-with-bonsai-lite	2	one compression of BLAKE2s	0	383	3513426
+blake2s	32	ijs-with-bonsai-lite	5	BLAKE2b-512	264	3	92862
+blake2s	32	ijs-with-bonsai-lite	5	BLAKE2b-512	520	10	317948
+blake2s	32	ijs-with-bonsai-lite	5	BLAKE2b-512	776	2	73100
+blake2s	32	ijs-with-bonsai-lite	5	BLAKE2b-512	1352	10	662558
+blake2s	32	ijs-with-bonsai-lite	5	BLAKE2s-256 of a level of a path	512	160	2511520
+blake2s	32	ijs-with-bonsai-lite	5	BLAKE2s-256 of a tree's node	512	5	74635
+blake2s	32	ijs-with-bonsai-lite	5	one compression of BLAKE2b	0	84	2186148
+blake2s	32	ijs-with-bonsai-lite	5	one compression of BLAKE2s	0	482	4987041
+blake2s	32	ijs-with-bonsai-lite	7	BLAKE2b-512	264	3	92862
+blake2s	32	ijs-with-bonsai-lite	7	BLAKE2b-512	520	14	445784
+blake2s	32	ijs-with-bonsai-lite	7	BLAKE2b-512	776	2	73100
+blake2s	32	ijs-with-bonsai-lite	7	BLAKE2b-512	1352	14	918714
+blake2s	32	ijs-with-bonsai-lite	7	BLAKE2s-256 of a level of a path	512	224	3516128
+blake2s	32	ijs-with-bonsai-lite	7	BLAKE2s-256 of a tree's node	512	7	104489
+blake2s	32	ijs-with-bonsai-lite	7	one compression of BLAKE2b	0	96	2557852
+blake2s	32	ijs-with-bonsai-lite	7	one compression of BLAKE2s	0	548	5969451
+blake2s	32	orchard-recovery	2	BLAKE2b with a digest for other gates	512	2	97728
+blake2s	32	orchard-recovery	2	BLAKE2b with a digest for other gates	888	4	197792
+blake2s	32	orchard-recovery	2	BLAKE2b with a digest for other gates	1504	2	94104
+blake2s	32	orchard-recovery	2	BLAKE2b-512	264	3	146472
+blake2s	32	orchard-recovery	2	BLAKE2b-512	520	4	197552
+blake2s	32	orchard-recovery	2	BLAKE2b-512	776	1	49436
+blake2s	32	orchard-recovery	2	BLAKE2s-256	1184	2	126154
+blake2s	32	orchard-recovery	2	BLAKE2s-256 of a tree's node	512	54	1157112
+blake2s	32	orchard-recovery	2	one compression of BLAKE2b	0	18	778988
+blake2s	32	orchard-recovery	2	one compression of BLAKE2s	0	60	1266662
+blake2s	32	sapling-recovery	2	BLAKE2b with a digest for other gates	264	3	143900
+blake2s	32	sapling-recovery	2	BLAKE2b with a digest for other gates	512	2	97728
+blake2s	32	sapling-recovery	2	BLAKE2b with a digest for other gates	1320	1	98556
+blake2s	32	sapling-recovery	2	BLAKE2s-256	512	4	83336
+blake2s	32	sapling-recovery	2	BLAKE2s-256	600	2	40234
+blake2s	32	sapling-recovery	2	BLAKE2s-256	928	2	84398
+blake2s	32	sapling-recovery	2	BLAKE2s-256 of a tree's node	512	54	1157112
+blake2s	32	sapling-recovery	2	one compression of BLAKE2b	0	7	340184
+blake2s	32	sapling-recovery	2	one compression of BLAKE2s	0	66	1346940

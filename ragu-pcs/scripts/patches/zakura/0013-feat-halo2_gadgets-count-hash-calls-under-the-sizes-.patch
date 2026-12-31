@@ -1,0 +1,263 @@
+From 47fcb0d802dd0c19c541d0fa53dc7c4235399f1d Mon Sep 17 00:00:00 2001
+From: Daira-Emma Hopwood <daira@jacaranda.org>
+Date: Thu, 31 Dec 2026 06:52:44 +0000
+Subject: [PATCH 13/13] feat(halo2_gadgets): count hash calls under the sizes
+ flag
+
+Under `--cfg ironwood_sizes`, the BLAKE2 gadgets note what each hash
+call adds to the binary circuit, by the kind of call and the length of
+its message. They also note what each compression adds. The relation's
+census prints both when HINOKI_COUNT is set.
+
+Without the flag nothing is counted.
+
+Co-Authored-By: Claude Mythos 5.2 <noreply@anthropic.com>
+---
+ crates/halo2_gadgets/Cargo.toml               |  2 +-
+ .../src/utilities/hinoki/blake2b_binary.rs    | 93 ++++++++++++++++++-
+ crates/hinoki/src/circuit/census.rs           | 19 ++++
+ crates/hinoki/src/lib.rs                      |  2 +
+ 4 files changed, 112 insertions(+), 4 deletions(-)
+
+diff --git a/crates/halo2_gadgets/Cargo.toml b/crates/halo2_gadgets/Cargo.toml
+index 15e3d8e1..10f9b825 100644
+--- a/crates/halo2_gadgets/Cargo.toml
++++ b/crates/halo2_gadgets/Cargo.toml
+@@ -100,4 +100,4 @@ required-features = ["unstable-hinoki"]
+ [lints.rust.unexpected_cfgs]
+ level = "warn"
+ priority = 0
+-check-cfg = ['cfg(hinoki_hash, values("blake3"))']
++check-cfg = ['cfg(hinoki_hash, values("blake3"))', 'cfg(ironwood_sizes)']
+diff --git a/crates/halo2_gadgets/src/utilities/hinoki/blake2b_binary.rs b/crates/halo2_gadgets/src/utilities/hinoki/blake2b_binary.rs
+index 3b411cd3..ae6cb7cf 100644
+--- a/crates/halo2_gadgets/src/utilities/hinoki/blake2b_binary.rs
++++ b/crates/halo2_gadgets/src/utilities/hinoki/blake2b_binary.rs
+@@ -84,6 +84,8 @@ fn hash_in(
+     message: &[BinaryWire],
+     layout: CompressionLayout<'_>,
+ ) -> Result<[[BinaryWire; WORD_BITS]; DIGEST_WORDS], &'static str> {
++    #[cfg(ironwood_sizes)]
++    let census_before = circuit.bit_count();
+     let initial =
+         initial_state(personalization, super::FULL_DIGEST_BYTES).map(constant_word::<WORD_BITS>);
+     let mut h = hash_blocks(circuit, initial, 0, message, layout)?;
+@@ -94,6 +96,12 @@ fn hash_in(
+             *word = commit_word(circuit, word.clone())?;
+         }
+     }
++    #[cfg(ironwood_sizes)]
++    hinoki::census_hash_call(
++        "BLAKE2b-512",
++        message.len(),
++        circuit.bit_count() - census_before,
++    );
+     Ok(h)
+ }
+ 
+@@ -115,6 +123,8 @@ pub fn hash_288(
+     personalization: &[u8; PERSONALIZATION_BYTES],
+     message: &[BinaryWire],
+ ) -> Result<[[BinaryWire; 32]; DIGEST_288_BYTES / size_of::<u32>()], &'static str> {
++    #[cfg(ironwood_sizes)]
++    let census_before = circuit.bit_count();
+     let initial =
+         initial_state(personalization, DIGEST_288_BYTES as u8).map(constant_word::<WORD_BITS>);
+     let h = hash_blocks(circuit, initial, 0, message, CompressionLayout::Standard)?;
+@@ -123,6 +133,12 @@ pub fn hash_288(
+         let half = array::from_fn(|bit| h[i / 2][(i % 2) * 32 + bit].clone());
+         *output = commit_word(circuit, half)?;
+     }
++    #[cfg(ironwood_sizes)]
++    hinoki::census_hash_call(
++        "BLAKE2b-288",
++        message.len(),
++        circuit.bit_count() - census_before,
++    );
+     Ok(digest)
+ }
+ 
+@@ -141,6 +157,8 @@ pub fn hash_unassigned<const WORDS: usize>(
+     message: &[BinaryWire],
+ ) -> Result<[[BinaryWire; WORD_BITS]; WORDS], &'static str> {
+     const { assert!(1 <= WORDS && WORDS <= DIGEST_WORDS) };
++    #[cfg(ironwood_sizes)]
++    let census_before = circuit.bit_count();
+     let digest_bytes = (WORDS * super::WORD_BYTES) as u8;
+     let initial = initial_state(personalization, digest_bytes).map(constant_word::<WORD_BITS>);
+     let state = hash_blocks(circuit, initial, 0, message, CompressionLayout::Standard)?;
+@@ -148,6 +166,12 @@ pub fn hash_unassigned<const WORDS: usize>(
+     for (output, word) in digest.iter_mut().zip(state) {
+         *output = derive_word(circuit, word)?;
+     }
++    #[cfg(ironwood_sizes)]
++    hinoki::census_hash_call(
++        "BLAKE2b with a digest for other gates",
++        message.len(),
++        circuit.bit_count() - census_before,
++    );
+     Ok(digest)
+ }
+ 
+@@ -169,10 +193,18 @@ fn finish_256s(
+     h: State<32>,
+     message: &[BinaryWire],
+ ) -> Result<State<32>, &'static str> {
++    #[cfg(ironwood_sizes)]
++    let census_before = circuit.bit_count();
+     let mut h = hash_blocks(circuit, h, 0, message, CompressionLayout::Standard)?;
+     for word in &mut h {
+         *word = commit_word(circuit, word.clone())?;
+     }
++    #[cfg(ironwood_sizes)]
++    hinoki::census_hash_call(
++        "BLAKE2s-256",
++        message.len(),
++        circuit.bit_count() - census_before,
++    );
+     Ok(h)
+ }
+ 
+@@ -259,7 +291,17 @@ pub fn hash_256s_node_at(
+     [left, right]: [&[BinaryWire]; 2],
+     has_right: &BinaryWire,
+ ) -> Result<[[BinaryWire; 32]; 8], &'static str> {
+-    PreparedNode::new(circuit, domain, position, [left, right], has_right)?.compress(circuit)
++    #[cfg(ironwood_sizes)]
++    let census_before = circuit.bit_count();
++    let node = PreparedNode::new(circuit, domain, position, [left, right], has_right)?
++        .compress(circuit)?;
++    #[cfg(ironwood_sizes)]
++    hinoki::census_hash_call(
++        "BLAKE2s-256 of a tree's node",
++        left.len() + right.len(),
++        circuit.bit_count() - census_before,
++    );
++    Ok(node)
+ }
+ 
+ /// Route a BLAKE2s authentication path one level toward the root.
+@@ -302,9 +344,18 @@ pub fn hash_256s_path_level(
+         &position[..],
+         core::slice::from_ref(direction),
+     ];
++    #[cfg(ironwood_sizes)]
++    let census_before = circuit.bit_count();
+     let mut wires = alloc::vec![BinaryWire::default(); PreparedNode::WIRES];
+     circuit.repeated_block_with_inputs(&parameters, &inputs, &mut wires, prepare_path_level)?;
+-    PreparedNode::from_wires(wires).compress(circuit)
++    let node = PreparedNode::from_wires(wires).compress(circuit)?;
++    #[cfg(ironwood_sizes)]
++    hinoki::census_hash_call(
++        "BLAKE2s-256 of a level of a path",
++        2 * BLAKE2S_CHILD_BITS,
++        circuit.bit_count() - census_before,
++    );
++    Ok(node)
+ }
+ 
+ const BLAKE2S_CHILD_BITS: usize = DIGEST_WORDS * u32::BITS as usize;
+@@ -523,7 +574,16 @@ impl BlockPrefix {
+         if suffix.is_empty() {
+             return Err("BLAKE2b requires data after a non-final prefix");
+         }
+-        hash_blocks(circuit, self.0.clone(), BLOCK_BYTES, suffix, layout)
++        #[cfg(ironwood_sizes)]
++        let census_before = circuit.bit_count();
++        let state = hash_blocks(circuit, self.0.clone(), BLOCK_BYTES, suffix, layout)?;
++        #[cfg(ironwood_sizes)]
++        hinoki::census_hash_call(
++            "BLAKE2b after a block",
++            suffix.len(),
++            circuit.bit_count() - census_before,
++        );
++        Ok(state)
+     }
+ }
+ 
+@@ -674,6 +734,33 @@ fn compress_prepared<const W: usize>(
+     words: usize,
+     last: bool,
+     layout: CompressionLayout<'_>,
++) -> Result<(), &'static str> {
++    #[cfg(ironwood_sizes)]
++    let census_before = circuit.bit_count();
++    compress_prepared_uncounted(circuit, h, block, state, words, last, layout)?;
++    // For the size search: what one compression adds, apart from the call that it is in.
++    #[cfg(ironwood_sizes)]
++    hinoki::census_hash_call(
++        if W == 32 {
++            "one compression of BLAKE2s"
++        } else {
++            "one compression of BLAKE2b"
++        },
++        0,
++        circuit.bit_count() - census_before,
++    );
++    Ok(())
++}
++
++/// [`compress_prepared`], which counts it for the size search.
++fn compress_prepared_uncounted<const W: usize>(
++    circuit: &mut BinaryCircuitBuilder,
++    h: &mut State<W>,
++    block: &[BinaryWire],
++    state: &[BinaryWire],
++    words: usize,
++    last: bool,
++    layout: CompressionLayout<'_>,
+ ) -> Result<(), &'static str> {
+     let all = DIGEST_WORDS * W;
+     let [derived, committed, temporary] = match layout {
+diff --git a/crates/hinoki/src/circuit/census.rs b/crates/hinoki/src/circuit/census.rs
+index 61b01961..97435323 100644
+--- a/crates/hinoki/src/circuit/census.rs
++++ b/crates/hinoki/src/circuit/census.rs
+@@ -12,6 +12,19 @@ use std::{collections::BTreeMap, eprintln, string::String, sync::Mutex, vec::Vec
+ /// one's name, and its first and last rows in each advice column.
+ static REGIONS: Mutex<Vec<(String, BTreeMap<usize, (usize, usize)>)>> = Mutex::new(Vec::new());
+ 
++/// What the hash calls of the binary circuit that is being built added to it: for each
++/// kind of call and each length of message in bits, the calls and the slots.
++static HASHES: Mutex<BTreeMap<(&'static str, usize), [usize; 2]>> = Mutex::new(BTreeMap::new());
++
++/// Note that a hash call of a kind, on a message of `message_bits` bits, added
++/// `slots` slots to the binary circuit. A gadget says so as it builds the call.
++pub fn hash_call(kind: &'static str, message_bits: usize, slots: usize) {
++    let mut hashes = HASHES.lock().expect("no panic with the lock");
++    let counts = hashes.entry((kind, message_bits)).or_default();
++    counts[0] += 1;
++    counts[1] += slots;
++}
++
+ /// An owner that is no cell: a gate with no advice query.
+ pub(crate) const NO_CELL: usize = usize::MAX;
+ /// An owner that is no cell: the lookups, which are not counted by their rows.
+@@ -104,5 +117,11 @@ impl Census {
+         for (name, (regions, [bits, products, equations])) in named {
+             eprintln!("count region\t{name}\t{regions}\t{bits}\t{products}\t{equations}");
+         }
++        // The hash calls of the binary circuit that this relation has, which was
++        // built before the relation was compiled.
++        let mut hashes = HASHES.lock().expect("no panic with the lock");
++        for ((kind, message_bits), [calls, slots]) in core::mem::take(&mut *hashes) {
++            eprintln!("count hash\t{kind}\t{message_bits}\t{calls}\t{slots}");
++        }
+     }
+ }
+diff --git a/crates/hinoki/src/lib.rs b/crates/hinoki/src/lib.rs
+index 98393f55..df43ce28 100644
+--- a/crates/hinoki/src/lib.rs
++++ b/crates/hinoki/src/lib.rs
+@@ -67,6 +67,8 @@ pub use circuit::binary_circuit::{
+     projection::{is_off_the_pool, off_the_pool},
+     repeated_blocks::{BlockBody, PrebuiltBlock, PrebuiltBlocks},
+ };
++#[cfg(all(feature = "std", ironwood_sizes))]
++pub use circuit::census::hash_call as census_hash_call;
+ pub use circuit::layout::CellAddress;
+ #[cfg(feature = "test-check")]
+ pub mod testing;
+-- 
+2.55.0
+

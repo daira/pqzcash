@@ -1,7 +1,7 @@
 From 94735e978053ede1688642c04a52f0c0b8395879 Mon Sep 17 00:00:00 2001
 From: Daira-Emma Hopwood <daira@jacaranda.org>
 Date: Sat, 26 Dec 2026 19:51:18 +0000
-Subject: [PATCH 03/12] feat(orchard): hash the recovery trees with BLAKE3
+Subject: [PATCH 03/13] feat(orchard): hash the recovery trees with BLAKE3
  under the hash flag
 
 `--cfg hinoki_hash="blake3"` now also selects BLAKE3 for the recovery

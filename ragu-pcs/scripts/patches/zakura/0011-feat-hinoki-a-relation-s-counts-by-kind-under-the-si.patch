@@ -1,7 +1,7 @@
 From 1b1d2dcfb79be16d5003df1dcbb928e0d1812f88 Mon Sep 17 00:00:00 2001
 From: Daira-Emma Hopwood <daira@jacaranda.org>
 Date: Thu, 31 Dec 2026 05:27:04 +0000
-Subject: [PATCH 11/12] feat(hinoki): a relation's counts by kind under the
+Subject: [PATCH 11/13] feat(hinoki): a relation's counts by kind under the
  sizes flag
 
 Under `--cfg ironwood_sizes`, with HINOKI_COUNT set, making a proving

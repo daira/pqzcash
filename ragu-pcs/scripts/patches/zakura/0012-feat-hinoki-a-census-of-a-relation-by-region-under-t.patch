@@ -1,7 +1,7 @@
 From 65bebbbc8595d22b8493c5c172f77d184878f4ff Mon Sep 17 00:00:00 2001
 From: Daira-Emma Hopwood <daira@jacaranda.org>
 Date: Thu, 31 Dec 2026 06:05:40 +0000
-Subject: [PATCH 12/12] feat(hinoki): a census of a relation by region under
+Subject: [PATCH 12/13] feat(hinoki): a census of a relation by region under
  the sizes flag
 
 Under `--cfg ironwood_sizes`, with HINOKI_COUNT set, compiling a

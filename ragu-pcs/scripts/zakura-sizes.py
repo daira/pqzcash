@@ -4,6 +4,7 @@
     python zakura-sizes.py map < TEST_OUTPUT > zakura-policy-map.tsv
     python zakura-sizes.py relation DIRECTORY > zakura-relation-counts.tsv
     python zakura-sizes.py census DIRECTORY > zakura-census.tsv
+    python zakura-sizes.py hashes DIRECTORY > zakura-hash-calls.tsv
 
 A row of the first table is one run: a statement of some number of notes, under one opening
 profile, at one domain size of the Halo 2 side. `accepted` says whether a key was compiled and
@@ -29,6 +30,11 @@ how many regions have the name, and the witness bits, products, and equations th
 gates write. A name in brackets is no region: the lookups, or what the compiler writes after
 the gates, which is mostly the binary relation. A statement's rows sum to its relation's
 counts.
+
+A row of the fifth table is the hash calls of one kind, on messages of one length, in a
+statement's binary relation: how many there are, and the bits of the binary relation that
+they add. A kind that begins `one compression` is each compression by itself, with a
+length of 0, and the calls' bits have the compressions' bits in them.
 """
 
 import pathlib
@@ -190,6 +196,31 @@ def census(directory):
         print("\t".join(row))
 
 
+HASH = re.compile(r"count hash\t([^\t\n]*)\t(\d+)\t(\d+)\t(\d+)$", re.MULTILINE)
+
+
+def hashes(directory):
+    logs = sorted(pathlib.Path(directory).glob("*/*.log"))
+    assert logs, f"{directory}: no logs"
+    rows = []
+    for log in logs:
+        text = log.read_text(errors="replace")
+        head, status = HEAD.match(text), STATUS.search(text)
+        assert head and status, f"{log}: not a complete log of zakura-sizes.sh"
+        hash_name, levels, statement, _, notes, _ = head.groups()
+        if status.group(1) != "0":
+            assert "NotEnoughRowsAvailable" in text, f"{log}: a run that failed"
+            continue
+        calls = sorted(set(HASH.findall(text)), key=lambda c: (c[0], int(c[1])))
+        assert calls, f"{log}: no hash calls"
+        assert len({c[:2] for c in calls}) == len(calls), f"{log}: a kind of call twice"
+        key = (RELATION_STATEMENTS.index(statement), int(notes))
+        rows += [(key, (hash_name, levels, statement, notes, *call)) for call in calls]
+    print("hash\tlevels\tstatement\tnotes\tkind\tmessage_bits\tcalls\tbits")
+    for _, row in sorted(rows, key=lambda r: r[0]):
+        print("\t".join(row))
+
+
 def policy_map(lines):
     # The test prints its first line after its own name, on one line.
     rows = [line.split("map\t", 1)[1].rstrip("\n") for line in lines if "map\t" in line]
@@ -206,5 +237,7 @@ if __name__ == "__main__":
         relation(sys.argv[2])
     elif sys.argv[1] == "census":
         census(sys.argv[2])
+    elif sys.argv[1] == "hashes":
+        hashes(sys.argv[2])
     else:
         sys.exit(__doc__)

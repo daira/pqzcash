@@ -1,7 +1,7 @@
 From bfdd4bfaea71eaf0ccb3e9df582aa69a567e9564 Mon Sep 17 00:00:00 2001
 From: Daira-Emma Hopwood <daira@jacaranda.org>
 Date: Sat, 26 Dec 2026 20:06:03 +0000
-Subject: [PATCH 05/12] perf(hinoki): batch BLAKE3 hashing with AArch64 NEON
+Subject: [PATCH 05/13] perf(hinoki): batch BLAKE3 hashing with AArch64 NEON
  under the flag
 
 Under `--cfg hinoki_hash="blake3"` the commitment's rows and Merkle

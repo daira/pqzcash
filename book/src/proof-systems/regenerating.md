@@ -456,16 +456,16 @@ The first settings were run twice, and the table's `repeat_ms` is the second run
 ### The statements' sizes and times in the Zakura repository
 
 This comparison uses a clone of [Zakura Common](https://github.com/zakura-core/common) at
-`ZAKURA_REVISION` in the model, with the twelve patches of
+`ZAKURA_REVISION` in the model, with the thirteen patches of
 [`scripts/patches/zakura/`](../../../ragu-pcs/scripts/patches/zakura/) applied in order. Its
 circuits include a statement that the repository calls its payment statement, which is an
 IronwoodJoinSplit with Bonsai Lite auth: either its spending key or a Bonsai Lite signature
 authorizes it. The patches add three compiler flags. One hashes the prover's messages and the
 statements' trees with BLAKE3, with vector code that mirrors the repository's own for BLAKE2s. One
 gives the join-split's tree 30 levels. One compiles join-splits of other sizes, prints what an
-opening occupies and a relation's counts by kind and by region, and takes an opening profile and a
-least layout from the environment. With none of the flags set, the circuits and their keys are the
-repository's own.
+opening occupies and a relation's counts by kind, by region, and by hash call, and takes an opening
+profile and a least layout from the environment. With none of the flags set, the circuits and their
+keys are the repository's own.
 
 - **The sizes** are [`estimates/zakura-sizes.tsv`](../../../ragu-pcs/estimates/zakura-sizes.tsv),
   written by [`scripts/zakura-sizes.sh`](../../../ragu-pcs/scripts/zakura-sizes.sh) through
@@ -486,6 +486,10 @@ repository's own.
   [`estimates/zakura-census.tsv`](../../../ragu-pcs/estimates/zakura-census.tsv), from the same
   runs. A row is what the regions of one name add to a statement's relation, and a statement's rows
   sum to its relation's counts.
+- **The hash calls of those statements** are
+  [`estimates/zakura-hash-calls.tsv`](../../../ragu-pcs/estimates/zakura-hash-calls.tsv), from the
+  same runs. A row is the calls of one kind on messages of one length, with the bits of the binary
+  relation that they add, or each compression by itself.
 
 ```
 scripts/zakura-sizes.sh build CLONE
@@ -495,6 +499,7 @@ scripts/zakura-sizes.sh map CLONE > estimates/zakura-policy-map.tsv
 scripts/zakura-sizes.sh relation CLONE RELATION
 scripts/zakura-sizes.sh relation-table RELATION > estimates/zakura-relation-counts.tsv
 scripts/zakura-sizes.sh census-table RELATION > estimates/zakura-census.tsv
+scripts/zakura-sizes.sh hash-table RELATION > estimates/zakura-hash-calls.tsv
 ```
 
 `build` and `count` take the variants to do after their other arguments, so that the four can run
@@ -540,10 +545,10 @@ scripts/zakura-bench.sh table LAYOUT > estimates/zakura-layout-bench.tsv
 ```
 
 The rounds of the first two tables were run with the patches `0001` to `0009` applied, before the
-tenth was written. The tenth changes nothing unless its variable is set in the environment. The
-eleventh and the twelfth were written after every round. They only count and print. The rounds at 7
-notes were run after the four rounds of the other two sizes, and not among them. The third table is
-of three rounds. A fourth began as the machine woke from sleep, ran up to 6% fast, and was left out.
+tenth was written. The tenth changes nothing unless its variable is set in the environment. The last
+three were written after every round. They only count and print. The rounds at 7 notes were run
+after the four rounds of the other two sizes, and not among them. The third table is of three
+rounds. A fourth began as the machine woke from sleep, ran up to 6% fast, and was left out.
 
 ### The earlier measurement
 

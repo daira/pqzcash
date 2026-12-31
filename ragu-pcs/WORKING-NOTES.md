@@ -12259,14 +12259,14 @@ section, and the pages. Then the benchmarks.
   the census's regions exactly, at 2, 5, and 7 notes.
 - **SaplingRecovery's products are its arithmetic over Jubjub's field.** Nearly all of its 130,478
   are in 6,238 congruences on limbs and 582 selections of a point.
-- **What a hash call adds to the binary relation depends on the call.** A further change to the
-  prototype counts the binary relation's bits by hash call and by compression. It is not among the
-  tracked patches yet. In the 2×2 IronwoodJoinSplit a compression of BLAKE2b is about 33,000 bits,
-  in the hashes of the keys and the notes. A level of a path, which is one compression of BLAKE2s,
-  is about 15,700 bits. Those calls are 99% of that statement's binary relation. Bonsai Lite auth
-  adds 317 compressions of BLAKE2s, which is the model's count for the scheme, at about 8,000 bits
-  each. It adds 50 of BLAKE2b, at about 21,600 bits each. So a compression is not one figure, and an
-  estimate of a statement that is not built has to say which kind of call each of its hashes is.
+- **What a hash call adds to the binary relation depends on the call.** A thirteenth patch counts
+  the binary relation's bits by hash call and by compression, and its counts are a tracked table. In
+  the 2×2 IronwoodJoinSplit a compression of BLAKE2b is about 33,000 bits, in the hashes of the keys
+  and the notes. A level of a path, which is one compression of BLAKE2s, is about 15,700 bits. Those
+  calls are 99% of that statement's binary relation. Bonsai Lite auth adds 317 compressions of
+  BLAKE2s, which is the model's count for the scheme, at about 8,000 bits each. It adds 50 of
+  BLAKE2b, at about 21,600 bits each. So a compression is not one figure, and an estimate of a
+  statement that is not built has to say which kind of call each of its hashes is.
 - **The model's estimates of Hinoki on circuits of hashes are of an earlier revision's rates, and
   are far above the head's.** They give a Bonsai Lite verifier alone 0.94 s, where Bonsai Lite auth
   adds under 0.1 s to a measured statement.
@@ -12278,14 +12278,15 @@ section, and the pages. Then the benchmarks.
   rates for a witness bit, a product over Pallas, and the binary relation. The rates are checked on
   the circuits that are measured. The head's measurements add a term for each word of the layout.
   The fit above is in the model, and so is the census by region, which a twelfth patch prints.
-  Pricing a statement that is not built still needs the count by hash call as a tracked patch and
-  table, and a function from a statement's inventory to its counts.
+  Pricing a statement that is not built still needs a function from a statement's inventory to its
+  counts, with the kind of each of its hash calls.
 - **The frontier's configurations of Hinoki** are measured at the earlier revisions.
 - **The design that prices the IronwoodJoinSplit with Bonsai Lite auth** allows exactly one
   authorization. Two of its three shared compressions do not hold in the variant above.
 
 ### Next
 
-The count by hash call as a tracked patch and table, and the pricing of statements that are not
-built. A pull request for the variant of the statement, the chained value commitments, and a page of
+Work out what the Bonsai Lite verifier does for its hashes that the rest of the circuit does not,
+and whether it can be applied there (the user). Then the pricing of statements that are not built. A
+pull request for the variant of the statement, the chained value commitments, and a page of
 variations. ZIP 2005's update follows the statement.
