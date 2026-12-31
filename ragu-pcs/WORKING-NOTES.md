@@ -12257,7 +12257,13 @@ section, and the pages. Then the benchmarks.
   rates for a witness bit, a product over Pallas, and the binary relation. The rates are checked on
   the circuits that are measured. The head's measurements add a term for each word of the layout.
   The fit above is in the model. Pricing a statement that is not built needs its counts, by a census
-  of regions or by its gadgets. The census's patches are of an earlier revision of the compiler.
+  of regions or by its gadgets. The census's patches are of an earlier revision of the compiler, and
+  do not carry over as they are. At the head the compiler numbers a gate's cells after copies are
+  resolved, inlines advice that is linear in other cells, and leaves the gates of a repeated shape
+  to be written later by other workers. What helps is that the prototype's static synthesis already
+  visits each advice cell with its region's name. Its own census switch prints two totals and
+  nothing by region. The other route is the one of 2026-12-08: compile each gadget at two
+  multiplicities and take the difference.
 - **The frontier's configurations of Hinoki** are measured at the earlier revisions.
 - **The design that prices the IronwoodJoinSplit with Bonsai Lite auth** allows exactly one
   authorization. Two of its three shared compressions do not hold in the variant above.
