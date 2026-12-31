@@ -5554,6 +5554,29 @@ def zoodles_join_piop(roots, openings, hp):
     )
 
 
+def quantum_key_hash(hp):
+    """The hash of qk = H^qk(qsk), which Zoodles' authorization by preimage computes. It is
+    BLAKE3 by definition, as ZIP 2005 has it, so a policy with BLAKE2s as its conventional hash
+    does not change it (the user, 2026-12-31). Under a hash that matches the 170-bit floor it is
+    priced as the study's own hashes are."""
+    hash_ = STUDY_HASH[hp]
+    return ApplicationHash.BLAKE3 if hash_ == ApplicationHash.BLAKE2S else hash_
+
+
+def quantum_key_calls(hp):
+    return hash_calls(quantum_key_hash(hp), message_bytes("quantum_key", hp))
+
+
+def quantum_key_cost(field, hp):
+    """That hash in the unit of `field`'s arithmetization."""
+    return messages_cost(field, quantum_key_hash(hp), quantum_key_calls(hp), 1)
+
+
+def quantum_key_piop(hp):
+    """The same in Kishu's PIOP."""
+    return messages_piop(quantum_key_hash(hp), quantum_key_calls(hp), 1)
+
+
 def zoodles_node_cost(field, hp, node, auth):
     """One Zoodles node in the unit of `field`'s arithmetization: its BLAKE3 compressions, its
     roots and openings, its bits, and the authorization in its own node: the preimage's one
@@ -5564,8 +5587,7 @@ def zoodles_node_cost(field, hp, node, auth):
     verifier = 0
     if auth == "preimage" and node == "SpendAuth":
         # qk = H^qk(qsk); the spend opens its payment key to (nk, qk)
-        calls += study_calls(hp, "quantum_key")
-        messages += 1
+        verifier = quantum_key_cost(field, hp)
     if auth in SIGNATURE_AUTHS:
         if node == "SpendAuth":
             verifier = signature_cost(field, auth)
@@ -5587,8 +5609,7 @@ def zoodles_node_piop(node, auth, hp=HashPolicy.BLAKE3):
     messages = len(ZOODLES_NODE_MESSAGES[node])
     parts = []
     if auth == "preimage" and node == "SpendAuth":
-        calls += study_calls(hp, "quantum_key")
-        messages += 1
+        parts.append((1, quantum_key_piop(hp)))
     if auth in SIGNATURE_AUTHS:
         if node == "SpendAuth":
             parts.append((1, signature_piop(auth)))
@@ -5616,7 +5637,7 @@ def zoodles_merkle_cost(field, hp, auth):
     )
     # The authorization, once for each spending key.
     sighash = 0
-    authorization = study_cost(field, hp, "quantum_key") if auth == "preimage" else 0
+    authorization = quantum_key_cost(field, hp) if auth == "preimage" else 0
     if auth in SIGNATURE_AUTHS:
         authorization = signature_cost(field, auth)
         sighash = messages_cost(field, STUDY_HASH[hp], zoodles_sighash_calls(hp, True), 1)
@@ -5634,20 +5655,18 @@ def zoodles_merkle_cost(field, hp, auth):
 
 
 def zoodles_merkle_piop(auth, hp=HashPolicy.BLAKE3):
-    calls = (
-        ZOODLES_INPUTS * study_calls(hp, "note", "nullifier", "payment_key")
-        + ZOODLES_SIGNING_KEYS * (auth == "preimage") * study_calls(hp, "quantum_key")
-        + (ZOODLES_OUTPUTS + 1) * study_calls(hp, "note")
-    )
-    messages = (
-        ZOODLES_INPUTS * 3 + ZOODLES_SIGNING_KEYS * (auth == "preimage") + ZOODLES_OUTPUTS + 1
-    )
+    calls = ZOODLES_INPUTS * study_calls(hp, "note", "nullifier", "payment_key") + (
+        ZOODLES_OUTPUTS + 1
+    ) * study_calls(hp, "note")
+    messages = ZOODLES_INPUTS * 3 + ZOODLES_OUTPUTS + 1
     parts = [
         (ZOODLES_INPUTS, path_piop(hp)),
         (1, messages_piop(STUDY_HASH[hp], calls, messages)),
         (ZOODLES_INPUTS + ZOODLES_OUTPUTS + 3, range_check_piop(ZOODLES_AMOUNT_BITS)),
         (ZOODLES_INPUTS + ZOODLES_OUTPUTS, range_check_piop(ZOODLES_SUM_BITS)),
     ]
+    if auth == "preimage":
+        parts.append((ZOODLES_SIGNING_KEYS, quantum_key_piop(hp)))
     if auth in SIGNATURE_AUTHS:
         parts.append((ZOODLES_SIGNING_KEYS, signature_piop(auth)))
         sighash = zoodles_sighash_calls(hp, True)
