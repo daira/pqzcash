@@ -12454,3 +12454,55 @@ BLAKE2s for the families that are priced with BLAKE3. Then as in the entry above
 ### Next
 
 The text's figures under BLAKE2s, a section at a time. Then as in the entries above.
+
+## 2026-12-31, after that: the switch taken up again, and the entries of 26 December
+
+### Decided (the user)
+
+- **BLAKE2s is the baseline in all cases, and BLAKE3 is still compared with it.** The comparison
+  that matters is for Hinoki, on the statements that might be deployed: the IronwoodJoinSplit in
+  both variants, and the recovery statements. A comparison that is already made for another proof
+  system is not dropped, and is not a priority.
+- **The commitment tree's hash changes to BLAKE2s-256**, by the specification that the branch for
+  the switch had.
+- **`H^qk` is BLAKE3 by definition.** It is going to be removed, and until it is removed it stays
+  BLAKE3.
+
+### What was done
+
+- **The rehashed trees' hash is BLAKE2s-256**, with a hash's address in its personalization, by the
+  commit of zcash/pqzcash#99. The security floors page and the two recovery statements' pages that
+  named BLAKE3 for those trees say BLAKE2s.
+- **The frontier page has BLAKE3 as a fourth choice of hashes, for comparison.** It shows the
+  configurations with BLAKE3 in place of BLAKE2s at the 128-bit and 147-bit floors.
+- **Zoodles' authorization by preimage has the quantum key's hash as BLAKE3 under the BLAKE2s
+  policy.** The model had priced it as the policy's hash there. No quoted figure moved.
+
+### What was learnt
+
+- **This switch was planned on 26 December, and the plan was not read before the work of this day
+  began.** The three entries of that date have its rulings and its steps, and a draft pull request
+  was open for it.
+- **The model has `H^qk` as BLAKE3 under every policy** in the IronwoodJoinSplit, in the recovery
+  statements, and in the hardware wallet's statement alone. Zoodles' authorization by preimage was
+  the exception: there the quantum key's hash was priced as the policy's hash.
+- **Two things of this day's work depart from those rulings.**
+  - A cost was not to be scaled from another hash's. The estimate of a BLAKE2s compression at 10/7
+    of BLAKE3's is such a scaling, which the user ruled for now. Sapling's circuit has a BLAKE2s
+    compression at 21,006 constraints, which is a count for a prime field.
+  - The two hashes were to be timed natively at the same vectorization. No lane-parallel BLAKE2s for
+    NEON was found as a library, so the native ratio on the study's machine may not be 10/7.
+
+### What is open
+
+
+- **A prime field's count of a BLAKE2s compression** in place of the scaled estimate, and both
+  hashes timed natively.
+- **The text's figures under BLAKE2s**, as in the entry above.
+- **Hinoki's comparison with BLAKE3** on the frontier. Its times with BLAKE3 are measured for the
+  IronwoodJoinSplit and for two recovery statements, and are on the measurements page. The statement
+  with Bonsai Lite auth is not timed with BLAKE3.
+
+### Next
+
+The text's figures under BLAKE2s, a section at a time.
