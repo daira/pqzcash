@@ -12630,3 +12630,47 @@ On the switch's branch, the five claims and the rest of the text's figures.
 ### Next
 
 As in the entry above. These points do not change its order.
+
+## 2026-12-31, after the split: Bonsai Lite's parameters confirmed, and why SaplingRecovery's synthesis is long
+
+### Decided (the user)
+
+- **The Bonsai Lite page does not give the heights to which a key's trees are built**, for a regular
+  key or a custody one. Only verification is needed, and verification does not use them.
+
+### What was done
+
+- **The Bonsai Lite page's table lost its row on a regular key's live heights.** The page says after
+  the table why the build heights are left out.
+- **The regeneration chapter says that the frontier's configurations of Hinoki are measured in
+  Zakura Common.** It had said that they were of the earlier builds, which was true until this day's
+  work on the frontier. The model still reads the earlier builds' tables, for Tanuki's estimates and
+  for the rate of a bit sum-check.
+
+### What was learnt
+
+- **Valar Group confirmed Bonsai Lite's parameters.** Adam, of Valar Group, said that these are the
+  parameters that the group is operating on, and that no plan to change them further is being
+  tracked. A confirmation from Dev is pending. Their table equals the model's constants and the
+  page's, row by row: nodes of 18 bytes, 17 FORS trees of height 10, layers of heights 9 and 12, 144
+  chains with a digit sum of 91, five forced zero bits, a public key of 36 bytes, and a signature of
+  8,954 bytes.
+- **A regular key and a custody key differ for the signer alone.** A custody key builds its trees
+  whole, and can sign at every position. A regular key builds a part of each tree. Keys and
+  signatures are the same sizes for both, and the verifier takes no mode. So the statement and the
+  model's count do not depend on the kind of key.
+- **SaplingRecovery's long synthesis is the witness of its Jubjub arithmetic.** This is read from
+  Zakura Common's source and from the census, and is not profiled. The statement does Jubjub's
+  arithmetic in a foreign field, with a value as four limbs of 68 bits. It has 6,238 congruences of
+  that field, and no other measured statement has any. The witness of each is computed with integers
+  that are allocated on the heap, and each point operation takes two inversions in Jubjub's base
+  field. The 89.9 ms of synthesis is about 14 µs for each congruence.
+
+### What is open
+
+- **A profile of SaplingRecovery's synthesis.** It would say how the time divides between the
+  integers' arithmetic and the inversions. It is a timed run.
+
+### Next
+
+As in the entries above.
