@@ -38,10 +38,14 @@ profile.
 | Public key | 40 bytes | <!--fig:bonsai_lite_key_bytes-->36<!--/fig--> bytes |
 | FORS | 18 trees of height 10 | <!--fig:bonsai_lite_fors-->17 trees of height 10<!--/fig--> |
 | Hypertree layers, from the top | heights 16, 8, and 8 | <!--fig:bonsai_lite_layers-->heights 12 and 9<!--/fig--> |
-| Live heights of a regular key, from the top | 9, 7, and 7 | 10 and 7 |
 | Bits of the message digest that have to be zero | none | <!--fig:bonsai_lite_zero_bits-->5<!--/fig--> |
 | One-time signature | 53 chains of seven steps, with digits that sum to 232 | <!--fig:bonsai_lite_chains-->144<!--/fig--> chains of one step, with digits that sum to <!--fig:bonsai_lite_digit_sum-->91<!--/fig--> |
 | Signature | <!--fig:bonsai_sig_bytes-->7,812<!--/fig--> bytes | <!--fig:bonsai_lite_sig_bytes-->8,954<!--/fig--> bytes |
+
+The table leaves out the heights to which a signer builds a key's trees. Bonsai has two kinds of
+key: a regular key builds a part of each tree, and a custody key builds each whole. Verification
+does not need those heights. A signature has paths of full length for either kind of key, and
+the verifier is not told which kind it is.
 
 The two profiles are not separated by the personalizations of their hashes, which are Bonsai's in
 both. A key or a signature does not carry a mark of its profile either. So an application has to
