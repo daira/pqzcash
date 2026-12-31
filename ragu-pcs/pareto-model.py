@@ -4899,6 +4899,43 @@ BONSAI_LITE_BLAKE2B_SHARED = bonsai_lite_calls(wide_seed_block=False)[1]
 assert sum(BONSAI_LITE_BLAKE2B_SHARED.values()) == 47
 
 
+def bonsai_lite_call_table():
+    """Bonsai Lite's hash calls in one verification, as its page's table has them: for each
+    kind of call its hash, how many there are, and the compressions of one. They sum to the
+    compressions that bonsai_lite_calls counts."""
+    node, address, layers = BONSAI_LITE_NODE, BONSAI_ADDRESS, len(BONSAI_LITE_HEIGHTS)
+    table = {
+        "chain_step": ("blake2s", layers * BONSAI_LITE_LAYER_STEPS, 1),
+        "fors_leaf": ("blake2s", BONSAI_LITE_FORS_TREES, 1),
+        "digit_hash": ("blake2s", layers, 1),
+        "parent": (
+            "blake2s",
+            BONSAI_LITE_FORS_TREES * BONSAI_LITE_FORS_HEIGHT + sum(BONSAI_LITE_HEIGHTS),
+            1,
+        ),
+        "fors_roots": (
+            "blake2b",
+            1,
+            blake2_blocks(address + BONSAI_LITE_FORS_TREES * node, BLAKE2B_BLOCK),
+        ),
+        "one_time_key": (
+            "blake2b",
+            layers,
+            blake2_blocks(address + BONSAI_LITE_CHAINS * node, BLAKE2B_BLOCK),
+        ),
+        "digest_stage": ("blake2b", 2, 1),
+        "narrow_seed_block": ("blake2s", 1, 1),
+        "wide_seed_block": ("blake2b", 1, 1),
+    }
+    for hash_name, counted in (("blake2s", BONSAI_LITE_BLAKE2S), ("blake2b", BONSAI_LITE_BLAKE2B)):
+        compressions = sum(n * each for h, n, each in table.values() if h == hash_name)
+        assert compressions == sum(counted.values()), (hash_name, compressions)
+    return table
+
+
+BONSAI_LITE_CALLS = bonsai_lite_call_table()
+
+
 def bonsai_narrow_calls(narrow):
     """A variant's compressions of its narrow hash, by the words output."""
     return BONSAI_BLAKE2B_NARROW if narrow == "blake2b" else BONSAI_BLAKE2S
@@ -11256,6 +11293,27 @@ def define_figures():
     fig("bonsai_lite_blake2s_compressions", sum(BONSAI_LITE_BLAKE2S.values()))
     fig("bonsai_lite_blake2b_compressions", sum(BONSAI_LITE_BLAKE2B.values()))
     fig("bonsai_lite_context_bytes", BONSAI_LITE_CONTEXT_BYTES)
+    # Bonsai Lite's parameters, as its page's table and prose have them.
+    fig("bonsai_lite_node_bytes", BONSAI_LITE_NODE)
+    fig("bonsai_lite_node_bits", 8 * BONSAI_LITE_NODE)
+    fig("bonsai_lite_key_bytes", 2 * BONSAI_LITE_NODE)
+    fig("bonsai_lite_fors", f"{BONSAI_LITE_FORS_TREES} trees of height {BONSAI_LITE_FORS_HEIGHT}")
+    fig(
+        "bonsai_lite_layers",
+        "heights " + " and ".join(str(height) for height in reversed(BONSAI_LITE_HEIGHTS)),
+    )
+    fig("bonsai_lite_zero_bits", BONSAI_LITE_ZERO_BITS)
+    fig("bonsai_lite_chains", BONSAI_LITE_CHAINS)
+    fig("bonsai_lite_digit_sum", BONSAI_LITE_DIGIT_SUM)
+    fig("bonsai_lite_layer_steps", BONSAI_LITE_LAYER_STEPS)
+    fig("bonsai_lite_sig_bytes", fmt(BONSAI_LITE_SIG_BYTES))
+    fig("bonsai_lite_signature_tribits", fmt(word_digits(8 * BONSAI_LITE_SIG_BYTES)))
+    fig("bonsai_lite_narrow_words", ceil_div(8 * BONSAI_LITE_NODE, 32))
+    fig("bonsai_lite_wide_words", ceil_div(8 * BONSAI_LITE_NODE, 64))
+    for kind in ("chain_step", "fors_leaf", "digit_hash", "parent", "one_time_key"):
+        fig(f"bonsai_lite_calls_{kind}", BONSAI_LITE_CALLS[kind][1])
+    for kind in ("fors_roots", "one_time_key"):
+        fig(f"bonsai_lite_each_{kind}", BONSAI_LITE_CALLS[kind][2])
     fig(
         "bonsai_blake2s_digits",
         millions(
@@ -17450,6 +17508,17 @@ def define_zakura_figures():
     fig("zakura_with_added_ms_most", f"{max(added):.0f}")
     fig("zakura_with_7_over_5_pct", pct(ms(pay, auth, 7, blake2s), ms(pay, auth, 5, blake2s)))
     fig("zakura_with_5_over_2_pct", pct(ms(pay, auth, 5, blake2s), ms(pay, auth, 2, blake2s)))
+    # Each statement's words and its layout at those sizes, for the page on Bonsai Lite. A
+    # benchmark's layout is the one that the count of sizes has.
+    for notes in (2, 5, 7):
+        for short_name, statement in (("plain", plain), ("with", auth)):
+            row = ZAKURA_SIZES[statement, *blake2s, ZAKURA_PROFILE[statement], notes]
+            bench_statement = js if statement == plain else auth
+            assert int(pay[bench_statement, notes, *blake2s]["packed_words"]) == (
+                1 << row["packed_log"]
+            ), (statement, notes)
+            fig(f"zakura_{short_name}_{notes}_words", fmt(row["data_words"]))
+            fig(f"zakura_{short_name}_{notes}_layout", tex_pow2(row["packed_log"]))
     guard(
         "zakura_with_layouts",
         "With Bonsai Lite auth the 5x5 and the 7x7 are in one layout, and the 2x2 is in the "
@@ -17532,6 +17601,7 @@ PROSE_FILES = (
     "auth-leansphincs.md",
     "auth-capss.md",
     "auth-bonsai.md",
+    "auth-bonsai-lite.md",
     "auth-blincs.md",
     "auth-slhdsa.md",
     "recovery-ironwood.md",

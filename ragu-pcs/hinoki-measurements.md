@@ -404,9 +404,9 @@ timing method, so their times are not to be set beside the times above.
 The repository has two statements of the join-split. One is the IronwoodJoinSplit, which its
 spending key authorizes. The other it calls its payment statement. That one allows either
 authorization, as this study's [IronwoodJoinSplit with Bonsai Lite
-auth](auth-bonsai.md#the-ironwoodjoinsplit-with-bonsai-lite-auth) does. The authorization is the
-spending key or a Bonsai Lite signature, chosen by a private bit, and both derivations are computed
-whichever is chosen. This section calls it the statement with Bonsai Lite auth.
+auth](auth-bonsai-lite.md#the-ironwoodjoinsplit-with-bonsai-lite-auth) does. The authorization is
+the spending key or a Bonsai Lite signature, chosen by a private bit, and both derivations are
+computed whichever is chosen. This section calls it the statement with Bonsai Lite auth.
 
 ### What a statement occupies
 

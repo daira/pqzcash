@@ -37,6 +37,7 @@
   - [Shielded Protocol](interim-pq-protocol/shielded.md)
     - [Commitment Tree Rehashing](interim-pq-protocol/shielded/commitment-tree-hash.md) <!-- todo -->
     - [The IronwoodJoinSplit](interim-pq-protocol/shielded/ironwood-joinsplit.md)
+    - [Bonsai Lite](interim-pq-protocol/shielded/bonsai-lite.md)
     - [The OrchardRecovery Statement](interim-pq-protocol/shielded/orchard-recovery.md) <!-- todo -->
     - [The SaplingRecovery Statement](interim-pq-protocol/shielded/sapling-recovery.md) <!-- todo -->
     - [The SproutRecovery Statement](interim-pq-protocol/shielded/sprout-recovery.md) <!-- todo -->

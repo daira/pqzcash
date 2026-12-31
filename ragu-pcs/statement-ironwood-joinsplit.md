@@ -589,7 +589,7 @@ have to give its spending key to a host, or prove the statement itself.
 
 The IronwoodJoinSplit with Bonsai Lite auth is this statement with a second way to authorize a
 spend. A device signs $\mathsf{SigHash}$ and a range of input indices with [Bonsai
-Lite](auth-bonsai.md#bonsai-lite), and the host's proof verifies the signature.
+Lite](auth-bonsai-lite.md), and the host's proof verifies the signature.
 
 It is one statement that allows either authorization. An auxiliary input $\mathsf{derivation}$
 chooses between them, and it takes the place of ZIP 2005's $\mathsf{use\_qsk}$
@@ -620,8 +620,8 @@ of the derivations from $\mathsf{sk}$:
 
 The public key and the signature are auxiliary inputs, so the statement does not reveal either.
 
-The option is priced, and it is not specified. The [Bonsai
-page](auth-bonsai.md#the-ironwoodjoinsplit-with-bonsai-lite-auth) has the design that the model
+The option is priced, and it is not specified. The [page on Bonsai
+Lite](auth-bonsai-lite.md#the-ironwoodjoinsplit-with-bonsai-lite-auth) has the design that the model
 prices it by, in which the two authorizations share three compressions of BLAKE2b. It also has both
 statements at three sizes, in each family. At this page's size, in Kishu at the 147-bit floor with
 zero knowledge:
@@ -637,10 +637,11 @@ statement. Its [sizes and times](hinoki-measurements.md#in-the-zakura-repository
 ## What is not settled
 
 - **The Bonsai Lite option.** [The option](#the-bonsai-lite-option) is priced by a design that has
-  not been built, and its conditions are not written out as a statement. The values of
-  $\mathsf{derivation}$ do not have an encoding yet. The signed range is defined for Ironwood inputs
-  alone, and its form for another pool is left for later. Bonsai Lite is an experimental profile,
-  which its authors describe as pending independent review.
+  not been built, and its conditions are not written out as a statement. The verification of a
+  Bonsai Lite signature is given by reference to the scheme, and it has to be spelled out as
+  conditions. The values of $\mathsf{derivation}$ do not have an encoding yet. The signed range is
+  defined for Ironwood inputs alone, and its form for another pool is left for later. Bonsai Lite is
+  an experimental profile, which its authors describe as pending independent review.
 - **What an output's memo and ciphertext need.** The statement says nothing about note encryption.
 
 ## References
