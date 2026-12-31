@@ -11962,3 +11962,117 @@ in the order BLAKE2s with 32 levels, BLAKE2s with 30, BLAKE3 with 32, and BLAKE3
 The list of the entry above, with one change. Its first item is ZIP 2005's update to match the
 model: `derivation` in place of `use_qsk`, and the route for `BONSAI_LITE`. The framing in its third
 item is settled by this entry, and the pricing design is still to be confirmed.
+
+## 2026-12-31: the Zakura measurements at the prototype's head, Bonsai Lite's first release, and a page for it
+
+### Decided (the user)
+
+- **The study's pin of the Zakura repository moves to the prototype's head**, zakura-core/common at
+  46bd38c7a3b3, and the measurements are taken again there.
+- **The model prices Bonsai Lite as its own first release has it.** That is the profile that the
+  prototype verifies.
+- **Bonsai Lite has a page in the interim protocol's section**, since that protocol is what uses it,
+  with the context that it needs from the Bonsai page.
+- **Hinoki is the most important system to give costings for**, and on such a page its performance
+  figures come first.
+- **A sentence repeats the unit after each of its figures**, and does not leave it implicit after
+  the first.
+- **The statement for Bonsai Lite verification will need to be spelled out.** The pages give it by
+  reference to the scheme.
+- **For the pull request that follows this branch**, and not on a page yet:
+  - A transaction's IronwoodJoinSplit proofs chain value commitments, which hides each proof's
+    balance without a homomorphic commitment. Each proof has an input and an output commitment. The
+    output of each but the last is the input of the next. The first input commits to 0 and the last
+    output commits to the pool balance, both with fixed randomness. The running value has the type
+    $\{-\mathsf{MAX\_MONEY}\,..\,\mathsf{MAX\_MONEY}\}$. Each proof checks that its output is its
+    input plus its own balance over the integers, so the number of proofs needs no limit. A
+    statement is written with such types, and is not fully specified until their encodings as inputs
+    are given.
+  - The Bonsai Lite form of $\mathsf{H^{rivk\_ext}}$ hashes $[\mathtt{0x0E}]$, $\mathsf{ak}$,
+    $\mathsf{nk}$, and then three bytes $[t, n, \mathsf{sk\_can\_approve}]$, under $\mathsf{qk}$. So
+    a full viewing key is
+    $(\mathsf{qk}, \mathsf{ak}, \mathsf{nk}, t, n, \mathsf{sk\_can\_approve})$, and the hash need
+    not change if more parties are supported later. $\mathsf{qk}$ stays a hash of the Bonsai Lite
+    public key, since $\mathsf{PRF^{expand}}$ takes a key of 256 bits and that public key is 36
+    bytes.
+  - The baseline statement supports $(t, n, \mathsf{sk\_can\_approve})$ of $(1, 1, 0)$, $(1, 2, 1)$,
+    and $(2, 2, 1)$. One approval is a Bonsai Lite signature that covers every input. The other is
+    knowledge of the spending key that $\mathsf{ak}$ and $\mathsf{nk}$ derive from, and it counts
+    only if the flag is set. The statement requires at least $t$.
+  - With a second spend authority, $\mathsf{qk}$ is not derivable from the wallet's seed, and so
+    neither is $\mathsf{ivk}$. The documentation of that option is to recommend backing up
+    $(\mathsf{qk}, t, n, \mathsf{sk\_can\_approve})$ beside the seed.
+  - The variant to price on the Bonsai Lite page authorizes in one of three ways:
+    - a Bonsai Lite signature alone, for all of the inputs;
+    - the signature with the spending key, for all of the inputs, where the hashes that derive from
+      that key cannot share compressions with the verifier's; or
+    - a separate spending key for each input, where all the keys but one share their hashes with the
+      verifier's compressions, which are idle.
+
+    Each key may be used at its external or its internal address, chosen by a bit for each input.
+
+### What was done
+
+- **The ten patches are rebased on the prototype's head.** The patch that counted a payment with
+  both derivations is dropped, since the repository's payment statement now allows either
+  authorization itself. A new tenth patch takes a least layout for an opening from the environment,
+  under the flag for other sizes.
+- **Every table of the Zakura section is regenerated**, and a table of statements at larger layouts
+  than their own is added. The statements are two: the IronwoodJoinSplit, and the one with Bonsai
+  Lite auth, which is the repository's payment statement.
+- **The model has guards for the section's claims that no figure carried**: what the opening's
+  policy refused, how the profiles differ, and the revision and counts that the regeneration chapter
+  cites. That chapter describes the markers, so it cannot carry any, and its wording is matched.
+- **Bonsai Lite's parameters are those of `zpq-blake2-144` 0.1.0-alpha.1**: 17 FORS trees of height
+  10, layers of heights 12 and 9, five bits of the message digest that have to be zero, and
+  signatures of 8,954 bytes. The model computes the signature's size from them. A verification is
+  317 compressions of BLAKE2s, where the earlier form had 327, and still 48 of BLAKE2b.
+- **The page on Bonsai Lite** has the scheme, with what a reader needs of Bonsai, the signature, and
+  the verifier's hash calls as a table from the model. Then it has the IronwoodJoinSplit with Bonsai
+  Lite auth, with Hinoki's measured figures at its head, and the verifier alone in the other
+  families.
+
+### What was learnt
+
+- **The prover is between 10% and 14% faster at the head for the same statements.** With BLAKE2s and
+  32 levels the 2×2 IronwoodJoinSplit takes 302 ms and the 5×5 takes 606 ms.
+- **A tree of 30 levels no longer saves the 2×2 a layout.** The mask has 3,072 pad words where it
+  had 2,048, so the statement is 730 words over $2^{15}$ at 30 levels.
+- **Bonsai Lite auth adds between 88 ms and 97 ms** to an IronwoodJoinSplit at 2, 5, and 7 notes,
+  and 30,860 words at 2 notes. Seven notes is the largest size with it that fits $2^{17}$ words.
+- **What a layout costs follows the opening's second fold, and is for each word of the layout.** A
+  statement of 2 notes was proved at its own layout and at larger ones. The step to the next layout
+  is about 2.8 µs a word with a second fold of 8, and 2.5 µs with a second fold of 16, whichever
+  statement it is. The step after it is twice as large.
+- **The opening's policy accepts the whole domain of every layout up to $2^{18}$ words** under each
+  profile that was tried. What it refused was only a statement over the largest layout.
+- **The prototype's test wallet signs a range of five inputs.** A timing test of a larger statement
+  has to sign its own range, or its proof does not verify.
+- **The rounds of one set of benchmarks are run without a pause between them.** A round that began
+  as the machine woke from sleep ran up to 6% fast, and was left out.
+- **Upstream now calls the earlier form of Bonsai Lite its benchmark prototype.** Keys and
+  signatures of that form do not verify under the release.
+- **A statement's words and its layout predict a join-split's time, and not a recovery
+  statement's.** The fit is 24 ms, 3.5 µs for each occupied word, and 2.6 µs or 2.5 µs for each word
+  of the layout, by the second fold. It returns each of the eighteen measured times of the two
+  join-split statements within 4%. It is 10% under for OrchardRecovery and 21% under for
+  SaplingRecovery, which were counted at the head at 34,525 and 51,932 words. Pricing the arithmetic
+  columns' words and the binary relation's words apart does not close that gap. The count is in no
+  tracked table yet.
+- **The model's estimates of Hinoki on circuits of hashes are of an earlier revision's rates, and
+  are far above the head's.** They give a Bonsai Lite verifier alone 0.94 s, where Bonsai Lite auth
+  adds under 0.1 s to a measured statement.
+
+### What is open
+
+- **An estimator of Hinoki at the prototype's head.** It needs the counts of a statement's relation
+  by kind, its products over Pallas first, which a counting patch would print, and then the prover's
+  times by stage.
+- **The frontier's configurations of Hinoki** are measured at the earlier revisions.
+- **The design that prices the IronwoodJoinSplit with Bonsai Lite auth** allows exactly one
+  authorization. Two of its three shared compressions do not hold in the variant above.
+
+### Next
+
+The estimator, on this branch. Then a pull request for the variant of the statement, the chained
+value commitments, and a page of variations. ZIP 2005's update follows the statement.
