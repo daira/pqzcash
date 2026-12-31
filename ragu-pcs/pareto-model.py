@@ -10847,6 +10847,9 @@ def shown(family, policy=HashPolicy.BLAKE3, zk=False, floor=DEFAULT_FLOOR, nopcd
     allowed = (HashPolicy.ANY, conventional_policy(policy), *LEVEL3_POLICIES) + (
         (HashPolicy.POSEIDON,) if policy == HashPolicy.POSEIDON else ()
     )
+    # A view that pins the hash to one of the conventional hashes has that hash's configurations.
+    if where.get("hashes") in (HashPolicy.BLAKE3, HashPolicy.BLAKE2S):
+        allowed += (where["hashes"],)
     return [
         p
         for p in points
@@ -10912,16 +10915,16 @@ def step_rank_text(p):
     return step_label(round(2 ** p["step_rank"])) if p["family"] in KISHU else p["step_rank"]
 
 
-def kishu_best(app, **kw):
+def kishu_best(app, policy=HashPolicy.BLAKE3, **kw):
     """Kishu's least-transaction configuration under the page's default, which excludes arithmetic
     hashes: the BLAKE3 variant's. The text quotes these, so that a reader with the page at its
     defaults finds them."""
     configurations = {k: v for k, v in kw.items() if k != "count"}
     return min(
         (
-            best_for(f, app, HashPolicy.BLAKE3, **kw)
+            best_for(f, app, policy, **kw)
             for f in KISHU_DEFAULT
-            if shown(f, HashPolicy.BLAKE3, **configurations)
+            if shown(f, policy, **configurations)
         ),
         key=lambda pw: pw[1],
     )
@@ -13253,25 +13256,25 @@ def define_figures():
     # The IronwoodJoinSplit: its best configuration, and the best that proves it in one step
     # with no proof-carrying data, which pays no merge and makes the opening proof itself.
     js = "ironwood_joinsplit"
-    js_p, js_w = kishu_best(js, zk=True)
+    js_p, js_w = kishu_best(js, HashPolicy.BLAKE2S, zk=True)
     fig("ijs_kishu_pcd_route", kishu_route(js_p["arith"]).value)
     fig("tx_ironwood_joinsplit_kishu_zk_s", secs(js_w))
     fig("tx_ironwood_joinsplit_kishu_zk_rank", tex_step(step_rank_text(js_p)))
-    fig("tx_ironwood_joinsplit_kishu_zk_steps", tx_steps(js_p, js, HashPolicy.BLAKE3))
+    fig("tx_ironwood_joinsplit_kishu_zk_steps", tx_steps(js_p, js, HashPolicy.BLAKE2S))
     fig("tx_ironwood_joinsplit_kishu_zk_kb", kb(js_p["bytes"]))
     one_p = min(
         (
             p
-            for p in shown(Family.KISHU_FP64_CONVENTIONAL, HashPolicy.BLAKE3, zk=True)
-            if p["step_prover"] is not None and tx_steps(p, js, HashPolicy.BLAKE3, 1, True) == 1
+            for p in shown(Family.KISHU_FP64_CONVENTIONAL, HashPolicy.BLAKE2S, zk=True)
+            if p["step_prover"] is not None and tx_steps(p, js, HashPolicy.BLAKE2S, 1, True) == 1
         ),
-        key=lambda p: tx_work(p, js, HashPolicy.BLAKE3, 1, True),
+        key=lambda p: tx_work(p, js, HashPolicy.BLAKE2S, 1, True),
     )
-    one_w = tx_work(one_p, js, HashPolicy.BLAKE3, 1, True)
+    one_w = tx_work(one_p, js, HashPolicy.BLAKE2S, 1, True)
     # The page counts the circuit's digits as its one proof has them.
     js_route = kishu_route(one_p["arith"])
     fig("ijs_kishu_route", js_route.value)
-    fig("app_ironwood_joinsplit_kishu", millions(APP[js][one_p["arith"]][HashPolicy.BLAKE3], 3))
+    fig("app_ironwood_joinsplit_kishu", millions(APP[js][one_p["arith"]][HashPolicy.BLAKE2S], 3))
     fig("ironwood_output_digits", fmt(round(ironwood_output_part(js_route)[0])))
     fig("tx_ironwood_joinsplit_one_step_s", secs(one_w))
     fig("tx_ironwood_joinsplit_one_step_rank", tex_step(step_rank_text(one_p)))
@@ -13279,26 +13282,26 @@ def define_figures():
     fig("tx_ironwood_joinsplit_one_step_less_pct", sig(100 * (1 - one_w / js_w), 2))
     fig(
         "tx_ironwood_joinsplit_one_step_opening_s",
-        secs(tx_parts(one_p, js, HashPolicy.BLAKE3, 1, True)["opening"]),
+        secs(tx_parts(one_p, js, HashPolicy.BLAKE2S, 1, True)["opening"]),
     )
     # The same at the 170-bit floor with BLAKE2b-384, in one step.
     level3 = dict(floor=LEVEL3_FLOOR, hashes=LEVEL3_BLAKE2B)
     one170_p = min(
         (
             p
-            for p in shown(Family.KISHU_FP64_CONVENTIONAL, HashPolicy.BLAKE3, zk=True, **level3)
-            if p["step_prover"] is not None and tx_steps(p, js, HashPolicy.BLAKE3, 1, True) == 1
+            for p in shown(Family.KISHU_FP64_CONVENTIONAL, HashPolicy.BLAKE2S, zk=True, **level3)
+            if p["step_prover"] is not None and tx_steps(p, js, HashPolicy.BLAKE2S, 1, True) == 1
         ),
-        key=lambda p: tx_work(p, js, HashPolicy.BLAKE3, 1, True),
+        key=lambda p: tx_work(p, js, HashPolicy.BLAKE2S, 1, True),
     )
-    one170_w = tx_work(one170_p, js, HashPolicy.BLAKE3, 1, True)
+    one170_w = tx_work(one170_p, js, HashPolicy.BLAKE2S, 1, True)
     fig("tx_ironwood_joinsplit_level3_one_step_s", secs(one170_w))
     fig("tx_ironwood_joinsplit_level3_one_step_rank", tex_step(step_rank_text(one170_p)))
     fig("tx_ironwood_joinsplit_level3_one_step_kb", kb(one170_p["bytes"]))
     fig("tx_ironwood_joinsplit_level3_one_step_x", sig(one170_w / one_w))
     fig(
         "tx_ironwood_joinsplit_level3_one_step_opening_s",
-        secs(tx_parts(one170_p, js, HashPolicy.BLAKE3, 1, True)["opening"]),
+        secs(tx_parts(one170_p, js, HashPolicy.BLAKE2S, 1, True)["opening"]),
     )
     # Where split accumulation is used (the Proof Systems page): the bandwidth above which
     # handing a masked accumulator to a helper that takes no time would beat opening it oneself,
@@ -13365,13 +13368,13 @@ def define_figures():
         p = min(
             (
                 p
-                for p in shown(Family.KISHU_FP64_CONVENTIONAL, HashPolicy.BLAKE3, zk=True, **level)
+                for p in shown(Family.KISHU_FP64_CONVENTIONAL, HashPolicy.BLAKE2S, zk=True, **level)
                 if p["step_prover"] is not None
-                and tx_steps(p, app, HashPolicy.BLAKE3, 1, True) == 1
+                and tx_steps(p, app, HashPolicy.BLAKE2S, 1, True) == 1
             ),
-            key=lambda p: tx_work(p, app, HashPolicy.BLAKE3, 1, True),
+            key=lambda p: tx_work(p, app, HashPolicy.BLAKE2S, 1, True),
         )
-        return p, tx_work(p, app, HashPolicy.BLAKE3, 1, True)
+        return p, tx_work(p, app, HashPolicy.BLAKE2S, 1, True)
 
     # A Bonsai verifier alone, as specified and in its variants, in one step at each floor.
     bonsai_w = {}
@@ -13381,7 +13384,7 @@ def define_figures():
             fig(f"tx_{app}_{tag}one_step_s", secs(bonsai_w[app, tag]))
             fig(f"tx_{app}_{tag}one_step_rank", tex_step(step_rank_text(b_p)))
             fig(f"tx_{app}_{tag}one_step_kb", kb(b_p["bytes"]))
-        fig(f"app_{app}_kishu", millions(APP[app][KISHU_ARITHS[0]][HashPolicy.BLAKE3], 3))
+        fig(f"app_{app}_kishu", millions(APP[app][KISHU_ARITHS[0]][HashPolicy.BLAKE2S], 3))
     # The IronwoodJoinSplit's variants likewise, each with its digits as that proof has them.
     for app in IJS_VARIANTS:
         for tag, level in (("level3_", level3), ("", {})):
@@ -13389,11 +13392,11 @@ def define_figures():
             fig(f"tx_{app}_{tag}one_step_s", secs(v_w))
             fig(f"tx_{app}_{tag}one_step_rank", tex_step(step_rank_text(v_p)))
             fig(f"tx_{app}_{tag}one_step_kb", kb(v_p["bytes"]))
-        fig(f"app_{app}_kishu", millions(APP[app][v_p["arith"]][HashPolicy.BLAKE3], 3))
+        fig(f"app_{app}_kishu", millions(APP[app][v_p["arith"]][HashPolicy.BLAKE2S], 3))
     # What Bonsai Lite auth adds to the IronwoodJoinSplit, by the route of its one proof.
     auth_added = {
-        notes: ijs_variant_cost(one_p["arith"], HashPolicy.BLAKE3, notes, True)
-        - ijs_variant_cost(one_p["arith"], HashPolicy.BLAKE3, notes, False)
+        notes: ijs_variant_cost(one_p["arith"], HashPolicy.BLAKE2S, notes, True)
+        - ijs_variant_cost(one_p["arith"], HashPolicy.BLAKE2S, notes, False)
         for notes in (IRONWOOD_JOINSPLIT_INPUTS, *IJS_VARIANT_NOTES)
     }
     fig("ijs_auth_added_kishu", millions(auth_added[IRONWOOD_JOINSPLIT_INPUTS], 3))
@@ -13411,11 +13414,11 @@ def define_figures():
     fig("ijs_auth_shared_compressions", NUMBER_WORDS[shared_ops[Op.BLAKE2B]])
     fig(
         "ijs_auth_shared_kishu",
-        fmt(round(ops_units(shared_ops, one_p["arith"], HashPolicy.BLAKE3))),
+        fmt(round(ops_units(shared_ops, one_p["arith"], HashPolicy.BLAKE2S))),
     )
     fig(
         "ijs_auth_shared_ands",
-        fmt(round(ops_units(shared_ops, Arithmetization.BOOLEAN, HashPolicy.BLAKE3))),
+        fmt(round(ops_units(shared_ops, Arithmetization.BOOLEAN, HashPolicy.BLAKE2S))),
     )
     fig("ijs_auth_selection_kishu_digits", ijs_auth_selection_units(one_p["arith"]))
     fig("ijs_auth_selection_kishu_terms", fmt(ijs_auth_selection_terms()))
@@ -13452,10 +13455,10 @@ def define_figures():
             if not alone:
                 o_p, o_w = best_for(family, app, zk=True)
             others[name][app] = (o_p, o_w, alone)
-            units = APP[app][o_p["arith"]][HashPolicy.BLAKE3]
+            units = APP[app][o_p["arith"]][HashPolicy.BLAKE2S]
             fig(f"app_{app}_{name}", millions(units, 3))
             fig(f"tx_{app}_{name}_zk_s", secs(o_w))
-            fig(f"tx_{app}_{name}_zk_steps", tx_steps(o_p, app, HashPolicy.BLAKE3, 1, alone))
+            fig(f"tx_{app}_{name}_zk_steps", tx_steps(o_p, app, HashPolicy.BLAKE2S, 1, alone))
             fig(f"tx_{app}_{name}_zk_kb", kb(o_p["nopcd_bytes"] if alone else o_p["bytes"]))
     fig("tx_recovery_flock_zk_s", secs(best_for(Family.FLOCK_ARC, "recovery", zk=True)[1]))
     bitz_js, flock_js = others["bitz"][js], others["flock"][js]
@@ -14572,16 +14575,16 @@ def define_figures():
         others["bitz"]["bonsai"][2]
         and not others["flock"]["bonsai"][2]
         and not any(
-            tx_steps(q, "bonsai", HashPolicy.BLAKE3) == 1
+            tx_steps(q, "bonsai", HashPolicy.BLAKE2S) == 1
             for q in shown(Family.FLOCK_ARC, zk=True)
             if q["step_prover"] is not None
         )
         and others["bitz"]["bonsai"][1] < min(bonsai_w["bonsai", ""], others["flock"]["bonsai"][1]),
     )
     for app in BONSAI_VARIANTS:
-        b_p, b_w = kishu_best(app, zk=True)
+        b_p, b_w = kishu_best(app, HashPolicy.BLAKE2S, zk=True)
         fig(f"tx_{app}_kishu_zk_s", secs(b_w))
-        fig(f"tx_{app}_kishu_zk_steps", tx_steps(b_p, app, HashPolicy.BLAKE3))
+        fig(f"tx_{app}_kishu_zk_steps", tx_steps(b_p, app, HashPolicy.BLAKE2S))
         fig(f"tx_{app}_kishu_zk_kb", kb(b_p["bytes"]))
     # The variants against the preferred candidate.
     for tag in ("level3_", ""):
@@ -14618,7 +14621,7 @@ def define_figures():
         )
         and all(others["bitz"][v][2] for v in ("bonsai", "bonsai_blake3"))
         and all(
-            not others["bitz"][v][2] and tx_steps(others["bitz"][v][0], v, HashPolicy.BLAKE3) == 2
+            not others["bitz"][v][2] and tx_steps(others["bitz"][v][0], v, HashPolicy.BLAKE2S) == 2
             for v in ("bonsai_sha2", "bonsai_blake2b")
         ),
     )
@@ -14635,7 +14638,7 @@ def define_figures():
     js_outputs = IRONWOOD_JOINSPLIT_OUTPUTS * ironwood_output_part(js_route)[0]
     fig(
         "ironwood_joinsplit_outputs_pct",
-        round(100 * js_outputs / APP[js][one_p["arith"]][HashPolicy.BLAKE3]),
+        round(100 * js_outputs / APP[js][one_p["arith"]][HashPolicy.BLAKE2S]),
     )
     fig(
         "app_ironwood_joinsplit_level3_kishu",
@@ -14644,13 +14647,13 @@ def define_figures():
     guard(
         "ironwood_joinsplit_outputs_small",
         "in Kishu the IronwoodJoinSplit's two outputs are under a third of its digits",
-        js_outputs < APP[js][one_p["arith"]][HashPolicy.BLAKE3] / 3,
+        js_outputs < APP[js][one_p["arith"]][HashPolicy.BLAKE2S] / 3,
     )
     guard(
         "ironwood_joinsplit_one_step",
         "at the 147-bit floor, with proof-carrying data Kishu's best configuration for the IronwoodJoinSplit takes two steps, by the limb route, and one proof with no proof-carrying data, which is by the fingerprint route and makes the opening proof too, takes less time than those steps, by between a fifth and a quarter",
         0.75 * js_w < one_w < 0.8 * js_w
-        and tx_steps(js_p, js, HashPolicy.BLAKE3) == 2
+        and tx_steps(js_p, js, HashPolicy.BLAKE2S) == 2
         and kishu_route(js_p["arith"]) == KishuMulRoute.LIMBS
         and js_route == KishuMulRoute.FINGERPRINT,
     )
@@ -14661,10 +14664,10 @@ def define_figures():
         fig(f"ijs_ops_{name}", ops_text(IRONWOOD_JOINSPLIT_PARTS[name][1], notes))
     js_part = lambda name, hp: ironwood_joinsplit_part(name, js_a, hp)
     js_fixed, js_keys, js_balance, js_checks = (
-        js_part(name, HashPolicy.BLAKE3) for name in ("second_ivk", "keys", "balance", "checks")
+        js_part(name, HashPolicy.BLAKE2S) for name in ("second_ivk", "keys", "balance", "checks")
     )
     js_rest = set()
-    for tag, hp in (("", HashPolicy.BLAKE3), ("level3_", LEVEL3_BLAKE2B)):
+    for tag, hp in (("", HashPolicy.BLAKE2S), ("level3_", LEVEL3_BLAKE2B)):
         js_path = js_part("input_path", hp)
         js_input = js_part("input", hp) + js_path
         # The circuit is the sum of its parts, each as many times as it has it.
@@ -14711,9 +14714,9 @@ def define_figures():
         sig(
             100
             * IRONWOOD_JOINSPLIT_INPUTS
-            * ironwood_joinsplit_path(js_a, HashPolicy.BLAKE3)
+            * ironwood_joinsplit_path(js_a, HashPolicy.BLAKE2S)
             / (IRONWOOD_JOINSPLIT_TREE_HEIGHT + 1)
-            / APP[js][js_a][HashPolicy.BLAKE3],
+            / APP[js][js_a][HashPolicy.BLAKE2S],
             2,
         ),
     )
@@ -14723,12 +14726,12 @@ def define_figures():
         fig(f"sprout_recovery_ops_{name}", ops_text(SPROUT_RECOVERY_PARTS[name][1], notes))
     sprout_part = lambda name, hp: sprout_recovery_part(name, js_a, hp)
     sprout_recovery_fixed = {
-        name: sprout_part(name, HashPolicy.BLAKE3) for name in ("input", "balance", "checks")
+        name: sprout_part(name, HashPolicy.BLAKE2S) for name in ("input", "balance", "checks")
     }
     for name, digits in sprout_recovery_fixed.items():
         assert digits == sprout_part(name, LEVEL3_BLAKE2B)  # only a path differs between the floors
         fig(f"sprout_recovery_{name}_digits", fmt(round(digits)))
-    for tag, hp in (("", HashPolicy.BLAKE3), ("level3_", LEVEL3_BLAKE2B)):
+    for tag, hp in (("", HashPolicy.BLAKE2S), ("level3_", LEVEL3_BLAKE2B)):
         sprout_recovery_total = sprout_recovery_cost(js_a, hp)
         assert (
             abs(
@@ -14753,10 +14756,10 @@ def define_figures():
         fig(f"sapling_recovery_ops_{name}", ops_text(SAPLING_RECOVERY_PARTS[name][1], notes))
     sapling_part = lambda name, hp: sapling_recovery_part(name, js_a, hp)
     for name in ("keys", "balance", "limit"):
-        digits = sapling_part(name, HashPolicy.BLAKE3)
+        digits = sapling_part(name, HashPolicy.BLAKE2S)
         assert digits == sapling_part(name, LEVEL3_BLAKE2B)  # no hash of the tree's in them
         fig(f"sapling_recovery_{name}_digits", fmt(round(digits)))
-    for tag, hp in (("", HashPolicy.BLAKE3), ("level3_", LEVEL3_BLAKE2B)):
+    for tag, hp in (("", HashPolicy.BLAKE2S), ("level3_", LEVEL3_BLAKE2B)):
         sapling_recovery_total = sapling_recovery_cost(js_a, hp)
         assert (
             abs(
@@ -14802,10 +14805,10 @@ def define_figures():
         fig(f"orchard_recovery_ops_{name}", ops_text(ORCHARD_RECOVERY_PARTS[name][1], notes))
     orchard_part = lambda name, hp: orchard_recovery_part(name, js_a, hp)
     for name in ("keys", "second_ivk", "balance", "checks"):
-        digits = orchard_part(name, HashPolicy.BLAKE3)
+        digits = orchard_part(name, HashPolicy.BLAKE2S)
         assert digits == orchard_part(name, LEVEL3_BLAKE2B)  # no hash of the tree's in them
         fig(f"orchard_recovery_{name}_digits", fmt(round(digits)))
-    for tag, hp in (("", HashPolicy.BLAKE3), ("level3_", LEVEL3_BLAKE2B)):
+    for tag, hp in (("", HashPolicy.BLAKE2S), ("level3_", LEVEL3_BLAKE2B)):
         orchard_total = orchard_recovery_cost(js_a, hp)
         assert (
             abs(
@@ -14836,7 +14839,7 @@ def define_figures():
     guard(
         "sapling_recovery_smaller",
         "in Kishu's digits the SaplingRecovery circuit is smaller than the IronwoodJoinSplit",
-        sapling_recovery_cost(js_a, HashPolicy.BLAKE3) < APP[js][js_a][HashPolicy.BLAKE3],
+        sapling_recovery_cost(js_a, HashPolicy.BLAKE2S) < APP[js][js_a][HashPolicy.BLAKE2S],
     )
     guard(
         "sapling_input_variable_base_most",
@@ -14864,7 +14867,7 @@ def define_figures():
         )
     best_route = kishu_route(q["arith"]) if "arith" in q else KishuMulRoute.FINGERPRINT
     key_digits, key_piop = recovery_key_part(best_route)
-    whole = recovery_cost(KISHU_ARITH[best_route], HashPolicy.BLAKE3)
+    whole = recovery_cost(KISHU_ARITH[best_route], HashPolicy.BLAKE2S)
     key_doodads = doodads(key_digits, key_piop, True)
     whole_doodads = doodads(whole, recovery_piop(best_route), True)
     fig("recovery_key_digits", millions(key_digits, 3))

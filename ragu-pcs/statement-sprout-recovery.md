@@ -205,12 +205,12 @@ each.
 | Part | Operations | Digits |
 |---|---|---|
 | An input, but for its path (each of two) | <!--fig:sprout_recovery_ops_input-->four SHA-256 compressions ($\mathsf{PRF^{addr}}$, $\mathsf{PRF^{nfSprout}}$, and two for $\mathsf{NoteCommit^{Sprout}}$)<!--/fig--> | <!--fig:sprout_recovery_input_digits-->60,640<!--/fig--> |
-| An input's path (each of two) | <!--fig:sprout_recovery_tree_height-->27<!--/fig--> levels of a tree that takes no more notes, from a leaf that is not hashed | <!--fig:sprout_recovery_path_digits-->158,993<!--/fig--> |
+| An input's path (each of two) | <!--fig:sprout_recovery_tree_height-->27<!--/fig--> levels of a tree that takes no more notes, from a leaf that is not hashed | <!--fig:sprout_recovery_path_digits-->225,521<!--/fig--> |
 | Balance | a range check of each of the three values | <!--fig:sprout_recovery_balance_digits-->66<!--/fig--> |
 | Dummy inputs | <!--fig:sprout_recovery_check_mults-->2<!--/fig--> field multiplications, one for each input's path | <!--fig:sprout_recovery_checks_digits-->170<!--/fig--> |
-| **Total** | | <!--fig:sprout_recovery_total_digits-->439,502<!--/fig--> |
+| **Total** | | <!--fig:sprout_recovery_total_digits-->572,558<!--/fig--> |
 
-That is <!--fig:sprout_recovery_over_ijs_pct-->20<!--/fig-->% of the IronwoodJoinSplit's digits.
+That is <!--fig:sprout_recovery_over_ijs_pct-->22<!--/fig-->% of the IronwoodJoinSplit's digits.
 
 Two of these charges are not final:
 

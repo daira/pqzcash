@@ -600,14 +600,14 @@ each.
 | Part | Operations | Digits |
 |---|---|---|
 | The keys, once | <!--fig:sapling_recovery_ops_keys-->three BLAKE2b compressions (two for $I$, and one for $\mathsf{ask}$); one reduction of a hash output; one fixed-base multiplication on Jubjub ($[\mathsf{ask}]\, \mathcal{G}$); one field element's bits (the encoding of $\mathsf{ak}$)<!--/fig--> | <!--fig:sapling_recovery_keys_digits-->142,023<!--/fig--> |
-| An input, but for its path (each of two) | <!--fig:sapling_recovery_ops_input-->two BLAKE2b compressions ($\mathsf{KDF^{Sapling}}$, and $\mathsf{rcm}$'s); three BLAKE2s compressions ($\mathsf{CRH^{ivk}}$, $\mathsf{DiversifyHash}$'s, and the nullifier's); one ChaCha20 block; one reduction of a hash output; one fixed-base multiplication on Jubjub ($\mathsf{NoteCommit}$'s randomness); two variable-base multiplications on Jubjub ($[\mathsf{ivk}]\, \mathsf{epk}$ and $[\mathsf{ivk}]\, \mathsf{g_d}$); 194 Pedersen chunks ($\mathsf{NoteCommit}$'s); 17 single additions on Jubjub; nine single doublings on Jubjub; 25 other multiplications over Jubjub's base field; eight field elements' bits (seven points' encodings or decodings, and the commitment's coordinate); one hash of the leaf<!--/fig--> | <!--fig:sapling_recovery_input_digits-->843,021<!--/fig--> |
-| An input's path (each of two) | <!--fig:sprout_recovery_tree_height-->27<!--/fig--> levels of a tree that takes no more notes, from the leaf's hash | <!--fig:sapling_recovery_path_digits-->158,993<!--/fig--> |
+| An input, but for its path (each of two) | <!--fig:sapling_recovery_ops_input-->two BLAKE2b compressions ($\mathsf{KDF^{Sapling}}$, and $\mathsf{rcm}$'s); three BLAKE2s compressions ($\mathsf{CRH^{ivk}}$, $\mathsf{DiversifyHash}$'s, and the nullifier's); one ChaCha20 block; one reduction of a hash output; one fixed-base multiplication on Jubjub ($\mathsf{NoteCommit}$'s randomness); two variable-base multiplications on Jubjub ($[\mathsf{ivk}]\, \mathsf{epk}$ and $[\mathsf{ivk}]\, \mathsf{g_d}$); 194 Pedersen chunks ($\mathsf{NoteCommit}$'s); 17 single additions on Jubjub; nine single doublings on Jubjub; 25 other multiplications over Jubjub's base field; eight field elements' bits (seven points' encodings or decodings, and the commitment's coordinate); one hash of the leaf<!--/fig--> | <!--fig:sapling_recovery_input_digits-->852,653<!--/fig--> |
+| An input's path (each of two) | <!--fig:sprout_recovery_tree_height-->27<!--/fig--> levels of a tree that takes no more notes, from the leaf's hash | <!--fig:sapling_recovery_path_digits-->225,521<!--/fig--> |
 | Balance | a range check of each of the three values | <!--fig:sapling_recovery_balance_digits-->66<!--/fig--> |
 | The spend limit | a range check of the limit; a comparison of the value that leaves the pool with it; one field element's bits (the witnessed $\mathsf{ask}$) | <!--fig:sapling_recovery_limit_digits-->129<!--/fig--> |
-| **Total** | | <!--fig:sapling_recovery_total_digits-->2,146,245<!--/fig--> |
+| **Total** | | <!--fig:sapling_recovery_total_digits-->2,298,565<!--/fig--> |
 
 In digits <!--guard:sapling_recovery_smaller:24761e-->the circuit is smaller than the
-IronwoodJoinSplit<!--/guard-->, at <!--fig:sapling_recovery_over_ijs_pct-->95<!--/fig-->% of its
+IronwoodJoinSplit<!--/guard-->, at <!--fig:sapling_recovery_over_ijs_pct-->90<!--/fig-->% of its
 digits.
 
 An input has <!--fig:sapling_recovery_input_mults-->7,502<!--/fig--> multiplications over Jubjub's

@@ -104,8 +104,8 @@ Each note still has its own note commitment, its nullifier, the variable-base mu
 $[\mathsf{ivk}]\,g_d$, and its Merkle path.
 
 In Kishu the key's part
-is <!--fig:recovery_key_digits-->0.244 million<!--/fig--> digits, <!--fig:recovery_key_digits_pct-->29<!--/fig--> percent
-of the circuit, and <!--fig:recovery_key_doodads_zk_pct-->30<!--/fig--> percent of its doodads with
+is <!--fig:recovery_key_digits-->0.244 million<!--/fig--> digits, <!--fig:recovery_key_digits_pct-->27<!--/fig--> percent
+of the circuit, and <!--fig:recovery_key_doodads_zk_pct-->29<!--/fig--> percent of its doodads with
 zero knowledge. <!--guard:recovery_shared_key_saves:cbb9d9-->A zero-knowledge recovery transaction
 of four notes under one key takes <!--fig:tx_recovery4_shared_kishu_zk_s-->0.459<!--/fig--> s, where
 four notes each with its own authorization
