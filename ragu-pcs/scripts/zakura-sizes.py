@@ -7,8 +7,10 @@ A row of the first table is one run: a statement of some number of notes, under 
 profile, at one domain size of the Halo 2 side. `accepted` says whether a key was compiled and
 a proof was made and verified. Otherwise `reason` says why not: `rows` if the domain size has
 too few rows, in which case the next size was tried; `policy` if the opening's policy refuses
-its parameters, which it does when it would disclose more values than the mask has pad words;
-`domain` if the statement does not fit the largest layout; `other` for anything else.
+its parameters; `domain` if the statement does not fit the largest layout; `other` for anything
+else. The policy refuses parameters under which it would disclose more values than the mask has
+pad words. It also refuses a statement that is a little over the largest layout, and the
+table's refusals are all of that kind.
 
 The sizes are in packed words of 128 bits. `data_words` is what the statement occupies,
 `message_end` is that with the pad words, in whole blocks of the final fold, and `views` is
@@ -37,7 +39,7 @@ COLUMNS = (
     "views",
     "proof_bytes",
 )
-STATEMENTS = ("plain", "ijs_bonsai_lite_only", "both")
+STATEMENTS = ("plain", "ijs-with-bonsai-lite")
 HEAD = re.compile(
     r"sizes variant=(\S+)-(\d+) statement=(\S+) profile=(\S+) notes=(\d+) rows=(\d+)\n"
 )

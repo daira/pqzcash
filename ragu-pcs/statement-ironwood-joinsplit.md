@@ -631,8 +631,8 @@ zero knowledge:
 | The IronwoodJoinSplit | <!--fig:app_ironwood_joinsplit_kishu-->2.25 million<!--/fig--> digits | <!--fig:tx_ironwood_joinsplit_one_step_s-->0.320<!--/fig--> s |
 | With Bonsai Lite auth | <!--fig:app_ijs_with_bonsai_lite_kishu-->9.32 million<!--/fig--> digits | <!--fig:tx_ijs_with_bonsai_lite_one_step_s-->0.656<!--/fig--> s |
 
-Hinoki's prototype has a statement with Bonsai Lite auth alone, and no spending key. Its [measured
-times](hinoki-measurements.md#in-the-zakura-repository) are of that statement.
+Hinoki's prototype has a statement that allows either authorization, which it calls its payment
+statement. Its [sizes and times](hinoki-measurements.md#in-the-zakura-repository) are measured.
 
 ## What is not settled
 

@@ -1,0 +1,11 @@
+statement	notes	hash	levels	profile	packed_words	rounds	samples	prove_mean_ms	prove_se_ms	prove_median_ms	verify_mean_ms	verify_se_ms	verify_median_ms	proof_bytes_median
+join-split	2	blake2s	32	own	65536	3	150	296.2	1.60	294.1	20.21	0.05	20.23	59636
+join-split	2	blake2s	32	own	131072	3	150	474.9	3.33	472.7	22.37	0.04	22.43	57972
+join-split	2	blake2s	32	own	262144	3	150	822.7	6.19	809.7	26.33	0.05	26.39	56532
+join-split	2	blake2s	32	6-8~14-10,4,18	65536	3	150	291.8	1.91	288.5	20.79	0.03	20.79	60004
+join-split	2	blake2s	32	6-8~14-10,4,18	131072	3	150	454.8	3.26	449.1	22.73	0.03	22.75	58116
+ijs-with-bonsai-lite	2	blake2s	32	own	65536	3	150	413.5	1.91	409.6	35.89	0.06	35.83	68260
+ijs-with-bonsai-lite	2	blake2s	32	own	131072	3	150	574.9	3.27	570.3	38.70	0.06	38.60	65380
+ijs-with-bonsai-lite	2	blake2s	32	own	262144	3	150	899.9	5.89	889.8	42.47	0.08	42.35	63380
+ijs-with-bonsai-lite	2	blake2s	32	6-8~14-10,3,18	65536	3	150	423.0	2.00	420.2	35.90	0.06	35.83	69348
+ijs-with-bonsai-lite	2	blake2s	32	6-8~14-10,3,18	131072	3	150	608.5	3.47	604.9	38.58	0.06	38.51	66868

@@ -1,13 +1,13 @@
-statement	notes	hash	levels	packed_words	rounds	samples	prove_mean_ms	prove_se_ms	prove_median_ms	verify_mean_ms	verify_se_ms	verify_median_ms	proof_bytes_median
-join-split	2	blake2s	32	65536	4	200	345.1	1.56	342.5	23.87	0.09	23.58	60500
-join-split	2	blake2s	30	32768	4	200	251.1	1.17	249.5	23.40	0.07	23.00	62852
-join-split	2	blake3	32	32768	4	200	212.0	0.82	210.8	20.56	0.07	20.28	62530
-join-split	2	blake3	30	32768	4	200	212.3	0.83	210.5	21.38	0.08	21.01	62578
-join-split	5	blake2s	32	131072	4	200	701.7	2.90	697.2	50.58	0.10	50.62	70838
-join-split	5	blake2s	30	131072	4	200	704.2	3.23	694.3	51.56	0.08	51.30	70630
-join-split	5	blake3	32	131072	4	200	567.6	2.05	563.1	44.31	0.09	44.11	68330
-join-split	5	blake3	30	65536	4	200	417.8	1.07	414.8	42.19	0.05	42.12	70794
-orchard-recovery	2	blake2s	32	65536	4	200	397.2	1.77	393.6	29.04	0.06	28.87	63008
-orchard-recovery	2	blake3	32	65536	4	200	300.2	1.11	298.5	24.85	0.07	24.63	60780
-sapling-recovery	2	blake2s	32	65536	4	200	532.7	2.04	528.2	39.10	0.09	39.08	67622
-sapling-recovery	2	blake3	32	65536	4	200	457.1	1.35	456.8	34.51	0.09	34.66	66610
+statement	notes	hash	levels	profile	packed_words	rounds	samples	prove_mean_ms	prove_se_ms	prove_median_ms	verify_mean_ms	verify_se_ms	verify_median_ms	proof_bytes_median
+join-split	2	blake2s	32	own	65536	4	200	301.7	1.67	298.1	20.51	0.04	20.63	59604
+join-split	2	blake2s	30	own	65536	4	200	303.5	1.74	300.8	21.61	0.04	21.72	59444
+join-split	2	blake3	32	own	32768	4	200	184.5	0.73	183.5	18.39	0.03	18.45	61474
+join-split	2	blake3	30	own	32768	4	200	185.6	0.79	183.9	19.09	0.03	19.15	61458
+join-split	5	blake2s	32	own	131072	4	200	605.5	2.83	601.0	41.17	0.04	41.27	69910
+join-split	5	blake2s	30	own	131072	4	200	604.9	2.64	603.1	41.80	0.04	41.77	69830
+join-split	5	blake3	32	own	131072	4	200	496.3	2.14	491.9	37.35	0.03	37.29	67466
+join-split	5	blake3	30	own	131072	4	200	493.2	1.82	490.4	37.67	0.04	37.66	67306
+orchard-recovery	2	blake2s	32	own	65536	4	200	351.4	1.84	348.0	26.79	0.02	26.78	62048
+orchard-recovery	2	blake3	32	own	65536	4	200	271.5	1.01	269.3	22.91	0.03	22.88	60924
+sapling-recovery	2	blake2s	32	own	65536	4	200	479.9	1.48	478.8	36.91	0.03	36.90	67046
+sapling-recovery	2	blake3	32	own	65536	4	200	417.7	1.07	416.5	32.99	0.03	32.94	66226

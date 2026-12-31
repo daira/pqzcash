@@ -183,10 +183,9 @@ both. A key or a signature does not carry a mark of its profile either. So an ap
 choose the verifier from the protocol that it implements.
 
 A prototype of a statement for the interim protocol verifies a Bonsai Lite signature in its circuit
-[\[Payment\]](#ref-payment). There the prover does not show a spending key. An address commits to a
-hash of a Bonsai Lite public key, and one signature over the transaction's digest verifies under
-that key, whatever the number of inputs. The key and the signature stay private. That prototype has
-the profile as released.
+[\[Payment\]](#ref-payment). An address commits to a hash of a Bonsai Lite public key. One signature
+over the transaction's digest and a range of its inputs verifies under that key, whatever the number
+of inputs. The key and the signature stay private. That prototype has the later profile.
 
 The counts on the rest of this page are for Bonsai.
 
@@ -216,10 +215,10 @@ The IronwoodJoinSplit with Bonsai Lite auth is one statement that either a spend
 Lite signature authorizes. An auxiliary input, $\mathsf{derivation}$, chooses between them. Its
 value is $\textsf{SK}$ or $\textsf{BONSAI\_LITE}$, and the design below takes it as one bit, the
 choice's bit. So a spend of either kind is the same statement, which improves privacy. The
-prototype's statement differs: it has Bonsai Lite auth alone, and no spending key.
+prototype's payment statement allows either too, with a private bit for the choice.
 
-The statement has not been built. What follows is a design to price it by, as a change to the
-[IronwoodJoinSplit](statement-ironwood-joinsplit.md):
+What follows is a design to price the statement by, and it is not the prototype's circuit. It is a
+change to the [IronwoodJoinSplit](statement-ironwood-joinsplit.md):
 
 - $\mathsf{ak}$ and $\mathsf{nk}$ are witnesses, each checked to be canonical.
 - With the spending key, they have to equal the keys that are derived from it. That derivation is
@@ -282,7 +281,7 @@ the same to the statement at every
 size<!--/guard-->: <!--fig:ijs_auth_added_kishu-->7.07 million<!--/fig--> digits in Kishu.
 
 The tables have the IronwoodJoinSplit at three sizes, and with Bonsai Lite auth at the same
-three. <!--guard:ijs_largest_variant_is_largest_either_auth_in_17:b1ae17-->Seven notes in and seven
+three. <!--guard:ijs_largest_variant_is_largest_either_auth_in_17:5bd5d3-->Seven notes in and seven
 out is the largest size at which a statement with either authorization fits the prototype's layout
 of $2^{17}$ words<!--/guard-->. The [count of its
 sizes](hinoki-measurements.md#in-the-zakura-repository) shows that. Each family is at its best
@@ -321,8 +320,8 @@ In Flock:
 | With Bonsai Lite auth, 5 in and 5 out | <!--fig:app_ijs_with_bonsai_lite_5x5_flock-->2,260 million<!--/fig--> | <!--fig:tx_ijs_with_bonsai_lite_5x5_flock_zk_steps-->538<!--/fig--> | <!--fig:tx_ijs_with_bonsai_lite_5x5_flock_zk_s-->173<!--/fig--> s | <!--fig:tx_ijs_with_bonsai_lite_5x5_flock_zk_kb-->378 kbytes<!--/fig--> |
 | With Bonsai Lite auth, 7 in and 7 out | <!--fig:app_ijs_with_bonsai_lite_7x7_flock-->3,130 million<!--/fig--> | <!--fig:tx_ijs_with_bonsai_lite_7x7_flock_zk_steps-->746<!--/fig--> | <!--fig:tx_ijs_with_bonsai_lite_7x7_flock_zk_s-->240<!--/fig--> s | <!--fig:tx_ijs_with_bonsai_lite_7x7_flock_zk_kb-->378 kbytes<!--/fig--> |
 
-The prototype's own times are measured, for its statement with Bonsai Lite auth alone, and are in
-the same section of Hinoki's measurements.
+The prototype's own times are measured, for its payment statement, and are in the same section of
+Hinoki's measurements.
 
 ## References
 
@@ -343,4 +342,4 @@ the same section of Hinoki's measurements.
   revision](https://github.com/valargroup/bonsai/blob/744c75e05ab4e2ec718dd01c220d29603eae8389/docs/lite.md).
 - <a id="ref-payment"></a>[Payment] The payment statement of the Hinoki prototype, in the repository
   zakura-core/common:
-  [`bonsai_payment.rs`](https://github.com/zakura-core/common/blob/b3d85e74b4a894c9d340ff6a8ff3c2c35a1692c1/crates/orchard/src/circuit/halo2/recovery/ironwood_join_split/bonsai_payment.rs).
+  [`bonsai_payment.rs`](https://github.com/zakura-core/common/blob/46bd38c7a3b3514ad378da983b10225801c3d321/crates/orchard/src/circuit/halo2/pq_shielded/ironwood_joinsplit/bonsai_payment.rs).

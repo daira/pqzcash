@@ -4992,9 +4992,9 @@ def bonsai_lite_piop(blake2b=BONSAI_LITE_BLAKE2B):
 # chooses which: SK or BONSAI_LITE, with QSK reserved and not planned to be implemented
 # initially (the user, 2026-12-28). It is priced as one bit, which the comments below call the
 # choice's bit. A spend of either kind is then the same statement, which improves privacy, and
-# allowing the spending key costs little beside the signature's verifier. It has not been
-# built: what follows is a design to price it by. Hinoki's prototype has a statement with
-# Bonsai Lite auth alone, which it calls its payment statement.
+# allowing the spending key costs little beside the signature's verifier. What follows is a
+# design to price it by. Hinoki's prototype has a statement that allows either authorization,
+# which it calls its payment statement, and this design is not that circuit.
 #
 # In this statement ak and nk are witnesses, each checked to be canonical. With the spending
 # key they have to equal the keys that are derived from it: ak by H^ask and [ask] G, and nk by
@@ -8028,20 +8028,22 @@ assert (
 # layouts, for two hashes and two depths of the join-split's tree, is
 # estimates/zakura-sizes.tsv, and the most occupied words that each opening profile accepts is
 # estimates/zakura-policy-map.tsv (both by scripts/zakura-sizes.sh). The benchmarks are
-# estimates/zakura-bench.tsv and estimates/zakura-ijs-bonsai-lite-only-bench.tsv (by
-# scripts/zakura-bench.sh). There are three statements:
-#   - `plain` is the IronwoodJoinSplit.
-#   - `ijs_bonsai_lite_only` is the same authorized by a Bonsai Lite signature alone, which the
-#     repository calls its payment statement.
-#   - `both` is the payment statement with the option to derive its keys from a spending
-#     key. It is counted with both sets of keys, and without the selection between them.
-ZAKURA_REVISION = "b3d85e74b4a894c9d340ff6a8ff3c2c35a1692c1"
-ZAKURA_PAD_WORDS = 2048
+# estimates/zakura-bench.tsv, estimates/zakura-ijs-with-bonsai-lite-bench.tsv, and
+# estimates/zakura-layout-bench.tsv (by scripts/zakura-bench.sh). There are two statements:
+#   - `plain` is the IronwoodJoinSplit, which its spending key authorizes. The benchmarks'
+#     tables call it `join-split`.
+#   - `ijs-with-bonsai-lite` is the IronwoodJoinSplit with Bonsai Lite auth, which either its
+#     spending key or a Bonsai Lite signature authorizes. The repository calls it its payment
+#     statement.
+ZAKURA_REVISION = "46bd38c7a3b3514ad378da983b10225801c3d321"
+ZAKURA_PAD_WORDS = 3072
 ZAKURA_VARIANTS = (("blake2s", 32), ("blake2s", 30), ("blake3", 32), ("blake3", 30))
-# The join-split's own opening profile, and three others: a second fold of 16; with a first
-# rate of 1/128 as well; and with 24 bits of query grinding as well.
-ZAKURA_PROFILE = "6-8~14-10,3,18"
-ZAKURA_OTHER_PROFILES = ("6-8~14-10,4,18", "7-8~14-10,4,18", "7-8~14-10,4,24")
+# Each statement's own opening profile: the plain one's, and the same with a second fold of 16
+# for the one with Bonsai Lite auth. Then two others: with a first rate of 1/128 as well, and
+# with 24 bits of query grinding as well.
+ZAKURA_PROFILE = {"plain": "6-8~14-10,3,18", "ijs-with-bonsai-lite": "6-8~14-10,4,18"}
+ZAKURA_OTHER_PROFILES = ("7-8~14-10,4,18", "7-8~14-10,4,24")
+ZAKURA_BENCH_STATEMENT = {"join-split": "plain", "ijs-with-bonsai-lite": "ijs-with-bonsai-lite"}
 with (HERE / "estimates" / "zakura-policy-map.tsv").open() as f:
     ZAKURA_POLICY_MAP = {
         (int(_r["packed_log"]), _r["profile"]): dict(
@@ -8052,15 +8054,20 @@ with (HERE / "estimates" / "zakura-policy-map.tsv").open() as f:
         for _r in csv.DictReader(f, delimiter="\t")
     }
 ZAKURA_SIZES = {}
+ZAKURA_REFUSED = []  # the key and the reason of each run that was not accepted
 with (HERE / "estimates" / "zakura-sizes.tsv").open() as f:
     for _r in csv.DictReader(f, delimiter="\t"):
-        if _r["accepted"] != "yes":
-            continue
         _key = (_r["statement"], _r["hash"], int(_r["levels"]), _r["profile"], int(_r["notes"]))
+        if _r["accepted"] != "yes":
+            # After `rows`, which is too few rows on the Halo 2 side, the next size was tried.
+            assert _r["reason"] in ("rows", "policy", "domain"), (_key, _r["reason"])
+            ZAKURA_REFUSED.append((_key, _r["reason"]))
+            continue
         assert _key not in ZAKURA_SIZES, _key
         ZAKURA_SIZES[_key] = {
             k: int(_r[k]) for k in ("packed_log", "data_words", "views", "proof_bytes")
         }
+assert {_key[0] for _key in ZAKURA_SIZES} == set(ZAKURA_PROFILE)
 for _key, _row in ZAKURA_SIZES.items():
     # A layout is the least power of two that holds the occupied words and the pad words.
     assert (
@@ -8073,9 +8080,11 @@ for _key, _row in ZAKURA_SIZES.items():
     assert _row["views"] <= ZAKURA_PAD_WORDS, _key
 
 
-def zakura_largest(statement, hash_name, levels, packed_log, profile=ZAKURA_PROFILE):
+def zakura_largest(statement, hash_name, levels, packed_log, profile=None):
     """The largest size of a statement that was accepted into a layout, with its row, or None.
-    The size above it was tried too, and went to a larger layout or was refused."""
+    The size above it was tried too, and went to a larger layout or was refused. The profile
+    is the statement's own unless one is given."""
+    profile = profile or ZAKURA_PROFILE[statement]
     fits = [
         (notes, row)
         for (s, h, lv, p, notes), row in ZAKURA_SIZES.items()
@@ -8086,15 +8095,35 @@ def zakura_largest(statement, hash_name, levels, packed_log, profile=ZAKURA_PROF
 
 
 def zakura_bench(name):
+    """A table of benchmarks at each statement's own profile and layout."""
     with (HERE / "estimates" / name).open() as f:
-        return {
-            (_r["statement"], int(_r["notes"]), _r["hash"], int(_r["levels"])): _r
-            for _r in csv.DictReader(f, delimiter="\t")
-        }
+        rows = list(csv.DictReader(f, delimiter="\t"))
+    assert all(_r["profile"] == "own" for _r in rows), name
+    table = {(_r["statement"], int(_r["notes"]), _r["hash"], int(_r["levels"])): _r for _r in rows}
+    assert len(table) == len(rows), name
+    return table
+
+
+def zakura_layout_bench(name):
+    """The table of statements at least layouts, by statement, second fold, and the layout's
+    logarithm. A profile's second field is the logarithm of its second fold."""
+    table = {}
+    with (HERE / "estimates" / name).open() as f:
+        for _r in csv.DictReader(f, delimiter="\t"):
+            profile = _r["profile"]
+            if profile == "own":
+                profile = ZAKURA_PROFILE[ZAKURA_BENCH_STATEMENT[_r["statement"]]]
+            fold = 1 << int(profile.split(",")[1])
+            key = (_r["statement"], fold, int(_r["packed_words"]).bit_length() - 1)
+            assert key not in table, key
+            assert (int(_r["notes"]), _r["hash"], int(_r["levels"])) == (2, "blake2s", 32), key
+            table[key] = _r
+    return table
 
 
 ZAKURA_BENCH = zakura_bench("zakura-bench.tsv")
-ZAKURA_IJS_BONSAI_LITE_ONLY_BENCH = zakura_bench("zakura-ijs-bonsai-lite-only-bench.tsv")
+ZAKURA_IJS_WITH_BONSAI_LITE_BENCH = zakura_bench("zakura-ijs-with-bonsai-lite-bench.tsv")
+ZAKURA_LAYOUT_BENCH = zakura_layout_bench("zakura-layout-bench.tsv")
 BLAKE2B_BLOCK_BYTES = 128
 HINOKI_RATE_ROWS = [
     r for r in HINOKI_PROFILE_ROWS if all(r[k] == v for k, v in HINOKI_PROFILE.items())
@@ -12972,11 +13001,8 @@ def define_figures():
     )
     guard(
         "ijs_largest_variant_is_largest_either_auth_in_17",
-        "the model's largest IronwoodJoinSplit has as many notes as the largest statement with either authorization that fits the prototype's layout of 2^17 words, for each hash and depth",
-        all(
-            zakura_largest("both", *variant, 17)[0] == max(IJS_VARIANT_NOTES)
-            for variant in ZAKURA_VARIANTS
-        ),
+        "the model's largest IronwoodJoinSplit has as many notes as the largest statement with either authorization that fits the prototype's layout of 2^17 words, with the prototype's own hash and depth",
+        zakura_largest("ijs-with-bonsai-lite", "blake2s", 32, 17)[0] == max(IJS_VARIANT_NOTES),
     )
     # The same applications in the other families that compete, BitZ and Flock, each at its
     # best configuration with zero knowledge. Neither has a configuration at the 170-bit floor.
@@ -17189,7 +17215,7 @@ def define_zakura_figures():
         )
 
     def words(statement, variant, notes):
-        return ZAKURA_SIZES[statement, *variant, ZAKURA_PROFILE, notes]["data_words"]
+        return ZAKURA_SIZES[statement, *variant, ZAKURA_PROFILE[statement], notes]["data_words"]
 
     def ms(table, statement, notes, variant):
         return float(table[statement, notes, *variant]["prove_mean_ms"])
@@ -17197,63 +17223,125 @@ def define_zakura_figures():
     def pct(longer, shorter):
         return f"{(longer / shorter - 1) * 100:.0f}"
 
-    own, blake2s, blake3 = ZAKURA_PROFILE, ("blake2s", 32), ("blake3", 32)
+    plain, auth, js = "plain", "ijs-with-bonsai-lite", "join-split"
+    blake2s, blake3 = ("blake2s", 32), ("blake3", 32)
     fig("zakura_pad_words", fmt(ZAKURA_PAD_WORDS))
     for variant in ZAKURA_VARIANTS:
         v = f"{variant[0]}_{variant[1]}"
         for k in (15, 16, 17):
-            fig(f"zakura_plain_{v}_{k}", cell(zakura_largest("plain", *variant, k)))
+            fig(f"zakura_plain_{v}_{k}", cell(zakura_largest(plain, *variant, k)))
         for k in (16, 17, 18):
-            fig(f"zakura_both_{v}_{k}", cell(zakura_largest("both", *variant, k)))
-        for i, profile in enumerate(ZAKURA_OTHER_PROFILES, 1):
-            fig(f"zakura_both_{v}_profile{i}", cell(zakura_largest("both", *variant, 18, profile)))
-    for i, profile in enumerate((own, *ZAKURA_OTHER_PROFILES)):
-        fig(f"zakura_accepted_profile{i}", fmt(ZAKURA_POLICY_MAP[18, profile]["accepted"]))
-    fig("zakura_domain_18", fmt(ZAKURA_POLICY_MAP[18, own]["domain"]))
-    fig("zakura_views_17", fmt(ZAKURA_POLICY_MAP[17, own]["views"]))
+            fig(f"zakura_with_{v}_{k}", cell(zakura_largest(auth, *variant, k)))
+    # How far a statement is over the layout below it.
+    for name, variant, notes, k in (
+        ("zakura_plain_blake2s_over", blake2s, 2, 15),
+        ("zakura_plain_blake2s_30_over", ("blake2s", 30), 2, 15),
+        ("zakura_plain_blake3_over", blake3, 5, 16),
+        ("zakura_plain_blake3_30_over", ("blake3", 30), 5, 16),
+    ):
+        over = words(plain, variant, notes) + ZAKURA_PAD_WORDS - (1 << k)
+        assert over > 0, name
+        fig(name, fmt(over))
+    fig("zakura_plain_blake2s_30_pads_to_fit", fmt((1 << 15) - words(plain, ("blake2s", 30), 2)))
+    # A join-split of two notes opens two paths, so two levels fewer are four levels of a path.
+    for hash_name in ("blake2s", "blake3"):
+        level = (words(plain, (hash_name, 32), 2) - words(plain, (hash_name, 30), 2)) / 4
+        fig(f"zakura_level_words_{hash_name}", f"{level:.1f}")
+    fig("zakura_auth_words", fmt(words(auth, blake2s, 2) - words(plain, blake2s, 2)))
     guard(
-        "zakura_mask_whole_domain",
-        "Up to 2^17 words the join-split's profile accepts the whole domain.",
-        all(
-            ZAKURA_POLICY_MAP[k, own]["accepted"] == ZAKURA_POLICY_MAP[k, own]["domain"]
-            for k in (15, 16, 17)
-        ),
+        "zakura_with_two_in_16",
+        "With Bonsai Lite auth the largest statement in 2^16 words is 2x2, for every hash and depth.",
+        all(zakura_largest(auth, *variant, 16)[0] == 2 for variant in ZAKURA_VARIANTS),
     )
     guard(
-        "zakura_either_two_and_seven",
-        "With either authorization the largest statement is 2x2 in 2^16 words and 7x7 in 2^17, "
-        "for every hash and depth.",
+        "zakura_with_seven_or_eight_in_17",
+        "With Bonsai Lite auth the largest statement in 2^17 words is 7x7, except with BLAKE3 "
+        "and 30 levels, where it is 8x8.",
         all(
-            zakura_largest("both", *variant, 16)[0] == 2
-            and zakura_largest("both", *variant, 17)[0] == 7
+            zakura_largest(auth, *variant, 17)[0] == (8 if variant == ("blake3", 30) else 7)
             for variant in ZAKURA_VARIANTS
         ),
     )
-    # What the parts occupy, by differences of the counts with BLAKE2s and 32 levels.
-    fig(
-        "zakura_signature_words",
-        fmt(words("ijs_bonsai_lite_only", blake2s, 2) - words("plain", blake2s, 2)),
+    for name, notes, k in (("zakura_with_spare", 2, 16), ("zakura_with_7_spare", 7, 17)):
+        fig(name, fmt((1 << k) - ZAKURA_PAD_WORDS - words(auth, blake2s, notes)))
+
+    # The opening's profiles. One is rates, slacks, the second fold's logarithm, and grinding.
+    def parts(profile):
+        ladder, fold, grinding = profile.split(",")
+        first_rate, rest = ladder.split("-", 1)
+        return int(first_rate), rest, int(fold), int(grinding)
+
+    own_plain, own_auth = parts(ZAKURA_PROFILE[plain]), parts(ZAKURA_PROFILE[auth])
+    guard(
+        "zakura_own_profiles_differ_in_second_fold",
+        "The two statements' own opening profiles differ in the second fold alone, which is 8 "
+        "for the IronwoodJoinSplit and 16 with Bonsai Lite auth.",
+        (own_plain[2], own_auth[2]) == (3, 4)
+        and own_plain[:2] + own_plain[3:] == own_auth[:2] + own_auth[3:],
     )
-    fig(
-        "zakura_sk_words",
-        fmt(words("both", blake2s, 2) - words("ijs_bonsai_lite_only", blake2s, 2)),
+    first_other, second_other = map(parts, ZAKURA_OTHER_PROFILES)
+    guard(
+        "zakura_other_profiles",
+        "Of the two other profiles tried with Bonsai Lite auth, the first differs from that "
+        "statement's own in its first rate alone, 1/128 for 1/64, and the second differs from "
+        "the first in its query grinding alone, 24 bits for 18.",
+        (own_auth[0], first_other[0]) == (6, 7)
+        and own_auth[1:] == first_other[1:]
+        and (first_other[3], second_other[3]) == (18, 24)
+        and first_other[:3] == second_other[:3],
     )
-    fig(
-        "zakura_both_spare",
-        fmt((1 << 16) - ZAKURA_PAD_WORDS - words("both", blake2s, 2)),
+    searched = (ZAKURA_PROFILE[auth], *ZAKURA_OTHER_PROFILES)
+    guard(
+        "zakura_mask_whole_domain",
+        "Each of the four profiles accepts the whole domain of every layout up to 2^18 words.",
+        all(
+            ZAKURA_POLICY_MAP[k, profile]["accepted"]
+            == ZAKURA_POLICY_MAP[k, profile]["domain"]
+            == (1 << k) - ZAKURA_PAD_WORDS
+            for k in (15, 16, 17, 18)
+            for profile in (ZAKURA_PROFILE[plain], *searched)
+        ),
     )
-    fig(
-        "zakura_plain_blake2s_over",
-        fmt(words("plain", blake2s, 2) + ZAKURA_PAD_WORDS - (1 << 15)),
+    guard(
+        "zakura_profiles_hold_the_same",
+        "At 2^18 words each profile holds the same largest statement with Bonsai Lite auth, "
+        "for every hash and depth.",
+        all(
+            len({zakura_largest(auth, *variant, 18, profile)[0] for profile in searched}) == 1
+            for variant in ZAKURA_VARIANTS
+        ),
     )
-    fig(
-        "zakura_plain_blake3_over",
-        fmt(words("plain", blake3, 5) + ZAKURA_PAD_WORDS - (1 << 16)),
+    fig("zakura_views_18_plain", fmt(ZAKURA_POLICY_MAP[18, ZAKURA_PROFILE[plain]]["views"]))
+    fig("zakura_views_18_with", fmt(ZAKURA_POLICY_MAP[18, ZAKURA_PROFILE[auth]]["views"]))
+    for i, profile in enumerate(searched):
+        _, row = zakura_largest(auth, *blake2s, 18, profile)
+        fig(f"zakura_with_18_profile{i}_kb", f"{row['proof_bytes'] / 1000:.1f}")
+
+    # What the policy refused. A refused run has no count of its words. The size below it
+    # has one, and so has the least that a further note adds among the sizes that were
+    # accepted, which together bound the refused size from below.
+    def over_the_largest_layout(key):
+        statement, hash_name, levels, profile, notes = key
+        accepted = {}  # the words of each size, which do not depend on the profile
+        for (s, h, lv, _, n), row in ZAKURA_SIZES.items():
+            if (s, h, lv) == (statement, hash_name, levels):
+                assert accepted.setdefault(n, row["data_words"]) == row["data_words"], key
+        steps = [accepted[n + 1] - accepted[n] for n in accepted if n + 1 in accepted]
+        return (
+            (statement, hash_name, levels, profile, notes - 1) in ZAKURA_SIZES
+            and steps
+            and accepted[notes - 1] + min(steps) + ZAKURA_PAD_WORDS > 1 << 18
+        )
+
+    refused = [key for key, reason in ZAKURA_REFUSED if reason == "policy"]
+    guard(
+        "zakura_policy_refusals_too_large",
+        "Each size that the opening's policy refused is over 2^18 words with its pad words, "
+        "and no size was accepted into a larger layout.",
+        refused
+        and all(over_the_largest_layout(key) for key in refused)
+        and max(row["packed_log"] for row in ZAKURA_SIZES.values()) == 18,
     )
-    # A join-split of two notes opens two paths, so two levels fewer are four levels of a path.
-    for hash_name in ("blake2s", "blake3"):
-        level = (words("plain", (hash_name, 32), 2) - words("plain", (hash_name, 30), 2)) / 4
-        fig(f"zakura_level_words_{hash_name}", f"{level:.1f}")
 
     # The times, of synthesis and proof together.
     bench = ZAKURA_BENCH
@@ -17266,12 +17354,7 @@ def define_zakura_figures():
             f"zakura_ms_{statement.replace('-', '_')}_{notes}_{hash_name}_{levels}",
             f"{float(row['prove_mean_ms']):.0f}\u00a0ms in $2^{{{layout}}}$",
         )
-    js = "join-split"
     fig("zakura_pct_js2_32", pct(ms(bench, js, 2, blake2s), ms(bench, js, 2, blake3)))
-    fig(
-        "zakura_pct_js2_30",
-        pct(ms(bench, js, 2, ("blake2s", 30)), ms(bench, js, 2, ("blake3", 30))),
-    )
     fig("zakura_pct_js5_32", pct(ms(bench, js, 5, blake2s), ms(bench, js, 5, blake3)))
     for statement in ("orchard-recovery", "sapling-recovery"):
         fig(
@@ -17288,45 +17371,114 @@ def define_zakura_figures():
             if hash_name == "blake2s"
         ),
     )
-    same_layout = [
-        ms(bench, statement, notes, (hash_name, 30)) / ms(bench, statement, notes, (hash_name, 32))
+    guard(
+        "zakura_shared_layouts",
+        "With 32 levels the 5x5 and the two recovery statements are in one layout with either "
+        "hash, and the 2x2 is in a larger layout with BLAKE2s than with BLAKE3.",
+        all(
+            bench[statement, notes, *blake2s]["packed_words"]
+            == bench[statement, notes, *blake3]["packed_words"]
+            for statement, notes in ((js, 5), ("orchard-recovery", 2), ("sapling-recovery", 2))
+        )
+        and int(bench[js, 2, *blake2s]["packed_words"])
+        > int(bench[js, 2, *blake3]["packed_words"]),
+    )
+    depth_pairs = [
+        (row, bench[statement, notes, hash_name, 32])
         for (statement, notes, hash_name, levels), row in bench.items()
         if levels == 30
-        and row["packed_words"] == bench[statement, notes, hash_name, 32]["packed_words"]
     ]
     guard(
-        "zakura_depth_no_difference",
-        "Where a tree of 30 levels leaves the layout as it was, the time changes by under 1%.",
-        same_layout and all(abs(ratio - 1) < 0.01 for ratio in same_layout),
+        "zakura_depth_same_layout",
+        "A tree of 30 levels leaves each statement in the layout that it has with 32 levels.",
+        depth_pairs and all(a["packed_words"] == b["packed_words"] for a, b in depth_pairs),
     )
-    fig("zakura_depth_pct_js2", pct(ms(bench, js, 2, blake2s), ms(bench, js, 2, ("blake2s", 30))))
+    guard(
+        "zakura_depth_no_difference",
+        "With a tree of 30 levels a statement's time changes by under 1%.",
+        depth_pairs
+        and all(
+            abs(float(a["prove_mean_ms"]) / float(b["prove_mean_ms"]) - 1) < 0.01
+            for a, b in depth_pairs
+        ),
+    )
 
-    # The statement with Bonsai Lite auth alone beside the plain one of its size, in rounds
-    # of their own.
-    pay = ZAKURA_IJS_BONSAI_LITE_ONLY_BENCH
-    for notes in (2, 5):
-        plain, payment = pay[js, notes, *blake2s], pay["ijs_bonsai_lite_only", notes, *blake2s]
-        fig(f"zakura_ijs_bonsai_lite_only_{notes}_js_ms", f"{float(plain['prove_mean_ms']):.0f}")
-        fig(f"zakura_ijs_bonsai_lite_only_{notes}_ms", f"{float(payment['prove_mean_ms']):.0f}")
+    # The statement with Bonsai Lite auth beside the plain one of its size, in rounds of
+    # their own.
+    pay = ZAKURA_IJS_WITH_BONSAI_LITE_BENCH
+    added = []
+    for notes in (2, 5, 7):
+        plain_row, auth_row = pay[js, notes, *blake2s], pay[auth, notes, *blake2s]
+        added.append(float(auth_row["prove_mean_ms"]) - float(plain_row["prove_mean_ms"]))
+        fig(f"zakura_with_{notes}_js_ms", f"{float(plain_row['prove_mean_ms']):.0f}")
+        fig(f"zakura_with_{notes}_ms", f"{float(auth_row['prove_mean_ms']):.0f}")
         fig(
-            f"zakura_ijs_bonsai_lite_only_{notes}_pct",
-            pct(float(payment["prove_mean_ms"]), float(plain["prove_mean_ms"])),
+            f"zakura_with_{notes}_pct",
+            pct(float(auth_row["prove_mean_ms"]), float(plain_row["prove_mean_ms"])),
         )
+        fig(f"zakura_with_{notes}_js_verify", f"{float(plain_row['verify_mean_ms']):.1f}")
+        fig(f"zakura_with_{notes}_verify", f"{float(auth_row['verify_mean_ms']):.1f}")
+        fig(f"zakura_with_{notes}_js_kb", f"{int(plain_row['proof_bytes_median']) / 1000:.1f}")
+        fig(f"zakura_with_{notes}_kb", f"{int(auth_row['proof_bytes_median']) / 1000:.1f}")
+    fig("zakura_with_added_ms_least", f"{min(added):.0f}")
+    fig("zakura_with_added_ms_most", f"{max(added):.0f}")
+    fig("zakura_with_7_over_5_pct", pct(ms(pay, auth, 7, blake2s), ms(pay, auth, 5, blake2s)))
+    fig("zakura_with_5_over_2_pct", pct(ms(pay, auth, 5, blake2s), ms(pay, auth, 2, blake2s)))
+    guard(
+        "zakura_with_layouts",
+        "With Bonsai Lite auth the 5x5 and the 7x7 are in one layout, and the 2x2 is in the "
+        "layout below it.",
+        int(pay[auth, 5, *blake2s]["packed_words"])
+        == int(pay[auth, 7, *blake2s]["packed_words"])
+        == 2 * int(pay[auth, 2, *blake2s]["packed_words"]),
+    )
+
+    # What a layout costs: each statement of 2 notes at its own layout and at larger ones, and
+    # under the other statement's second fold.
+    lay = ZAKURA_LAYOUT_BENCH
+    fig("zakura_layout_samples", next(iter(lay.values()))["samples"])
+    fig("zakura_layout_rounds", next(iter(lay.values()))["rounds"])
+    assert len({(r["samples"], r["rounds"]) for r in lay.values()}) == 1
+    short = {js: "plain", auth: "with"}
+    own_fold = {s: 1 << int(ZAKURA_PROFILE[ZAKURA_BENCH_STATEMENT[s]].split(",")[1]) for s in short}
+    assert own_fold == {js: 8, auth: 16}
+    for (statement, fold, k), row in lay.items():
         fig(
-            f"zakura_ijs_bonsai_lite_only_{notes}_js_verify",
-            f"{float(plain['verify_mean_ms']):.1f}",
+            f"zakura_layout_{short[statement]}_fold{fold}_{k}",
+            f"{float(row['prove_mean_ms']):.0f}",
         )
-        fig(
-            f"zakura_ijs_bonsai_lite_only_{notes}_verify", f"{float(payment['verify_mean_ms']):.1f}"
+
+    def step(statement, fold, k):
+        return float(lay[statement, fold, k + 1]["prove_mean_ms"]) - float(
+            lay[statement, fold, k]["prove_mean_ms"]
         )
-        fig(
-            f"zakura_ijs_bonsai_lite_only_{notes}_js_kb",
-            f"{int(plain['proof_bytes_median']) / 1000:.1f}",
-        )
-        fig(
-            f"zakura_ijs_bonsai_lite_only_{notes}_kb",
-            f"{int(payment['proof_bytes_median']) / 1000:.1f}",
-        )
+
+    steps = {(s, fold): step(s, fold, 16) for s in short for fold in (8, 16)}
+    for (s, fold), value in steps.items():
+        fig(f"zakura_layout_step_{short[s]}_fold{fold}", f"{value:.0f}")
+    guard(
+        "zakura_layout_follows_fold",
+        "From 2^16 to 2^17 words, each step with a second fold of 8 is larger than each with a "
+        "second fold of 16.",
+        min(steps[s, 8] for s in short) > max(steps[s, 16] for s in short),
+    )
+    guard(
+        "zakura_layout_per_word",
+        "For each statement under its own profile, the step from 2^17 to 2^18 words is within "
+        "5% of twice the step from 2^16 to 2^17.",
+        all(abs(step(s, own_fold[s], 17) / (2 * steps[s, own_fold[s]]) - 1) < 0.05 for s in short),
+    )
+    for fold in (8, 16):
+        microseconds = sum(steps[s, fold] for s in short) / len(short) / (1 << 16) * 1000
+        fig(f"zakura_layout_us_fold{fold}", f"{microseconds:.1f}")
+    # The larger layout takes fewer queries.
+    smaller, larger = lay[js, 8, 16], lay[js, 8, 17]
+    fig(
+        "zakura_layout_verify_pct",
+        pct(float(larger["verify_mean_ms"]), float(smaller["verify_mean_ms"])),
+    )
+    shrink = 1 - int(larger["proof_bytes_median"]) / int(smaller["proof_bytes_median"])
+    fig("zakura_layout_proof_pct", f"{shrink * 100:.0f}")
 
 
 define_zakura_figures()
@@ -17383,6 +17535,44 @@ def check_revision_links():
 
 
 check_revision_links()
+
+
+def check_zakura_citations():
+    """What the prose cites of the Zakura repository is what the model reads: the revision in
+    each link to one of its files, and in the regeneration chapter's section the revision, the
+    number of patches, the number of profiles in the policy's map, and the benchmarks' rounds.
+    The chapter describes the markers, so it cannot carry any, and its wording is matched."""
+    link = re.compile(r"zakura-core/common/blob/([0-9a-f]{40})")
+    for name in PROSE_FILES + REVISION_FILES:
+        for revision in link.findall((HERE / name).read_text(encoding="utf-8")):
+            assert revision == ZAKURA_REVISION, (
+                f"{name} links zakura-core/common at {revision[:12]}, "
+                f"and the model reads it at {ZAKURA_REVISION[:12]}"
+            )
+    chapter = (HERE / "../book/src/proof-systems/regenerating.md").read_text(encoding="utf-8")
+    start = chapter.index("### The statements' sizes and times in the Zakura repository\n")
+    section = " ".join(chapter[start : chapter.index("\n### ", start)].split())
+    assert "`ZAKURA_REVISION` in the model" in section
+    assert not re.findall(r"\b[0-9a-f]{40}\b", section)
+    patches = len(list((HERE / "scripts" / "patches" / "zakura").glob("*.patch")))
+    profiles = len({profile for _, profile in ZAKURA_POLICY_MAP})
+    tables = (ZAKURA_BENCH, ZAKURA_IJS_WITH_BONSAI_LITE_BENCH, ZAKURA_LAYOUT_BENCH)
+    round_samples = {
+        int(r["samples"]) / int(r["rounds"]) for table in tables for r in table.values()
+    }
+    assert len(round_samples) == 1, round_samples
+    layout_rounds = {int(r["rounds"]) for r in ZAKURA_LAYOUT_BENCH.values()}
+    assert len(layout_rounds) == 1, layout_rounds
+    for sentence in (
+        f"with the {NUMBER_WORDS[patches]} patches of",
+        f"each of {NUMBER_WORDS[profiles]} opening profiles",
+        f"rounds of {round_samples.pop():g} measured proofs",
+        f"The third table is of {NUMBER_WORDS[layout_rounds.pop()]} rounds.",
+    ):
+        assert sentence in section, f"the regeneration chapter's Zakura section lacks: {sentence}"
+
+
+check_zakura_citations()
 # A guard's sentence sits between `<!--guard:names:hash-->` and `<!--/guard-->`, the names
 # comma-separated where one sentence carries several guards, the hash the first six hex digits
 # of SHA-256 over the guards' texts, so that rewording a guard stales its sentence's marker.

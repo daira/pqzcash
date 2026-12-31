@@ -1,4 +1,4 @@
-From ce8d0965f1177160ec0140ae8e3c8a0ce99a8a6a Mon Sep 17 00:00:00 2001
+From c62c1434d43661eb41b7f4c63f606fde47662310 Mon Sep 17 00:00:00 2001
 From: Daira-Emma Hopwood <daira@jacaranda.org>
 Date: Sat, 26 Dec 2026 23:35:26 +0000
 Subject: [PATCH 08/10] feat(orchard): sizes to 20 and a settable profile under
@@ -7,29 +7,27 @@ Subject: [PATCH 08/10] feat(orchard): sizes to 20 and a settable profile under
 Under `--cfg ironwood_sizes` the benchmark's Recovery mode and the
 payment's timing tests accept up to 20 notes.
 
-The environment variable IRONWOOD_PROFILE then replaces the opening
-profile's rates and slacks, its second fold, and its query grinding.
-It is for the sizes that the join-split's own profile refuses. At 2^18
-packed words that profile is refused above 156,032 occupied words. An
-opening may disclose at most as many values as the mask has pad words,
-which is 2,048. With a second fold of 8, the final message alone grows
-towards that many. A second fold of 16, or a first rate of 1/128,
-moves the limit.
+The environment variable IRONWOOD_PROFILE then replaces the rates and
+slacks, the second fold, and the query grinding of a statement's
+opening profile. It is for the sizes that the statement's own profile
+refuses. A policy is refused when the values that an opening discloses,
+with a reserve, are more than the mask has pad words. The final message
+is among them, and it grows with the occupied words.
 
-Without the flag the profile is the constant, as before.
+Without the flag each profile is its constant, as before.
 
 Co-Authored-By: Claude Mythos 5.2 <noreply@anthropic.com>
 ---
  crates/orchard/benches/circuit.rs             | 24 +++++
- .../recovery/ironwood_join_split/proof/mod.rs | 32 ++++++-
- .../ironwood_join_split/proof/payment.rs      | 90 ++++++++++++++++++-
- 3 files changed, 142 insertions(+), 4 deletions(-)
+ .../ironwood_joinsplit/proof/mod.rs           | 32 ++++++-
+ .../ironwood_joinsplit/proof/payment.rs       | 88 ++++++++++++++++++-
+ 3 files changed, 141 insertions(+), 3 deletions(-)
 
 diff --git a/crates/orchard/benches/circuit.rs b/crates/orchard/benches/circuit.rs
-index 59724f2c..a17fa5ce 100644
+index be04897d..97bd1187 100644
 --- a/crates/orchard/benches/circuit.rs
 +++ b/crates/orchard/benches/circuit.rs
-@@ -151,6 +151,30 @@ mod recovery {
+@@ -151,6 +151,30 @@ mod pq_shielded {
              "7" => join_split::<7>(),
              #[cfg(ironwood_sizes)]
              "8" => join_split::<8>(),
@@ -60,28 +58,28 @@ index 59724f2c..a17fa5ce 100644
              _ => panic!("RECOVERY_NOTES is 2 or 5"),
          }
      }
-diff --git a/crates/orchard/src/circuit/halo2/recovery/ironwood_join_split/proof/mod.rs b/crates/orchard/src/circuit/halo2/recovery/ironwood_join_split/proof/mod.rs
-index a699cc84..f1cac92c 100644
---- a/crates/orchard/src/circuit/halo2/recovery/ironwood_join_split/proof/mod.rs
-+++ b/crates/orchard/src/circuit/halo2/recovery/ironwood_join_split/proof/mod.rs
-@@ -51,6 +51,36 @@ pub(crate) const PROFILE: OpeningProfile<'static> = OpeningProfile {
-     final_log: 0,
+diff --git a/crates/orchard/src/circuit/halo2/pq_shielded/ironwood_joinsplit/proof/mod.rs b/crates/orchard/src/circuit/halo2/pq_shielded/ironwood_joinsplit/proof/mod.rs
+index ac280af8..a77408de 100644
+--- a/crates/orchard/src/circuit/halo2/pq_shielded/ironwood_joinsplit/proof/mod.rs
++++ b/crates/orchard/src/circuit/halo2/pq_shielded/ironwood_joinsplit/proof/mod.rs
+@@ -81,6 +81,36 @@ pub(crate) const WIDE_FOLD_PROFILE: OpeningProfile<'static> = OpeningProfile {
+     ..PROFILE
  };
  
-+/// The profile that a key is compiled with: [`PROFILE`].
++/// The profile that a key is compiled with: `base`.
 +#[cfg(not(ironwood_sizes))]
-+pub(crate) const fn profile() -> OpeningProfile<'static> {
-+    PROFILE
++pub(crate) const fn profile(base: OpeningProfile<'static>) -> OpeningProfile<'static> {
++    base
 +}
 +
 +/// Under the compiler flag `--cfg ironwood_sizes`, the environment variable
 +/// `IRONWOOD_PROFILE` replaces the rates and slacks, the second fold and the query
-+/// grinding of [`PROFILE`]. It is `RATES,FOLD,GRINDING`, as in `7-8~14-10,4,18`, to find
++/// grinding of `base`. It is `RATES,FOLD,GRINDING`, as in `7-8~14-10,4,18`, to find
 +/// the profiles that accept a size.
 +#[cfg(ironwood_sizes)]
-+pub(crate) fn profile() -> OpeningProfile<'static> {
++pub(crate) fn profile(base: OpeningProfile<'static>) -> OpeningProfile<'static> {
 +    let Ok(text) = std::env::var("IRONWOOD_PROFILE") else {
-+        return PROFILE;
++        return base;
 +    };
 +    let mut parts = text.split(',');
 +    let mut part = || {
@@ -94,48 +92,45 @@ index a699cc84..f1cac92c 100644
 +        ladder: alloc::boxed::Box::leak(ladder.into_boxed_str()),
 +        recursive_k: part().parse().expect("the second fold is a number"),
 +        query_grinding: part().parse().expect("the query grinding is a number"),
-+        ..PROFILE
++        ..base
 +    }
 +}
 +
  /// The compiled Orchard recovery relation for `N` inputs and `N` outputs, including
  /// every delegated hash.
  ///
-@@ -73,7 +103,7 @@ impl<const N: usize> RecoveryKey<N> {
-         circuit: &IronwoodJoinSplit<N, true>,
-         layout: layout::Layout<N>,
-     ) -> Result<Self, String> {
--        let key = Self::compile_layout(circuit, layout, PROFILE)?;
-+        let key = Self::compile_layout(circuit, layout, profile())?;
-         // The pinned keys are for BLAKE2s and a tree of 32 levels.
-         if cfg!(not(any(
-             hinoki_hash = "blake3",
-diff --git a/crates/orchard/src/circuit/halo2/recovery/ironwood_join_split/proof/payment.rs b/crates/orchard/src/circuit/halo2/recovery/ironwood_join_split/proof/payment.rs
-index 0ffd5cb6..84eb46a1 100644
---- a/crates/orchard/src/circuit/halo2/recovery/ironwood_join_split/proof/payment.rs
-+++ b/crates/orchard/src/circuit/halo2/recovery/ironwood_join_split/proof/payment.rs
-@@ -10,9 +10,9 @@ use super::{
-     super::{
-         Fp, Instance, JoinSplitWitness, SIGHASH_BYTES, bonsai_payment::BonsaiPayment, row_log,
-     },
--    PRF_WORD_BUDGET, PROFILE, binary, distinct_nullifiers, instance_refs, instance_shape,
-+    PRF_WORD_BUDGET, binary, distinct_nullifiers, instance_refs, instance_shape,
+@@ -96,7 +126,7 @@ impl<const N: usize> RecoveryKey<N> {
+     /// Only the layout with both membership and PRFexpand in the binary circuit
+     /// has a pinned Recovery key.
+     pub(super) fn from_circuit(circuit: &IronwoodJoinSplit<N, true>) -> Result<Self, String> {
+-        Self::compile_circuit(circuit, PROFILE)?.pinned()
++        Self::compile_circuit(circuit, profile(PROFILE))?.pinned()
+     }
+ 
+     #[cfg(test)]
+diff --git a/crates/orchard/src/circuit/halo2/pq_shielded/ironwood_joinsplit/proof/payment.rs b/crates/orchard/src/circuit/halo2/pq_shielded/ironwood_joinsplit/proof/payment.rs
+index f826b28f..4e3f0259 100644
+--- a/crates/orchard/src/circuit/halo2/pq_shielded/ironwood_joinsplit/proof/payment.rs
++++ b/crates/orchard/src/circuit/halo2/pq_shielded/ironwood_joinsplit/proof/payment.rs
+@@ -20,7 +20,7 @@ use super::{
+     BALANCE_ROW, PRF_WORD_BUDGET, ROOT_LIMBS, SIGHASH_COLUMN, WIDE_FOLD_PROFILE, binary,
+     distinct_nullifiers, instance_refs,
      layout::Layout,
--    paths, preimages, signature,
-+    paths, preimages, profile, signature,
+-    paths, preimages, primary_len, shape_columns, signature,
++    paths, preimages, primary_len, profile, shape_columns, signature,
  };
  use crate::{
      Proof,
-@@ -128,7 +128,7 @@ impl<const N: usize> JoinSplitKey<N> {
-             TRANSCRIPT_DOMAIN,
-             instance_shape(N),
-             binary,
--            PROFILE,
-+            profile(),
+@@ -307,7 +307,7 @@ impl<const N: usize> BonsaiJoinSplitKey<N> {
+                 recipe = Some(made);
+                 Ok(binary)
+             },
+-            WIDE_FOLD_PROFILE,
++            profile(WIDE_FOLD_PROFILE),
          )?;
+         let recipe = recipe.expect("the key has the binary circuit of this recipe");
          Ok(Self { key, recipe })
-     }
-@@ -404,6 +404,90 @@ mod tests {
+@@ -943,6 +943,90 @@ mod tests {
          time_payments::<8>();
      }
  
@@ -223,9 +218,9 @@ index 0ffd5cb6..84eb46a1 100644
 +        time_payments::<20>();
 +    }
 +
-     /// The parts of an honest payment of 2 notes, for tests that change one of them.
-     struct Honest {
-         witness: JoinSplitWitness<2>,
+     #[test]
+     #[ignore = "collects release-mode payment timings"]
+     fn benchmark_bonsai_payment_query_budget_baseline() {
 -- 
 2.55.0
 

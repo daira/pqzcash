@@ -1,4 +1,4 @@
-From 75792731964d87dbe4aeda99ee5feac551b45983 Mon Sep 17 00:00:00 2001
+From 638e21bd2f7ca9faa24bb03361273fda026b538c Mon Sep 17 00:00:00 2001
 From: Daira-Emma Hopwood <daira@jacaranda.org>
 Date: Sat, 26 Dec 2026 18:55:49 +0000
 Subject: [PATCH 01/10] chore(halo2_proofs): allow an import that only the

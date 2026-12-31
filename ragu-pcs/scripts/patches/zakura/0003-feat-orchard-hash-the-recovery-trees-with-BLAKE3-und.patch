@@ -1,4 +1,4 @@
-From b90fc76b5d5716b773a0cf869735463889a7b8d4 Mon Sep 17 00:00:00 2001
+From 94735e978053ede1688642c04a52f0c0b8395879 Mon Sep 17 00:00:00 2001
 From: Daira-Emma Hopwood <daira@jacaranda.org>
 Date: Sat, 26 Dec 2026 19:51:18 +0000
 Subject: [PATCH 03/10] feat(orchard): hash the recovery trees with BLAKE3
@@ -11,41 +11,52 @@ their pinned digests.
 
 Under the flag a node's address is a BLAKE3 key: the personalization,
 then the layer and the position as the BLAKE2s salt has them, then
-zeros. Every hash is one chunk in keyed mode. The gadget reuses the
-BLAKE2s tree's mixing function, its conditional right child, and its
-repeated block. It is tested against the `blake3` crate.
+zeros. Every hash is one chunk in keyed mode. The gadget builds a node
+and a path level as the BLAKE2s tree does: the same mixing function as
+a repeated part, the same conditional right child, the same prepared
+node, and the same repeated blocks. It is tested against the `blake3`
+crate.
 
 The pinned key digests are not checked under the flag, and the tests
-that pin BLAKE2s values are skipped. The benchmark harness prints the
-suite's name.
+that pin BLAKE2s values are skipped. So are the tests of the lists of
+blocks that a key builds ahead. Those lists are the BLAKE2s circuits'.
+A list that is not its circuit's costs time when the key is built, and
+changes no key. The key switch device key is read from a file, not
+compiled, and keeps its check. The benchmark harness prints the suite's
+name.
 
 Co-Authored-By: Claude Mythos 5.2 <noreply@anthropic.com>
 ---
  Cargo.lock                                    |   1 +
  crates/halo2_gadgets/Cargo.toml               |   8 +
- .../src/utilities/hinoki/blake2b_binary.rs    |  60 +++-
- .../src/utilities/hinoki/blake3_tree.rs       | 308 ++++++++++++++++++
+ .../src/utilities/hinoki/blake2b_binary.rs    |  32 +-
+ .../src/utilities/hinoki/blake3_tree.rs       | 435 ++++++++++++++++++
  crates/orchard/Cargo.toml                     |  12 +
  crates/orchard/benches/circuit.rs             |   1 +
  crates/orchard/src/circuit.rs                 |  11 +-
- .../halo2/recovery/gadget/static_tree.rs      |   4 +
- .../recovery/ironwood_join_split/proof/mod.rs |   7 +-
- .../ironwood_join_split/proof/payment.rs      |   7 +-
- .../ironwood_join_split/tests/fixtures.rs     |   5 +
- .../ironwood_join_split/tests/roots.rs        |   5 +
- .../recovery/ironwood_join_split/tree.rs      |  42 ++-
- .../recovery/key_switch/authorization.rs      |   3 +-
+ .../halo2/pq_shielded/gadget/static_tree.rs   |   4 +
+ .../ironwood_joinsplit/proof/mod.rs           |  13 +-
+ .../ironwood_joinsplit/proof/payment.rs       |  16 +-
+ .../ironwood_joinsplit/tests/fixtures.rs      |   5 +
+ .../ironwood_joinsplit/tests/roots.rs         |   5 +
+ .../pq_shielded/ironwood_joinsplit/tree.rs    |  42 +-
+ .../pq_shielded/key_switch/authorization.rs   |   3 +-
  .../key_switch/authorization/tests.rs         |   7 +
- .../halo2/recovery/key_switch/validity.rs     |   7 +-
- .../orchard/src/circuit/halo2/recovery/mod.rs |   4 +
- 17 files changed, 454 insertions(+), 38 deletions(-)
+ .../pq_shielded/key_switch/orchard/proof.rs   |   6 +-
+ .../pq_shielded/key_switch/orchard/tests.rs   |   3 +-
+ .../halo2/pq_shielded/key_switch/validity.rs  |  16 +-
+ .../src/circuit/halo2/pq_shielded/mod.rs      |   4 +
+ .../pq_shielded/orchard_recovery/tests.rs     |   3 +-
+ .../pq_shielded/sapling_withdrawal/proof.rs   |   3 +-
+ .../pq_shielded/sapling_withdrawal/tests.rs   |   9 +-
+ 22 files changed, 600 insertions(+), 39 deletions(-)
  create mode 100644 crates/halo2_gadgets/src/utilities/hinoki/blake3_tree.rs
 
 diff --git a/Cargo.lock b/Cargo.lock
-index 7edfb975..1f6e842b 100644
+index 0aa2f8ab..6bebb83f 100644
 --- a/Cargo.lock
 +++ b/Cargo.lock
-@@ -3768,6 +3768,7 @@ dependencies = [
+@@ -3682,6 +3682,7 @@ dependencies = [
   "aes",
   "blake2b_simd",
   "blake2s_simd",
@@ -54,10 +65,10 @@ index 7edfb975..1f6e842b 100644
   "corez",
   "criterion 0.5.1",
 diff --git a/crates/halo2_gadgets/Cargo.toml b/crates/halo2_gadgets/Cargo.toml
-index 7b7f5cff..11ea8aa1 100644
+index 0fc1a0ce..15e3d8e1 100644
 --- a/crates/halo2_gadgets/Cargo.toml
 +++ b/crates/halo2_gadgets/Cargo.toml
-@@ -92,3 +92,11 @@ harness = false
+@@ -93,3 +93,11 @@ harness = false
  name = "bonsai_blake2b"
  harness = false
  required-features = ["unstable-hinoki"]
@@ -70,10 +81,10 @@ index 7b7f5cff..11ea8aa1 100644
 +priority = 0
 +check-cfg = ['cfg(hinoki_hash, values("blake3"))']
 diff --git a/crates/halo2_gadgets/src/utilities/hinoki/blake2b_binary.rs b/crates/halo2_gadgets/src/utilities/hinoki/blake2b_binary.rs
-index f4aecdbe..cee28b45 100644
+index 63d25905..3b411cd3 100644
 --- a/crates/halo2_gadgets/src/utilities/hinoki/blake2b_binary.rs
 +++ b/crates/halo2_gadgets/src/utilities/hinoki/blake2b_binary.rs
-@@ -26,6 +26,11 @@ const BLOCK_BITS: usize = BLOCK_BYTES * u8::BITS as usize;
+@@ -26,6 +26,13 @@ const BLOCK_BITS: usize = BLOCK_BYTES * u8::BITS as usize;
  #[path = "blake2b_temporary.rs"]
  pub mod temporary;
  
@@ -81,22 +92,25 @@ index f4aecdbe..cee28b45 100644
 +#[cfg(hinoki_hash = "blake3")]
 +#[path = "blake3_tree.rs"]
 +mod blake3_tree;
++#[cfg(hinoki_hash = "blake3")]
++use blake3_tree::PreparedNode;
 +
  const BLAKE2S_ROTATIONS: [usize; 4] = [16, 12, 8, 7];
  // RFC 7693 §2.6: the BLAKE2s IV is the high half of each BLAKE2b word.
  const IV_S: [u32; DIGEST_WORDS] = {
-@@ -171,6 +176,10 @@ pub fn hash_256s_at(
+@@ -190,6 +197,11 @@ pub fn hash_256s_at(
  }
  
  /// Fixed parameters for a layer of a position-bound BLAKE2s tree.
 +///
-+/// The compiler flag `--cfg hinoki_hash="blake3"` makes [`hash_256s_leaf_at`]
-+/// and [`hash_256s_node_at`] hash with BLAKE3 in keyed mode instead, to compare
-+/// the two hashes in one prover. The address is then in the key.
++/// The compiler flag `--cfg hinoki_hash="blake3"` makes [`hash_256s_leaf_at`],
++/// [`hash_256s_node_at`], and [`hash_256s_path_level`] hash with BLAKE3 in
++/// keyed mode instead, to compare the two hashes in one prover. The address is
++/// then in the key.
  #[derive(Clone, Copy, Debug)]
  pub struct TreeDomain {
      /// The eight-byte personalization identifying the tree.
-@@ -179,6 +188,7 @@ pub struct TreeDomain {
+@@ -198,6 +210,7 @@ pub struct TreeDomain {
      pub layer: u8,
  }
  
@@ -104,7 +118,7 @@ index f4aecdbe..cee28b45 100644
  impl TreeDomain {
      /// BLAKE2s places salt in words 4 and 5, before personalization in 6 and 7.
      fn initial_state(
-@@ -205,8 +215,13 @@ pub fn hash_256s_leaf_at(
+@@ -224,8 +237,13 @@ pub fn hash_256s_leaf_at(
      position: &[BinaryWire; 32],
      message: &[BinaryWire],
  ) -> Result<[[BinaryWire; 32]; 8], &'static str> {
@@ -120,49 +134,21 @@ index f4aecdbe..cee28b45 100644
  }
  
  /// Hash two 32-byte children at a tree position using the selected domain.
-@@ -229,21 +244,26 @@ pub fn hash_256s_node_at(
-     for wire in left.iter().chain(right).chain([has_right]) {
-         circuit.validate(wire)?;
-     }
--    let mut h = domain.initial_state(circuit, position)?;
--    // Give the layer byte and position fixed slots so all levels share rounds.
--    for bit in &mut h[4][..u8::BITS as usize] {
--        *bit = circuit.assign(core::mem::take(bit), None)?;
--    }
--    h[5] = commit_word(circuit, h[5].clone())?;
--    compress(
--        circuit,
--        &mut h,
--        &[left, right].concat(),
--        CHILD_BITS / u8::BITS as usize,
--        true,
--        CompressionLayout::Recovery(has_right),
--    )?;
--    Ok(h)
-+    #[cfg(hinoki_hash = "blake3")]
-+    return blake3_tree::node(circuit, domain, position, [left, right], has_right);
-+    #[cfg(not(hinoki_hash = "blake3"))]
-+    {
-+        let mut h = domain.initial_state(circuit, position)?;
-+        // Give the layer byte and position fixed slots so all levels share rounds.
-+        for bit in &mut h[4][..u8::BITS as usize] {
-+            *bit = circuit.assign(core::mem::take(bit), None)?;
-+        }
-+        h[5] = commit_word(circuit, h[5].clone())?;
-+        compress(
-+            circuit,
-+            &mut h,
-+            &[left, right].concat(),
-+            CHILD_BITS / u8::BITS as usize,
-+            true,
-+            CompressionLayout::Recovery(has_right),
-+        )?;
-+        Ok(h)
-+    }
+@@ -348,11 +366,13 @@ std::thread_local! {
  }
  
- type State<const W: usize = WORD_BITS> = [Word<W>; DIGEST_WORDS];
-@@ -339,6 +359,8 @@ impl BlockPrefix {
+ /// The wires read by the compression at the end of a tree node.
++#[cfg(not(hinoki_hash = "blake3"))]
+ struct PreparedNode {
+     block: Vec<BinaryWire>,
+     state: Vec<BinaryWire>,
+ }
+ 
++#[cfg(not(hinoki_hash = "blake3"))]
+ impl PreparedNode {
+     const WIRES: usize = 2 * BLOCK_WORDS * u32::BITS as usize;
+ 
+@@ -509,6 +529,8 @@ impl BlockPrefix {
  
  #[derive(Clone, Copy)]
  enum CompressionLayout<'a> {
@@ -171,7 +157,7 @@ index f4aecdbe..cee28b45 100644
      Recovery(&'a BinaryWire),
      Standard,
      Chained,
-@@ -1381,6 +1403,8 @@ mod tests {
+@@ -1862,6 +1884,8 @@ mod tests {
          assert_eq!(fixed + 256, conditional);
      }
  
@@ -180,7 +166,16 @@ index f4aecdbe..cee28b45 100644
      #[test]
      fn salted_node_matches_blake2s() {
          // Python hashlib.blake2s with salt = struct.pack("<II", layer, position).
-@@ -1445,6 +1469,8 @@ mod tests {
+@@ -1901,6 +1925,8 @@ mod tests {
+         }
+     }
+ 
++    // The roots are BLAKE2s digests.
++    #[cfg(not(hinoki_hash = "blake3"))]
+     #[test]
+     fn copied_and_fresh_path_levels_match_native_roots() {
+         const DIGEST_BYTES: usize = BLAKE2S_CHILD_BITS / u8::BITS as usize;
+@@ -2006,6 +2032,8 @@ mod tests {
          }
      }
  
@@ -191,10 +186,10 @@ index f4aecdbe..cee28b45 100644
          let bytes: [u8; 116] = array::from_fn(|i| i as u8);
 diff --git a/crates/halo2_gadgets/src/utilities/hinoki/blake3_tree.rs b/crates/halo2_gadgets/src/utilities/hinoki/blake3_tree.rs
 new file mode 100644
-index 00000000..0ed128ed
+index 00000000..e9421e66
 --- /dev/null
 +++ b/crates/halo2_gadgets/src/utilities/hinoki/blake3_tree.rs
-@@ -0,0 +1,308 @@
+@@ -0,0 +1,435 @@
 +//! The recovery trees' hash as BLAKE3, which the compiler flag
 +//! `--cfg hinoki_hash="blake3"` selects in place of BLAKE2s-256. It exists to
 +//! compare the cost of the two hashes in one prover, and is not for deployment.
@@ -203,8 +198,9 @@ index 00000000..0ed128ed
 +//! words, the layer the third, and the position the fourth, and the rest of the
 +//! key is zero. Every hash is a single chunk in keyed mode.
 +//!
-+//! The gates follow the BLAKE2s tree's: the same mixing function, the same
-+//! conditional right child, and the same repeated block for a node.
++//! The gates follow the BLAKE2s tree's: the same mixing function as a repeated
++//! part, the same conditional right child, the same preparation of a node, and
++//! the same repeated block for its compression.
 +
 +use super::*;
 +
@@ -278,14 +274,7 @@ index 00000000..0ed128ed
 +        if index + 1 == blocks {
 +            flags |= CHUNK_END | ROOT;
 +        }
-+        compress(
-+            circuit,
-+            &mut h,
-+            bits,
-+            bits.len() / u8::BITS as usize,
-+            flags,
-+            None,
-+        )?;
++        compress(circuit, &mut h, bits, bits.len() / u8::BITS as usize, flags)?;
 +    }
 +    for word in &mut h {
 +        *word = commit_word(circuit, word.clone())?;
@@ -293,81 +282,129 @@ index 00000000..0ed128ed
 +    Ok(h)
 +}
 +
-+/// Hash two 32-byte children at a tree address. If `has_right` is zero, the
-+/// message is `left` alone, and `right` has no effect. The caller has checked
-+/// the children's lengths and the wires.
-+pub(super) fn node(
-+    circuit: &mut BinaryCircuitBuilder,
-+    domain: TreeDomain,
-+    position: &Word<32>,
-+    [left, right]: [&[BinaryWire]; 2],
-+    has_right: &BinaryWire,
-+) -> Result<State<32>, &'static str> {
-+    let mut h = key(domain, position);
-+    // Give the layer byte and position fixed slots so all levels share rounds.
-+    for bit in &mut h[2][..u8::BITS as usize] {
-+        *bit = circuit.assign(core::mem::take(bit), None)?;
-+    }
-+    h[3] = commit_word(circuit, h[3].clone())?;
-+    compress(
-+        circuit,
-+        &mut h,
-+        &[left, right].concat(),
-+        left.len() / u8::BITS as usize,
-+        KEYED_HASH | CHUNK_START | CHUNK_END | ROOT,
-+        Some(has_right),
-+    )
-+    .map(|()| h)
++const CHILD_BITS: usize = DIGEST_WORDS * u32::BITS as usize;
++
++/// The wires read by the compression of a tree node: its message block and
++/// its initial state. It has the interface of the BLAKE2s tree's prepared
++/// node, so that the gadget builds a node and a path level the same way for
++/// both hashes.
++pub(super) struct PreparedNode {
++    pub(super) block: Vec<BinaryWire>,
++    pub(super) state: Vec<BinaryWire>,
 +}
 +
-+/// Compress one block of `block_len` bytes into the chaining value `h`. With
-+/// `has_right`, the block is a node's: its second half and the other 32 bytes
-+/// of its length are present only if that wire is one.
++impl PreparedNode {
++    pub(super) const WIRES: usize = 2 * BLOCK_WORDS * u32::BITS as usize;
++
++    /// Prepare the hash of two 32-byte children at a tree address. If
++    /// `has_right` is zero, the message is `left` alone, and `right` has no
++    /// effect.
++    pub(super) fn new(
++        circuit: &mut BinaryCircuitBuilder,
++        domain: TreeDomain,
++        position: &Word<32>,
++        [left, right]: [&[BinaryWire]; 2],
++        has_right: &BinaryWire,
++    ) -> Result<Self, &'static str> {
++        if left.len() != CHILD_BITS || right.len() != CHILD_BITS {
++            return Err("a BLAKE3 tree node has 32-byte children");
++        }
++        for wire in left.iter().chain(right).chain([has_right]) {
++            circuit.validate(wire)?;
++        }
++        let mut h = key(domain, position);
++        // Give the layer byte and position fixed slots so all levels share rounds.
++        for bit in &mut h[2][..u8::BITS as usize] {
++            *bit = circuit.assign(core::mem::take(bit), None)?;
++        }
++        h[3] = commit_word(circuit, h[3].clone())?;
++        let (mut block, mut state) = initial(
++            &h,
++            &[left, right].concat(),
++            CHILD_BITS / u8::BITS as usize,
++            KEYED_HASH | CHUNK_START | CHUNK_END | ROOT,
++        );
++        // Ironwood leaves always include rho. Reuse its wires directly when
++        // the second half is unconditionally present.
++        if has_right.constant_value() != Some(true) {
++            for bit in &mut block[CHILD_BITS..] {
++                *bit = circuit.and(bit, has_right)?;
++            }
++        }
++        // Starting at 32 bytes, toggle bits 5 and 6 together to select 64.
++        let length = BLOCK_LEN_WORD * u32::BITS as usize;
++        for bit in &mut state[length + 5..=length + 6] {
++            *bit = circuit.assign(bit.clone().xor(has_right)?, None)?;
++        }
++        Ok(Self { block, state })
++    }
++
++    /// Reassemble the wires returned by the gadget's preparation block.
++    pub(super) fn from_wires(mut block: Vec<BinaryWire>) -> Self {
++        debug_assert_eq!(block.len(), Self::WIRES);
++        let state = block.split_off(Self::WIRES / 2);
++        Self { block, state }
++    }
++
++    /// Compress the node, and return its digest.
++    pub(super) fn compress(
++        self,
++        circuit: &mut BinaryCircuitBuilder,
++    ) -> Result<State<32>, &'static str> {
++        let mut next: State<32> = array::from_fn(|_| constant_word(0));
++        // The gates before the compression are not part of the block that
++        // repeats.
++        circuit.projection_boundary();
++        let inputs = [&self.block[..], &self.state[..]];
++        circuit.repeated_block(
++            &[DIGEST_WORDS * 32],
++            &inputs,
++            next.as_flattened_mut(),
++            mix_and_output,
++        )?;
++        Ok(next)
++    }
++}
++
++/// The message block and the initial state of a compression of `block_len`
++/// bytes from the chaining value `h`.
++fn initial(
++    h: &State<32>,
++    bits: &[BinaryWire],
++    block_len: usize,
++    flags: u32,
++) -> (Vec<BinaryWire>, Vec<BinaryWire>) {
++    let width = BLOCK_WORDS * u32::BITS as usize;
++    let mut block = Vec::with_capacity(width);
++    block.extend_from_slice(bits);
++    block.resize(width, BinaryWire::default());
++    // The chaining value, four words of the IV, a zero counter, the length, and the flags.
++    let mut state = Vec::with_capacity(width);
++    state.extend_from_slice(h.as_flattened());
++    for i in DIGEST_WORDS..BLOCK_WORDS {
++        let word = match i {
++            BLOCK_LEN_WORD => block_len as u32,
++            FLAGS_WORD => flags,
++            _ if i < DIGEST_WORDS + 4 => IV_S[i - DIGEST_WORDS],
++            _ => 0,
++        };
++        state.extend((0..u32::BITS).map(|bit| BinaryWire::constant(word >> bit & 1 != 0)));
++    }
++    (block, state)
++}
++
++/// Compress one block of `block_len` bytes into the chaining value `h`.
 +fn compress(
 +    circuit: &mut BinaryCircuitBuilder,
 +    h: &mut State<32>,
 +    bits: &[BinaryWire],
 +    block_len: usize,
 +    flags: u32,
-+    has_right: Option<&BinaryWire>,
 +) -> Result<(), &'static str> {
-+    let mut block: [Word<32>; BLOCK_WORDS] = array::from_fn(|word| {
-+        array::from_fn(|bit| bits.get(word * 32 + bit).cloned().unwrap_or_default())
-+    });
-+    // The chaining value, four words of the IV, a zero counter, the length, and the flags.
-+    let mut state: [Word<32>; BLOCK_WORDS] = array::from_fn(|i| match i {
-+        _ if i < DIGEST_WORDS => h[i].clone(),
-+        BLOCK_LEN_WORD => constant_word(block_len as u64),
-+        FLAGS_WORD => constant_word(u64::from(flags)),
-+        _ if i < DIGEST_WORDS + 4 => constant_word(u64::from(IV_S[i - DIGEST_WORDS])),
-+        _ => constant_word(0),
-+    });
-+    let mut next = array::from_fn(|_| constant_word(0));
-+    let Some(full) = has_right else {
-+        let inputs = [block.as_flattened(), state.as_flattened()];
-+        mix_and_output(circuit, &[0], &inputs, next.as_flattened_mut())?;
-+        *h = next;
-+        return Ok(());
-+    };
-+    // Ironwood leaves always include rho. Reuse its wires directly when
-+    // the second half is unconditionally present.
-+    if full.constant_value() != Some(true) {
-+        for bit in block[BLOCK_WORDS / 2..].iter_mut().flatten() {
-+            *bit = circuit.and(bit, full)?;
-+        }
-+    }
-+    // Starting at 32 bytes, toggle bits 5 and 6 together to select 64.
-+    for bit in &mut state[BLOCK_LEN_WORD][5..=6] {
-+        *bit = circuit.assign(bit.clone().xor(full)?, None)?;
-+    }
-+    circuit.projection_boundary();
-+    let inputs = [block.as_flattened(), state.as_flattened()];
-+    circuit.repeated_block(
-+        &[DIGEST_WORDS * 32],
-+        &inputs,
-+        next.as_flattened_mut(),
-+        mix_and_output,
-+    )?;
++    let (block, state) = initial(h, bits, block_len, flags);
++    let mut next: State<32> = array::from_fn(|_| constant_word(0));
++    let inputs = [&block[..], &state[..]];
++    mix_and_output(circuit, &[0], &inputs, next.as_flattened_mut())?;
 +    *h = next;
 +    Ok(())
 +}
@@ -386,16 +423,25 @@ index 00000000..0ed128ed
 +    };
 +    let block = block.as_chunks::<32>().0;
 +    let mut state = state.as_chunks::<32>().0.to_vec();
++    // As in the BLAKE2s compression, a mix is built once and then repeated,
++    // unless it may get a word addition.
++    let mut mixed = vec![BinaryWire::default(); MIX_COLUMNS[0].len() * 32];
 +    for order in SCHEDULE {
 +        for (lane, positions) in MIX_COLUMNS.into_iter().enumerate() {
 +            let pair = order.as_chunks::<2>().0[lane];
-+            Mixing::Standard.mix(
-+                circuit,
-+                &mut state,
-+                positions,
-+                pair.map(|i| block.get(i)),
-+                BLAKE2S_ROTATIONS,
-+            )?;
++            let message = pair.map(|i| block.get(i).map_or(&[][..], |word| &word[..]));
++            let [a, b, c, d] = positions.map(|word| &state[word][..]);
++            let inputs = [a, b, c, d, message[0], message[1]];
++            if circuit.word_additions_left() == [0; 2] {
++                circuit.repeated_part(&[STANDARD_MIX], &inputs, &mut mixed, mix::<32>)?;
++            } else {
++                mix::<32>(circuit, &[STANDARD_MIX], &inputs, &mut mixed)?;
++            }
++            // A word is exchanged with the one it replaces, which the next
++            // mix overwrites.
++            for (word, bits) in positions.into_iter().zip(mixed.as_chunks_mut::<32>().0) {
++                core::mem::swap(&mut state[word], bits);
++            }
 +        }
 +    }
 +    let (low, high) = state.as_flattened().split_at(outputs.len());
@@ -422,12 +468,17 @@ index 00000000..0ed128ed
 +    };
 +
 +    /// What the `blake3` crate gives for the same address and message.
-+    fn native(domain: TreeDomain, position: u32, message: &[u8]) -> Vec<bool> {
++    fn native_bytes(domain: TreeDomain, position: u32, message: &[u8]) -> [u8; 32] {
 +        let mut key = [0; blake3::KEY_LEN];
 +        key[..8].copy_from_slice(&domain.personalization);
 +        key[8..12].copy_from_slice(&u32::from(domain.layer).to_le_bytes());
 +        key[12..16].copy_from_slice(&position.to_le_bytes());
-+        message_bits(blake3::keyed_hash(&key, message).as_bytes()).collect()
++        *blake3::keyed_hash(&key, message).as_bytes()
++    }
++
++    /// The bits of [`native_bytes`].
++    fn native(domain: TreeDomain, position: u32, message: &[u8]) -> Vec<bool> {
++        message_bits(&native_bytes(domain, position, message)).collect()
 +    }
 +
 +    /// The digest of `hash` for a message, a position and a flag that are all inputs.
@@ -473,6 +524,77 @@ index 00000000..0ed128ed
 +        }
 +    }
 +
++    // The cases, and how many of their levels are prepared afresh, are those
++    // of the BLAKE2s tree's test of its path levels.
++    #[test]
++    fn copied_and_fresh_path_levels_match_the_blake3_crate() {
++        const DIGEST_BYTES: usize = CHILD_BITS / u8::BITS as usize;
++        const PERSONALIZATION: [u8; 8] = *b"testTree";
++
++        let cases = [
++            (PERSONALIZATION, [3, 4], 0x8123_4560u32, [false, true], 2),
++            (PERSONALIZATION, [3, 4], 0x1234_5671, [false, false], 0),
++            (*b"bestTree", [3, 4], 0x2345_6782, [true, false], 2),
++            (*b"testNode", [3, 4], 0x3456_7893, [true, true], 2),
++            (PERSONALIZATION, [5, 4], 0x4567_89a0, [true, false], 1),
++        ];
++        let mut builder = BinaryCircuitBuilder::new().with_constant_folding();
++        let mut inputs = Vec::new();
++        let mut roots = Vec::new();
++        for (case, (personalization, layers, position, flags, builds)) in
++            cases.into_iter().enumerate()
++        {
++            PATH_LEVEL_PREPARATIONS.with(|count| count.set(0));
++            let mut expected = array::from_fn::<_, DIGEST_BYTES, _>(|i| (i + case) as u8);
++            inputs.extend(message_bits(&expected));
++            let mut digest = array::from_fn(|_| array::from_fn(|_| builder.input().unwrap()));
++            let mut address: Word<32> = array::from_fn(|_| builder.input().unwrap());
++            inputs.extend((0..u32::BITS).map(|bit| position >> bit & 1 == 1));
++
++            let mut node_position = position;
++            for (depth, (layer, present)) in layers.into_iter().zip(flags).enumerate() {
++                let direction = core::mem::take(&mut address[depth]);
++                let domain = TreeDomain {
++                    personalization,
++                    layer,
++                };
++                digest = hash_256s_path_level(&mut builder, domain, &address, &direction, &digest)
++                    .unwrap();
++
++                let sibling =
++                    array::from_fn::<_, DIGEST_BYTES, _>(|i| u8::MAX - (i + case + depth) as u8);
++                inputs.push(present);
++                inputs.extend(message_bits(&sibling));
++
++                let mask = 1 << depth;
++                let right = node_position & mask != 0;
++                node_position &= !mask;
++                let message = match (right, present) {
++                    (true, _) => [sibling, expected].concat(),
++                    (false, true) => [expected, sibling].concat(),
++                    (false, false) => expected.to_vec(),
++                };
++                expected = native_bytes(domain, node_position, &message);
++            }
++            assert_eq!(
++                PATH_LEVEL_PREPARATIONS.with(core::cell::Cell::get),
++                builds,
++                "preparation callbacks for path {case}",
++            );
++            let slots = digest.map(|word| word.map(|bit| builder.wire_index(&bit).unwrap()));
++            roots.push((slots, expected));
++        }
++        let bits = builder.build().unwrap().evaluate(&inputs).unwrap();
++        for (case, (slots, expected)) in roots.into_iter().enumerate() {
++            let actual: Vec<_> = slots.into_iter().flatten().map(|slot| bits[slot]).collect();
++            assert_eq!(
++                actual,
++                message_bits(&expected).collect::<Vec<_>>(),
++                "path {case}"
++            );
++        }
++    }
++
 +    #[test]
 +    fn leaves_of_one_to_three_blocks_match_the_blake3_crate() {
 +        let bytes: [u8; 148] = array::from_fn(|i| (7 * i + 1) as u8);
@@ -504,21 +626,21 @@ index 00000000..0ed128ed
 +    }
 +}
 diff --git a/crates/orchard/Cargo.toml b/crates/orchard/Cargo.toml
-index a6c59e01..f6f9447d 100644
+index e736ef7d..525f7959 100644
 --- a/crates/orchard/Cargo.toml
 +++ b/crates/orchard/Cargo.toml
-@@ -54,6 +54,10 @@ zip32 = { version = "0.2.0", default-features = false, optional = true }
+@@ -51,6 +51,10 @@ zcash_spec = "0.2.1"
+ zeroize = { version = "1.4", default-features = false }
+ zip32 = { version = "0.2.0", default-features = false, optional = true }
  
- # Preserve the accelerated arithmetic selected by the previous proving backend
- # on supported AArch64 Unix targets, including prepared agreement and tree work.
 +# The recovery trees' hash under the compiler flag `--cfg hinoki_hash="blake3"`.
 +[target.'cfg(hinoki_hash = "blake3")'.dependencies]
 +blake3 = { version = "1.8", default-features = false }
 +
- [target.'cfg(all(target_arch = "aarch64", target_family = "unix"))'.dependencies]
- sensei = { workspace = true, optional = true, features = ["aarch64-asm"] }
- 
-@@ -186,3 +190,11 @@ required-features = ["test-dependencies", "std"]
+ [dev-dependencies]
+ zpq-blake2-144 = { version = "=0.1.0-alpha.1", default-features = false, features = ["sign"] }
+ chacha20poly1305.workspace = true
+@@ -183,3 +187,11 @@ required-features = ["test-dependencies", "std"]
  name = "batch_validation"
  harness = false
  required-features = ["test-dependencies", "circuit", "multicore", "zip32-addresses"]
@@ -531,10 +653,10 @@ index a6c59e01..f6f9447d 100644
 +priority = 0
 +check-cfg = ['cfg(hinoki_hash, values("blake3"))']
 diff --git a/crates/orchard/benches/circuit.rs b/crates/orchard/benches/circuit.rs
-index 7507baf6..b248c49c 100644
+index 4a6a93fe..ceb46042 100644
 --- a/crates/orchard/benches/circuit.rs
 +++ b/crates/orchard/benches/circuit.rs
-@@ -199,6 +199,7 @@ mod recovery {
+@@ -199,6 +199,7 @@ mod pq_shielded {
          prove: impl Fn() -> Result<Vec<u8>, String>,
          decode_and_verify: impl Fn(&[u8]) -> bool,
      ) {
@@ -543,39 +665,39 @@ index 7507baf6..b248c49c 100644
              "fp64 Recovery layout notes={notes} packed_words={packed_words} arithmetic_columns={arithmetic}/{total}"
          );
 diff --git a/crates/orchard/src/circuit.rs b/crates/orchard/src/circuit.rs
-index 73f41dcd..dbfd12a9 100644
+index bdfca140..43796fef 100644
 --- a/crates/orchard/src/circuit.rs
 +++ b/crates/orchard/src/circuit.rs
-@@ -32,6 +32,12 @@ pub use crate::Proof;
- /// a payment.
- #[cfg(feature = "recovery-proofs")]
- pub use crate::recovery::{BonsaiAuthorization, JoinSplitKey, JoinSplitVerifier};
+@@ -39,6 +39,12 @@ pub mod ironwood_joinsplit {
+ pub use crate::pq_shielded::{ClosedPoolPath, OrchardRecoveryWitness, SaplingRecoveryWitness};
+ #[cfg(feature = "closed-pool-verification")]
+ pub use crate::pq_shielded::{ClosedPoolStatement, OrchardRecoveryKey, SaplingRecoveryKey};
 +/// Checked fixtures for benchmarking the experimental recovery provers.
 +#[cfg(feature = "recovery-circuit")]
-+pub use crate::recovery::{
++pub use crate::pq_shielded::{
 +    HASH_SUITE, OrchardRecoveryBenchmarkFixture, RecoveryBenchmarkFixture,
 +    SaplingRecoveryBenchmarkFixture,
 +};
- /// The notes of an IronwoodJoinSplit with their paths, and its public values.
- #[cfg(feature = "recovery-proofs")]
- pub use crate::recovery::{JoinSplitInstance, JoinSplitWitness};
-@@ -54,11 +60,6 @@ pub use crate::recovery::{
- pub use crate::recovery::{
+ /// The experimental key switch ZKPs: authorization, which a hardware wallet makes, and
+ /// validity, which the wallet with its viewing keys makes.
+ #[cfg(feature = "pq-shielded-proofs")]
+@@ -58,11 +64,6 @@ pub use crate::pq_shielded::{
+ pub use crate::pq_shielded::{
      LegacyLeaf, MissingLeftSibling, RecoveryAnchor, RecoveryPath, RecoveryTree,
  };
 -/// Checked fixtures for benchmarking the experimental recovery provers.
 -#[cfg(feature = "recovery-circuit")]
--pub use crate::recovery::{
+-pub use crate::pq_shielded::{
 -    OrchardRecoveryBenchmarkFixture, RecoveryBenchmarkFixture, SaplingRecoveryBenchmarkFixture,
 -};
  #[cfg(feature = "prover")]
  pub(crate) use selected::Circuit;
  #[cfg(feature = "prover")]
-diff --git a/crates/orchard/src/circuit/halo2/recovery/gadget/static_tree.rs b/crates/orchard/src/circuit/halo2/recovery/gadget/static_tree.rs
-index f6d21f1d..e8e23454 100644
---- a/crates/orchard/src/circuit/halo2/recovery/gadget/static_tree.rs
-+++ b/crates/orchard/src/circuit/halo2/recovery/gadget/static_tree.rs
-@@ -230,8 +230,12 @@ pub(crate) fn root(
+diff --git a/crates/orchard/src/circuit/halo2/pq_shielded/gadget/static_tree.rs b/crates/orchard/src/circuit/halo2/pq_shielded/gadget/static_tree.rs
+index c95e6b2c..4ac0fdd1 100644
+--- a/crates/orchard/src/circuit/halo2/pq_shielded/gadget/static_tree.rs
++++ b/crates/orchard/src/circuit/halo2/pq_shielded/gadget/static_tree.rs
+@@ -231,8 +231,12 @@ pub(crate) fn root(
  
  #[cfg(test)]
  mod tests {
@@ -588,30 +710,50 @@ index f6d21f1d..e8e23454 100644
      #[test]
      fn every_path_computes_the_root() {
          const LEAVES: u8 = 5;
-diff --git a/crates/orchard/src/circuit/halo2/recovery/ironwood_join_split/proof/mod.rs b/crates/orchard/src/circuit/halo2/recovery/ironwood_join_split/proof/mod.rs
-index d0bc963e..a8bf2065 100644
---- a/crates/orchard/src/circuit/halo2/recovery/ironwood_join_split/proof/mod.rs
-+++ b/crates/orchard/src/circuit/halo2/recovery/ironwood_join_split/proof/mod.rs
-@@ -72,7 +72,8 @@ impl<const N: usize> RecoveryKey<N> {
-         layout: layout::Layout<N>,
-     ) -> Result<Self, String> {
-         let key = Self::compile_layout(circuit, layout, PROFILE)?;
--        if key.key_digest() != pinned_digest(N) {
+diff --git a/crates/orchard/src/circuit/halo2/pq_shielded/ironwood_joinsplit/proof/mod.rs b/crates/orchard/src/circuit/halo2/pq_shielded/ironwood_joinsplit/proof/mod.rs
+index b8b15cab..8d92e21b 100644
+--- a/crates/orchard/src/circuit/halo2/pq_shielded/ironwood_joinsplit/proof/mod.rs
++++ b/crates/orchard/src/circuit/halo2/pq_shielded/ironwood_joinsplit/proof/mod.rs
+@@ -102,7 +102,8 @@ impl<const N: usize> RecoveryKey<N> {
+ 
+     /// The key, if it is the pinned one.
+     fn pinned(self) -> Result<Self, String> {
+-        if self.key_digest() != pinned_digest(N) {
 +        // The pinned keys are the BLAKE2s suite's.
-+        if cfg!(not(hinoki_hash = "blake3")) && key.key_digest() != pinned_digest(N) {
++        if cfg!(not(hinoki_hash = "blake3")) && self.key_digest() != pinned_digest(N) {
              return Err("compiled Recovery key differs from the pinned digest".into());
          }
-         Ok(key)
-@@ -296,6 +297,8 @@ mod tests {
-     use crate::value::{NoteValue, ValueSum};
-     use hinoki::{BinaryCircuit, CellAddress};
+         Ok(self)
+@@ -398,7 +399,8 @@ mod tests {
+     /// A key is built where its parts build their own blocks, which is
+     /// where a part that entered the pool could wait for itself
+     /// ([`built_in_a_small_pool`]).
+-    #[cfg(feature = "multicore")]
++    // The pinned values are the BLAKE2s suite's.
++    #[cfg(all(feature = "multicore", not(hinoki_hash = "blake3")))]
+     #[test]
+     fn a_key_whose_parts_build_their_own_blocks_is_built() {
+         use super::super::super::ahead::built_in_a_small_pool;
+@@ -417,7 +419,8 @@ mod tests {
+     /// each Recovery key builds, in the order it comes to them. A list that
+     /// is not costs time and changes no key. To write the lists anew, run
+     /// this with `ORCHARD_CIRCUIT_TEST_GENERATE_NEW_PROOF` set.
+-    #[cfg(feature = "multicore")]
++    // The pinned values and the lists are the BLAKE2s suite's.
++    #[cfg(all(feature = "multicore", not(hinoki_hash = "blake3")))]
+     #[test]
+     fn the_blocks_built_ahead_are_the_blocks_of_the_circuit() {
+         let _guard = keygen_test_guard();
+@@ -478,6 +481,8 @@ mod tests {
+         assert_eq!(bound, expected);
+     }
  
 +    // The pinned values are the BLAKE2s suite's.
 +    #[cfg(not(hinoki_hash = "blake3"))]
      #[test]
      fn recovery_circuit_and_verifying_key_are_pinned() {
          // Pin the compiled relation separately from the domain and opening parameters.
-@@ -379,6 +382,8 @@ mod tests {
+@@ -563,6 +568,8 @@ mod tests {
          rejects(leaves, layout.roots);
      }
  
@@ -619,12 +761,12 @@ index d0bc963e..a8bf2065 100644
 +    #[cfg(not(hinoki_hash = "blake3"))]
      #[test]
      fn rejects_crossed_membership_paths_even_with_distinct_cells() {
-         let circuit = join_split_fixture()
-diff --git a/crates/orchard/src/circuit/halo2/recovery/ironwood_join_split/proof/payment.rs b/crates/orchard/src/circuit/halo2/recovery/ironwood_join_split/proof/payment.rs
-index d83a0760..86d2cd12 100644
---- a/crates/orchard/src/circuit/halo2/recovery/ironwood_join_split/proof/payment.rs
-+++ b/crates/orchard/src/circuit/halo2/recovery/ironwood_join_split/proof/payment.rs
-@@ -88,7 +88,8 @@ impl<const N: usize> JoinSplitKey<N> {
+         let _guard = keygen_test_guard();
+diff --git a/crates/orchard/src/circuit/halo2/pq_shielded/ironwood_joinsplit/proof/payment.rs b/crates/orchard/src/circuit/halo2/pq_shielded/ironwood_joinsplit/proof/payment.rs
+index 509a9037..22820fa0 100644
+--- a/crates/orchard/src/circuit/halo2/pq_shielded/ironwood_joinsplit/proof/payment.rs
++++ b/crates/orchard/src/circuit/halo2/pq_shielded/ironwood_joinsplit/proof/payment.rs
+@@ -170,7 +170,8 @@ impl<const N: usize> BonsaiJoinSplitKey<N> {
      /// so a prover and a verifier agree on the relation and its opening profile.
      pub fn new() -> Result<Self, String> {
          let key = Self::compile()?;
@@ -634,30 +776,60 @@ index d83a0760..86d2cd12 100644
              return Err("compiled payment key differs from the pinned digest".into());
          }
          Ok(key)
-@@ -214,6 +215,8 @@ impl<const N: usize> JoinSplitVerifier<N> {
+@@ -434,6 +435,8 @@ mod statement_tests;
  
  #[cfg(test)]
  mod tests {
 +    // Under the BLAKE3 flag the tests that pin BLAKE2s values are skipped.
 +    #[cfg_attr(hinoki_hash = "blake3", allow(unused_imports))]
-     use std::fs;
+     use std::{fs, sync::OnceLock};
  
      use rand::{SeedableRng, rngs::StdRng};
-@@ -238,6 +241,8 @@ mod tests {
-     };
- 
+@@ -612,6 +615,8 @@ mod tests {
+     /// 2 notes is close to the next domain, which would double its commitment.
+     ///
      /// Set `ORCHARD_CIRCUIT_TEST_GENERATE_NEW_PROOF` to write new digests.
 +    // The pinned values are the BLAKE2s suite's.
 +    #[cfg(not(hinoki_hash = "blake3"))]
      #[test]
      fn keys_match_the_pinned_digests() {
-         fn check<const N: usize>(name: &str) {
-diff --git a/crates/orchard/src/circuit/halo2/recovery/ironwood_join_split/tests/fixtures.rs b/crates/orchard/src/circuit/halo2/recovery/ironwood_join_split/tests/fixtures.rs
-index 86f8d86e..d5ce4aeb 100644
---- a/crates/orchard/src/circuit/halo2/recovery/ironwood_join_split/tests/fixtures.rs
-+++ b/crates/orchard/src/circuit/halo2/recovery/ironwood_join_split/tests/fixtures.rs
+         let _guard = keygen_test_guard();
+@@ -640,7 +645,8 @@ mod tests {
+     /// The signature check is built on a thread of its own, and the worker
+     /// that builds the rest waits for it. With one worker that is every
+     /// worker, so the thread must not need one. It gives the pinned key.
+-    #[cfg(feature = "multicore")]
++    // The pinned values are the BLAKE2s suite's.
++    #[cfg(all(feature = "multicore", not(hinoki_hash = "blake3")))]
+     #[test]
+     fn a_key_is_built_in_a_pool_of_one_worker() {
+         let _guard = keygen_test_guard();
+@@ -666,7 +672,8 @@ mod tests {
+     /// did. So this finds such a fault when it is run alone, and seldom
+     /// among other tests. A build that never ends is reported here in
+     /// place of being waited for.
+-    #[cfg(feature = "multicore")]
++    // The pinned values are the BLAKE2s suite's.
++    #[cfg(all(feature = "multicore", not(hinoki_hash = "blake3")))]
+     #[test]
+     fn a_key_whose_parts_build_their_own_blocks_is_built() {
+         use std::{sync::mpsc, time::Duration};
+@@ -703,7 +710,8 @@ mod tests {
+     /// another order, which is why the order is checked too. To write the
+     /// lists anew, run this with `ORCHARD_CIRCUIT_TEST_GENERATE_NEW_PROOF`
+     /// set.
+-    #[cfg(feature = "multicore")]
++    // The pinned values and the lists are the BLAKE2s suite's.
++    #[cfg(all(feature = "multicore", not(hinoki_hash = "blake3")))]
+     #[test]
+     fn the_blocks_built_ahead_are_the_blocks_of_the_circuit() {
+         let _guard = keygen_test_guard();
+diff --git a/crates/orchard/src/circuit/halo2/pq_shielded/ironwood_joinsplit/tests/fixtures.rs b/crates/orchard/src/circuit/halo2/pq_shielded/ironwood_joinsplit/tests/fixtures.rs
+index 56df2362..70489cea 100644
+--- a/crates/orchard/src/circuit/halo2/pq_shielded/ironwood_joinsplit/tests/fixtures.rs
++++ b/crates/orchard/src/circuit/halo2/pq_shielded/ironwood_joinsplit/tests/fixtures.rs
 @@ -1,5 +1,8 @@
- //! Pinned key digest and Hinoki recovery proof.
+ //! Pinned key digest and Hinoki spending-key payment proof.
  
 +// Under the BLAKE3 flag the tests that pin BLAKE2s values are skipped.
 +#![cfg_attr(hinoki_hash = "blake3", allow(unused_imports))]
@@ -674,10 +846,10 @@ index 86f8d86e..d5ce4aeb 100644
  #[test]
  fn stored_join_split_proof_verifies() {
      let (circuit, instance) = join_split_fixture();
-diff --git a/crates/orchard/src/circuit/halo2/recovery/ironwood_join_split/tests/roots.rs b/crates/orchard/src/circuit/halo2/recovery/ironwood_join_split/tests/roots.rs
-index 0e361e70..d86b1445 100644
---- a/crates/orchard/src/circuit/halo2/recovery/ironwood_join_split/tests/roots.rs
-+++ b/crates/orchard/src/circuit/halo2/recovery/ironwood_join_split/tests/roots.rs
+diff --git a/crates/orchard/src/circuit/halo2/pq_shielded/ironwood_joinsplit/tests/roots.rs b/crates/orchard/src/circuit/halo2/pq_shielded/ironwood_joinsplit/tests/roots.rs
+index 2852e84f..8fdbdfc6 100644
+--- a/crates/orchard/src/circuit/halo2/pq_shielded/ironwood_joinsplit/tests/roots.rs
++++ b/crates/orchard/src/circuit/halo2/pq_shielded/ironwood_joinsplit/tests/roots.rs
 @@ -1,5 +1,8 @@
  //! Full-width anchor encoding and conditional membership equality checks.
  
@@ -687,7 +859,7 @@ index 0e361e70..d86b1445 100644
  use alloc::{vec, vec::Vec};
  
  use crate::backend::ff::{Field, PrimeField};
-@@ -127,6 +130,8 @@ proptest! {
+@@ -131,6 +134,8 @@ proptest! {
          prop_assert!(tree.path(leaves.len() as u32, leaves[0]).is_none());
      }
  
@@ -696,10 +868,10 @@ index 0e361e70..d86b1445 100644
      #[test]
      fn native_path_preserves_recovery_hash_conventions(circuit in arb_root_fixture()) {
          // Rebuild the path directly from its wire encoding, independently of the
-diff --git a/crates/orchard/src/circuit/halo2/recovery/ironwood_join_split/tree.rs b/crates/orchard/src/circuit/halo2/recovery/ironwood_join_split/tree.rs
-index 8473a629..7ac7b4ed 100644
---- a/crates/orchard/src/circuit/halo2/recovery/ironwood_join_split/tree.rs
-+++ b/crates/orchard/src/circuit/halo2/recovery/ironwood_join_split/tree.rs
+diff --git a/crates/orchard/src/circuit/halo2/pq_shielded/ironwood_joinsplit/tree.rs b/crates/orchard/src/circuit/halo2/pq_shielded/ironwood_joinsplit/tree.rs
+index 5ed13d29..cd002f97 100644
+--- a/crates/orchard/src/circuit/halo2/pq_shielded/ironwood_joinsplit/tree.rs
++++ b/crates/orchard/src/circuit/halo2/pq_shielded/ironwood_joinsplit/tree.rs
 @@ -163,18 +163,32 @@ pub(crate) fn tree_hash(
      position: u32,
      input: &[u8],
@@ -763,10 +935,10 @@ index 8473a629..7ac7b4ed 100644
  #[test]
  fn trees_of_several_notes_match_frozen_vectors() {
      let leaf = |position: u32| {
-diff --git a/crates/orchard/src/circuit/halo2/recovery/key_switch/authorization.rs b/crates/orchard/src/circuit/halo2/recovery/key_switch/authorization.rs
-index 0acb43a1..e84551eb 100644
---- a/crates/orchard/src/circuit/halo2/recovery/key_switch/authorization.rs
-+++ b/crates/orchard/src/circuit/halo2/recovery/key_switch/authorization.rs
+diff --git a/crates/orchard/src/circuit/halo2/pq_shielded/key_switch/authorization.rs b/crates/orchard/src/circuit/halo2/pq_shielded/key_switch/authorization.rs
+index cbe8617c..ce22c357 100644
+--- a/crates/orchard/src/circuit/halo2/pq_shielded/key_switch/authorization.rs
++++ b/crates/orchard/src/circuit/halo2/pq_shielded/key_switch/authorization.rs
 @@ -109,7 +109,8 @@ impl KeySwitchAuthKey {
      /// prover and a verifier agree on the relation and its opening profile.
      pub fn new() -> Result<Self, String> {
@@ -777,10 +949,10 @@ index 0acb43a1..e84551eb 100644
              return Err(
                  "compiled key switch authorization key differs from the pinned digest".into(),
              );
-diff --git a/crates/orchard/src/circuit/halo2/recovery/key_switch/authorization/tests.rs b/crates/orchard/src/circuit/halo2/recovery/key_switch/authorization/tests.rs
-index bb489d2d..f642e87b 100644
---- a/crates/orchard/src/circuit/halo2/recovery/key_switch/authorization/tests.rs
-+++ b/crates/orchard/src/circuit/halo2/recovery/key_switch/authorization/tests.rs
+diff --git a/crates/orchard/src/circuit/halo2/pq_shielded/key_switch/authorization/tests.rs b/crates/orchard/src/circuit/halo2/pq_shielded/key_switch/authorization/tests.rs
+index ea44e2cb..38b659a2 100644
+--- a/crates/orchard/src/circuit/halo2/pq_shielded/key_switch/authorization/tests.rs
++++ b/crates/orchard/src/circuit/halo2/pq_shielded/key_switch/authorization/tests.rs
 @@ -1,6 +1,9 @@
  //! Checks of the key switch authorization statement against independent vectors, wrong
  //! witnesses and public inputs, and a proof from the device prover.
@@ -791,8 +963,8 @@ index bb489d2d..f642e87b 100644
  use std::{fs, sync::OnceLock};
  
  use crate::backend::ff::Field;
-@@ -103,6 +106,8 @@ fn rejects(circuit: &KeySwitchAuth, preimages: &[Vec<u8>], instance: &[Vec<Fp>])
-         .is_ok_and(|proof| key().verify_instance(instance, &proof.to_bytes()))
+@@ -116,6 +119,8 @@ fn the_binary_circuit_binds_the_cells_of_the_hashes() {
+     assert_eq!(bound, expected);
  }
  
 +// The pinned values are the BLAKE2s suite's. Without the pin this test could not fail.
@@ -800,7 +972,7 @@ index bb489d2d..f642e87b 100644
  #[test]
  fn key_matches_the_pinned_digest() {
      if std::env::var_os("ORCHARD_CIRCUIT_TEST_GENERATE_NEW_PROOF").is_some() {
-@@ -327,6 +332,8 @@ fn rejects_a_key_that_omits_a_delegated_hash() {
+@@ -340,6 +345,8 @@ fn rejects_a_key_that_omits_a_delegated_hash() {
      }
  }
  
@@ -809,11 +981,49 @@ index bb489d2d..f642e87b 100644
  #[test]
  fn verifies_a_device_proof() {
      let case = Case::vector(0);
-diff --git a/crates/orchard/src/circuit/halo2/recovery/key_switch/validity.rs b/crates/orchard/src/circuit/halo2/recovery/key_switch/validity.rs
-index 094d39f5..c2dd71a1 100644
---- a/crates/orchard/src/circuit/halo2/recovery/key_switch/validity.rs
-+++ b/crates/orchard/src/circuit/halo2/recovery/key_switch/validity.rs
-@@ -68,7 +68,8 @@ impl KeySwitchValidityKey {
+diff --git a/crates/orchard/src/circuit/halo2/pq_shielded/key_switch/orchard/proof.rs b/crates/orchard/src/circuit/halo2/pq_shielded/key_switch/orchard/proof.rs
+index 462ae232..36bcf778 100644
+--- a/crates/orchard/src/circuit/halo2/pq_shielded/key_switch/orchard/proof.rs
++++ b/crates/orchard/src/circuit/halo2/pq_shielded/key_switch/orchard/proof.rs
+@@ -84,7 +84,8 @@ impl KeySwitchOrchardKey {
+     /// and a verifier agree on the relation and its opening profile.
+     pub fn new() -> Result<Self, String> {
+         let key = Self::compile()?;
+-        if key.key.key_digest() != KEY_DIGEST {
++        // The pinned keys are the BLAKE2s suite's.
++        if cfg!(not(hinoki_hash = "blake3")) && key.key.key_digest() != KEY_DIGEST {
+             return Err("compiled Orchard key switch key differs from the pinned digest".into());
+         }
+         Ok(key)
+@@ -228,7 +229,8 @@ impl KeySwitchOrchardKey {
+     }
+ }
+ 
+-#[cfg(test)]
++// The pinned value is the BLAKE2s suite's.
++#[cfg(all(test, not(hinoki_hash = "blake3")))]
+ mod tests {
+     use std::fs;
+ 
+diff --git a/crates/orchard/src/circuit/halo2/pq_shielded/key_switch/orchard/tests.rs b/crates/orchard/src/circuit/halo2/pq_shielded/key_switch/orchard/tests.rs
+index 032adecb..2c14e577 100644
+--- a/crates/orchard/src/circuit/halo2/pq_shielded/key_switch/orchard/tests.rs
++++ b/crates/orchard/src/circuit/halo2/pq_shielded/key_switch/orchard/tests.rs
+@@ -60,7 +60,8 @@ fn a_key_whose_circuit_builds_its_own_blocks_is_built() {
+ /// same with them built ahead. A list that is not costs time and changes no
+ /// key. To write it anew, run this with
+ /// `ORCHARD_CIRCUIT_TEST_GENERATE_NEW_PROOF` set.
+-#[cfg(feature = "multicore")]
++// The pinned values and the lists are the BLAKE2s suite's.
++#[cfg(all(feature = "multicore", not(hinoki_hash = "blake3")))]
+ #[test]
+ fn the_blocks_built_ahead_are_the_blocks_of_the_circuit() {
+     use hinoki::PrebuiltBlocks;
+diff --git a/crates/orchard/src/circuit/halo2/pq_shielded/key_switch/validity.rs b/crates/orchard/src/circuit/halo2/pq_shielded/key_switch/validity.rs
+index 7513f2f7..a6eef58f 100644
+--- a/crates/orchard/src/circuit/halo2/pq_shielded/key_switch/validity.rs
++++ b/crates/orchard/src/circuit/halo2/pq_shielded/key_switch/validity.rs
+@@ -87,7 +87,8 @@ impl KeySwitchValidityKey {
      /// and a verifier agree on the relation and its opening profile.
      pub fn new() -> Result<Self, String> {
          let key = Self::compile()?;
@@ -823,7 +1033,7 @@ index 094d39f5..c2dd71a1 100644
              return Err("compiled key switch validity key differs from the pinned digest".into());
          }
          Ok(key)
-@@ -206,6 +207,8 @@ fn columns(instance: &KeySwitchInstance, commitment: &KeyCommitment) -> Vec<Vec<
+@@ -283,9 +284,12 @@ mod statement_tests;
  
  #[cfg(test)]
  mod tests {
@@ -831,8 +1041,33 @@ index 094d39f5..c2dd71a1 100644
 +    #[cfg_attr(hinoki_hash = "blake3", allow(unused_imports))]
      use std::fs;
  
+-    #[cfg(feature = "multicore")]
++    // Only a test that pins BLAKE2s values uses it.
++    #[cfg(all(feature = "multicore", not(hinoki_hash = "blake3")))]
+     use super::super::super::ahead::built_in_a_small_pool;
+ 
      use super::{
-@@ -260,6 +263,8 @@ mod tests {
+@@ -349,7 +353,8 @@ mod tests {
+     /// The key is built where its parts build their own blocks, which is
+     /// where a part that entered the pool could wait for itself
+     /// ([`built_in_a_small_pool`]).
+-    #[cfg(feature = "multicore")]
++    // The pinned values are the BLAKE2s suite's.
++    #[cfg(all(feature = "multicore", not(hinoki_hash = "blake3")))]
+     #[test]
+     fn a_key_whose_parts_build_their_own_blocks_is_built() {
+         let key = || KeySwitchValidityKey::compile_ahead(&PrebuiltBlocks::new(), &[]);
+@@ -362,7 +367,8 @@ mod tests {
+     /// in the order it comes to them. A list that is not costs time and
+     /// changes no key. To write it anew, run this with
+     /// `ORCHARD_CIRCUIT_TEST_GENERATE_NEW_PROOF` set.
+-    #[cfg(feature = "multicore")]
++    // The pinned values and the lists are the BLAKE2s suite's.
++    #[cfg(all(feature = "multicore", not(hinoki_hash = "blake3")))]
+     #[test]
+     fn the_blocks_built_ahead_are_the_blocks_of_the_circuit() {
+         let record = PrebuiltBlocks::recording();
+@@ -388,6 +394,8 @@ mod tests {
      }
  
      /// Set `ORCHARD_CIRCUIT_TEST_GENERATE_NEW_PROOF` to write a new digest.
@@ -841,21 +1076,83 @@ index 094d39f5..c2dd71a1 100644
      #[test]
      fn key_matches_the_pinned_digest() {
          let digest = KeySwitchValidityKey::compile().unwrap().key.key_digest();
-diff --git a/crates/orchard/src/circuit/halo2/recovery/mod.rs b/crates/orchard/src/circuit/halo2/recovery/mod.rs
-index c3ea6450..50e1aecd 100644
---- a/crates/orchard/src/circuit/halo2/recovery/mod.rs
-+++ b/crates/orchard/src/circuit/halo2/recovery/mod.rs
-@@ -10,6 +10,10 @@ mod orchard_recovery;
- #[cfg(feature = "recovery-circuit")]
- mod sapling_recovery;
+diff --git a/crates/orchard/src/circuit/halo2/pq_shielded/mod.rs b/crates/orchard/src/circuit/halo2/pq_shielded/mod.rs
+index 6746b264..972f261e 100644
+--- a/crates/orchard/src/circuit/halo2/pq_shielded/mod.rs
++++ b/crates/orchard/src/circuit/halo2/pq_shielded/mod.rs
+@@ -16,6 +16,10 @@ mod sapling_withdrawal;
+ #[cfg(all(test, feature = "pq-shielded-proofs", feature = "test-rigidity"))]
+ mod testing;
  
 +/// The hash of this build's prover and recovery trees: `blake2s`, or `blake3`
 +/// under the compiler flag `--cfg hinoki_hash="blake3"`.
 +#[cfg(feature = "recovery-circuit")]
 +pub use hinoki::HASH_SUITE;
  #[cfg(feature = "recovery-circuit")]
- pub use ironwood_join_split::RecoveryBenchmarkFixture;
- #[cfg(feature = "recovery-proofs")]
+ pub use ironwood_joinsplit::RecoveryBenchmarkFixture;
+ #[cfg(feature = "pq-shielded-proofs")]
+diff --git a/crates/orchard/src/circuit/halo2/pq_shielded/orchard_recovery/tests.rs b/crates/orchard/src/circuit/halo2/pq_shielded/orchard_recovery/tests.rs
+index 34597692..dc537072 100644
+--- a/crates/orchard/src/circuit/halo2/pq_shielded/orchard_recovery/tests.rs
++++ b/crates/orchard/src/circuit/halo2/pq_shielded/orchard_recovery/tests.rs
+@@ -121,7 +121,8 @@ fn a_key_whose_circuit_builds_its_own_blocks_is_built() {
+ /// same with them built ahead. A list that is not costs time and changes no
+ /// key. To write it anew, run this with
+ /// `ORCHARD_CIRCUIT_TEST_GENERATE_NEW_PROOF` set.
+-#[cfg(feature = "multicore")]
++// The pinned values and the lists are the BLAKE2s suite's.
++#[cfg(all(feature = "multicore", not(hinoki_hash = "blake3")))]
+ #[test]
+ fn the_blocks_built_ahead_are_the_blocks_of_the_circuit() {
+     use hinoki::PrebuiltBlocks;
+diff --git a/crates/orchard/src/circuit/halo2/pq_shielded/sapling_withdrawal/proof.rs b/crates/orchard/src/circuit/halo2/pq_shielded/sapling_withdrawal/proof.rs
+index cb55fe0a..c5afc719 100644
+--- a/crates/orchard/src/circuit/halo2/pq_shielded/sapling_withdrawal/proof.rs
++++ b/crates/orchard/src/circuit/halo2/pq_shielded/sapling_withdrawal/proof.rs
+@@ -68,7 +68,8 @@ impl SaplingRecoveryKey {
+             inputs: core::array::from_fn(|_| Value::unknown()),
+         };
+         let key = Self::from_circuit(&blank)?;
+-        if key.key.key_digest() != KEY_DIGEST {
++        // The pinned keys are the BLAKE2s suite's.
++        if cfg!(not(hinoki_hash = "blake3")) && key.key.key_digest() != KEY_DIGEST {
+             return Err("compiled Sapling recovery key differs from the pinned digest".into());
+         }
+         Ok(key)
+diff --git a/crates/orchard/src/circuit/halo2/pq_shielded/sapling_withdrawal/tests.rs b/crates/orchard/src/circuit/halo2/pq_shielded/sapling_withdrawal/tests.rs
+index 47ce6886..1449e804 100644
+--- a/crates/orchard/src/circuit/halo2/pq_shielded/sapling_withdrawal/tests.rs
++++ b/crates/orchard/src/circuit/halo2/pq_shielded/sapling_withdrawal/tests.rs
+@@ -27,7 +27,7 @@ use super::super::{
+ use super::{
+     Instance, SaplingRecovery,
+     native::SpendAuthority,
+-    proof::{KEY_DIGEST, SaplingRecoveryKey},
++    proof::SaplingRecoveryKey,
+     testing::{
+         FIXTURE_INPUTS, FIXTURE_LIMIT, child_keys, fixture, fixture_with, parent, recipient, sent,
+         spending_key_keys,
+@@ -84,7 +84,8 @@ fn a_key_whose_circuit_builds_its_own_blocks_is_built() {
+ /// same with them built ahead. A list that is not costs time and changes no
+ /// key. To write it anew, run this with
+ /// `ORCHARD_CIRCUIT_TEST_GENERATE_NEW_PROOF` set.
+-#[cfg(feature = "multicore")]
++// The pinned values and the lists are the BLAKE2s suite's.
++#[cfg(all(feature = "multicore", not(hinoki_hash = "blake3")))]
+ #[test]
+ fn the_blocks_built_ahead_are_the_blocks_of_the_circuit() {
+     use hinoki::PrebuiltBlocks;
+@@ -130,7 +131,9 @@ fn key_matches_the_pinned_digest() {
+         std::fs::write(path, digest).expect("write the key digest");
+         return;
+     }
+-    assert_eq!(digest, KEY_DIGEST);
++    // The pinned value is the BLAKE2s suite's.
++    #[cfg(not(hinoki_hash = "blake3"))]
++    assert_eq!(digest, super::proof::KEY_DIGEST);
+ }
+ 
+ fn recovery_key() -> &'static SaplingRecoveryKey {
 -- 
 2.55.0
 
