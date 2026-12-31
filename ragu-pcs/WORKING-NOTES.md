@@ -12331,6 +12331,8 @@ variations. ZIP 2005's update follows the statement.
   at 2, 5, and 7 notes, OrchardRecovery, and SaplingRecovery. A time leaves synthesis out, as every
   family's does. The earlier builds' configurations, and their estimates of other circuits, are not
   made any more. So Hinoki has no configuration for an application that it does not build.
+- **The IronwoodJoinSplit's page quotes Hinoki from Zakura Common**: 0.304 s without synthesis and
+  59.6 kbytes, with a BLAKE2s tree of 32 levels. It had quoted an earlier build with a BLAKE3 tree.
 
 ### What was learnt
 

@@ -544,14 +544,14 @@ merge, and its time includes the opening proof, which there is no aggregator to 
 probably optimistic. It rests on its proof of concept's measured commitment and opening, with its
 PIOP's share taken from its paper's table for another workload.
 [Hinoki](pareto-template.html#hinoki), an implementation of BitZ with BEEP for a circuit of this
-statement with a BLAKE3 tree of <!--fig:hinoki_tree_levels-->32<!--/fig--> levels,
-takes <!--fig:hinoki_hybrid_prove_s-->0.272<!--/fig--> s on one thread of the same machine, with
-zero-knowledge masking, <!--guard:bitz_probably_optimistic:95780a-->which is
+statement with a BLAKE2s tree of <!--fig:zakura_tree_levels-->32<!--/fig--> levels,
+takes <!--fig:hinoki_plotted_ijs_s-->0.304<!--/fig--> s on one worker of the same machine, with
+zero-knowledge masking and without synthesis, <!--guard:bitz_probably_optimistic:95780a-->which is
 over three times the model's figure for BitZ.<!--/guard--> Its proof
-is <!--fig:hinoki_hybrid_proof_kb-->63 kbytes<!--/fig-->. Most of the
-circuit is arithmetic on the Pallas curve, for Ironwood's keys and commitments, and a Boolean
-circuit pays for that arithmetic gate by gate. The 170-bit floor is a lattice floor: BitZ and Flock
-are hash-based and have no level that matches it.
+is <!--fig:zakura_with_2_js_kb-->59.6<!--/fig--> kbytes. Most of the circuit is arithmetic on the
+Pallas curve, for Ironwood's keys and commitments, and a Boolean circuit pays for that arithmetic
+gate by gate. The 170-bit floor is a lattice floor: BitZ and Flock are hash-based and have no level
+that matches it.
 
 ### In one step
 

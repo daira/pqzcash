@@ -17334,6 +17334,9 @@ def define_zakura_figures():
     )
     hinoki_points = [p for p in points if p["family"] == Family.HINOKI_PASTA]
     fig("hinoki_plotted_statements", len(hinoki_points))
+    # The IronwoodJoinSplit of 2 notes as it is plotted, for its statement's page.
+    fig("zakura_tree_levels", ZAKURA_VARIANTS[0][1])
+    fig("hinoki_plotted_ijs_s", sig(records["ironwood_joinsplit"]["prove_ms"] / 1000, 3))
     guard(
         "hinoki_plotted_statements",
         "Hinoki's configurations are of the IronwoodJoinSplit and the one with Bonsai Lite auth, each at 2, 5, and 7 notes, OrchardRecovery, and SaplingRecovery, and each is for its own application alone.",
