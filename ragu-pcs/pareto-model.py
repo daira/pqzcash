@@ -1004,10 +1004,11 @@ def conventional_policy(policy):
     return policy if policy in (HashPolicy.BLAKE3, HashPolicy.BLAKE2S) else BASELINE_POLICY
 
 
-# A hash-based variant, and an Akita variant whose merge is a prime-field circuit, is not made
-# under BLAKE2s: a prime field's count of a BLAKE2s compression and its native cost are not in
-# the model. Kishu, which counts a hash in digits, is.
-PRIME_FIELD_HASH_POLICIES = tuple(hp for hp in HASH_POLICIES if hp != HashPolicy.BLAKE2S)
+# The policies that the text's figures of the prime-field families are under. A hash-based
+# variant, and an Akita variant whose merge is a prime-field circuit, also has configurations
+# under BLAKE2s. Their hashing is estimated from BLAKE3's (BLAKE2S_GATES and BLAKE2S_NATIVE),
+# so the text quotes none of them. Kishu counts a hash in digits, and its BLAKE2s is counted.
+QUOTED_HASH_POLICIES = tuple(hp for hp in HASH_POLICIES if hp != HashPolicy.BLAKE2S)
 
 
 BLAKE3_GATES = 14900
@@ -1280,6 +1281,7 @@ def conventional_hash_gates(bytes_, hp):
     c = 256 the lost term is above that beyond 2^91 work."""
     return {
         TranscriptHash.BLAKE3: lambda: transcript_compressions(bytes_) * BLAKE3_GATES,
+        TranscriptHash.BLAKE2S: lambda: blake2s_compressions(bytes_) * BLAKE2S_GATES,
         TranscriptHash.BLAKE2B_384: lambda: (
             (blake2b_compressions(bytes_) - 1) * BLAKE2B_GATES + BLAKE2B_384_GATES
         ),
@@ -2995,6 +2997,12 @@ BLAKE2S_ROUNDS = 10
 BLAKE2S_BITS = blake2or3_bits(BLAKE2S_ROUNDS, 32, 33, 34, BLAKE2_CHAIN_WORDS)
 BLAKE2S_ANDS = BLAKE2S_ROUNDS * 8 * BLAKE2OR3_G_ADDITIONS * 31
 BLAKE2S_PIOP = blake2or3_piop(BLAKE2S_ROUNDS, 32, "blake2")
+# A BLAKE2s compression is not counted in a prime field's R1CS, and is not measured natively.
+# Each is ESTIMATED from BLAKE3's by the ratio of their rounds, ten to seven (the user,
+# 2026-12-31: "For now just estimate that as 10/7 times BLAKE3"). The two have the same G
+# function, and a block and a state of the same sizes. BLAKE2S_NATIVE is beside BLAKE3_NATIVE.
+BLAKE3_ROUNDS = 7
+BLAKE2S_GATES = round(BLAKE3_GATES * BLAKE2S_ROUNDS / BLAKE3_ROUNDS)
 # A ChaCha20 block (RFC 8439), counted as BLAKE2s's compression is, since a quarter-round is
 # BLAKE2's G function without its two additions of message words: four additions of two words,
 # four XORs in two chains of two, and rotations, which are wiring. It has 20 rounds of four
@@ -3122,7 +3130,7 @@ HASH_UNITS = {
         HashUnit.BITS: BLAKE2B_384_BITS_KISHU,
     },
     ApplicationHash.BLAKE2S: {
-        HashUnit.GATES: BLAKE2S_BITS,
+        HashUnit.GATES: BLAKE2S_GATES,
         HashUnit.BOOLEAN: BLAKE2S_ANDS,
         HashUnit.BITS: BLAKE2S_BITS,
     },
@@ -6475,7 +6483,7 @@ for variant, hp in itertools.product(
         LatticeVariant.PASTA_SIS,
         LatticeVariant.PASTA,
     ),
-    (*PRIME_FIELD_HASH_POLICIES, *LEVEL3_POLICIES),
+    (*HASH_POLICIES, *LEVEL3_POLICIES),
 ):
     K = STAGES + 1
     for floor in FLOORS:
@@ -6793,6 +6801,14 @@ def hv(variant, hp):
         # leaf's bytes are in 128-byte blocks. A tree's binding at that floor needs the wider
         # digest whatever the transcript's hash.
         return dict(v, gates=BLAKE2B_384_GATES, leaf_perms=v["leaf_bytes"] / BLAKE2B_BLOCK)
+    if hp == HashPolicy.BLAKE2S:
+        # BLAKE2s trees: a compression a node, as with BLAKE3, at the estimated costs.
+        return dict(
+            v,
+            gates=BLAKE2S_GATES,
+            native=BLAKE2S_NATIVE,
+            leaf_perms=v["leaf_bytes"] / BLAKE2S_BLOCK,
+        )
     return dict(
         v, gates=BLAKE3_GATES, native=BLAKE3_NATIVE, leaf_perms=v["leaf_bytes"] / BLAKE3_BLOCK
     )
@@ -6837,6 +6853,7 @@ ARC_ATOMS = 40  # the accumulators' roots and claims, absorbed per merge
 # prover and 2^20 about five percent; for the BLAKE3 families 2^20 compressions are about half
 # a merge's prover, so 16 bits is the setting at which the prover does not appreciably pay.
 BLAKE3_NATIVE = 200  # word multiplications per compression natively, about 70 ns at 3e9
+BLAKE2S_NATIVE = BLAKE3_NATIVE * BLAKE2S_ROUNDS / BLAKE3_ROUNDS  # an estimate: see BLAKE2S_GATES
 
 
 def arc_openings(rate, floor=DEFAULT_FLOOR, grind=GRIND_DEFAULT):
@@ -6966,7 +6983,7 @@ def whir_extra_trees(variant, rate, log_elems, grind=GRIND_DEFAULT, hp=HashPolic
     )
 
 
-for variant, hp in itertools.product(HASH_VARIANTS, PRIME_FIELD_HASH_POLICIES):
+for variant, hp in itertools.product(HASH_VARIANTS, HASH_POLICIES):
     for grind in GRINDS:
         for floor in variant_floors(variant):
             for zk in (False, True):
@@ -7509,7 +7526,7 @@ def rec_per_coefficient(variant, rate, log_len, hp=HashPolicy.BLAKE3):
     return (fft + tree) * 4 / 3
 
 
-for variant, hp in itertools.product(HASH_VARIANTS, PRIME_FIELD_HASH_POLICIES):
+for variant, hp in itertools.product(HASH_VARIANTS, HASH_POLICIES):
     for grind in GRINDS:
         for floor in variant_floors(variant):
             for zk in (False, True):
@@ -15270,7 +15287,7 @@ def define_figures():
     a16 = {
         (v, hp): pick(AKITA_FAMILY[v], step_rank=16, hashes=hp)
         for v in VARIANTS
-        for hp in PRIME_FIELD_HASH_POLICIES
+        for hp in QUOTED_HASH_POLICIES
     }
     Kg = STAGES + 1
     absorbed = [
@@ -15846,7 +15863,7 @@ def define_figures():
     w13 = {
         (f, hp): pick(f, rate="1/8", step_rank=13, hashes=hp)
         for f in WHIR_TYPES
-        for hp in PRIME_FIELD_HASH_POLICIES
+        for hp in QUOTED_HASH_POLICIES
     }
     whir8 = w13[(Family.WHIR_PASTA_ARC, HashPolicy.POSEIDON)]
     arc_pos = [
@@ -15965,7 +15982,7 @@ def define_figures():
         <= fri_rec8["prover"] / w13[(Family.PLONKY3_GOLD_ARC, HashPolicy.POSEIDON)]["prover"]
         <= 2.4,
     )
-    for hp in PRIME_FIELD_HASH_POLICIES:
+    for hp in QUOTED_HASH_POLICIES:
         fig(f"whir13_{hp.value}_gates", mil(w13[(Family.WHIR_PASTA_ARC, hp)]["gates"]))
         fig(f"whir13_{hp.value}_circuits", fmt(w13[(Family.WHIR_PASTA_ARC, hp)]["circuits"]))
     g_ratio = sorted(
@@ -16696,7 +16713,7 @@ def define_figures():
         all(
             abs(z["verify"] / a["verify"] - 1) < 0.1
             for v in VARIANTS
-            for hp in PRIME_FIELD_HASH_POLICIES
+            for hp in QUOTED_HASH_POLICIES
             for a in shown(AKITA_FAMILY[v], HashPolicy.POSEIDON, hashes=hp)
             for z in shown(AKITA_FAMILY[v], HashPolicy.POSEIDON, zk=True, hashes=hp)
             if z["step_rank"] == a["step_rank"]
@@ -16740,7 +16757,7 @@ def define_figures():
         the Akita variants under both policies, Kishu under the arithmetic-hash option."""
         configurations = []
         for v in DIGITS:
-            for hp in PRIME_FIELD_HASH_POLICIES:
+            for hp in QUOTED_HASH_POLICIES:
                 for zk in (False, True):
                     for p in shown(AKITA_FAMILY[v], hp, zk=zk, floor=floor, hashes=hp):
                         n = accumulator_coefficients(v, p["step_rank"], p["circuits"]) * DIGITS[v]
