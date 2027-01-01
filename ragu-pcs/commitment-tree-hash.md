@@ -164,29 +164,30 @@ are not personalized.
 A *Merkle path* of depth $d$ is a sequence $\mathsf{path}_{0..d-1}$, with one entry for each layer
 of hashes. An entry is a value of type $\mathsf{MerkleRehashNode^{pool}}$.
 
-Let $\mathsf{M}_0$ be a leaf at position $\mathsf{pos}$, where $\mathsf{pos} < 2^d$. A path gives a
-node $\mathsf{M}_l$ on each layer above it. The entry $\mathsf{path}_l$ is the sibling of
-$\mathsf{M}_l$, or $[\,]$ if $\mathsf{M}_l$ has no sibling. That is the root of the subtree beside
-$\mathsf{M}_l$'s in either case. At layer $0$ the sibling is a leaf, which has the type of a hash.
+Let $\mathsf{node}_0$ be a leaf at position $\mathsf{pos}$, where $\mathsf{pos} < 2^d$. A path gives
+a node $\mathsf{node}_l$ on each layer above it. The entry $\mathsf{path}_l$ is the sibling of
+$\mathsf{node}_l$, or $[\,]$ if $\mathsf{node}_l$ has no sibling. That is the root of the subtree
+beside $\mathsf{node}_l$'s in either case. At layer $0$ the sibling is a leaf, which has the type of
+a hash.
 
 Let $\mathsf{pos}_l = \lfloor \mathsf{pos} / 2^{l+1} \rfloor \cdot 2^{l+1}$. That is the position of
-the leftmost descendant leaf of the parent of $\mathsf{M}_l$. Bit $l$ of $\mathsf{pos}$, counting
-from the least significant, says whether $\mathsf{M}_l$ is a left child or a right child. Then
-$\mathsf{M}_{l+1}$ is:
+the leftmost descendant leaf of the parent of $\mathsf{node}_l$. Bit $l$ of $\mathsf{pos}$, counting
+from the least significant, says whether $\mathsf{node}_l$ is a left child or a right child. Then
+$\mathsf{node}_{l+1}$ is:
 
-* $\mathsf{MerkleRehash^{pool}}(l, \mathsf{pos}_l, \mathsf{M}_l \,||\, \mathsf{path}_l)$, if
-  $\mathsf{M}_l \neq \bot$ and the bit is $0$;
-* $\mathsf{MerkleRehash^{pool}}(l, \mathsf{pos}_l, \mathsf{path}_l \,||\, \mathsf{M}_l)$, if
-  $\mathsf{M}_l \neq \bot$ and the bit is $1$ and $\mathsf{path}_l \neq [\,]$;
+* $\mathsf{MerkleRehash^{pool}}(l, \mathsf{pos}_l, \mathsf{node}_l \,||\, \mathsf{path}_l)$, if
+  $\mathsf{node}_l \neq \bot$ and the bit is $0$;
+* $\mathsf{MerkleRehash^{pool}}(l, \mathsf{pos}_l, \mathsf{path}_l \,||\, \mathsf{node}_l)$, if
+  $\mathsf{node}_l \neq \bot$ and the bit is $1$ and $\mathsf{path}_l \neq [\,]$;
 * $\bot$, otherwise.
 
 A left child is hashed by one rule, whether or not it has a sibling. A right child always has a
 sibling, so a path that gives a right child an empty one is not a path of any tree. If that
-constraint fails at any layer, the $\bot$ propagates to give $\mathsf{M}_d = \bot$, which cannot
+constraint fails at any layer, the $\bot$ propagates to give $\mathsf{node}_d = \bot$, which cannot
 match $\mathsf{rt}$.
 
-$(\mathsf{path}, \mathsf{pos})$ is a *valid Merkle path of depth $d$ from $\mathsf{M}_0$ to
-$\mathsf{rt}$* when $\mathsf{M}_d = \mathsf{rt}$.
+$(\mathsf{path}, \mathsf{pos})$ is a *valid Merkle path of depth $d$ from $\mathsf{node}_0$ to
+$\mathsf{rt}$* when $\mathsf{node}_d = \mathsf{rt}$.
 
 The tree of a pool that is closed to note creation does not take any more leaves. So the position of
 its last leaf is a constant, $\mathsf{MerkleRehashLast^{pool}}$, and a recovery statement's
