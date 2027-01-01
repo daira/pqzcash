@@ -170,15 +170,19 @@ $\mathsf{node}_l$, or $[\,]$ if $\mathsf{node}_l$ has no sibling. That is the ro
 beside $\mathsf{node}_l$'s in either case. At layer $0$ the sibling is a leaf, which has the type of
 a hash.
 
-Let $\mathsf{pos}_l = \lfloor \mathsf{pos} / 2^{l+1} \rfloor \cdot 2^{l+1}$. That is the position of
-the leftmost descendant leaf of the parent of $\mathsf{node}_l$. Bit $l$ of $\mathsf{pos}$, counting
-from the least significant, says whether $\mathsf{node}_l$ is a left child or a right child. Then
-$\mathsf{node}_{l+1}$ is:
+Let $\mathsf{leftpos}_l = \lfloor \mathsf{pos} / 2^{l+1} \rfloor \cdot 2^{l+1}$. This is the
+position of the leftmost descendant leaf of the parent of $\mathsf{node}_l$.
 
-* $\mathsf{MerkleRehash^{pool}}(l, \mathsf{pos}_l, \mathsf{node}_l \,||\, \mathsf{path}_l)$, if
-  $\mathsf{node}_l \neq \bot$ and the bit is $0$;
-* $\mathsf{MerkleRehash^{pool}}(l, \mathsf{pos}_l, \mathsf{path}_l \,||\, \mathsf{node}_l)$, if
-  $\mathsf{node}_l \neq \bot$ and the bit is $1$ and $\mathsf{path}_l \neq [\,]$;
+Let $\mathsf{place}_l = \lfloor \mathsf{pos} / 2^l \rfloor \bmod 2$, i.e. bit $l$ of $\mathsf{pos}$,
+counting from the least significant. This says whether $\mathsf{node}_l$ is a left child or a right
+child.
+
+Then $\mathsf{node}_{l+1}$ is:
+
+* $\mathsf{MerkleRehash^{pool}}(l, \mathsf{leftpos}_l, \mathsf{node}_l \,||\, \mathsf{path}_l)$, if
+  $\mathsf{node}_l \neq \bot$ and $\mathsf{place}_l = 0$;
+* $\mathsf{MerkleRehash^{pool}}(l, \mathsf{leftpos}_l, \mathsf{path}_l \,||\, \mathsf{node}_l)$, if
+  $\mathsf{node}_l \neq \bot$ and $\mathsf{place}_l = 1$ and $\mathsf{path}_l \neq [\,]$;
 * $\bot$, otherwise.
 
 A left child is hashed by one rule, whether or not it has a sibling. A right child always has a
