@@ -9,6 +9,8 @@ base field. A masked bit sum-check over a quadratic extension of the fp64 field 
 equations to the committed witness. A circuit can also check hashes over a binary field. Both
 checks use the same witness bits and share one opening.
 
-[Hinoki's Arithmetization](hinoki/arithmetization.md) describes the compiled relation.
-[Hinoki's Protocol](hinoki/protocol.md) follows a proof from key generation to verification and
-gives the [Bonsai payment benchmarks](hinoki/protocol/performance.md#bonsai-payments).
+[Hinoki's Arithmetization](hinoki/arithmetization.md) describes the compiled relation. [Hinoki's
+Protocol](hinoki/protocol.md) follows a proof from key generation to verification and gives the
+[Bonsai payment benchmarks](hinoki/protocol/performance.md#bonsai-payments). [Hinoki's Measurements
+and Estimates](hinoki/measurements.md) has the study's own measurements of the application
+statements.

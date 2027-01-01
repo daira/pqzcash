@@ -4229,7 +4229,22 @@ OP_NOUNS = {  # an operation in a table's cell: one of it, and several
     Op.CIPHERTEXT_LEAF: ("hash of the leaf", "hashes of leaves"),
     Op.CIPHERTEXT_RHO_LEAF: ("hash of the leaf", "hashes of leaves"),
 }
-NUMBER_WORDS = ("no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten")
+NUMBER_WORDS = (
+    "no",
+    "one",
+    "two",
+    "three",
+    "four",
+    "five",
+    "six",
+    "seven",
+    "eight",
+    "nine",
+    "ten",
+    "eleven",
+    "twelve",
+    "thirteen",
+)
 
 
 def ops_text(part, notes):
@@ -4808,21 +4823,48 @@ BONSAI_BLAKE2B_NARROW = {
 }
 assert sum(BONSAI_BLAKE2B_NARROW.values()) == 439
 # Bonsai Lite is an experimental profile of Bonsai with nodes of 18 bytes, which Hinoki's
-# prototype verifies in a circuit. It is counted at its release, and its messages are that
-# release's specification's, which personalizes BLAKE2 where the revision above labels. F, a
-# chain step or a FORS leaf, and H, a parent, are BLAKE2s-256 after the padded seed's block. T,
-# of the FORS roots and of a one-time key's chain ends, is BLAKE2b-512 after the padded seed's
-# block. The digit hash is personalized BLAKE2s-256, and the digest's two stages are
-# personalized BLAKE2b-512. A chain has one step, so a layer's remaining steps are its chains
-# less the digit sum. The message is a transaction's digest under the prototype's context.
-BONSAI_LITE_RELEASE = "zpq-blake2-160-v0.5.0-alpha.1"
-BONSAI_LITE_SIG_BYTES = 9134
+# prototype verifies in a circuit. It is counted as its own first release has it, the tag
+# below, and its messages are that release's specification's, which personalizes BLAKE2 where
+# the revision above labels. F, a chain step or a FORS leaf, and H, a parent, are BLAKE2s-256
+# after the padded seed's block. T, of the FORS roots and of a one-time key's chain ends, is
+# BLAKE2b-512 after the padded seed's block. The digit hash is personalized BLAKE2s-256, and
+# the digest's two stages are personalized BLAKE2b-512. A chain has one step, so a layer's
+# remaining steps are its chains less the digit sum. The message is a transaction's digest
+# under the prototype's context.
+#
+# An earlier form was released in Bonsai's own package, at the second tag below. It had 18
+# FORS trees, a top layer of height 11, six bits of the digest that had to be zero, and
+# signatures of 9,134 bytes. Its keys and signatures do not verify under this one.
+BONSAI_LITE_RELEASE = "zpq-blake2-144-v0.1.0-alpha.1"
+BONSAI_LITE_EARLIER_RELEASE = "zpq-blake2-160-v0.5.0-alpha.1"
 BONSAI_LITE_NODE = 18
-BONSAI_LITE_HEIGHTS = (9, 11)  # the hypertree's layers, bottom first
+BONSAI_LITE_HEIGHTS = (9, 12)  # the hypertree's layers, bottom first
 BONSAI_LITE_CHAINS, BONSAI_LITE_DIGIT_SUM = 144, 91
 BONSAI_LITE_LAYER_STEPS = BONSAI_LITE_CHAINS - BONSAI_LITE_DIGIT_SUM
-BONSAI_LITE_FORS_TREES, BONSAI_LITE_FORS_HEIGHT = 18, 10
+BONSAI_LITE_FORS_TREES, BONSAI_LITE_FORS_HEIGHT = 17, 10
+# The digest's bits choose a leaf of each FORS tree and then the position in the hypertree.
+# The bits after those have to be zero. All are within the one output of BLAKE2b-512.
+BONSAI_LITE_ZERO_BITS = 5
+assert (
+    BONSAI_LITE_FORS_TREES * BONSAI_LITE_FORS_HEIGHT
+    + sum(BONSAI_LITE_HEIGHTS)
+    + BONSAI_LITE_ZERO_BITS
+    <= 512
+)
 BONSAI_LITE_COUNTER_BYTES = 4
+# A signature is the randomizer, each FORS tree's secret and path, each layer's chain values
+# and path, and each layer's counter.
+BONSAI_LITE_SIG_BYTES = (
+    BONSAI_LITE_NODE
+    * (
+        1
+        + BONSAI_LITE_FORS_TREES * (1 + BONSAI_LITE_FORS_HEIGHT)
+        + len(BONSAI_LITE_HEIGHTS) * BONSAI_LITE_CHAINS
+        + sum(BONSAI_LITE_HEIGHTS)
+    )
+    + len(BONSAI_LITE_HEIGHTS) * BONSAI_LITE_COUNTER_BYTES
+)
+assert BONSAI_LITE_SIG_BYTES == 8954
 BONSAI_LITE_CONTEXT_BYTES, BONSAI_LITE_MESSAGE_BYTES = 23, 32
 BONSAI_APPS = (*BONSAI_VARIANTS, "bonsai_lite")
 
@@ -4867,9 +4909,46 @@ def bonsai_lite_calls(wide_seed_block=True):
 
 
 BONSAI_LITE_BLAKE2S, BONSAI_LITE_BLAKE2B = bonsai_lite_calls()
-assert sum(BONSAI_LITE_BLAKE2S.values()) == 327 and sum(BONSAI_LITE_BLAKE2B.values()) == 48
+assert sum(BONSAI_LITE_BLAKE2S.values()) == 317 and sum(BONSAI_LITE_BLAKE2B.values()) == 48
 BONSAI_LITE_BLAKE2B_SHARED = bonsai_lite_calls(wide_seed_block=False)[1]
 assert sum(BONSAI_LITE_BLAKE2B_SHARED.values()) == 47
+
+
+def bonsai_lite_call_table():
+    """Bonsai Lite's hash calls in one verification, as its page's table has them: for each
+    kind of call its hash, how many there are, and the compressions of one. They sum to the
+    compressions that bonsai_lite_calls counts."""
+    node, address, layers = BONSAI_LITE_NODE, BONSAI_ADDRESS, len(BONSAI_LITE_HEIGHTS)
+    table = {
+        "chain_step": ("blake2s", layers * BONSAI_LITE_LAYER_STEPS, 1),
+        "fors_leaf": ("blake2s", BONSAI_LITE_FORS_TREES, 1),
+        "digit_hash": ("blake2s", layers, 1),
+        "parent": (
+            "blake2s",
+            BONSAI_LITE_FORS_TREES * BONSAI_LITE_FORS_HEIGHT + sum(BONSAI_LITE_HEIGHTS),
+            1,
+        ),
+        "fors_roots": (
+            "blake2b",
+            1,
+            blake2_blocks(address + BONSAI_LITE_FORS_TREES * node, BLAKE2B_BLOCK),
+        ),
+        "one_time_key": (
+            "blake2b",
+            layers,
+            blake2_blocks(address + BONSAI_LITE_CHAINS * node, BLAKE2B_BLOCK),
+        ),
+        "digest_stage": ("blake2b", 2, 1),
+        "narrow_seed_block": ("blake2s", 1, 1),
+        "wide_seed_block": ("blake2b", 1, 1),
+    }
+    for hash_name, counted in (("blake2s", BONSAI_LITE_BLAKE2S), ("blake2b", BONSAI_LITE_BLAKE2B)):
+        compressions = sum(n * each for h, n, each in table.values() if h == hash_name)
+        assert compressions == sum(counted.values()), (hash_name, compressions)
+    return table
+
+
+BONSAI_LITE_CALLS = bonsai_lite_call_table()
 
 
 def bonsai_narrow_calls(narrow):
@@ -4992,9 +5071,9 @@ def bonsai_lite_piop(blake2b=BONSAI_LITE_BLAKE2B):
 # chooses which: SK or BONSAI_LITE, with QSK reserved and not planned to be implemented
 # initially (the user, 2026-12-28). It is priced as one bit, which the comments below call the
 # choice's bit. A spend of either kind is then the same statement, which improves privacy, and
-# allowing the spending key costs little beside the signature's verifier. It has not been
-# built: what follows is a design to price it by. Hinoki's prototype has a statement with
-# Bonsai Lite auth alone, which it calls its payment statement.
+# allowing the spending key costs little beside the signature's verifier. What follows is a
+# design to price it by. Hinoki's prototype has a statement that allows either authorization,
+# which it calls its payment statement, and this design is not that circuit.
 #
 # In this statement ak and nk are witnesses, each checked to be canonical. With the spending
 # key they have to equal the keys that are derived from it: ak by H^ask and [ask] G, and nk by
@@ -5061,7 +5140,6 @@ IJS_AUTH_MESSAGE_SELECTS = {
 # The bits of each value that the choice gates outside the messages. They are ak and nk
 # against the derived keys, the verifier's root, the digest's bits that have to be zero, and
 # each layer's digit sum.
-BONSAI_LITE_ZERO_BITS = 6
 IJS_AUTH_GATED_BITS = (
     BITS_PER_VALUE,
     BITS_PER_VALUE,
@@ -8028,20 +8106,22 @@ assert (
 # layouts, for two hashes and two depths of the join-split's tree, is
 # estimates/zakura-sizes.tsv, and the most occupied words that each opening profile accepts is
 # estimates/zakura-policy-map.tsv (both by scripts/zakura-sizes.sh). The benchmarks are
-# estimates/zakura-bench.tsv and estimates/zakura-ijs-bonsai-lite-only-bench.tsv (by
-# scripts/zakura-bench.sh). There are three statements:
-#   - `plain` is the IronwoodJoinSplit.
-#   - `ijs_bonsai_lite_only` is the same authorized by a Bonsai Lite signature alone, which the
-#     repository calls its payment statement.
-#   - `both` is the payment statement with the option to derive its keys from a spending
-#     key. It is counted with both sets of keys, and without the selection between them.
-ZAKURA_REVISION = "b3d85e74b4a894c9d340ff6a8ff3c2c35a1692c1"
-ZAKURA_PAD_WORDS = 2048
+# estimates/zakura-bench.tsv, estimates/zakura-ijs-with-bonsai-lite-bench.tsv, and
+# estimates/zakura-layout-bench.tsv (by scripts/zakura-bench.sh). There are two statements:
+#   - `plain` is the IronwoodJoinSplit, which its spending key authorizes. The benchmarks'
+#     tables call it `join-split`.
+#   - `ijs-with-bonsai-lite` is the IronwoodJoinSplit with Bonsai Lite auth, which either its
+#     spending key or a Bonsai Lite signature authorizes. The repository calls it its payment
+#     statement.
+ZAKURA_REVISION = "46bd38c7a3b3514ad378da983b10225801c3d321"
+ZAKURA_PAD_WORDS = 3072
 ZAKURA_VARIANTS = (("blake2s", 32), ("blake2s", 30), ("blake3", 32), ("blake3", 30))
-# The join-split's own opening profile, and three others: a second fold of 16; with a first
-# rate of 1/128 as well; and with 24 bits of query grinding as well.
-ZAKURA_PROFILE = "6-8~14-10,3,18"
-ZAKURA_OTHER_PROFILES = ("6-8~14-10,4,18", "7-8~14-10,4,18", "7-8~14-10,4,24")
+# Each statement's own opening profile: the plain one's, and the same with a second fold of 16
+# for the one with Bonsai Lite auth. Then two others: with a first rate of 1/128 as well, and
+# with 24 bits of query grinding as well.
+ZAKURA_PROFILE = {"plain": "6-8~14-10,3,18", "ijs-with-bonsai-lite": "6-8~14-10,4,18"}
+ZAKURA_OTHER_PROFILES = ("7-8~14-10,4,18", "7-8~14-10,4,24")
+ZAKURA_BENCH_STATEMENT = {"join-split": "plain", "ijs-with-bonsai-lite": "ijs-with-bonsai-lite"}
 with (HERE / "estimates" / "zakura-policy-map.tsv").open() as f:
     ZAKURA_POLICY_MAP = {
         (int(_r["packed_log"]), _r["profile"]): dict(
@@ -8052,15 +8132,20 @@ with (HERE / "estimates" / "zakura-policy-map.tsv").open() as f:
         for _r in csv.DictReader(f, delimiter="\t")
     }
 ZAKURA_SIZES = {}
+ZAKURA_REFUSED = []  # the key and the reason of each run that was not accepted
 with (HERE / "estimates" / "zakura-sizes.tsv").open() as f:
     for _r in csv.DictReader(f, delimiter="\t"):
-        if _r["accepted"] != "yes":
-            continue
         _key = (_r["statement"], _r["hash"], int(_r["levels"]), _r["profile"], int(_r["notes"]))
+        if _r["accepted"] != "yes":
+            # After `rows`, which is too few rows on the Halo 2 side, the next size was tried.
+            assert _r["reason"] in ("rows", "policy", "domain"), (_key, _r["reason"])
+            ZAKURA_REFUSED.append((_key, _r["reason"]))
+            continue
         assert _key not in ZAKURA_SIZES, _key
         ZAKURA_SIZES[_key] = {
             k: int(_r[k]) for k in ("packed_log", "data_words", "views", "proof_bytes")
         }
+assert {_key[0] for _key in ZAKURA_SIZES} == set(ZAKURA_PROFILE)
 for _key, _row in ZAKURA_SIZES.items():
     # A layout is the least power of two that holds the occupied words and the pad words.
     assert (
@@ -8073,9 +8158,11 @@ for _key, _row in ZAKURA_SIZES.items():
     assert _row["views"] <= ZAKURA_PAD_WORDS, _key
 
 
-def zakura_largest(statement, hash_name, levels, packed_log, profile=ZAKURA_PROFILE):
+def zakura_largest(statement, hash_name, levels, packed_log, profile=None):
     """The largest size of a statement that was accepted into a layout, with its row, or None.
-    The size above it was tried too, and went to a larger layout or was refused."""
+    The size above it was tried too, and went to a larger layout or was refused. The profile
+    is the statement's own unless one is given."""
+    profile = profile or ZAKURA_PROFILE[statement]
     fits = [
         (notes, row)
         for (s, h, lv, p, notes), row in ZAKURA_SIZES.items()
@@ -8086,15 +8173,229 @@ def zakura_largest(statement, hash_name, levels, packed_log, profile=ZAKURA_PROF
 
 
 def zakura_bench(name):
+    """A table of benchmarks at each statement's own profile and layout."""
     with (HERE / "estimates" / name).open() as f:
-        return {
-            (_r["statement"], int(_r["notes"]), _r["hash"], int(_r["levels"])): _r
-            for _r in csv.DictReader(f, delimiter="\t")
-        }
+        rows = list(csv.DictReader(f, delimiter="\t"))
+    assert all(_r["profile"] == "own" for _r in rows), name
+    table = {(_r["statement"], int(_r["notes"]), _r["hash"], int(_r["levels"])): _r for _r in rows}
+    assert len(table) == len(rows), name
+    return table
+
+
+def zakura_layout_bench(name):
+    """The table of statements at least layouts, by statement, second fold, and the layout's
+    logarithm. A profile's second field is the logarithm of its second fold."""
+    table = {}
+    with (HERE / "estimates" / name).open() as f:
+        for _r in csv.DictReader(f, delimiter="\t"):
+            profile = _r["profile"]
+            if profile == "own":
+                profile = ZAKURA_PROFILE[ZAKURA_BENCH_STATEMENT[_r["statement"]]]
+            fold = 1 << int(profile.split(",")[1])
+            key = (_r["statement"], fold, int(_r["packed_words"]).bit_length() - 1)
+            assert key not in table, key
+            assert (int(_r["notes"]), _r["hash"], int(_r["levels"])) == (2, "blake2s", 32), key
+            table[key] = _r
+    return table
 
 
 ZAKURA_BENCH = zakura_bench("zakura-bench.tsv")
-ZAKURA_IJS_BONSAI_LITE_ONLY_BENCH = zakura_bench("zakura-ijs-bonsai-lite-only-bench.tsv")
+ZAKURA_IJS_WITH_BONSAI_LITE_BENCH = zakura_bench("zakura-ijs-with-bonsai-lite-bench.tsv")
+ZAKURA_LAYOUT_BENCH = zakura_layout_bench("zakura-layout-bench.tsv")
+
+
+def zakura_synthesis(name):
+    """The table of synthesis apart from proving (scripts/zakura-bench.sh, the set `synthesis`),
+    by statement and notes. It is of the repository's own hash and depth."""
+    with (HERE / "estimates" / name).open() as f:
+        rows = list(csv.DictReader(f, delimiter="\t"))
+    assert all((_r["hash"], _r["levels"]) == ("blake2s", "32") for _r in rows), name
+    table = {(_r["statement"], int(_r["notes"])): _r for _r in rows}
+    assert len(table) == len(rows), name
+    return table
+
+
+ZAKURA_SYNTHESIS = zakura_synthesis("zakura-synthesis.tsv")
+# The statements that Hinoki's configurations on the frontier are of, by application: the
+# benchmark's statement, its notes, the table that has its time, and its name in a label. They
+# are the statements that are timed with BLAKE2s and 32 levels (the user, 2026-12-31). A
+# join-split's time is of the rounds that timed the two kinds side by side.
+ZAKURA_PLOTTED = {
+    "ironwood_joinsplit": ("join-split", 2, ZAKURA_IJS_WITH_BONSAI_LITE_BENCH),
+    "ironwood_joinsplit_5x5": ("join-split", 5, ZAKURA_IJS_WITH_BONSAI_LITE_BENCH),
+    "ironwood_joinsplit_7x7": ("join-split", 7, ZAKURA_IJS_WITH_BONSAI_LITE_BENCH),
+    "ijs_with_bonsai_lite": ("ijs-with-bonsai-lite", 2, ZAKURA_IJS_WITH_BONSAI_LITE_BENCH),
+    "ijs_with_bonsai_lite_5x5": ("ijs-with-bonsai-lite", 5, ZAKURA_IJS_WITH_BONSAI_LITE_BENCH),
+    "ijs_with_bonsai_lite_7x7": ("ijs-with-bonsai-lite", 7, ZAKURA_IJS_WITH_BONSAI_LITE_BENCH),
+    "orchard_recovery": ("orchard-recovery", 2, ZAKURA_BENCH),
+    "sapling_recovery": ("sapling-recovery", 2, ZAKURA_BENCH),
+}
+ZAKURA_PLOTTED_NAMES = {
+    "join-split": "the IronwoodJoinSplit of {} notes",
+    "ijs-with-bonsai-lite": "the IronwoodJoinSplit with Bonsai Lite auth of {} notes",
+    "orchard-recovery": "OrchardRecovery",
+    "sapling-recovery": "SaplingRecovery",
+}
+
+
+def zakura_plotted_record(app):
+    """A plotted statement as it was measured, with times in milliseconds. `prove_ms` is the
+    proof without its synthesis: the benchmark times the two together, and synthesis is timed
+    apart in traced runs of its own."""
+    statement, notes, table = ZAKURA_PLOTTED[app]
+    row = table[statement, notes, "blake2s", 32]
+    synthesis = float(ZAKURA_SYNTHESIS[statement, notes]["synthesis_mean_ms"])
+    return {
+        "name": ZAKURA_PLOTTED_NAMES[statement].format(notes),
+        "join_split": statement in ZAKURA_BENCH_STATEMENT,
+        "packed_log": int(row["packed_words"]).bit_length() - 1,
+        "synthesis_ms": synthesis,
+        "prove_ms": float(row["prove_mean_ms"]) - synthesis,
+        "verify_ms": float(row["verify_mean_ms"]),
+        "proof_bytes": int(row["proof_bytes_median"]),
+    }
+
+
+# A statement's relation by kind (scripts/zakura-sizes.sh relation), for the statements that the
+# benchmarks time with BLAKE2s and 32 levels: the witness's bits, the products of its equations
+# over Pallas, and the binary relation's bits, with what the opening's policy has for it.
+ZAKURA_FIRST_FOLD = 16
+ZAKURA_RELATION = {}
+with (HERE / "estimates" / "zakura-relation-counts.tsv").open() as f:
+    for _r in csv.DictReader(f, delimiter="\t"):
+        assert (_r["hash"], _r["levels"]) == ("blake2s", "32"), _r
+        ZAKURA_RELATION[_r["statement"], int(_r["notes"])] = {
+            k: int(v) for k, v in _r.items() if k not in ("hash", "levels", "statement", "notes")
+        }
+for (_statement, _notes), _row in ZAKURA_RELATION.items():
+    _row["second_fold"], _rest = divmod(_row["final_lanes"], ZAKURA_FIRST_FOLD)
+    assert _rest == 0, (_statement, _notes)
+    if _statement in ZAKURA_PROFILE:
+        # The same statement as the table of sizes has, under its own profile.
+        _sized = ZAKURA_SIZES[_statement, "blake2s", 32, ZAKURA_PROFILE[_statement], _notes]
+        assert (_row["packed_log"], _row["data_words"]) == (
+            _sized["packed_log"],
+            _sized["data_words"],
+        ), (_statement, _notes)
+        assert _row["second_fold"] == 1 << int(ZAKURA_PROFILE[_statement].split(",")[1])
+
+
+# What the regions of each name add to a statement's relation (scripts/zakura-sizes.sh
+# census-table), with rows in brackets for the lookups and for what is written after the
+# gates. A statement's rows sum to its relation's counts.
+ZAKURA_CENSUS = {}
+with (HERE / "estimates" / "zakura-census.tsv").open() as f:
+    for _r in csv.DictReader(f, delimiter="\t"):
+        assert (_r["hash"], _r["levels"]) == ("blake2s", "32"), _r
+        ZAKURA_CENSUS.setdefault((_r["statement"], int(_r["notes"])), {})[_r["region"]] = {
+            k: int(_r[k]) for k in ("regions", "bits", "products", "equations")
+        }
+assert set(ZAKURA_CENSUS) == set(ZAKURA_RELATION)
+for _key, _regions in ZAKURA_CENSUS.items():
+    for _k in ("bits", "products", "equations"):
+        assert sum(r[_k] for r in _regions.values()) == ZAKURA_RELATION[_key][_k], (_key, _k)
+
+
+def least_squares(rows, values):
+    """The coefficients that fit `values` to `rows` with the least sum of squared errors, by
+    the normal equations, which are solved by elimination with pivoting."""
+    n = len(rows[0])
+    a = [
+        [sum(r[i] * r[j] for r in rows) for j in range(n)]
+        + [sum(r[i] * v for r, v in zip(rows, values))]
+        for i in range(n)
+    ]
+    for i in range(n):
+        pivot = max(range(i, n), key=lambda k: abs(a[k][i]))
+        a[i], a[pivot] = a[pivot], a[i]
+        for k in range(i + 1, n):
+            factor = a[k][i] / a[i][i]
+            a[k] = [x - factor * y for x, y in zip(a[k], a[i])]
+    x = [0.0] * n
+    for i in reversed(range(n)):
+        x[i] = (a[i][n] - sum(a[i][j] * x[j] for j in range(i + 1, n))) / a[i][i]
+    return x
+
+
+# A proof's time at the head is fitted by a constant, the binary relation's bits, the products
+# over Pallas, and the layout's words, at a rate for each second fold. The columns are in
+# millions of bits, millions of products, and thousands of words, so that the fit's
+# coefficients are milliseconds for those. `other_bits` adds a column for the witness's bits
+# outside the binary relation, to show that it does not belong.
+def zakura_time_columns(counts, layout_words, fold, other_bits=False):
+    return (
+        1.0,
+        counts["binary_bits"] / 1e6,
+        counts["products"] / 1e6,
+        layout_words / 1e3 if fold == 8 else 0.0,
+        layout_words / 1e3 if fold == 16 else 0.0,
+        *((counts["binary_start"] / 1e6,) if other_bits else ()),
+    )
+
+
+def zakura_time_points():
+    """Every time measured with BLAKE2s and 32 levels: a label, the statement's counts, its
+    layout's words, its second fold, and the mean time in milliseconds."""
+    points = []
+    for table in (ZAKURA_BENCH, ZAKURA_IJS_WITH_BONSAI_LITE_BENCH):
+        for (statement, notes, hash_name, levels), row in table.items():
+            if (hash_name, levels) != ("blake2s", 32):
+                continue
+            counts = ZAKURA_RELATION[ZAKURA_BENCH_STATEMENT.get(statement, statement), notes]
+            assert int(row["packed_words"]) == 1 << counts["packed_log"], (statement, notes)
+            points.append(
+                (
+                    (statement, notes),
+                    counts,
+                    int(row["packed_words"]),
+                    counts["second_fold"],
+                    float(row["prove_mean_ms"]),
+                )
+            )
+    for (statement, fold, k), row in ZAKURA_LAYOUT_BENCH.items():
+        counts = ZAKURA_RELATION[ZAKURA_BENCH_STATEMENT[statement], 2]
+        points.append(((statement, 2), counts, 1 << k, fold, float(row["prove_mean_ms"])))
+    return points
+
+
+ZAKURA_TIME_POINTS = zakura_time_points()
+ZAKURA_TIME_FIT = least_squares(
+    [zakura_time_columns(c, w, f) for _, c, w, f, _ in ZAKURA_TIME_POINTS],
+    [ms for *_, ms in ZAKURA_TIME_POINTS],
+)
+assert all(rate > 0 for rate in ZAKURA_TIME_FIT), ZAKURA_TIME_FIT
+ZAKURA_TIME_FIT_WITH_OTHER_BITS = least_squares(
+    [zakura_time_columns(c, w, f, other_bits=True) for _, c, w, f, _ in ZAKURA_TIME_POINTS],
+    [ms for *_, ms in ZAKURA_TIME_POINTS],
+)
+ZAKURA_TIME_TOLERANCE = 0.05
+
+
+def zakura_estimate_ms(counts, layout_words, fold):
+    """A proof's time by the fit, in milliseconds, synthesis and proof together."""
+    return sum(
+        rate * column
+        for rate, column in zip(ZAKURA_TIME_FIT, zakura_time_columns(counts, layout_words, fold))
+    )
+
+
+def zakura_time_residuals():
+    """Each measured time's estimate over it, less one, by the point's statement."""
+    residuals = {}
+    for key, counts, layout_words, fold, ms in ZAKURA_TIME_POINTS:
+        residuals.setdefault(key, []).append(
+            zakura_estimate_ms(counts, layout_words, fold) / ms - 1
+        )
+    return residuals
+
+
+def zakura_join_split_counts(statement, notes):
+    """A join-split's counts at a number of notes between those that were counted, which are
+    linear in the notes: the line through the counts at 2 and at 5 notes."""
+    low, high = ZAKURA_RELATION[statement, 2], ZAKURA_RELATION[statement, 5]
+    return {k: low[k] + (high[k] - low[k]) * (notes - 2) // 3 for k in ("binary_bits", "products")}
+
+
 BLAKE2B_BLOCK_BYTES = 128
 HINOKI_RATE_ROWS = [
     r for r in HINOKI_PROFILE_ROWS if all(r[k] == v for k, v in HINOKI_PROFILE.items())
@@ -9642,98 +9943,65 @@ points.append(
 FIELD[Family.FLOCK_AKITA_Q128] = Arithmetization.BOOLEAN
 
 
-# Hinoki's measured configurations, of the IronwoodJoinSplit: one for each plotted profile. Each
-# is one proof with no accumulation. A profile with masking is shown where zero knowledge is
-# required, and one without where it is not. The opening is BEEP's, so they are ranked with the
-# configurations derived from BEEP.
-def hinoki_point(r, prover):
-    work = round(r["prove_ms"][0] * WORD_MULTS_PER_MS)
-    verify = round(r["verify_ms"][0] * WORD_MULTS_PER_MS)
+# What every one-proof configuration has: no accumulation, and none of a merge's measures. The
+# opening is BEEP's, so such a configuration is ranked with the configurations derived from BEEP.
+ONE_PROOF = {
+    "profile": "beep",
+    "pq": True,
+    "step_rank": None,
+    "E": None,
+    "binders": None,
+    "floor": 128,
+    "groups": None,
+    "packing": None,
+    "circuits": None,
+    "change": "design",
+    "memory": 0,
+    "accumulation_prover": 0,
+    "fold": 0,
+    "accumulation": 0,
+    "gates": 0,
+    "folded": 0,
+    "frontier": False,  # it is in no frontier of the model's own, which are over a merge's measures
+    "measures": ("transaction", "verify"),
+}
+
+
+# Hinoki's configurations, measured in Zakura Common: one for each statement that is timed there
+# with BLAKE2s and 32 levels, carrying that statement's application alone. A proof there is
+# masked, and there is no other prover, so a configuration is shown whether zero knowledge is
+# required or not. It is measured with BLAKE2s and is shown under every hash policy. Its time
+# leaves synthesis out, as every family's does, and it carries the synthesis for the page's
+# popup. The prover's peak memory is not measured.
+def hinoki_point(app):
+    r = zakura_plotted_record(app)
+    work = round(r["prove_ms"] * WORD_MULTS_PER_MS)
+    verify = round(r["verify_ms"] * WORD_MULTS_PER_MS)
     return dict(
+        ONE_PROOF,
         family=Family.HINOKI_PASTA,
-        profile="beep",
-        pq=True,
-        step_rank=None,
-        E=None,
-        binders=None,
-        floor=128,
-        groups=None,
-        packing=None,
-        circuits=None,
-        change="design",
-        zk=r["masked"],
+        zk=None,
+        hashes=HashPolicy.ANY,
         bytes=r["proof_bytes"],
-        memory=0,
-        peak_memory=r["peak_bytes"],
+        peak_memory=None,
         prover=work,
-        accumulation_prover=0,
         step_prover=work,
-        fold=0,
-        accumulation=0,
-        gates=0,
         verify=verify,
-        folded=0,
-        frontier=False,  # it is in no frontier of the model's own, which are over a merge's measures
-        measured={"ironwood_joinsplit": work},
+        measured={app: work},
         # A one-proof configuration's verifier is of the circuit that it carries.
-        verify_by_app={"ironwood_joinsplit": verify},
-        label=f"2^{r['padded_log']} witness bits in 2^{r['rows_log']} rows, rates 1/{2 ** r['rate_logs'][0]} and 1/{2 ** r['rate_logs'][1]}, later folds by {2 ** r['fold_log']}, {r['query_grinding_bits']}-bit grinding, BLAKE3 tree, measured, "
-        + ("zero-knowledge masking" if r["masked"] else "no zero knowledge")
-        + prover,
+        verify_by_app={app: verify},
+        synthesis=round(r["synthesis_ms"] * WORD_MULTS_PER_MS),
+        label=f"{r['name']} as built, in a layout of 2^{r['packed_log']} words, BLAKE2s"
+        + (", a tree of 32 levels" if r["join_split"] else "")
+        + ", measured, zero-knowledge masking",
     )
 
 
-for _name in HINOKI_PLOTTED_HYBRID:
-    points.append(
-        hinoki_point(
-            hinoki_record_of(HINOKI_HYBRID_VARIANTS[_name]),
-            f", bit sum-check over the 64-bit field, {HINOKI_HYBRID_PROFILES[_name]}",
-        )
-    )
-for _name in HINOKI_PLOTTED_RATES:
-    points.append(
-        hinoki_point(
-            hinoki_record_of(HINOKI_RATE_VARIANTS[_name]),
-            f", bit sum-check over the 64-bit field, {HINOKI_HYBRID_PROFILES[HINOKI_HYBRID]}",
-        )
-    )
-for _masked in (True, False):
-    for _name in HINOKI_PLOTTED_PROFILES[_masked]:
-        if _name != HINOKI_UNMASKED:
-            points.append(hinoki_point(hinoki_variant_record(_name), ""))
-# The record's own profile is last, and the estimated configurations are made from it. Each of
-# those is for a design and a padded length, carrying the applications whose witnesses pad to
-# that length. It has a transaction's time, a proof's size, and a verifier's time, and no
-# memory; it is plotted against those alone (`measures`).
-assert HINOKI_PLOTTED_PROFILES[False][0] == HINOKI_UNMASKED
-points.append(hinoki_point(hinoki_variant_record(HINOKI_UNMASKED), ""))
-_hinoki_measured = points[-1]
-assert len({p["label"] for p in points if p["family"] == Family.HINOKI_PASTA}) == sum(
-    map(len, HINOKI_PLOTTED_PROFILES.values())
-) + len(HINOKI_PLOTTED_HYBRID) + len(HINOKI_PLOTTED_RATES)
-for _design, _name in HINOKI_DESIGNS.items():
-    _by_length = {}
-    for (_app, _d), _e in HINOKI_ESTIMATES.items():
-        if _d == _design:
-            _by_length.setdefault(_e["padded_log"], {})[_app] = _e
-    for _padded_log, _apps in sorted(_by_length.items()):
-        _work = {a: round(e["prove_ms"] * WORD_MULTS_PER_MS) for a, e in _apps.items()}
-        points.append(
-            dict(
-                _hinoki_measured,
-                bytes=round(max(e["proof_bytes"] for e in _apps.values())),
-                prover=max(_work.values()),
-                step_prover=max(_work.values()),
-                verify=round(max(e["verify_ms"] for e in _apps.values()) * WORD_MULTS_PER_MS),
-                measured=_work,
-                verify_by_app={
-                    a: round(e["verify_ms"] * WORD_MULTS_PER_MS) for a, e in _apps.items()
-                },
-                measures=("transaction", "verify"),
-                estimated=_design,
-                label=f"2^{_padded_log} witness bits, {_name}, estimated from the measured circuit's rates, no zero knowledge",
-            )
-        )
+for _app in ZAKURA_PLOTTED:
+    points.append(hinoki_point(_app))
+assert len({p["label"] for p in points if p["family"] == Family.HINOKI_PASTA}) == len(
+    ZAKURA_PLOTTED
+)
 FIELD[Family.HINOKI_PASTA] = Arithmetization.PASTA
 # Tanuki's configurations, all estimated: one for each padded length of the witness, carrying
 # the applications whose witnesses pad to it. Each has a transaction's time and a proof's
@@ -9748,7 +10016,7 @@ for _zk in (False, True):
         _work = {a: round(e["prove_ms"] * WORD_MULTS_PER_MS) for a, e in _apps.items()}
         points.append(
             dict(
-                _hinoki_measured,
+                ONE_PROOF,
                 family=Family.TANUKI,
                 zk=_zk,
                 bytes=round(max(e["proof_bytes"] for e in _apps.values())),
@@ -9776,7 +10044,7 @@ FIELD[Family.TANUKI] = KISHU_ARITH[TANUKI_ROUTE]
 for p in points:
     p.setdefault(
         "hashes", HashPolicy.ANY
-    )  # the 𝔽₂ family and BitZ hash with BLAKE3 natively, under either policy
+    )  # the 𝔽₂ family and BitZ are priced with BLAKE3 as their own hash, under every policy
 
 seen, deduped = set(), []
 for p in points:
@@ -11201,6 +11469,27 @@ def define_figures():
     fig("bonsai_lite_blake2s_compressions", sum(BONSAI_LITE_BLAKE2S.values()))
     fig("bonsai_lite_blake2b_compressions", sum(BONSAI_LITE_BLAKE2B.values()))
     fig("bonsai_lite_context_bytes", BONSAI_LITE_CONTEXT_BYTES)
+    # Bonsai Lite's parameters, as its page's table and prose have them.
+    fig("bonsai_lite_node_bytes", BONSAI_LITE_NODE)
+    fig("bonsai_lite_node_bits", 8 * BONSAI_LITE_NODE)
+    fig("bonsai_lite_key_bytes", 2 * BONSAI_LITE_NODE)
+    fig("bonsai_lite_fors", f"{BONSAI_LITE_FORS_TREES} trees of height {BONSAI_LITE_FORS_HEIGHT}")
+    fig(
+        "bonsai_lite_layers",
+        "heights " + " and ".join(str(height) for height in reversed(BONSAI_LITE_HEIGHTS)),
+    )
+    fig("bonsai_lite_zero_bits", BONSAI_LITE_ZERO_BITS)
+    fig("bonsai_lite_chains", BONSAI_LITE_CHAINS)
+    fig("bonsai_lite_digit_sum", BONSAI_LITE_DIGIT_SUM)
+    fig("bonsai_lite_layer_steps", BONSAI_LITE_LAYER_STEPS)
+    fig("bonsai_lite_sig_bytes", fmt(BONSAI_LITE_SIG_BYTES))
+    fig("bonsai_lite_signature_tribits", fmt(word_digits(8 * BONSAI_LITE_SIG_BYTES)))
+    fig("bonsai_lite_narrow_words", ceil_div(8 * BONSAI_LITE_NODE, 32))
+    fig("bonsai_lite_wide_words", ceil_div(8 * BONSAI_LITE_NODE, 64))
+    for kind in ("chain_step", "fors_leaf", "digit_hash", "parent", "one_time_key"):
+        fig(f"bonsai_lite_calls_{kind}", BONSAI_LITE_CALLS[kind][1])
+    for kind in ("fors_roots", "one_time_key"):
+        fig(f"bonsai_lite_each_{kind}", BONSAI_LITE_CALLS[kind][2])
     fig(
         "bonsai_blake2s_digits",
         millions(
@@ -12972,11 +13261,8 @@ def define_figures():
     )
     guard(
         "ijs_largest_variant_is_largest_either_auth_in_17",
-        "the model's largest IronwoodJoinSplit has as many notes as the largest statement with either authorization that fits the prototype's layout of 2^17 words, for each hash and depth",
-        all(
-            zakura_largest("both", *variant, 17)[0] == max(IJS_VARIANT_NOTES)
-            for variant in ZAKURA_VARIANTS
-        ),
+        "the model's largest IronwoodJoinSplit has as many notes as the largest statement with either authorization that fits the prototype's layout of 2^17 words, with the prototype's own hash and depth",
+        zakura_largest("ijs-with-bonsai-lite", "blake2s", 32, 17)[0] == max(IJS_VARIANT_NOTES),
     )
     # The same applications in the other families that compete, BitZ and Flock, each at its
     # best configuration with zero knowledge. Neither has a configuration at the 170-bit floor.
@@ -13046,11 +13332,12 @@ def define_figures():
     fig("hinoki_binary_pct", round(100 * hk["stage_ms"]["binary"] / hk_traced))
     fig("hinoki_commitment_pct", round(100 * hk["stage_ms"]["commitment"] / hk_traced))
     fig("hinoki_witness_stage_pct", round(100 * hk["stage_ms"]["witness"] / hk_traced))
-    fig("hinoki_over_bitz_x", sig(hy["prove_ms"][0] / 1000 * RATE_PER_S / bitz_js[1], 2))
+    head_js_s = zakura_plotted_record("ironwood_joinsplit")["prove_ms"] / 1000
+    fig("hinoki_over_bitz_x", sig(head_js_s * RATE_PER_S / bitz_js[1], 2))
     guard(
         "bitz_probably_optimistic",
         "Hinoki's measured time for the IronwoodJoinSplit with zero-knowledge masking is over three times this model's time for BitZ in one proof with zero knowledge",
-        hy["prove_ms"][0] / 1000 * RATE_PER_S > 3 * bitz_js[1],
+        head_js_s * RATE_PER_S > 3 * bitz_js[1],
     )
     # Masked hybrid profiles and baseline controls.
     fig("hinoki_plotted_hybrid", len(HINOKI_PLOTTED_HYBRID))
@@ -13067,7 +13354,6 @@ def define_figures():
     hybrid_row = hyv[HINOKI_HYBRID]
     hybrid_trees = hybrid_row["opening_product_reduction_ms"]
     hybrid_beep = hybrid_row["opening_BEEP_opening_ms"]
-    hybrid_small = hybrid_row["opening_integer_folds_ms"] + hybrid_row["opening_fingerprints_ms"]
     fig("hinoki_hybrid_commit_ms", sig(hybrid_row["commit_ms"], 3))
     fig("hinoki_hybrid_pallas_ms", sig(hybrid_row["Pallas_reductions_ms"], 3))
     fig("hinoki_hybrid_bits_ms", sig(hybrid_row["bit_sumcheck_ms"], 3))
@@ -13081,24 +13367,6 @@ def define_figures():
     fig(
         "hinoki_hybrid_binary_pct",
         round(100 * hybrid_binary / hybrid_row["traced_prove_ms"]),
-    )
-    guard(
-        "hinoki_hybrid_binary",
-        "the binary relation's claim is the largest part of the hybrid's opening, over the product trees and BEEP, and is between a sixth and a quarter of its traced proof; the opening's timed parts sum to it within a twentieth",
-        hybrid_binary > max(hybrid_trees, hybrid_beep)
-        and 1 / 6 < hybrid_binary / hybrid_row["traced_prove_ms"] < 1 / 4
-        and abs(
-            (
-                hybrid_binary
-                + hybrid_row["opening_ring_switch_ms"]
-                + hybrid_trees
-                + hybrid_beep
-                + hybrid_small
-            )
-            / hybrid_row["opening_ms"]
-            - 1
-        )
-        < 0.05,
     )
     hybrid_rows = []
     for name, what in (
@@ -13123,38 +13391,6 @@ def define_figures():
     control_faster = [1 - hyv[n]["prove_ms"] / hvar[n]["prove_ms"] for n in HINOKI_HYBRID_CONTROLS]
     fig("hinoki_hybrid_control_faster_min_pct", round(100 * min(control_faster)))
     fig("hinoki_hybrid_control_faster_max_pct", round(100 * max(control_faster)))
-    guard(
-        "hinoki_hybrid_controls",
-        "the record's prover, measured again at the later revision at two profiles, proves in between a twentieth and a fifth less time than in the record's table, and its unmasked proof is the same size exactly",
-        all(0.05 < faster < 0.2 for faster in control_faster)
-        and hyv[HINOKI_UNMASKED]["proof_bytes"] == hvar[HINOKI_UNMASKED]["proof_bytes"],
-    )
-    guard(
-        "hinoki_hybrid_faster",
-        "the hybrid with the binary witness in its own columns proves in less time than the record's prover does with compact masking, by over a tenth, and in less than it does with no masking; its proof is smaller than the masked one",
-        hy["prove_ms"][0] < 0.9 * hyv[HINOKI_MASKED]["prove_ms"]
-        and hy["prove_ms"][0] < hyv[HINOKI_UNMASKED]["prove_ms"]
-        and hy["proof_bytes"] < hyv[HINOKI_MASKED]["proof_bytes"],
-    )
-    guard(
-        "hinoki_hybrid_separate",
-        "keeping the binary witness in columns of its own saves the hybrid between a tenth and a fifth of its proof's time",
-        0.1 < 1 - hy["prove_ms"][0] / hy_joined["prove_ms"][0] < 0.2,
-    )
-    guard(
-        "hinoki_hybrid_plotted",
-        "the hybrid with the binary witness in its own columns is a masked configuration of the family; with the binary witness in the arithmetic opening its product of time and size is not within the threshold, and no masked profile of the record's prover is either",
-        HINOKI_PLOTTED_HYBRID == [HINOKI_HYBRID] and HINOKI_PLOTTED_PROFILES[True] == [],
-    )
-    guard(
-        "hinoki_rates_plotted",
-        "the hybrid at first rates 1/16 and 1/32 has a product of time and size within the threshold of the least, and the family's measured masked configurations are those two and the hybrid's two profiles",
-        HINOKI_PLOTTED_RATES == list(HINOKI_RATE_PROFILES)
-        and sum(
-            p["family"] == Family.HINOKI_PASTA and "estimated" not in p and p["zk"] for p in points
-        )
-        == len(HINOKI_PLOTTED_HYBRID) + len(HINOKI_PLOTTED_RATES),
-    )
     # The sweep of the first code's rate.
     rate_of = hinoki_rate_variant
     right = lambda c: f'<td style="text-align: right">{c}</td>'
@@ -13191,49 +13427,13 @@ def define_figures():
         "hinoki_rates_size_pct",
         round(100 * (hybrid_rates[0]["proof_bytes"] / hybrid_rates[-1]["proof_bytes"] - 1)),
     )
-    guard(
-        "hinoki_rates_commitment",
-        "the hybrid's commitment takes between one and a half times and a little over twice as long at each halving of the first code's rate",
-        all(
-            1.5 < b["commit_ms"] / a["commit_ms"] < 2.1
-            for a, b in zip(hybrid_rates, hybrid_rates[1:])
-        ),
-    )
-    guard(
-        "hinoki_rates_rest",
-        "the hybrid's proof less its commitment takes the same time within a tenth at every measured rate of the first code",
-        max(hybrid_rest) < 1.1 * min(hybrid_rest),
-    )
-    guard(
-        "hinoki_rates_size",
-        "the hybrid's proof at the highest measured rate of the first code is between a tenth and a fifth larger than at the lowest",
-        1.1 < hybrid_rates[0]["proof_bytes"] / hybrid_rates[-1]["proof_bytes"] < 1.2,
-    )
-    guard(
-        "hinoki_rates_control",
-        "the hybrid at its own rate, measured again in the sweep, proves in a time within a twentieth of its own table's",
-        abs(rate_of(HINOKI_HYBRID, 6)["prove_ms"] / hy["prove_ms"][0] - 1) < 0.05,
-    )
     slack_sizes = [
         HINOKI_RATE_VARIANTS[f"hybrid-slack{suffix}"]["proof_bytes"]
         / HINOKI_RATE_VARIANTS[f"hybrid{suffix}"]["proof_bytes"]
         for suffix in ("", "-rate16", "-rate32")
     ]
     fig("hinoki_slack_size_pct", sig(100 * max(abs(r - 1) for r in slack_sizes), 2))
-    guard(
-        "hinoki_slack_size",
-        "an explicit slack below the Johnson bound changes the hybrid's proof size by under a fiftieth at each of the three rates that it is measured at",
-        all(abs(r - 1) < 0.02 for r in slack_sizes),
-    )
     plain_rates = [rate_of(HINOKI_UNMASKED, log) for log in HINOKI_RATE_LOGS]
-    plain_grinding = sorted(v["opening_BEEP_grinding_ms"] for v in plain_rates)
-    guard(
-        "hinoki_rates_grinding",
-        "the record's prover with no masking does not take more time at each lower rate; its grinding is under 20 ms at two of the four rates and over 40 ms at the other two",
-        [v["prove_ms"] for v in plain_rates] != sorted(v["prove_ms"] for v in plain_rates)
-        and plain_grinding[1] < 20
-        and plain_grinding[2] > 40,
-    )
     # The profiles, and which of them are configurations.
     masking_of = lambda v: (
         "none"
@@ -13297,76 +13497,11 @@ def define_figures():
     fig("hinoki_layers_pallas_pct", round(100 * layers_pallas / layers_total))
     compact_added = hk_masked["prove_ms"][0] - hk["prove_ms"][0]
     fig("hinoki_compact_added_ms", round(compact_added))
-    guard(
-        "hinoki_layers",
-        "the profiles that mask one more layer each run from the unmasked profile to the fully masked one at the same rates, folds, grinding, and rows, and only the last masks everything",
-        all(
-            hvar[name][k] == hvar[HINOKI_UNMASKED][k]
-            for name, _ in HINOKI_LAYERS
-            for k in ("fold", "grinding", "rows_log")
-        )
-        and all(
-            hvar[name]["ladder"].rsplit(":", 1)[1]
-            == hvar[HINOKI_UNMASKED]["ladder"].rsplit(":", 1)[1]
-            for name, _ in HINOKI_LAYERS
-        )
-        and [hinoki_masking_kind(hvar[name]) for name, _ in HINOKI_LAYERS]
-        == ["none"] + ["partial"] * (len(HINOKI_LAYERS) - 2) + ["zk"],
-    )
-    guard(
-        "hinoki_layers_opening",
-        "masking the commitment and BEEP is over three quarters of what full masking adds to a proof's time, and the two layers over Pallas together are under a tenth",
-        layer_added["layer-opening"] > 0.75 * layers_total
-        and 0 < layers_pallas < 0.1 * layers_total,
-    )
-    guard(
-        "hinoki_layers_compact",
-        "compact masking adds under two fifths of what full masking adds to a proof's time",
-        compact_added < 0.4 * layers_total,
-    )
     fig("hinoki_plotted_masked", len(HINOKI_PLOTTED_PROFILES[True]))
     fig("hinoki_plotted_unmasked", len(HINOKI_PLOTTED_PROFILES[False]))
-    same_profile = lambda a, b: (
-        all(hvar[a][k] == hvar[b][k] for k in ("fold", "grinding", "rows_log"))
-        and (hvar[a]["ladder"].rsplit(":", 1)[1] == hvar[b]["ladder"].rsplit(":", 1)[1])
-    )
-    guard(
-        "hinoki_profiles_plotted",
-        "with no masking, both measured profiles are within the threshold of the least product of time and size, and each is a configuration of the Hinoki family, shown where zero knowledge is not required",
-        HINOKI_PLOTTED_PROFILES[False] == hinoki_profiles(False)
-        and len(HINOKI_PLOTTED_PROFILES[False]) == 2
-        and sum(
-            p["family"] == Family.HINOKI_PASTA and "estimated" not in p and not p["zk"]
-            for p in points
-        )
-        == 2,
-    )
-    guard(
-        "hinoki_masking_cost",
-        "at the same rates, folds, grinding, and rows, a proof with compact masking takes between 8% and 11% longer than one with none and is between 5 and 6 kbytes larger, and its verifier takes under a tenth longer",
-        same_profile(HINOKI_MASKED, HINOKI_UNMASKED)
-        and masking_of(hvar[HINOKI_MASKED]) == "compact"
-        and 0.08 < masking_time < 0.11
-        and 5000 < masking_bytes < 6000
-        and hk_masked["verify_ms"][0] < 1.1 * hk_verify,
-    )
     full = hvar["masked"]
     fig("hinoki_masked_full_ms", round(full["prove_ms"]))
     fig("hinoki_masked_full_kb", sig(full["proof_bytes"] / 1000, 3))
-    guard(
-        "hinoki_masking_full",
-        "at the same profile a proof with full masking takes over a seventh longer than one with compact masking, and is larger",
-        same_profile("masked", HINOKI_MASKED)
-        and masking_of(full) == "full"
-        and full["prove_ms"] > 8 / 7 * hk_masked["prove_ms"][0]
-        and full["proof_bytes"] > hk_masked["proof_bytes"],
-    )
-    guard(
-        "hinoki_masking_peak",
-        "the prover's peak of allocated bytes is lower in every masked profile than in either unmasked one",
-        max(hvar[n]["prove_peak_bytes"] for n in hinoki_profiles(True))
-        < min(hvar[n]["prove_peak_bytes"] for n in hinoki_profiles(False)),
-    )
     by_rows = {
         round(v["rows_log"]): v
         for v in map(hvar.get, hinoki_profiles(True))
@@ -13383,24 +13518,8 @@ def define_figures():
         "hinoki_rows_tall_time_pct",
         round(100 * (by_rows[own_rows + 1]["prove_ms"] / by_rows[own_rows]["prove_ms"] - 1)),
     )
-    guard(
-        "hinoki_profile_rows",
-        "with compact masking at the benchmark's rates, three shapes of the grid are measured, and the product of a proof's time and its size is least at the benchmark's own rows; half the rows give a proof over a quarter larger, and twice the rows one that takes over a twelfth longer",
-        sorted(by_rows) == [own_rows - 1, own_rows, own_rows + 1]
-        and min(by_rows, key=lambda e: by_rows[e]["prove_ms"] * by_rows[e]["proof_bytes"])
-        == own_rows
-        and by_rows[own_rows - 1]["proof_bytes"] > 1.25 * by_rows[own_rows]["proof_bytes"]
-        and by_rows[own_rows + 1]["prove_ms"] > 13 / 12 * by_rows[own_rows]["prove_ms"],
-    )
-    guard(
-        "hinoki_stages",
-        "in Hinoki's traced proof with no masking the product trees of the opening are the largest stage, at over a quarter, and the commitment is under a tenth",
-        hk["stage_ms"]["product_trees"] == max(hk["stage_ms"].values())
-        and hk["stage_ms"]["product_trees"] > hk_traced / 4
-        and hk["stage_ms"]["commitment"] < hk_traced / 10,
-    )
     # What the circuits are made of, by the census.
-    census, action_census = HINOKI_CENSUS["joinsplit"], HINOKI_CENSUS["action"]
+    census = HINOKI_CENSUS["joinsplit"]
     total = census["(total)"]
     binary_parts = {
         k.removeprefix("binary relation: "): v
@@ -13432,29 +13551,6 @@ def define_figures():
     fig("hinoki_gadget_chunk_products", round(gadget["sinsemilla_chunk"][1]))
     fig("hinoki_gadget_poseidon_bits", fmt(int(round(gadget["poseidon"][0], -2))))
     fig("hinoki_gadget_poseidon_products", fmt(round(gadget["poseidon"][1])))
-    guard(
-        "hinoki_census_sums",
-        "the census of the IronwoodJoinSplit's regions sums to the measured relation's products and its equations, and with the binary relation's parts to its witness bits",
-        total["products"] == hk["products"]
-        and total["equations"] == hk["equations"]
-        and total["bits"] + sum(v["bits"] for v in binary_parts.values()) == hk["witness_bits"]
-        and sum(v["bits"] for v in binary_parts.values()) == hk["binary_bits"],
-    )
-    guard(
-        "hinoki_census_action",
-        "the census of the Action circuit sums to the replayed relation's witness bits and its products",
-        action_census["(total)"]["bits"] == HINOKI_REPLAY["circuits"]["action"]["witness_bits"]
-        and action_census["(total)"]["products"] == HINOKI_REPLAY["circuits"]["action"]["products"],
-    )
-    guard(
-        "hinoki_census_kinds",
-        "Sinsemilla is the largest kind of gadget in the IronwoodJoinSplit's witness bits outside the binary relation, at over a third; with the fixed-base and the variable-base multiplications it is over four fifths; and the fixed-base multiplications have the most products, at over two fifths",
-        kind_share["sinsemilla"]["bits"] == max(s["bits"] for s in kind_share.values())
-        and kind_share["sinsemilla"]["bits"] > 1 / 3
-        and sum(s["bits"] for s in kind_share.values()) > 0.8
-        and kind_share["fixed"]["products"] == max(s["products"] for s in kind_share.values())
-        and kind_share["fixed"]["products"] > 0.4,
-    )
     # The binary relation by part: its bits, inputs and gates together.
     (path_part,) = [v for k, v in binary_parts.items() if k.startswith("BLAKE3 path")]
     blake2b_parts = {
@@ -13478,16 +13574,6 @@ def define_figures():
     fig("hinoki_binary_blake2b_bits", fmt(int(round(blake2b_bits / blake2b_compressions, -2))))
     fig("hinoki_binary_blake2b_bits_min", fmt(int(round(min(blake2b_each), -2))))
     fig("hinoki_binary_blake2b_bits_max", fmt(int(round(max(blake2b_each), -2))))
-    guard(
-        "hinoki_binary_census",
-        "the IronwoodJoinSplit's binary relation is two paths of the leaf and 32 levels and its BLAKE2b calls; the calls have 16 compressions, which is the model's count for the circuit's keys, two inputs, and two outputs; a compression's bits vary with the call's length by under a fifth",
-        path_part["regions"] == 2
-        and hk["tree_levels"] == 32
-        and len(binary_parts) == 1 + len(blake2b_parts)
-        and blake2b_compressions == 16
-        and blake2b_compressions == hinoki_inventory("ironwood_joinsplit")[0]["blake2b"]
-        and max(blake2b_each) < 1.2 * min(blake2b_each),
-    )
     # The rates.
     hr = HINOKI_RATES
     fig("hinoki_rate_bit_ns", sig(hr["bit_ns"], 2))
@@ -13509,13 +13595,8 @@ def define_figures():
         )
         < 0.05
     )
-    guard(
-        "hinoki_trace_overhead",
-        "the traced proofs' median is within a hundredth of the untraced proofs'",
-        abs(hk_traced / 1000 / HINOKI_PROVE_S - 1) < 0.01,
-    )
     # The estimates for other circuits, and the checks of the inventory behind them.
-    js_inventory, js_notes = hinoki_inventory("ironwood_joinsplit")
+    _, js_notes = hinoki_inventory("ironwood_joinsplit")
     js_built = hinoki_counts("ironwood_joinsplit", rest=(0, 0))
     design_names = {"built": "as built", "hashes": "hashes alone"}
     estimate_rows = []
@@ -13591,44 +13672,13 @@ def define_figures():
     fig("hinoki_parts_rows", "\n" + "\n".join(part_rows))
     hash_bit_shares = [parts["bits"] / sum(parts.values()) for parts in hash_parts]
     fig("hinoki_hash_bits_share_pct", round(100 * statistics.mean(hash_bit_shares)))
-    guard(
-        "hinoki_hash_rows_pallas_side",
-        "in every estimate of a circuit of hashes alone, the work that follows the witness's bits, which is the Pallas side's and the opening's, is between three tenths and two fifths of the proof's time, and is the largest part",
-        all(0.3 < share < 0.4 for share in hash_bit_shares)
-        and all(max(parts, key=parts.get) == "bits" for parts in hash_parts),
-    )
     fig("hinoki_inventory_bits_pct", round(100 * js_built[0] / total["bits"]))
     fig("hinoki_inventory_products_pct", round(100 * js_built[1] / total["products"]))
     fig("hinoki_rest_bits", fmt(int(round(HINOKI_REST[0], -3))))
     fig("hinoki_rest_products", fmt(int(round(HINOKI_REST[1], -1))))
     windows = ceil_div(BITS_PER_VALUE, HINOKI_WINDOW_BITS)
-    guard(
-        "hinoki_inventory",
-        "the model's inventory of the IronwoodJoinSplit agrees with the census of the prototype's circuit: its fixed-base multiplications by the windows' selections, at four bits a window, and by the incomplete additions, two fewer than the windows; its variable-base multiplications; its Sinsemilla chunks by the symbols; its Poseidon permutations; its BLAKE2b compressions; and its paths' levels",
-        census["select fixed-base window"]["regions"] == js_inventory["fixed_base_full"] * windows
-        and census["incomplete fixed-base addition"]["regions"]
-        == js_inventory["fixed_base_full"] * (windows - 2)
-        and census["variable-base scalar mul"]["regions"] == js_inventory["variable_base"]
-        and census["Sinsemilla symbol"]["regions"] == js_inventory["sinsemilla_chunk"]
-        and census["permute state"]["regions"] == js_inventory["poseidon"]
-        and js_inventory["blake2b"] == blake2b_compressions
-        and js_inventory["blake3"] == 2 * (hk["tree_levels"] + 1),
-    )
-    guard(
-        "hinoki_inventory_share",
-        "the IronwoodJoinSplit's gadgets at the census's unit costs are over seven eighths of its witness bits outside the binary relation and of its products, and all of its binary relation's bits",
-        7 / 8 < js_built[0] / total["bits"] < 1
-        and 7 / 8 < js_built[1] / total["products"] < 1
-        and round(js_built[2]) == hk["binary_bits"],
-    )
     recovery_estimate = HINOKI_ESTIMATES["recovery", "built"]
     fig("hinoki_recovery_estimate_ms", round(recovery_estimate["prove_ms"]))
-    guard(
-        "hinoki_estimate_recovery",
-        "the estimated witness of a recovery transaction of one input pads to half the measured circuit's length, and its estimated proof takes under half the measured circuit's time",
-        recovery_estimate["padded_log"] == hk["padded_log"] - 1
-        and recovery_estimate["prove_ms"] < 500 * HINOKI_PROVE_S,
-    )
     vstages = HINOKI_VERIFY_STAGE_MS
     fig(
         "hinoki_verify_product_us",
@@ -13648,24 +13698,6 @@ def define_figures():
         "hinoki_hash_apps_unpriced",
         len(hinoki_hash_applications()) - sum(design == "hashes" for _, design in HINOKI_ESTIMATES),
     )
-    guard(
-        "hinoki_and_bits",
-        "the prototype's binary relation takes between 0.9 and 1.15 bits for each AND gate of the model's Boolean circuit, more for BLAKE3 than for BLAKE2b",
-        all(0.9 < x < 1.15 for x in HINOKI_AND_BITS.values())
-        and HINOKI_AND_BITS["blake3"] > HINOKI_AND_BITS["blake2b"],
-    )
-    guard(
-        "hinoki_hash_priced",
-        "a Bonsai verifier and a leanSPHINCS verifier with BLAKE3 are priced; every priced circuit of hashes alone pads to a length from half the measured circuit's to four times it",
-        all((app, "hashes") in HINOKI_ESTIMATES for app in ("bonsai", "leansphincs_blake3"))
-        and all(
-            e["padded_log"] in HINOKI_PRICED_PADDED_LOGS
-            for (_, design), e in HINOKI_ESTIMATES.items()
-            if design == "hashes"
-        )
-        and list(HINOKI_PRICED_PADDED_LOGS)
-        == list(range(hk["padded_log"] - 1, hk["padded_log"] + 3)),
-    )
     # ---- At earlier revisions: the replay's checks, the opening's profiles, and the grid's shape.
     he, her, replay = HINOKI_EARLIER, HINOKI_EARLIER_RATES, HINOKI_REPLAY["circuits"]
     fig("hinoki_earlier_prove_s", sig(HINOKI_EARLIER_PROVE_S, 3))
@@ -13674,13 +13706,6 @@ def define_figures():
     fig("hinoki_earlier_witness_bits_m", millions(he["witness_bits"], 3))
     fig("hinoki_earlier_products", fmt(he["products"]))
     fig("hinoki_earlier_less_time_pct", round(100 * (1 - HINOKI_PROVE_S / HINOKI_EARLIER_PROVE_S)))
-    guard(
-        "hinoki_earlier_slower",
-        "at the earlier revision the IronwoodJoinSplit's witness had over twice the bits and its relation over twice the products, and its proof, with no masking, took over one and a half times as long",
-        he["witness_bits"] > 2 * hk["witness_bits"]
-        and he["products"] > 2 * hk["products"]
-        and HINOKI_EARLIER_PROVE_S > 1.5 * HINOKI_PROVE_S,
-    )
     verify_by_circuit = {
         c: [
             r["verify_ms"]
@@ -13705,12 +13730,6 @@ def define_figures():
     fig("hinoki_verify_recovery_ms", round(statistics.median(verify_by_circuit["recovery"])))
     fig("hinoki_verify_action_off_pct", round(100 * verify_off["action"]))
     fig("hinoki_verify_recovery_off_pct", round(100 * verify_off["recovery"]))
-    guard(
-        "hinoki_verify_rule",
-        "the verifier's time of each replayed circuit varies by under a twentieth over the sweep's profiles of the measured shape; and the rule taken from the earlier revision's stages gives each replayed circuit's verifier high, by under a fifth",
-        all(max(v) < 1.05 * min(v) for v in verify_by_circuit.values())
-        and all(0 < off < 0.2 for off in verify_off.values()),
-    )
     fig("hinoki_earlier_rate_binary_gate_ns", sig(her["binary_gate_ns"], 2))
     # The replay's check of the earlier revision's rates.
     fig("hinoki_replay_action_bits_m", millions(replay["action"]["witness_bits"], 3))
@@ -13749,20 +13768,6 @@ def define_figures():
     fills = [c["witness_bits"] / 2 ** c["padded_log"] for c in (he, *replay.values())]
     fig("hinoki_fill_pct_min", round(100 * min(fills)))
     fig("hinoki_fill_pct_max", round(100 * max(fills)))
-    guard(
-        "hinoki_rates_hold",
-        "the earlier revision's rates, which are its measured IronwoodJoinSplit's alone, give the traced proofs of the replayed Action circuit and earlier recovery circuit, at that revision's profile and at first rates of 1/16 to 1/64, to within 5% each, and each low; the Action circuit has no binary relation and about half the witness bits",
-        len(checked) == 6
-        and all(-0.05 < x < 0 for x in offs)
-        and replay["action"]["binary_gates"] == 0
-        and 0.45 < replay["action"]["witness_bits"] / he["witness_bits"] < 0.55
-        and abs(sum(hinoki_parts(he).values()) - he["traced_prove_ms"]) < 0.05,
-    )
-    guard(
-        "hinoki_rates_binary",
-        "the earlier revision's rates overestimate the earlier recovery circuit's binary sum-check by between a tenth and three tenths",
-        0.1 < binary_est / binary_measured - 1 < 0.3,
-    )
     # What follows the codeword and what the witness, by the sweep.
     commit_ns = [
         r["commit_ms"] / hinoki_codeword_bits(hinoki_row_record(r)) * 1e6
@@ -13800,27 +13805,6 @@ def define_figures():
         "hinoki_query_grinding_pct",
         sig(100 * grinding_ms / with_grinding["prove_ms"], 2),
     )
-    guard(
-        "hinoki_profile_sweep",
-        "over the replay's sweep of profiles the commitment's time for each bit of the codeword is within a tenth of the earlier revision's measured circuit's; BEEP's time less its grinding, for each witness bit, varies by under a fifth, and for one circuit by under a seventh across the rates; the grinding grows as the first rate falls, over the Action circuit's rows; and 16 bits of query grinding at a first rate of 1/32 cost under 2% of the Action circuit's proof and save over 4 kbytes",
-        all(abs(x / her["codeword_ns"] - 1) < 0.1 for x in commit_ns)
-        and max(beep_work_ns) < 1.2 * min(beep_work_ns)
-        and all(
-            max(v) < 8 / 7 * min(v)
-            for circuit in replay
-            for v in [
-                [
-                    r["beep_ms"] - r["beep_grinding_ms"]
-                    for r in HINOKI_PROFILE_ROWS
-                    if r["circuit"] == circuit
-                ]
-            ]
-        )
-        and [r["beep_grinding_ms"] for r in action_rates]
-        == sorted(r["beep_grinding_ms"] for r in action_rates)
-        and grinding_ms < 0.02 * with_grinding["prove_ms"]
-        and grinding_bytes > 4000,
-    )
     # The first rate's trade for the earlier recovery circuit, and a proof's size by length.
     recovery_rates = sorted(
         (r for r in HINOKI_RATE_ROWS if r["circuit"] == "recovery"),
@@ -13830,17 +13814,6 @@ def define_figures():
         e = round(r["first_rate_log"])
         fig(f"hinoki_recovery_r{e}_ms", round(r["prove_ms"]))
         fig(f"hinoki_recovery_r{e}_kb", sig(r["proof_bytes"] / 1000, 3))
-    products_of = [r["prove_ms"] * r["proof_bytes"] for r in recovery_rates]
-    guard(
-        "hinoki_rate_knee",
-        "for the earlier recovery circuit, among first rates of 1/16, 1/32, and 1/64 the product of a traced proof's time and its size is least at 1/32, which was the measured circuit's first rate at the earlier revision; a lower rate gives a smaller proof and a longer time",
-        [round(r["first_rate_log"]) for r in recovery_rates] == [4, 5, 6]
-        and products_of[1] == min(products_of)
-        and he["rate_logs"][0] == 5
-        and [r["prove_ms"] for r in recovery_rates] == sorted(r["prove_ms"] for r in recovery_rates)
-        and [r["proof_bytes"] for r in recovery_rates]
-        == sorted((r["proof_bytes"] for r in recovery_rates), reverse=True),
-    )
     doubling = [
         sum(
             sweep_row("recovery", e)[k] - sweep_row("action", e)[k]
@@ -13851,16 +13824,6 @@ def define_figures():
     fig("hinoki_doubling_bytes_min", fmt(int(round(min(doubling), -2))))
     fig("hinoki_doubling_bytes_max", fmt(int(round(max(doubling), -2))))
     fig("hinoki_action_r5_kb", sig(sweep_row("action", 5)["proof_bytes"] / 1000, 3))
-    guard(
-        "hinoki_size_by_length",
-        "at one profile, at each first rate of 1/16, 1/32, and 1/64, the earlier recovery circuit's proof has between 6,000 and 8,000 bytes more of opening and arithmetic reduction than the Action circuit's, whose witness is padded to half the length, and fewer bytes of sum-check messages",
-        all(6000 < d < 8000 for d in doubling)
-        and all(
-            sweep_row("recovery", e)["checks_bytes"] < sweep_row("action", e)["checks_bytes"]
-            for e in (4, 5, 6)
-        )
-        and replay["recovery"]["padded_log"] == replay["action"]["padded_log"] + 1,
-    )
     # The grid's shape: the product trees in Hinoki, by the replay, and in the BitZ proof of
     # concept.
     shapes = {
@@ -13905,54 +13868,6 @@ def define_figures():
         ]
         shape_rows.append(f"<tr><td>{tex_pow2(e)}</td>" + "".join(map(right, cells)) + "</tr>")
     fig("hinoki_shape_table_rows", "\n" + "\n".join(shape_rows))
-    guard(
-        "hinoki_shape_gap",
-        "for the same number of bits, Hinoki's product trees in its own shape take between 8 and 10 times the BitZ proof of concept's in its own, wider shape",
-        all(BITZ_SHAPE_ROWS[e]["log_bits"] == padded for e in poc)
-        and own in shapes
-        and 8 < trees[own] / poc[wide] < 10,
-    )
-    guard(
-        "bitz_shape_tall",
-        "the BitZ proof of concept's product trees take longer in each taller shape; in Hinoki's shape they take over 3.5 times what they take in its own, and more than one digit's share of Hinoki's",
-        [poc[e] for e in sorted(poc)] == sorted(poc.values())
-        and poc[own] > 3.5 * poc[wide]
-        and poc[own] > trees[own] / HINOKI_OPENING_DIGITS,
-    )
-    guard(
-        "hinoki_shape_flat",
-        "Hinoki's product trees take the same time within a twentieth in every measured shape of up to 2^15 rows, and longer in each taller one; one digit's share in the proof of concept's shape is over twice the proof of concept's time",
-        max(trees[e] for e in trees if e <= flat) < 1.05 * min(trees[e] for e in trees if e <= flat)
-        and [trees[e] for e in sorted(trees) if e >= flat]
-        == sorted(trees[e] for e in trees if e >= flat)
-        and trees[max(trees)] > 1.2 * trees[flat]
-        and trees[wide] / HINOKI_OPENING_DIGITS > 2 * poc[wide],
-    )
-    guard(
-        "hinoki_shape_bytes",
-        "the earlier recovery circuit's proof grows with each halving of the rows; its arithmetic reduction grows by over nine tenths of the bytes of the further columns' sums for the three digits, at each halving from 2^17 rows down",
-        all(
-            0.9
-            < (shapes[e - 1]["reduction_bytes"] - shapes[e]["reduction_bytes"])
-            / (HINOKI_OPENING_DIGITS * HINOKI_FOLD_BYTES * 2 ** (padded - e))
-            < 1
-            for e in shapes
-            if e - 1 in shapes and e <= own
-        )
-        and [shapes[e]["proof_bytes"] for e in sorted(shapes)]
-        == sorted((r["proof_bytes"] for r in shapes.values()), reverse=True),
-    )
-    guard(
-        "hinoki_shape_knee_recovery",
-        "for the earlier recovery circuit the product of a traced proof's time and its size is least at 2^16 rows, with 2^17 rows within a thirtieth of it and every other measured shape over a twentieth above",
-        min(recovery_product, key=recovery_product.get) == 16
-        and recovery_product[17] < recovery_product[16] * 31 / 30
-        and all(
-            v > 1.05 * recovery_product[16]
-            for e, v in recovery_product.items()
-            if e not in (16, 17)
-        ),
-    )
     # Tanuki's estimates.
     tanuki_js = TANUKI_ESTIMATES["ironwood_joinsplit", TANUKI_ROUTE]
     tanuki_limbs = TANUKI_ESTIMATES["ironwood_joinsplit", KishuMulRoute.LIMBS]
@@ -14061,11 +13976,6 @@ def define_figures():
     fig(
         "tanuki_experiment_control_over_pct",
         round(100 * (tx_hybrid["prove_ms"] / hy["prove_ms"][0] - 1)),
-    )
-    guard(
-        "tanuki_experiment_control",
-        "the hybrid in the experiment's build, which is of an earlier revision, takes between a tenth and a quarter longer to prove than the hybrid's table has",
-        1.1 < tx_hybrid["prove_ms"] / hy["prove_ms"][0] < 1.25,
     )
     fig(
         "tanuki_experiment_best_over_pct",
@@ -14197,13 +14107,6 @@ def define_figures():
         "a product of two hash bits in the Tanuki experiment is measured at between twelve and twenty times what a constraint's product term is charged",
         12 < experiment_product_ns / SUMCHECK_BIT_NS < 20,
     )
-    guard(
-        "tanuki_zk_pallas_layers",
-        "the two layers of Hinoki's masking over Pallas add under a tenth of what its full masking adds",
-        0
-        < HINOKI_VARIANTS["masked"]["prove_ms"] - HINOKI_VARIANTS["layer-folds"]["prove_ms"]
-        < (HINOKI_VARIANTS["masked"]["prove_ms"] - HINOKI_VARIANTS["plain"]["prove_ms"]) / 10,
-    )
     fig("hinoki_masking_commitment_pct", round(100 * (HINOKI_MASKING["commitment"] - 1)))
     fig("hinoki_masking_sumcheck_pct", round(100 * (HINOKI_MASKING["sumcheck"] - 1)))
     fig("hinoki_masking_beep_pct", round(100 * (HINOKI_MASKING["beep"] - 1)))
@@ -14282,13 +14185,6 @@ def define_figures():
     fig(
         "hinoki_verify_fixed_ms",
         round(vstages["opening"] + vstages["opening_weights"] + vstages["bits"]),
-    )
-    guard(
-        "hinoki_verify_stages",
-        "the stages of Hinoki's verifier sum to the benchmark's own median for decoding and verifying within a fiftieth; the binary relation is over half of it; and the opening with the bit sum-check, which follow neither the products nor the gates, are over a quarter",
-        abs(vtotal / hk_verify - 1) < 0.02
-        and vstages["binary"] > vtotal / 2
-        and vstages["opening"] + vstages["opening_weights"] + vstages["bits"] > vtotal / 4,
     )
     tanuki_v = tanuki_js["verify_parts"]
     tanuki_v_ms = sum(tanuki_v.values())
@@ -14421,10 +14317,6 @@ def define_figures():
     by_saving = sorted(savings, key=savings.get, reverse=True)
     fig("hinoki_binary_lift_min_ms", round(lift_min))
     fig("hinoki_binary_lift_max_ms", round(lift_max))
-    hybrid_separate_ms = (
-        HINOKI_HYBRID_VARIANTS[HINOKI_HYBRID_JOINED]["prove_ms"]
-        - HINOKI_HYBRID_VARIANTS[HINOKI_HYBRID]["prove_ms"]
-    )
     fig("tanuki_saving_ms", round(tanuki_saving))
     fig("tanuki_saving_pct", round(100 * tanuki_saving / hy["prove_ms"][0]))
     fig("tanuki_bits_over_hinoki_x", sig(tanuki_js["witness_bits"] / hy_row["witness_bits"], 2))
@@ -14465,11 +14357,6 @@ def define_figures():
         "Tanuki's witness for the IronwoodJoinSplit has more bits than the hybrid's, by under a tenth, and pads to the same length",
         1 < tanuki_js["witness_bits"] / hy_row["witness_bits"] < 1.1
         and 2 ** tanuki_js["padded_log"] == hy_row["padded_bits"],
-    )
-    guard(
-        "tanuki_binary_lift",
-        "what the hybrid measures for keeping the binary relation's bits out of the lift is between nine tenths of the least that the earlier prover's stages predicted and the most",
-        0.9 * lift_min < hybrid_separate_ms < lift_max,
     )
     guard(
         "tanuki_route",
@@ -17189,7 +17076,7 @@ def define_zakura_figures():
         )
 
     def words(statement, variant, notes):
-        return ZAKURA_SIZES[statement, *variant, ZAKURA_PROFILE, notes]["data_words"]
+        return ZAKURA_SIZES[statement, *variant, ZAKURA_PROFILE[statement], notes]["data_words"]
 
     def ms(table, statement, notes, variant):
         return float(table[statement, notes, *variant]["prove_mean_ms"])
@@ -17197,63 +17084,125 @@ def define_zakura_figures():
     def pct(longer, shorter):
         return f"{(longer / shorter - 1) * 100:.0f}"
 
-    own, blake2s, blake3 = ZAKURA_PROFILE, ("blake2s", 32), ("blake3", 32)
+    plain, auth, js = "plain", "ijs-with-bonsai-lite", "join-split"
+    blake2s, blake3 = ("blake2s", 32), ("blake3", 32)
     fig("zakura_pad_words", fmt(ZAKURA_PAD_WORDS))
     for variant in ZAKURA_VARIANTS:
         v = f"{variant[0]}_{variant[1]}"
         for k in (15, 16, 17):
-            fig(f"zakura_plain_{v}_{k}", cell(zakura_largest("plain", *variant, k)))
+            fig(f"zakura_plain_{v}_{k}", cell(zakura_largest(plain, *variant, k)))
         for k in (16, 17, 18):
-            fig(f"zakura_both_{v}_{k}", cell(zakura_largest("both", *variant, k)))
-        for i, profile in enumerate(ZAKURA_OTHER_PROFILES, 1):
-            fig(f"zakura_both_{v}_profile{i}", cell(zakura_largest("both", *variant, 18, profile)))
-    for i, profile in enumerate((own, *ZAKURA_OTHER_PROFILES)):
-        fig(f"zakura_accepted_profile{i}", fmt(ZAKURA_POLICY_MAP[18, profile]["accepted"]))
-    fig("zakura_domain_18", fmt(ZAKURA_POLICY_MAP[18, own]["domain"]))
-    fig("zakura_views_17", fmt(ZAKURA_POLICY_MAP[17, own]["views"]))
+            fig(f"zakura_with_{v}_{k}", cell(zakura_largest(auth, *variant, k)))
+    # How far a statement is over the layout below it.
+    for name, variant, notes, k in (
+        ("zakura_plain_blake2s_over", blake2s, 2, 15),
+        ("zakura_plain_blake2s_30_over", ("blake2s", 30), 2, 15),
+        ("zakura_plain_blake3_over", blake3, 5, 16),
+        ("zakura_plain_blake3_30_over", ("blake3", 30), 5, 16),
+    ):
+        over = words(plain, variant, notes) + ZAKURA_PAD_WORDS - (1 << k)
+        assert over > 0, name
+        fig(name, fmt(over))
+    fig("zakura_plain_blake2s_30_pads_to_fit", fmt((1 << 15) - words(plain, ("blake2s", 30), 2)))
+    # A join-split of two notes opens two paths, so two levels fewer are four levels of a path.
+    for hash_name in ("blake2s", "blake3"):
+        level = (words(plain, (hash_name, 32), 2) - words(plain, (hash_name, 30), 2)) / 4
+        fig(f"zakura_level_words_{hash_name}", f"{level:.1f}")
+    fig("zakura_auth_words", fmt(words(auth, blake2s, 2) - words(plain, blake2s, 2)))
     guard(
-        "zakura_mask_whole_domain",
-        "Up to 2^17 words the join-split's profile accepts the whole domain.",
-        all(
-            ZAKURA_POLICY_MAP[k, own]["accepted"] == ZAKURA_POLICY_MAP[k, own]["domain"]
-            for k in (15, 16, 17)
-        ),
+        "zakura_with_two_in_16",
+        "With Bonsai Lite auth the largest statement in 2^16 words is 2x2, for every hash and depth.",
+        all(zakura_largest(auth, *variant, 16)[0] == 2 for variant in ZAKURA_VARIANTS),
     )
     guard(
-        "zakura_either_two_and_seven",
-        "With either authorization the largest statement is 2x2 in 2^16 words and 7x7 in 2^17, "
-        "for every hash and depth.",
+        "zakura_with_seven_or_eight_in_17",
+        "With Bonsai Lite auth the largest statement in 2^17 words is 7x7, except with BLAKE3 "
+        "and 30 levels, where it is 8x8.",
         all(
-            zakura_largest("both", *variant, 16)[0] == 2
-            and zakura_largest("both", *variant, 17)[0] == 7
+            zakura_largest(auth, *variant, 17)[0] == (8 if variant == ("blake3", 30) else 7)
             for variant in ZAKURA_VARIANTS
         ),
     )
-    # What the parts occupy, by differences of the counts with BLAKE2s and 32 levels.
-    fig(
-        "zakura_signature_words",
-        fmt(words("ijs_bonsai_lite_only", blake2s, 2) - words("plain", blake2s, 2)),
+    for name, notes, k in (("zakura_with_spare", 2, 16), ("zakura_with_7_spare", 7, 17)):
+        fig(name, fmt((1 << k) - ZAKURA_PAD_WORDS - words(auth, blake2s, notes)))
+
+    # The opening's profiles. One is rates, slacks, the second fold's logarithm, and grinding.
+    def parts(profile):
+        ladder, fold, grinding = profile.split(",")
+        first_rate, rest = ladder.split("-", 1)
+        return int(first_rate), rest, int(fold), int(grinding)
+
+    own_plain, own_auth = parts(ZAKURA_PROFILE[plain]), parts(ZAKURA_PROFILE[auth])
+    guard(
+        "zakura_own_profiles_differ_in_second_fold",
+        "The two statements' own opening profiles differ in the second fold alone, which is 8 "
+        "for the IronwoodJoinSplit and 16 with Bonsai Lite auth.",
+        (own_plain[2], own_auth[2]) == (3, 4)
+        and own_plain[:2] + own_plain[3:] == own_auth[:2] + own_auth[3:],
     )
-    fig(
-        "zakura_sk_words",
-        fmt(words("both", blake2s, 2) - words("ijs_bonsai_lite_only", blake2s, 2)),
+    first_other, second_other = map(parts, ZAKURA_OTHER_PROFILES)
+    guard(
+        "zakura_other_profiles",
+        "Of the two other profiles tried with Bonsai Lite auth, the first differs from that "
+        "statement's own in its first rate alone, 1/128 for 1/64, and the second differs from "
+        "the first in its query grinding alone, 24 bits for 18.",
+        (own_auth[0], first_other[0]) == (6, 7)
+        and own_auth[1:] == first_other[1:]
+        and (first_other[3], second_other[3]) == (18, 24)
+        and first_other[:3] == second_other[:3],
     )
-    fig(
-        "zakura_both_spare",
-        fmt((1 << 16) - ZAKURA_PAD_WORDS - words("both", blake2s, 2)),
+    searched = (ZAKURA_PROFILE[auth], *ZAKURA_OTHER_PROFILES)
+    guard(
+        "zakura_mask_whole_domain",
+        "Each of the four profiles accepts the whole domain of every layout up to 2^18 words.",
+        all(
+            ZAKURA_POLICY_MAP[k, profile]["accepted"]
+            == ZAKURA_POLICY_MAP[k, profile]["domain"]
+            == (1 << k) - ZAKURA_PAD_WORDS
+            for k in (15, 16, 17, 18)
+            for profile in (ZAKURA_PROFILE[plain], *searched)
+        ),
     )
-    fig(
-        "zakura_plain_blake2s_over",
-        fmt(words("plain", blake2s, 2) + ZAKURA_PAD_WORDS - (1 << 15)),
+    guard(
+        "zakura_profiles_hold_the_same",
+        "At 2^18 words each profile holds the same largest statement with Bonsai Lite auth, "
+        "for every hash and depth.",
+        all(
+            len({zakura_largest(auth, *variant, 18, profile)[0] for profile in searched}) == 1
+            for variant in ZAKURA_VARIANTS
+        ),
     )
-    fig(
-        "zakura_plain_blake3_over",
-        fmt(words("plain", blake3, 5) + ZAKURA_PAD_WORDS - (1 << 16)),
+    fig("zakura_views_18_plain", fmt(ZAKURA_POLICY_MAP[18, ZAKURA_PROFILE[plain]]["views"]))
+    fig("zakura_views_18_with", fmt(ZAKURA_POLICY_MAP[18, ZAKURA_PROFILE[auth]]["views"]))
+    for i, profile in enumerate(searched):
+        _, row = zakura_largest(auth, *blake2s, 18, profile)
+        fig(f"zakura_with_18_profile{i}_kb", f"{row['proof_bytes'] / 1000:.1f}")
+
+    # What the policy refused. A refused run has no count of its words. The size below it
+    # has one, and so has the least that a further note adds among the sizes that were
+    # accepted, which together bound the refused size from below.
+    def over_the_largest_layout(key):
+        statement, hash_name, levels, profile, notes = key
+        accepted = {}  # the words of each size, which do not depend on the profile
+        for (s, h, lv, _, n), row in ZAKURA_SIZES.items():
+            if (s, h, lv) == (statement, hash_name, levels):
+                assert accepted.setdefault(n, row["data_words"]) == row["data_words"], key
+        steps = [accepted[n + 1] - accepted[n] for n in accepted if n + 1 in accepted]
+        return (
+            (statement, hash_name, levels, profile, notes - 1) in ZAKURA_SIZES
+            and steps
+            and accepted[notes - 1] + min(steps) + ZAKURA_PAD_WORDS > 1 << 18
+        )
+
+    refused = [key for key, reason in ZAKURA_REFUSED if reason == "policy"]
+    guard(
+        "zakura_policy_refusals_too_large",
+        "Each size that the opening's policy refused is over 2^18 words with its pad words, "
+        "and no size was accepted into a larger layout.",
+        refused
+        and all(over_the_largest_layout(key) for key in refused)
+        and max(row["packed_log"] for row in ZAKURA_SIZES.values()) == 18,
     )
-    # A join-split of two notes opens two paths, so two levels fewer are four levels of a path.
-    for hash_name in ("blake2s", "blake3"):
-        level = (words("plain", (hash_name, 32), 2) - words("plain", (hash_name, 30), 2)) / 4
-        fig(f"zakura_level_words_{hash_name}", f"{level:.1f}")
 
     # The times, of synthesis and proof together.
     bench = ZAKURA_BENCH
@@ -17266,12 +17215,7 @@ def define_zakura_figures():
             f"zakura_ms_{statement.replace('-', '_')}_{notes}_{hash_name}_{levels}",
             f"{float(row['prove_mean_ms']):.0f}\u00a0ms in $2^{{{layout}}}$",
         )
-    js = "join-split"
     fig("zakura_pct_js2_32", pct(ms(bench, js, 2, blake2s), ms(bench, js, 2, blake3)))
-    fig(
-        "zakura_pct_js2_30",
-        pct(ms(bench, js, 2, ("blake2s", 30)), ms(bench, js, 2, ("blake3", 30))),
-    )
     fig("zakura_pct_js5_32", pct(ms(bench, js, 5, blake2s), ms(bench, js, 5, blake3)))
     for statement in ("orchard-recovery", "sapling-recovery"):
         fig(
@@ -17288,45 +17232,368 @@ def define_zakura_figures():
             if hash_name == "blake2s"
         ),
     )
-    same_layout = [
-        ms(bench, statement, notes, (hash_name, 30)) / ms(bench, statement, notes, (hash_name, 32))
+    guard(
+        "zakura_shared_layouts",
+        "With 32 levels the 5x5 and the two recovery statements are in one layout with either "
+        "hash, and the 2x2 is in a larger layout with BLAKE2s than with BLAKE3.",
+        all(
+            bench[statement, notes, *blake2s]["packed_words"]
+            == bench[statement, notes, *blake3]["packed_words"]
+            for statement, notes in ((js, 5), ("orchard-recovery", 2), ("sapling-recovery", 2))
+        )
+        and int(bench[js, 2, *blake2s]["packed_words"])
+        > int(bench[js, 2, *blake3]["packed_words"]),
+    )
+    depth_pairs = [
+        (row, bench[statement, notes, hash_name, 32])
         for (statement, notes, hash_name, levels), row in bench.items()
         if levels == 30
-        and row["packed_words"] == bench[statement, notes, hash_name, 32]["packed_words"]
     ]
     guard(
-        "zakura_depth_no_difference",
-        "Where a tree of 30 levels leaves the layout as it was, the time changes by under 1%.",
-        same_layout and all(abs(ratio - 1) < 0.01 for ratio in same_layout),
+        "zakura_depth_same_layout",
+        "A tree of 30 levels leaves each statement in the layout that it has with 32 levels.",
+        depth_pairs and all(a["packed_words"] == b["packed_words"] for a, b in depth_pairs),
     )
-    fig("zakura_depth_pct_js2", pct(ms(bench, js, 2, blake2s), ms(bench, js, 2, ("blake2s", 30))))
+    guard(
+        "zakura_depth_no_difference",
+        "With a tree of 30 levels a statement's time changes by under 1%.",
+        depth_pairs
+        and all(
+            abs(float(a["prove_mean_ms"]) / float(b["prove_mean_ms"]) - 1) < 0.01
+            for a, b in depth_pairs
+        ),
+    )
 
-    # The statement with Bonsai Lite auth alone beside the plain one of its size, in rounds
-    # of their own.
-    pay = ZAKURA_IJS_BONSAI_LITE_ONLY_BENCH
-    for notes in (2, 5):
-        plain, payment = pay[js, notes, *blake2s], pay["ijs_bonsai_lite_only", notes, *blake2s]
-        fig(f"zakura_ijs_bonsai_lite_only_{notes}_js_ms", f"{float(plain['prove_mean_ms']):.0f}")
-        fig(f"zakura_ijs_bonsai_lite_only_{notes}_ms", f"{float(payment['prove_mean_ms']):.0f}")
-        fig(
-            f"zakura_ijs_bonsai_lite_only_{notes}_pct",
-            pct(float(payment["prove_mean_ms"]), float(plain["prove_mean_ms"])),
+    # The statement with Bonsai Lite auth beside the plain one of its size, in rounds of
+    # their own.
+    ijs_with_and_without_bonsai_lite = ZAKURA_IJS_WITH_BONSAI_LITE_BENCH
+    added = []
+    for notes in (2, 5, 7):
+        plain_row, auth_row = (
+            ijs_with_and_without_bonsai_lite[js, notes, *blake2s],
+            ijs_with_and_without_bonsai_lite[auth, notes, *blake2s],
         )
+        added.append(float(auth_row["prove_mean_ms"]) - float(plain_row["prove_mean_ms"]))
+        fig(f"zakura_with_{notes}_js_ms", f"{float(plain_row['prove_mean_ms']):.0f}")
+        fig(f"zakura_with_{notes}_ms", f"{float(auth_row['prove_mean_ms']):.0f}")
         fig(
-            f"zakura_ijs_bonsai_lite_only_{notes}_js_verify",
-            f"{float(plain['verify_mean_ms']):.1f}",
+            f"zakura_with_{notes}_pct",
+            pct(float(auth_row["prove_mean_ms"]), float(plain_row["prove_mean_ms"])),
         )
+        fig(f"zakura_with_{notes}_js_verify", f"{float(plain_row['verify_mean_ms']):.1f}")
+        fig(f"zakura_with_{notes}_verify", f"{float(auth_row['verify_mean_ms']):.1f}")
+        fig(f"zakura_with_{notes}_js_kb", f"{int(plain_row['proof_bytes_median']) / 1000:.1f}")
+        fig(f"zakura_with_{notes}_kb", f"{int(auth_row['proof_bytes_median']) / 1000:.1f}")
+    fig("zakura_with_added_ms_least", f"{min(added):.0f}")
+    fig("zakura_with_added_ms_most", f"{max(added):.0f}")
+    fig(
+        "zakura_with_7_over_5_pct",
+        pct(
+            ms(ijs_with_and_without_bonsai_lite, auth, 7, blake2s),
+            ms(ijs_with_and_without_bonsai_lite, auth, 5, blake2s),
+        ),
+    )
+    fig(
+        "zakura_with_5_over_2_pct",
+        pct(
+            ms(ijs_with_and_without_bonsai_lite, auth, 5, blake2s),
+            ms(ijs_with_and_without_bonsai_lite, auth, 2, blake2s),
+        ),
+    )
+    # Synthesis apart from proving, from traced runs of their own, and the plotted statements.
+    records = {app: zakura_plotted_record(app) for app in ZAKURA_PLOTTED}
+    for app, (statement, notes, table) in ZAKURA_PLOTTED.items():
+        fig(f"zakura_synthesis_{app}", sig(records[app]["synthesis_ms"], 3))
+    synthesis_rows = list(ZAKURA_SYNTHESIS.values())
+    fig("zakura_synthesis_samples", synthesis_rows[0]["samples"])
+    fig("zakura_synthesis_rounds", synthesis_rows[0]["rounds"])
+    assert len({(r["samples"], r["rounds"]) for r in synthesis_rows}) == 1
+    assert set(ZAKURA_SYNTHESIS) == {(s, n) for s, n, _ in ZAKURA_PLOTTED.values()}
+    share = {
+        app: r["synthesis_ms"] / (r["synthesis_ms"] + r["prove_ms"]) for app, r in records.items()
+    }
+    fig("zakura_synthesis_sapling_pct", round(100 * share["sapling_recovery"]))
+    guard(
+        "zakura_synthesis_small",
+        "Synthesis is under 3% of the time of each statement but SaplingRecovery, and over a tenth of SaplingRecovery's.",
+        all(s < 0.03 for app, s in share.items() if app != "sapling_recovery")
+        and share["sapling_recovery"] > 0.1,
+    )
+    guard(
+        "zakura_trace_agrees",
+        "For each statement a traced proof's time, with its synthesis, is within 4% of the untraced one's.",
+        all(
+            abs(
+                float(ZAKURA_SYNTHESIS[statement, notes]["traced_prove_mean_ms"])
+                / float(table[statement, notes, *blake2s]["prove_mean_ms"])
+                - 1
+            )
+            < 0.04
+            for statement, notes, table in ZAKURA_PLOTTED.values()
+        ),
+    )
+    hinoki_points = [p for p in points if p["family"] == Family.HINOKI_PASTA]
+    fig("hinoki_plotted_statements", len(hinoki_points))
+    # The IronwoodJoinSplit of 2 notes as it is plotted, for its statement's page.
+    fig("zakura_tree_levels", ZAKURA_VARIANTS[0][1])
+    fig("hinoki_plotted_ijs_s", sig(records["ironwood_joinsplit"]["prove_ms"] / 1000, 3))
+    guard(
+        "hinoki_plotted_statements",
+        "Hinoki's configurations are of the IronwoodJoinSplit and the one with Bonsai Lite auth, each at 2, 5, and 7 notes, OrchardRecovery, and SaplingRecovery, and each is for its own application alone.",
+        sorted(app for p in hinoki_points for app in p["measured"])
+        == sorted(
+            [
+                f"{kind}{size}"
+                for kind in ("ironwood_joinsplit", "ijs_with_bonsai_lite")
+                for size in ("", "_5x5", "_7x7")
+            ]
+            + ["orchard_recovery", "sapling_recovery"]
+        )
+        and all(len(p["measured"]) == 1 for p in hinoki_points),
+    )
+    guard(
+        "hinoki_plotted_either_way",
+        "Each of Hinoki's configurations is shown whether zero knowledge is required or not, and has no measure but the transaction prover and the decider.",
+        all(
+            p["zk"] is None and tuple(p["measures"]) == ("transaction", "verify")
+            for p in hinoki_points
+        ),
+    )
+    # Each statement's words and its layout at those sizes, for the page on Bonsai Lite. A
+    # benchmark's layout is the one that the count of sizes has.
+    for notes in (2, 5, 7):
+        for short_name, statement in (("plain", plain), ("with", auth)):
+            row = ZAKURA_SIZES[statement, *blake2s, ZAKURA_PROFILE[statement], notes]
+            bench_statement = js if statement == plain else auth
+            assert int(
+                ijs_with_and_without_bonsai_lite[bench_statement, notes, *blake2s]["packed_words"]
+            ) == (1 << row["packed_log"]), (statement, notes)
+            fig(f"zakura_{short_name}_{notes}_words", fmt(row["data_words"]))
+            fig(f"zakura_{short_name}_{notes}_layout", tex_pow2(row["packed_log"]))
+    guard(
+        "zakura_with_layouts",
+        "With Bonsai Lite auth the 5x5 and the 7x7 are in one layout, and the 2x2 is in the "
+        "layout below it.",
+        int(ijs_with_and_without_bonsai_lite[auth, 5, *blake2s]["packed_words"])
+        == int(ijs_with_and_without_bonsai_lite[auth, 7, *blake2s]["packed_words"])
+        == 2 * int(ijs_with_and_without_bonsai_lite[auth, 2, *blake2s]["packed_words"]),
+    )
+
+    # What a layout costs: each statement of 2 notes at its own layout and at larger ones, and
+    # under the other statement's second fold.
+    lay = ZAKURA_LAYOUT_BENCH
+    fig("zakura_layout_samples", next(iter(lay.values()))["samples"])
+    fig("zakura_layout_rounds", next(iter(lay.values()))["rounds"])
+    assert len({(r["samples"], r["rounds"]) for r in lay.values()}) == 1
+    short = {js: "plain", auth: "with"}
+    own_fold = {s: 1 << int(ZAKURA_PROFILE[ZAKURA_BENCH_STATEMENT[s]].split(",")[1]) for s in short}
+    assert own_fold == {js: 8, auth: 16}
+    for (statement, fold, k), row in lay.items():
         fig(
-            f"zakura_ijs_bonsai_lite_only_{notes}_verify", f"{float(payment['verify_mean_ms']):.1f}"
+            f"zakura_layout_{short[statement]}_fold{fold}_{k}",
+            f"{float(row['prove_mean_ms']):.0f}",
         )
-        fig(
-            f"zakura_ijs_bonsai_lite_only_{notes}_js_kb",
-            f"{int(plain['proof_bytes_median']) / 1000:.1f}",
+
+    def step(statement, fold, k):
+        return float(lay[statement, fold, k + 1]["prove_mean_ms"]) - float(
+            lay[statement, fold, k]["prove_mean_ms"]
         )
-        fig(
-            f"zakura_ijs_bonsai_lite_only_{notes}_kb",
-            f"{int(payment['proof_bytes_median']) / 1000:.1f}",
+
+    steps = {(s, fold): step(s, fold, 16) for s in short for fold in (8, 16)}
+    for (s, fold), value in steps.items():
+        fig(f"zakura_layout_step_{short[s]}_fold{fold}", f"{value:.0f}")
+    guard(
+        "zakura_layout_follows_fold",
+        "From 2^16 to 2^17 words, each step with a second fold of 8 is larger than each with a "
+        "second fold of 16.",
+        min(steps[s, 8] for s in short) > max(steps[s, 16] for s in short),
+    )
+    guard(
+        "zakura_layout_per_word",
+        "For each statement under its own profile, the step from 2^17 to 2^18 words is within "
+        "5% of twice the step from 2^16 to 2^17.",
+        all(abs(step(s, own_fold[s], 17) / (2 * steps[s, own_fold[s]]) - 1) < 0.05 for s in short),
+    )
+    for fold in (8, 16):
+        microseconds = sum(steps[s, fold] for s in short) / len(short) / (1 << 16) * 1000
+        fig(f"zakura_layout_us_fold{fold}", f"{microseconds:.1f}")
+    # The larger layout takes fewer queries.
+    smaller, larger = lay[js, 8, 16], lay[js, 8, 17]
+    fig(
+        "zakura_layout_verify_pct",
+        pct(float(larger["verify_mean_ms"]), float(smaller["verify_mean_ms"])),
+    )
+    shrink = 1 - int(larger["proof_bytes_median"]) / int(smaller["proof_bytes_median"])
+    fig("zakura_layout_proof_pct", f"{shrink * 100:.0f}")
+
+    # A statement's time from its relation: the counts, the fit, and what the fit returns.
+    titles = {
+        plain: "IronwoodJoinSplit",
+        auth: "With Bonsai Lite auth",
+        "orchard-recovery": "OrchardRecovery",
+        "sapling-recovery": "SaplingRecovery",
+    }
+
+    def right(cell):
+        return f'<td style="text-align: right">{cell}</td>'
+
+    relation_rows = []
+    for (statement, notes), row in ZAKURA_RELATION.items():
+        size = f", {notes}×{notes}" if statement in ZAKURA_PROFILE else ""
+        cells = (row["data_words"], row["bits"], row["binary_bits"], row["products"])
+        relation_rows.append(
+            f"<tr><td>{titles[statement]}{size}</td>"
+            + "".join(right(fmt(c)) for c in cells)
+            + "</tr>"
         )
+    fig("zakura_relation_rows", "\n" + "\n".join(relation_rows))
+    constant, binary_bit, product, layout_8, layout_16 = ZAKURA_TIME_FIT
+    fig("zakura_fit_points", len(ZAKURA_TIME_POINTS))
+    fig("zakura_fit_constant_ms", f"{constant:.0f}")
+    fig("zakura_fit_binary_bit_ns", f"{binary_bit:.0f}")  # ms a million bits is ns a bit
+    fig("zakura_fit_product_us", f"{product / 1000:.1f}")
+    fig("zakura_fit_layout_us_fold8", f"{layout_8:.1f}")  # ms a thousand words is µs a word
+    fig("zakura_fit_layout_us_fold16", f"{layout_16:.1f}")
+    residuals = zakura_time_residuals()
+    worst = max(abs(r) for rs in residuals.values() for r in rs)
+    fig("zakura_fit_worst_pct", f"{worst * 100:.1f}")
+    guard(
+        "zakura_time_fit_within_tolerance",
+        "The fit returns each measured time within 5%.",
+        ZAKURA_TIME_TOLERANCE == 0.05 and worst < ZAKURA_TIME_TOLERANCE,
+    )
+    for statement in ("orchard-recovery", "sapling-recovery"):
+        (residual,) = residuals[statement, 2]
+        assert residual < 0, statement
+        fig(f"zakura_fit_{statement.split('-')[0]}_low_pct", f"{-residual * 100:.1f}")
+    guard(
+        "zakura_fit_other_bits_negative",
+        "With a term for the witness's bits outside the binary relation, that term's rate "
+        "comes out negative.",
+        ZAKURA_TIME_FIT_WITH_OTHER_BITS[-1] < 0,
+    )
+    counts_2, counts_auth = ZAKURA_RELATION[plain, 2], ZAKURA_RELATION[auth, 2]
+    fig(
+        "zakura_sapling_products_x",
+        f"{ZAKURA_RELATION['sapling-recovery', 2]['products'] / counts_2['products']:.1f}",
+    )
+    fig(
+        "zakura_auth_binary_bits",
+        millions(counts_auth["binary_bits"] - counts_2["binary_bits"], 3),
+    )
+    fig("zakura_auth_products", counts_auth["products"] - counts_2["products"])
+    guard(
+        "zakura_join_split_counts_linear",
+        "A join-split's products and its binary relation's bits at 7 notes are within 0.1% of "
+        "the line through those at 2 and at 5 notes, for each of the two statements.",
+        all(
+            abs(zakura_join_split_counts(statement, 7)[k] / ZAKURA_RELATION[statement, 7][k] - 1)
+            < 0.001
+            for statement in (plain, auth)
+            for k in ("binary_bits", "products")
+        ),
+    )
+    # The census: the gadgets of the Pallas side, by the regions of the 2x2 IronwoodJoinSplit.
+    census = ZAKURA_CENSUS[plain, 2]
+
+    def each(region, by=None):
+        row = census[region]
+        by = row["regions"] if by is None else by
+        return row["products"] / by, row["bits"] / by
+
+    def total(*terms):
+        return tuple(sum(n * cost[i] for n, cost in terms) for i in (0, 1))
+
+    windows = ceil_div(BITS_PER_VALUE, HINOKI_WINDOW_BITS)
+    chunks = census["Sinsemilla symbol"]["regions"]
+    gadgets = {
+        "fixed_base": total(
+            (windows, each("select fixed-base window")),
+            (windows - 2, each("incomplete fixed-base addition")),
+            (1, each("complete point addition")),
+        ),
+        "variable_base": total((1, each("variable-base scalar mul")), (1, each("overflow check"))),
+        # a hash's additions are one region, so they are shared over the statement's chunks
+        "chunk": total((1, each("Sinsemilla symbol")), (1, each("Sinsemilla additions", chunks))),
+        "poseidon": each("permute state"),
+    }
+    for name, (products, bits) in gadgets.items():
+        fig(f"zakura_{name}_products", sig(products, 2) if products < 100 else fmt(round(products)))
+        fig(f"zakura_{name}_bits", fmt(round(bits)))
+    fig("zakura_windows", windows)
+    fig("zakura_window_products", f"{each('select fixed-base window')[0]:.0f}")
+    fig("zakura_incomplete_products", f"{each('incomplete fixed-base addition')[0]:.0f}")
+    fig("zakura_complete_products", f"{each('complete point addition')[0]:.0f}")
+    ratio = gadgets["variable_base"][0] / gadgets["fixed_base"][0]
+    fig("zakura_fixed_base_fewer_x", f"{ratio:.1f}")
+    guard(
+        "zakura_fixed_base_under_a_third",
+        "A fixed-base multiplication takes under a third of a variable-base multiplication's "
+        "products.",
+        ratio > 3,
+    )
+    for name in ("fixed_base", "variable_base"):
+        fig(f"zakura_{name}_ms", f"{gadgets[name][0] * product / 1e6:.1f}")
+    # The model's inventory of a join-split has the census's regions, at each size counted.
+    kinds = {
+        Op.FIXED_BASE: ("select fixed-base window", windows),
+        Op.VARIABLE_BASE: ("variable-base scalar mul", 1),
+        Op.CHUNK: ("Sinsemilla symbol", 1),
+        Op.POSEIDON_PALLAS: ("permute state", 1),
+    }
+    guard(
+        "zakura_inventory_is_the_census",
+        "The model's inventory of an IronwoodJoinSplit has the census's regions at 2, 5, and 7 "
+        "notes, with and without Bonsai Lite auth: its fixed-base windows, its variable-base "
+        "multiplications, its Sinsemilla chunks, and its Poseidon permutations.",
+        all(
+            ZAKURA_CENSUS[statement, notes][region]["regions"]
+            == each_one * ironwood_joinsplit_sized(notes)[op]
+            for statement in (plain, auth)
+            for notes in (2, 5, 7)
+            for op, (region, each_one) in kinds.items()
+        ),
+    )
+    covered = sum(
+        n * gadgets[name][0]
+        for name, n in (
+            ("fixed_base", IRONWOOD_JOINSPLIT[Op.FIXED_BASE]),
+            ("variable_base", IRONWOOD_JOINSPLIT[Op.VARIABLE_BASE]),
+            ("chunk", IRONWOOD_JOINSPLIT[Op.CHUNK]),
+            ("poseidon", IRONWOOD_JOINSPLIT[Op.POSEIDON_PALLAS]),
+        )
+    )
+    fig("zakura_gadgets_share_pct", f"{100 * covered / ZAKURA_RELATION[plain, 2]['products']:.0f}")
+    # SaplingRecovery's products are in its arithmetic over Jubjub's field, held on limbs.
+    sapling = ZAKURA_CENSUS["sapling-recovery", 2]
+    congruences, selections = sapling["foreign congruence"], sapling["select a point"]
+    fig("zakura_sapling_congruences", fmt(congruences["regions"]))
+    fig(
+        "zakura_sapling_congruence_products",
+        f"{congruences['products'] / congruences['regions']:.1f}",
+    )
+    fig("zakura_sapling_selections", fmt(selections["regions"]))
+    fig(
+        "zakura_sapling_selection_products",
+        f"{selections['products'] / selections['regions']:.0f}",
+    )
+    fig(
+        "zakura_sapling_jubjub_share_pct",
+        f"{100 * (congruences['products'] + selections['products']) / ZAKURA_RELATION['sapling-recovery', 2]['products']:.1f}",
+    )
+
+    # The sizes between those that were timed, at the layouts that the count of sizes has.
+    for short_name, statement in (("plain", plain), ("with", auth)):
+        fold = ZAKURA_RELATION[statement, 2]["second_fold"]
+        for notes in (3, 4, 6):
+            sized = ZAKURA_SIZES[statement, *blake2s, ZAKURA_PROFILE[statement], notes]
+            estimate = zakura_estimate_ms(
+                zakura_join_split_counts(statement, notes), 1 << sized["packed_log"], fold
+            )
+            fig(
+                f"zakura_estimate_{short_name}_{notes}",
+                f"{estimate:.0f}\u00a0ms in {tex_pow2(sized['packed_log'])}",
+            )
 
 
 define_zakura_figures()
@@ -17354,6 +17621,7 @@ PROSE_FILES = (
     "auth-leansphincs.md",
     "auth-capss.md",
     "auth-bonsai.md",
+    "auth-bonsai-lite.md",
     "auth-blincs.md",
     "auth-slhdsa.md",
     "recovery-ironwood.md",
@@ -17383,6 +17651,68 @@ def check_revision_links():
 
 
 check_revision_links()
+
+
+def check_zakura_citations():
+    """What the prose cites of the Zakura repository is what the model reads: the revision in
+    each link to one of its files, and in the regeneration chapter's section the revision, the
+    number of patches, the number of profiles in the policy's map, and the benchmarks' rounds.
+    The chapter describes the markers, so it cannot carry any, and its wording is matched."""
+    link = re.compile(r"zakura-core/common/blob/([0-9a-f]{40})")
+    for name in PROSE_FILES + REVISION_FILES:
+        for revision in link.findall((HERE / name).read_text(encoding="utf-8")):
+            assert revision == ZAKURA_REVISION, (
+                f"{name} links zakura-core/common at {revision[:12]}, "
+                f"and the model reads it at {ZAKURA_REVISION[:12]}"
+            )
+    chapter = (HERE / "../book/src/proof-systems/regenerating.md").read_text(encoding="utf-8")
+    start = chapter.index("### The statements' sizes and times in the Zakura repository\n")
+    section = " ".join(chapter[start : chapter.index("\n### ", start)].split())
+    assert "`ZAKURA_REVISION` in the model" in section
+    assert not re.findall(r"\b[0-9a-f]{40}\b", section)
+    patches = len(list((HERE / "scripts" / "patches" / "zakura").glob("*.patch")))
+    profiles = len({profile for _, profile in ZAKURA_POLICY_MAP})
+    tables = (
+        ZAKURA_BENCH,
+        ZAKURA_IJS_WITH_BONSAI_LITE_BENCH,
+        ZAKURA_LAYOUT_BENCH,
+        ZAKURA_SYNTHESIS,
+    )
+    round_samples = {
+        int(r["samples"]) / int(r["rounds"]) for table in tables for r in table.values()
+    }
+    assert len(round_samples) == 1, round_samples
+    layout_rounds = {int(r["rounds"]) for r in ZAKURA_LAYOUT_BENCH.values()}
+    assert len(layout_rounds) == 1, layout_rounds
+    synthesis_rounds = {int(r["rounds"]) for r in ZAKURA_SYNTHESIS.values()}
+    assert len(synthesis_rounds) == 1, synthesis_rounds
+    for sentence in (
+        f"with the {NUMBER_WORDS[patches]} patches of",
+        f"each of {NUMBER_WORDS[profiles]} opening profiles",
+        f"rounds of {round_samples.pop():g} measured proofs",
+        f"The third table is of {NUMBER_WORDS[layout_rounds.pop()]} rounds.",
+        f"The table of synthesis is of {NUMBER_WORDS[synthesis_rounds.pop()]} rounds.",
+    ):
+        assert sentence in section, f"the regeneration chapter's Zakura section lacks: {sentence}"
+
+
+check_zakura_citations()
+
+
+def check_bonsai_lite_citations():
+    """Each link to Bonsai Lite's document is at the release that the model counts, or at the
+    release of the earlier form, and the first of those is linked."""
+    link = re.compile(r"valargroup/bonsai/blob/([^/)\s]+)/docs/lite\.md")
+    cited = {
+        release
+        for name in PROSE_FILES
+        for release in link.findall((HERE / name).read_text(encoding="utf-8"))
+    }
+    assert BONSAI_LITE_RELEASE in cited, cited
+    assert cited <= {BONSAI_LITE_RELEASE, BONSAI_LITE_EARLIER_RELEASE}, cited
+
+
+check_bonsai_lite_citations()
 # A guard's sentence sits between `<!--guard:names:hash-->` and `<!--/guard-->`, the names
 # comma-separated where one sentence carries several guards, the hash the first six hex digits
 # of SHA-256 over the guards' texts, so that rewording a guard stales its sentence's marker.
@@ -17673,6 +18003,7 @@ def write_book_files(page, data_json):
         "kishu-made-of": ("kishu-made-of.md", "kishu/made-of.html"),
         "kishu-circuits": ("kishu-circuits.md", "kishu/circuits.html"),
         "hinoki-arithmetization": ("hinoki-arithmetization.md", "hinoki/arithmetization.html"),
+        "hinoki-measurements": ("hinoki-measurements.md", "hinoki/measurements.html"),
         "tanuki": ("tanuki.md", "tanuki.html"),
         "hardware-wallets": (
             "hardware-wallets.md",

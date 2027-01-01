@@ -1,0 +1,347 @@
+From 65bebbbc8595d22b8493c5c172f77d184878f4ff Mon Sep 17 00:00:00 2001
+From: Daira-Emma Hopwood <daira@jacaranda.org>
+Date: Thu, 31 Dec 2026 06:05:40 +0000
+Subject: [PATCH 12/13] feat(hinoki): a census of a relation by region under
+ the sizes flag
+
+Under `--cfg ironwood_sizes`, with HINOKI_COUNT set, compiling a
+relation prints what each region of its circuit adds to it: witness
+bits, products, and equations, by the region's name.
+
+Static synthesis notes each region's rows in each advice column. Under
+the flag, the number that the layout keeps with a gate is the gate's
+owner, which is the cell of its first advice query on its row. So a
+gate is counted in the region that it is in, whichever cells its copies
+resolve to. The compiler adds up what each gate writes, by its owner.
+The lookups, and what is written after the gates, have lines of their
+own, so the lines sum to the relation's counts.
+
+Without the flag the number kept with a gate is its index, as before.
+Nothing reads it.
+
+Co-Authored-By: Claude Mythos 5.2 <noreply@anthropic.com>
+---
+ crates/hinoki/src/circuit/census.rs       | 108 ++++++++++++++++++++++
+ crates/hinoki/src/circuit/layout.rs       |  23 ++++-
+ crates/hinoki/src/circuit/mod.rs          |   2 +
+ crates/hinoki/src/circuit/relation/mod.rs |  50 ++++++++++
+ crates/hinoki/src/circuit/synthesis.rs    |   4 +
+ 5 files changed, 185 insertions(+), 2 deletions(-)
+ create mode 100644 crates/hinoki/src/circuit/census.rs
+
+diff --git a/crates/hinoki/src/circuit/census.rs b/crates/hinoki/src/circuit/census.rs
+new file mode 100644
+index 00000000..61b01961
+--- /dev/null
++++ b/crates/hinoki/src/circuit/census.rs
+@@ -0,0 +1,108 @@
++//! For the size search: what each region of a circuit adds to its relation.
++//!
++//! Static synthesis notes each region's name and the rows that it assigns in
++//! each advice column. The layout keeps with each gate its owner, which is the
++//! cell of the gate's first advice query on its row. The compiler notes what
++//! each gate adds to the relation, by its owner. So the counts are by the
++//! region that a gate is in, whichever cells its copies resolve to.
++
++use std::{collections::BTreeMap, eprintln, string::String, sync::Mutex, vec::Vec};
++
++/// The regions of the circuit that was last synthesized statically: each
++/// one's name, and its first and last rows in each advice column.
++static REGIONS: Mutex<Vec<(String, BTreeMap<usize, (usize, usize)>)>> = Mutex::new(Vec::new());
++
++/// An owner that is no cell: a gate with no advice query.
++pub(crate) const NO_CELL: usize = usize::MAX;
++/// An owner that is no cell: the lookups, which are not counted by their rows.
++pub(crate) const LOOKUPS: usize = usize::MAX - 1;
++/// An owner that is no cell: the public cells that are packed at the end.
++pub(crate) const PACKED_PUBLIC: usize = usize::MAX - 2;
++
++/// A cell as one number.
++pub(crate) fn owner(column: usize, row: usize) -> usize {
++    column << 32 | row
++}
++
++/// Forget the regions, before a synthesis.
++pub(crate) fn start() {
++    REGIONS.lock().expect("no panic with the lock").clear();
++}
++
++/// Note that a region assigns an advice cell.
++pub(crate) fn assigned(region: usize, name: &str, (column, row): (usize, usize)) {
++    let mut regions = REGIONS.lock().expect("no panic with the lock");
++    if regions.len() <= region {
++        regions.resize_with(region + 1, Default::default);
++    }
++    let (known, columns) = &mut regions[region];
++    if known.is_empty() {
++        known.push_str(name);
++    }
++    let rows = columns.entry(column).or_insert((row, row));
++    rows.0 = rows.0.min(row);
++    rows.1 = rows.1.max(row);
++}
++
++/// What each owner added: witness bits, products, and equations.
++#[derive(Default)]
++pub(crate) struct Census(BTreeMap<usize, [isize; 3]>);
++
++impl Census {
++    /// Note what an owner added, from the relation's counts before and after.
++    pub(crate) fn add(&mut self, owner: usize, before: [usize; 3], after: [usize; 3]) {
++        let counts = self.0.entry(owner).or_default();
++        for ((count, before), after) in counts.iter_mut().zip(before).zip(after) {
++            *count += after as isize - before as isize;
++        }
++    }
++
++    /// Print the counts by region's name, with what the relation has beyond
++    /// them, so that the lines sum to `totals`.
++    pub(crate) fn print(&self, totals: [usize; 3]) {
++        let regions = REGIONS.lock().expect("no panic with the lock");
++        // Each column's regions by their first rows.
++        let mut columns: BTreeMap<usize, Vec<(usize, usize, usize)>> = BTreeMap::new();
++        let mut named: BTreeMap<&str, (usize, [isize; 3])> = BTreeMap::new();
++        for (region, (name, rows)) in regions.iter().enumerate() {
++            // A region that assigns no advice has no name here, and owns nothing.
++            if name.is_empty() {
++                continue;
++            }
++            named.entry(name.as_str()).or_default().0 += 1;
++            for (&column, &(first, last)) in rows {
++                columns
++                    .entry(column)
++                    .or_default()
++                    .push((first, last, region));
++            }
++        }
++        columns.values_mut().for_each(|rows| rows.sort_unstable());
++        let mut rest = totals.map(|total| total as isize);
++        for (&owner, counts) in &self.0 {
++            let name = match owner {
++                NO_CELL => "(no advice cell)",
++                LOOKUPS => "(lookups)",
++                PACKED_PUBLIC => "(packed public cells)",
++                cell => {
++                    let (column, row) = (cell >> 32, cell & 0xffff_ffff);
++                    let region = columns.get(&column).and_then(|rows| {
++                        let after = rows.partition_point(|&(first, _, _)| first <= row);
++                        let &(_, last, region) = rows.get(after.checked_sub(1)?)?;
++                        (row <= last).then_some(region)
++                    });
++                    region.map_or("(no region)", |region| regions[region].0.as_str())
++                }
++            };
++            let entry = &mut named.entry(name).or_default().1;
++            for ((sum, count), rest) in entry.iter_mut().zip(counts).zip(&mut rest) {
++                *sum += count;
++                *rest -= count;
++            }
++        }
++        named.entry("(after the gates)").or_default().1 = rest;
++        for (name, (regions, [bits, products, equations])) in named {
++            eprintln!("count region\t{name}\t{regions}\t{bits}\t{products}\t{equations}");
++        }
++    }
++}
+diff --git a/crates/hinoki/src/circuit/layout.rs b/crates/hinoki/src/circuit/layout.rs
+index aecc31c2..20084be8 100644
+--- a/crates/hinoki/src/circuit/layout.rs
++++ b/crates/hinoki/src/circuit/layout.rs
+@@ -1529,6 +1529,25 @@ impl Layout {
+                             }
+                             let gate = polynomials[id];
+                             let (leaves, known) = &kinds[id];
++                            // The number that is kept with a gate. For the size
++                            // search it is the gate's owner: the cell of its
++                            // first advice query on this row.
++                            #[cfg(not(all(feature = "std", ironwood_sizes)))]
++                            let number = id;
++                            #[cfg(all(feature = "std", ironwood_sizes))]
++                            let number = leaves
++                                .iter()
++                                .find_map(|leaf| match leaf {
++                                    Expression::Advice(query) => {
++                                        let row = row as i64 + i64::from(query.rotation().0);
++                                        Some(super::census::owner(
++                                            query.column_index(),
++                                            row.rem_euclid(rows as i64) as usize,
++                                        ))
++                                    }
++                                    _ => None,
++                                })
++                                .unwrap_or(super::census::NO_CELL);
+                             cells.clear();
+                             key.clear();
+                             first_leaves.clear();
+@@ -1572,7 +1591,7 @@ impl Layout {
+                             if let Some((_, kind)) =
+                                 (last.as_ref()).filter(|(known, _)| *known == key)
+                             {
+-                                keep(kind, id, &cells, &mut kept)?;
++                                keep(kind, number, &cells, &mut kept)?;
+                                 continue;
+                             }
+                             let kind = known
+@@ -1600,7 +1619,7 @@ impl Layout {
+                                 let mut known = known.write().expect("no panic with the lock");
+                                 known.entry(key.clone()).or_insert(kind).clone()
+                             });
+-                            keep(&kind, id, &cells, &mut kept)?;
++                            keep(&kind, number, &cells, &mut kept)?;
+                             match last {
+                                 Some((known, of)) => {
+                                     known.clone_from(&key);
+diff --git a/crates/hinoki/src/circuit/mod.rs b/crates/hinoki/src/circuit/mod.rs
+index 80a49faa..0c4a7965 100644
+--- a/crates/hinoki/src/circuit/mod.rs
++++ b/crates/hinoki/src/circuit/mod.rs
+@@ -1,6 +1,8 @@
+ //! Translate Halo2 circuit assignments into a packed witness and constraints.
+ 
+ pub(super) mod binary_circuit;
++#[cfg(all(feature = "std", ironwood_sizes))]
++pub(super) mod census;
+ pub(super) mod layout;
+ pub(super) mod relation;
+ #[cfg(feature = "std")]
+diff --git a/crates/hinoki/src/circuit/relation/mod.rs b/crates/hinoki/src/circuit/relation/mod.rs
+index f1556870..14a01bf1 100644
+--- a/crates/hinoki/src/circuit/relation/mod.rs
++++ b/crates/hinoki/src/circuit/relation/mod.rs
+@@ -824,6 +824,9 @@ pub(crate) struct Relation {
+ 
+ #[cfg(feature = "std")]
+ struct Compiler {
++    // For the size search: what each gate's owner added to the relation.
++    #[cfg(ironwood_sizes)]
++    census: super::census::Census,
+     relation: Relation,
+     widths: layout::cells::Widths,
+     // The slot of each cell that has one.
+@@ -966,6 +969,12 @@ impl Relation {
+                 c.order_products();
+             }
+         }
++        // For the size search: the relation's counts by region, when the
++        // environment asks.
++        #[cfg(ironwood_sizes)]
++        if std::env::var_os("HINOKI_COUNT").is_some() {
++            c.census.print(c.census_counts());
++        }
+         #[cfg(feature = "std")]
+         if std::env::var_os("HALO2_FULL_BITZ_CENSUS").is_some() {
+             println!(
+@@ -978,6 +987,18 @@ impl Relation {
+     }
+ }
+ 
++#[cfg(all(feature = "std", ironwood_sizes))]
++impl Compiler {
++    /// The relation's witness bits, products, and equations so far.
++    fn census_counts(&self) -> [usize; 3] {
++        [
++            self.relation.bits,
++            self.relation.products.len(),
++            self.relation.equations.len(),
++        ]
++    }
++}
++
+ /// Free the compiled shapes, one on each worker.
+ ///
+ /// Each compiled shape keeps the shape of the layout that it was compiled
+@@ -1128,6 +1149,8 @@ impl FieldSide {
+             );
+         }
+         let mut c = Compiler {
++            #[cfg(ironwood_sizes)]
++            census: Default::default(),
+             sources: layout::cells::Numbered::new(layout.widths.len()),
+             views: HashMap::default(),
+             materialized: BTreeMap::new(),
+@@ -1237,6 +1260,10 @@ impl FieldSide {
+             }
+         };
+         let gates = core::mem::take(&mut layout.gates);
++        #[cfg(ironwood_sizes)]
++        let mut owners = (gates.iter().map(|&(owner, _)| owner))
++            .collect::<Vec<_>>()
++            .into_iter();
+         let in_order = |c: &Compiler, gates: Vec<(usize, Gate)>| -> Vec<_> {
+             let mut scratch = Scratch::default();
+             let worked_out = gates.into_iter().map(|gate| sized(c, &mut scratch, gate));
+@@ -1264,6 +1291,8 @@ impl FieldSide {
+         }
+         c.make_room(room);
+         for (sized, gate) in worked_out {
++            #[cfg(ironwood_sizes)]
++            let before = c.census_counts();
+             match sized {
+                 Sized::TwoBits(cell) => {
+                     let value = c.read(Atom::Cell(cell))?;
+@@ -1308,12 +1337,31 @@ impl FieldSide {
+                 Sized::Packed(cell) => c.pack_public(cell),
+                 Sized::Nothing => {}
+             }
++            #[cfg(ironwood_sizes)]
++            {
++                let owner = owners.next().expect("an owner for each gate");
++                let after = c.census_counts();
++                c.census.add(owner, before, after);
++            }
+         }
+         c.write_later(workers_are_free());
++        #[cfg(ironwood_sizes)]
++        let before = c.census_counts();
+         for (lookup, table) in layout.lookups.into_iter().zip(tables) {
+             c.lookup(lookup, table)?;
+         }
++        #[cfg(ironwood_sizes)]
++        let before = {
++            let after = c.census_counts();
++            c.census.add(super::census::LOOKUPS, before, after);
++            after
++        };
+         c.bind_packed_public()?;
++        #[cfg(ironwood_sizes)]
++        {
++            let after = c.census_counts();
++            c.census.add(super::census::PACKED_PUBLIC, before, after);
++        }
+         let mut widths = widths.to_vec();
+         widths.sort_unstable();
+         Ok(Self {
+@@ -2904,6 +2952,8 @@ mod tests {
+ 
+     fn test_compiler(relation: Relation, width: u8) -> Compiler {
+         Compiler {
++            #[cfg(ironwood_sizes)]
++            census: Default::default(),
+             widths: vec![width; relation.advice_len].into(),
+             sources: layout::cells::Numbered::new(relation.advice_len),
+             views: HashMap::default(),
+diff --git a/crates/hinoki/src/circuit/synthesis.rs b/crates/hinoki/src/circuit/synthesis.rs
+index f56b7b31..a01311a0 100644
+--- a/crates/hinoki/src/circuit/synthesis.rs
++++ b/crates/hinoki/src/circuit/synthesis.rs
+@@ -43,6 +43,8 @@ impl CircuitLayout {
+     ) -> Result<Self, Error> {
+         let mut cs = ConstraintSystem::default();
+         let config = C::configure(&mut cs);
++        #[cfg(ironwood_sizes)]
++        super::census::start();
+         let mut assignment = CircuitAssignment {
+             assembly: Assembly::new(k, &cs)?,
+             visit,
+@@ -103,6 +105,8 @@ impl<V: FnMut(usize, &str, CellAddress)> Assignment<Fp> for CircuitAssignment<V>
+     {
+         self.assembly.assign_advice(annotation, column, row, to)?;
+         if let Some((index, name)) = &self.current {
++            #[cfg(ironwood_sizes)]
++            super::census::assigned(*index, name, (advice_column_index(column), row));
+             (self.visit)(*index, name, (advice_column_index(column), row));
+         }
+         Ok(())
+-- 
+2.55.0
+

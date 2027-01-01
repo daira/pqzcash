@@ -1,0 +1,53 @@
+From 1b1d2dcfb79be16d5003df1dcbb928e0d1812f88 Mon Sep 17 00:00:00 2001
+From: Daira-Emma Hopwood <daira@jacaranda.org>
+Date: Thu, 31 Dec 2026 05:27:04 +0000
+Subject: [PATCH 11/13] feat(hinoki): a relation's counts by kind under the
+ sizes flag
+
+Under `--cfg ironwood_sizes`, with HINOKI_COUNT set, making a proving
+key prints the counts of its relation. They are the witness's bits and
+where the binary relation starts in them, the equations, the products
+and the bit products, the slots, the rows, the advice's length, and the
+binary relation's bits, gates, and products.
+
+Without the flag, or without the variable, nothing is printed.
+
+Co-Authored-By: Claude Mythos 5.2 <noreply@anthropic.com>
+---
+ crates/hinoki/src/proof/keygen.rs | 20 ++++++++++++++++++++
+ 1 file changed, 20 insertions(+)
+
+diff --git a/crates/hinoki/src/proof/keygen.rs b/crates/hinoki/src/proof/keygen.rs
+index 038cb174..409bf0d3 100644
+--- a/crates/hinoki/src/proof/keygen.rs
++++ b/crates/hinoki/src/proof/keygen.rs
+@@ -320,6 +320,26 @@ impl HinokiKey {
+         prepared?;
+         let advice_selection =
+             AdviceSelection::new(relation.rows, relation.advice_len, relation.advice_cells());
++        // For the size search: the relation's counts by kind, when the environment asks.
++        #[cfg(all(feature = "std", ironwood_sizes))]
++        if std::env::var_os("HINOKI_COUNT").is_some() {
++            std::eprintln!(
++                "count relation bits={} binary_start={} equations={} products={} \
++                 bit_products={} slots={} rows={} advice_len={} binary_bits={} binary_gates={} \
++                 binary_products={}",
++                relation.bits,
++                relation.binary_start,
++                relation.equations.len(),
++                relation.products.len(),
++                relation.bit_products.len(),
++                relation.slots.len(),
++                relation.rows,
++                relation.advice_len,
++                relation.binary.bits,
++                relation.binary.gate_count(),
++                relation.binary.product_count(),
++            );
++        }
+         Ok(Self {
+             relation,
+             advice_selection,
+-- 
+2.55.0
+

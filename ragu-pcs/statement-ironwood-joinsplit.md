@@ -544,14 +544,14 @@ merge, and its time includes the opening proof, which there is no aggregator to 
 probably optimistic. It rests on its proof of concept's measured commitment and opening, with its
 PIOP's share taken from its paper's table for another workload.
 [Hinoki](pareto-template.html#hinoki), an implementation of BitZ with BEEP for a circuit of this
-statement with a BLAKE3 tree of <!--fig:hinoki_tree_levels-->32<!--/fig--> levels,
-takes <!--fig:hinoki_hybrid_prove_s-->0.272<!--/fig--> s on one thread of the same machine, with
-zero-knowledge masking, <!--guard:bitz_probably_optimistic:95780a-->which is
+statement with a BLAKE2s tree of <!--fig:zakura_tree_levels-->32<!--/fig--> levels,
+takes <!--fig:hinoki_plotted_ijs_s-->0.304<!--/fig--> s on one worker of the same machine, with
+zero-knowledge masking and without synthesis, <!--guard:bitz_probably_optimistic:95780a-->which is
 over three times the model's figure for BitZ.<!--/guard--> Its proof
-is <!--fig:hinoki_hybrid_proof_kb-->63 kbytes<!--/fig-->. Most of the
-circuit is arithmetic on the Pallas curve, for Ironwood's keys and commitments, and a Boolean
-circuit pays for that arithmetic gate by gate. The 170-bit floor is a lattice floor: BitZ and Flock
-are hash-based and have no level that matches it.
+is <!--fig:zakura_with_2_js_kb-->59.6<!--/fig--> kbytes. Most of the circuit is arithmetic on the
+Pallas curve, for Ironwood's keys and commitments, and a Boolean circuit pays for that arithmetic
+gate by gate. The 170-bit floor is a lattice floor: BitZ and Flock are hash-based and have no level
+that matches it.
 
 ### In one step
 
@@ -589,7 +589,7 @@ have to give its spending key to a host, or prove the statement itself.
 
 The IronwoodJoinSplit with Bonsai Lite auth is this statement with a second way to authorize a
 spend. A device signs $\mathsf{SigHash}$ and a range of input indices with [Bonsai
-Lite](auth-bonsai.md#bonsai-lite), and the host's proof verifies the signature.
+Lite](auth-bonsai-lite.md), and the host's proof verifies the signature.
 
 It is one statement that allows either authorization. An auxiliary input $\mathsf{derivation}$
 chooses between them, and it takes the place of ZIP 2005's $\mathsf{use\_qsk}$
@@ -620,8 +620,8 @@ of the derivations from $\mathsf{sk}$:
 
 The public key and the signature are auxiliary inputs, so the statement does not reveal either.
 
-The option is priced, and it is not specified. The [Bonsai
-page](auth-bonsai.md#the-ironwoodjoinsplit-with-bonsai-lite-auth) has the design that the model
+The option is priced, and it is not specified. The [page on Bonsai
+Lite](auth-bonsai-lite.md#the-ironwoodjoinsplit-with-bonsai-lite-auth) has the design that the model
 prices it by, in which the two authorizations share three compressions of BLAKE2b. It also has both
 statements at three sizes, in each family. At this page's size, in Kishu at the 147-bit floor with
 zero knowledge:
@@ -629,18 +629,19 @@ zero knowledge:
 | | Circuit | One proof |
 |---|---|---|
 | The IronwoodJoinSplit | <!--fig:app_ironwood_joinsplit_kishu-->2.25 million<!--/fig--> digits | <!--fig:tx_ironwood_joinsplit_one_step_s-->0.320<!--/fig--> s |
-| With Bonsai Lite auth | <!--fig:app_ijs_with_bonsai_lite_kishu-->9.32 million<!--/fig--> digits | <!--fig:tx_ijs_with_bonsai_lite_one_step_s-->0.656<!--/fig--> s |
+| With Bonsai Lite auth | <!--fig:app_ijs_with_bonsai_lite_kishu-->9.16 million<!--/fig--> digits | <!--fig:tx_ijs_with_bonsai_lite_one_step_s-->0.654<!--/fig--> s |
 
-Hinoki's prototype has a statement with Bonsai Lite auth alone, and no spending key. Its [measured
-times](hinoki-measurements.md#in-the-zakura-repository) are of that statement.
+Hinoki's prototype has a statement that allows either authorization, which it calls its payment
+statement. Its [sizes and times](hinoki-measurements.md) are measured.
 
 ## What is not settled
 
 - **The Bonsai Lite option.** [The option](#the-bonsai-lite-option) is priced by a design that has
-  not been built, and its conditions are not written out as a statement. The values of
-  $\mathsf{derivation}$ do not have an encoding yet. The signed range is defined for Ironwood
-  inputs alone, and its form for another pool is left for later. Bonsai Lite is an experimental
-  profile, and it has changed since the release that the model prices.
+  not been built, and its conditions are not written out as a statement. The verification of a
+  Bonsai Lite signature is given by reference to the scheme, and it has to be spelled out as
+  conditions. The values of $\mathsf{derivation}$ do not have an encoding yet. The signed range is
+  defined for Ironwood inputs alone, and its form for another pool is left for later. Bonsai Lite is
+  an experimental profile, which its authors describe as pending independent review.
 - **What an output's memo and ciphertext need.** The statement says nothing about note encryption.
 
 ## References

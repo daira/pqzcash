@@ -1,7 +1,7 @@
-From c5c994c43f2c22dbb1acde0852954b59104b1ade Mon Sep 17 00:00:00 2001
+From b0f69c8b31e53ce4b592de062bb3c268a6581c73 Mon Sep 17 00:00:00 2001
 From: Daira-Emma Hopwood <daira@jacaranda.org>
 Date: Sat, 26 Dec 2026 19:56:18 +0000
-Subject: [PATCH 04/10] feat(orchard): a compiler flag for a join-split tree of
+Subject: [PATCH 04/13] feat(orchard): a compiler flag for a join-split tree of
  30 levels
 
 `--cfg ironwood_tree_depth="30"` gives the rehashed tree that a
@@ -18,21 +18,22 @@ Co-Authored-By: Claude Mythos 5.2 <noreply@anthropic.com>
  crates/orchard/Cargo.toml                       |  6 +++++-
  crates/orchard/benches/circuit.rs               |  1 +
  crates/orchard/src/circuit.rs                   |  2 +-
- .../halo2/recovery/ironwood_join_split/mod.rs   |  5 +++++
- .../ironwood_join_split/proof/binary.rs         | 17 +++++++++++++++--
- .../recovery/ironwood_join_split/proof/mod.rs   |  6 ++++--
- .../ironwood_join_split/proof/payment.rs        |  6 ++++--
- .../halo2/recovery/ironwood_join_split/tree.rs  | 12 +++++++++---
- .../halo2/recovery/key_switch/authorization.rs  |  6 ++++--
- .../halo2/recovery/key_switch/validity.rs       |  6 ++++--
- .../orchard/src/circuit/halo2/recovery/mod.rs   |  2 ++
- 11 files changed, 54 insertions(+), 15 deletions(-)
+ .../halo2/pq_shielded/ironwood_joinsplit/mod.rs |  5 +++++
+ .../ironwood_joinsplit/proof/binary.rs          | 17 +++++++++++++++--
+ .../pq_shielded/ironwood_joinsplit/proof/mod.rs |  6 ++++--
+ .../ironwood_joinsplit/proof/payment.rs         |  6 ++++--
+ .../pq_shielded/ironwood_joinsplit/tree.rs      | 12 +++++++++---
+ .../pq_shielded/key_switch/authorization.rs     |  6 ++++--
+ .../halo2/pq_shielded/key_switch/validity.rs    |  6 ++++--
+ .../src/circuit/halo2/pq_shielded/mod.rs        |  2 ++
+ crates/orchard/tests/join_split.rs              |  4 ++--
+ 12 files changed, 56 insertions(+), 17 deletions(-)
 
 diff --git a/crates/orchard/Cargo.toml b/crates/orchard/Cargo.toml
-index f6f9447d..4b7b276a 100644
+index 525f7959..e364ea63 100644
 --- a/crates/orchard/Cargo.toml
 +++ b/crates/orchard/Cargo.toml
-@@ -197,4 +197,8 @@ required-features = ["test-dependencies", "circuit", "multicore", "zip32-address
+@@ -194,4 +194,8 @@ required-features = ["test-dependencies", "circuit", "multicore", "zip32-address
  [lints.rust.unexpected_cfgs]
  level = "warn"
  priority = 0
@@ -43,10 +44,10 @@ index f6f9447d..4b7b276a 100644
 +    'cfg(ironwood_tree_depth, values("30"))',
 +]
 diff --git a/crates/orchard/benches/circuit.rs b/crates/orchard/benches/circuit.rs
-index b248c49c..15c1259a 100644
+index ceb46042..bb2186de 100644
 --- a/crates/orchard/benches/circuit.rs
 +++ b/crates/orchard/benches/circuit.rs
-@@ -145,6 +145,7 @@ mod recovery {
+@@ -145,6 +145,7 @@ mod pq_shielded {
  
      /// Measure the JoinSplit with `N` inputs and `N` outputs.
      fn join_split<const N: usize>() {
@@ -55,23 +56,23 @@ index b248c49c..15c1259a 100644
          measure(
              N,
 diff --git a/crates/orchard/src/circuit.rs b/crates/orchard/src/circuit.rs
-index dbfd12a9..d70aa689 100644
+index 43796fef..9acb7409 100644
 --- a/crates/orchard/src/circuit.rs
 +++ b/crates/orchard/src/circuit.rs
-@@ -36,7 +36,7 @@ pub use crate::recovery::{BonsaiAuthorization, JoinSplitKey, JoinSplitVerifier};
+@@ -43,7 +43,7 @@ pub use crate::pq_shielded::{ClosedPoolStatement, OrchardRecoveryKey, SaplingRec
  #[cfg(feature = "recovery-circuit")]
- pub use crate::recovery::{
+ pub use crate::pq_shielded::{
      HASH_SUITE, OrchardRecoveryBenchmarkFixture, RecoveryBenchmarkFixture,
 -    SaplingRecoveryBenchmarkFixture,
 +    SaplingRecoveryBenchmarkFixture, TREE_DEPTH,
  };
- /// The notes of an IronwoodJoinSplit with their paths, and its public values.
- #[cfg(feature = "recovery-proofs")]
-diff --git a/crates/orchard/src/circuit/halo2/recovery/ironwood_join_split/mod.rs b/crates/orchard/src/circuit/halo2/recovery/ironwood_join_split/mod.rs
-index 2adfb288..98900564 100644
---- a/crates/orchard/src/circuit/halo2/recovery/ironwood_join_split/mod.rs
-+++ b/crates/orchard/src/circuit/halo2/recovery/ironwood_join_split/mod.rs
-@@ -147,6 +147,11 @@ mod recovery;
+ /// The experimental key switch ZKPs: authorization, which a hardware wallet makes, and
+ /// validity, which the wallet with its viewing keys makes.
+diff --git a/crates/orchard/src/circuit/halo2/pq_shielded/ironwood_joinsplit/mod.rs b/crates/orchard/src/circuit/halo2/pq_shielded/ironwood_joinsplit/mod.rs
+index ba7096dc..cad4f1d9 100644
+--- a/crates/orchard/src/circuit/halo2/pq_shielded/ironwood_joinsplit/mod.rs
++++ b/crates/orchard/src/circuit/halo2/pq_shielded/ironwood_joinsplit/mod.rs
+@@ -150,6 +150,11 @@ pub(super) mod proof;
  #[cfg(any(test, feature = "recovery-circuit"))]
  mod testing;
  pub(super) mod tree;
@@ -82,12 +83,12 @@ index 2adfb288..98900564 100644
 +pub const TREE_DEPTH: usize = tree::DEPTH;
  mod witness;
  
- pub use proof::{BonsaiAuthorization, JoinSplitKey, JoinSplitVerifier};
-diff --git a/crates/orchard/src/circuit/halo2/recovery/ironwood_join_split/proof/binary.rs b/crates/orchard/src/circuit/halo2/recovery/ironwood_join_split/proof/binary.rs
-index 4081c88e..229c2743 100644
---- a/crates/orchard/src/circuit/halo2/recovery/ironwood_join_split/proof/binary.rs
-+++ b/crates/orchard/src/circuit/halo2/recovery/ironwood_join_split/proof/binary.rs
-@@ -132,7 +132,13 @@ impl Recipe {
+ pub use proof::{BonsaiAuthorization, BonsaiJoinSplitKey, BonsaiJoinSplitVerifier};
+diff --git a/crates/orchard/src/circuit/halo2/pq_shielded/ironwood_joinsplit/proof/binary.rs b/crates/orchard/src/circuit/halo2/pq_shielded/ironwood_joinsplit/proof/binary.rs
+index 068c56c3..7961083e 100644
+--- a/crates/orchard/src/circuit/halo2/pq_shielded/ironwood_joinsplit/proof/binary.rs
++++ b/crates/orchard/src/circuit/halo2/pq_shielded/ironwood_joinsplit/proof/binary.rs
+@@ -357,7 +357,13 @@ impl Recipe {
                          .take(CANONICAL_BITS),
                  );
              }
@@ -102,7 +103,7 @@ index 4081c88e..229c2743 100644
              for (level, sibling) in path.siblings.iter().enumerate() {
                  if sibling.is_none() && path.position >> level & 1 != 0 {
                      return Err("a right child requires a left sibling");
-@@ -220,7 +226,14 @@ impl Builder {
+@@ -427,7 +433,14 @@ impl Builder {
          }
          // Use the very same position bits for the leaf address, sibling
          // routing, and every parent address. Clear each routed bit in turn.
@@ -118,28 +119,28 @@ index 4081c88e..229c2743 100644
          // A leaf always hashes both 32-byte fields in the same layout as a full node.
          let (cmx, rho) = leaf.split_at(FIELD_BITS);
          let domain = |layer| TreeDomain {
-diff --git a/crates/orchard/src/circuit/halo2/recovery/ironwood_join_split/proof/mod.rs b/crates/orchard/src/circuit/halo2/recovery/ironwood_join_split/proof/mod.rs
-index a8bf2065..29aef0cd 100644
---- a/crates/orchard/src/circuit/halo2/recovery/ironwood_join_split/proof/mod.rs
-+++ b/crates/orchard/src/circuit/halo2/recovery/ironwood_join_split/proof/mod.rs
-@@ -72,8 +72,10 @@ impl<const N: usize> RecoveryKey<N> {
-         layout: layout::Layout<N>,
-     ) -> Result<Self, String> {
-         let key = Self::compile_layout(circuit, layout, PROFILE)?;
+diff --git a/crates/orchard/src/circuit/halo2/pq_shielded/ironwood_joinsplit/proof/mod.rs b/crates/orchard/src/circuit/halo2/pq_shielded/ironwood_joinsplit/proof/mod.rs
+index 8d92e21b..3e7919b7 100644
+--- a/crates/orchard/src/circuit/halo2/pq_shielded/ironwood_joinsplit/proof/mod.rs
++++ b/crates/orchard/src/circuit/halo2/pq_shielded/ironwood_joinsplit/proof/mod.rs
+@@ -102,8 +102,10 @@ impl<const N: usize> RecoveryKey<N> {
+ 
+     /// The key, if it is the pinned one.
+     fn pinned(self) -> Result<Self, String> {
 -        // The pinned keys are the BLAKE2s suite's.
--        if cfg!(not(hinoki_hash = "blake3")) && key.key_digest() != pinned_digest(N) {
+-        if cfg!(not(hinoki_hash = "blake3")) && self.key_digest() != pinned_digest(N) {
 +        // The pinned keys are for BLAKE2s and a tree of 32 levels.
 +        if cfg!(not(any(hinoki_hash = "blake3", ironwood_tree_depth = "30")))
-+            && key.key_digest() != pinned_digest(N)
++            && self.key_digest() != pinned_digest(N)
 +        {
              return Err("compiled Recovery key differs from the pinned digest".into());
          }
-         Ok(key)
-diff --git a/crates/orchard/src/circuit/halo2/recovery/ironwood_join_split/proof/payment.rs b/crates/orchard/src/circuit/halo2/recovery/ironwood_join_split/proof/payment.rs
-index 86d2cd12..7d91cbfb 100644
---- a/crates/orchard/src/circuit/halo2/recovery/ironwood_join_split/proof/payment.rs
-+++ b/crates/orchard/src/circuit/halo2/recovery/ironwood_join_split/proof/payment.rs
-@@ -88,8 +88,10 @@ impl<const N: usize> JoinSplitKey<N> {
+         Ok(self)
+diff --git a/crates/orchard/src/circuit/halo2/pq_shielded/ironwood_joinsplit/proof/payment.rs b/crates/orchard/src/circuit/halo2/pq_shielded/ironwood_joinsplit/proof/payment.rs
+index 22820fa0..aef547f3 100644
+--- a/crates/orchard/src/circuit/halo2/pq_shielded/ironwood_joinsplit/proof/payment.rs
++++ b/crates/orchard/src/circuit/halo2/pq_shielded/ironwood_joinsplit/proof/payment.rs
+@@ -170,8 +170,10 @@ impl<const N: usize> BonsaiJoinSplitKey<N> {
      /// so a prover and a verifier agree on the relation and its opening profile.
      pub fn new() -> Result<Self, String> {
          let key = Self::compile()?;
@@ -152,10 +153,10 @@ index 86d2cd12..7d91cbfb 100644
              return Err("compiled payment key differs from the pinned digest".into());
          }
          Ok(key)
-diff --git a/crates/orchard/src/circuit/halo2/recovery/ironwood_join_split/tree.rs b/crates/orchard/src/circuit/halo2/recovery/ironwood_join_split/tree.rs
-index 7ac7b4ed..c556ad6b 100644
---- a/crates/orchard/src/circuit/halo2/recovery/ironwood_join_split/tree.rs
-+++ b/crates/orchard/src/circuit/halo2/recovery/ironwood_join_split/tree.rs
+diff --git a/crates/orchard/src/circuit/halo2/pq_shielded/ironwood_joinsplit/tree.rs b/crates/orchard/src/circuit/halo2/pq_shielded/ironwood_joinsplit/tree.rs
+index cd002f97..446c2b44 100644
+--- a/crates/orchard/src/circuit/halo2/pq_shielded/ironwood_joinsplit/tree.rs
++++ b/crates/orchard/src/circuit/halo2/pq_shielded/ironwood_joinsplit/tree.rs
 @@ -13,8 +13,13 @@ use crate::{
  use super::{FIELD_BYTES, Fp};
  use crate::backend::ff::PrimeField;
@@ -182,10 +183,10 @@ index 7ac7b4ed..c556ad6b 100644
  
  /// Every recovery tree uses the same little-endian salt layout. Positions count
  /// dummy outputs and identify the leftmost leaf below the node.
-diff --git a/crates/orchard/src/circuit/halo2/recovery/key_switch/authorization.rs b/crates/orchard/src/circuit/halo2/recovery/key_switch/authorization.rs
-index e84551eb..1df7cb34 100644
---- a/crates/orchard/src/circuit/halo2/recovery/key_switch/authorization.rs
-+++ b/crates/orchard/src/circuit/halo2/recovery/key_switch/authorization.rs
+diff --git a/crates/orchard/src/circuit/halo2/pq_shielded/key_switch/authorization.rs b/crates/orchard/src/circuit/halo2/pq_shielded/key_switch/authorization.rs
+index ce22c357..8b7747f8 100644
+--- a/crates/orchard/src/circuit/halo2/pq_shielded/key_switch/authorization.rs
++++ b/crates/orchard/src/circuit/halo2/pq_shielded/key_switch/authorization.rs
 @@ -109,8 +109,10 @@ impl KeySwitchAuthKey {
      /// prover and a verifier agree on the relation and its opening profile.
      pub fn new() -> Result<Self, String> {
@@ -199,11 +200,11 @@ index e84551eb..1df7cb34 100644
              return Err(
                  "compiled key switch authorization key differs from the pinned digest".into(),
              );
-diff --git a/crates/orchard/src/circuit/halo2/recovery/key_switch/validity.rs b/crates/orchard/src/circuit/halo2/recovery/key_switch/validity.rs
-index c2dd71a1..ddaae5ad 100644
---- a/crates/orchard/src/circuit/halo2/recovery/key_switch/validity.rs
-+++ b/crates/orchard/src/circuit/halo2/recovery/key_switch/validity.rs
-@@ -68,8 +68,10 @@ impl KeySwitchValidityKey {
+diff --git a/crates/orchard/src/circuit/halo2/pq_shielded/key_switch/validity.rs b/crates/orchard/src/circuit/halo2/pq_shielded/key_switch/validity.rs
+index a6eef58f..6b34f148 100644
+--- a/crates/orchard/src/circuit/halo2/pq_shielded/key_switch/validity.rs
++++ b/crates/orchard/src/circuit/halo2/pq_shielded/key_switch/validity.rs
+@@ -87,8 +87,10 @@ impl KeySwitchValidityKey {
      /// and a verifier agree on the relation and its opening profile.
      pub fn new() -> Result<Self, String> {
          let key = Self::compile()?;
@@ -216,19 +217,36 @@ index c2dd71a1..ddaae5ad 100644
              return Err("compiled key switch validity key differs from the pinned digest".into());
          }
          Ok(key)
-diff --git a/crates/orchard/src/circuit/halo2/recovery/mod.rs b/crates/orchard/src/circuit/halo2/recovery/mod.rs
-index 50e1aecd..8ac83295 100644
---- a/crates/orchard/src/circuit/halo2/recovery/mod.rs
-+++ b/crates/orchard/src/circuit/halo2/recovery/mod.rs
-@@ -16,6 +16,8 @@ mod sapling_recovery;
+diff --git a/crates/orchard/src/circuit/halo2/pq_shielded/mod.rs b/crates/orchard/src/circuit/halo2/pq_shielded/mod.rs
+index 972f261e..357bb1b2 100644
+--- a/crates/orchard/src/circuit/halo2/pq_shielded/mod.rs
++++ b/crates/orchard/src/circuit/halo2/pq_shielded/mod.rs
+@@ -22,6 +22,8 @@ mod testing;
  pub use hinoki::HASH_SUITE;
  #[cfg(feature = "recovery-circuit")]
- pub use ironwood_join_split::RecoveryBenchmarkFixture;
+ pub use ironwood_joinsplit::RecoveryBenchmarkFixture;
 +#[cfg(feature = "recovery-circuit")]
-+pub use ironwood_join_split::TREE_DEPTH;
- #[cfg(feature = "recovery-proofs")]
- pub use ironwood_join_split::{
-     BonsaiAuthorization, Instance as JoinSplitInstance, JoinSplitKey, JoinSplitRecoveryInput,
++pub use ironwood_joinsplit::TREE_DEPTH;
+ #[cfg(feature = "pq-shielded-proofs")]
+ pub use ironwood_joinsplit::{
+     BonsaiAuthorization, BonsaiJoinSplitKey, BonsaiJoinSplitVerifier,
+diff --git a/crates/orchard/tests/join_split.rs b/crates/orchard/tests/join_split.rs
+index 6591a15f..05824b9e 100644
+--- a/crates/orchard/tests/join_split.rs
++++ b/crates/orchard/tests/join_split.rs
+@@ -109,10 +109,10 @@ fn a_path_can_be_built_from_its_siblings() {
+     let commitment = ExtractedNoteCommitment::from_bytes(&[3; 32]).unwrap();
+     let leaf = LegacyLeaf::from_parts(commitment, rho);
+     let tree = RecoveryTree::build([leaf]).unwrap();
+-    let path = RecoveryPath::new(0, leaf, [None; 32]).unwrap();
++    let path = RecoveryPath::new(0, leaf, [None; _]).unwrap();
+     assert_eq!(path.root(), tree.anchor());
+     assert_eq!(
+-        RecoveryPath::new(1, leaf, [None; 32]).unwrap_err(),
++        RecoveryPath::new(1, leaf, [None; _]).unwrap_err(),
+         MissingLeftSibling
+     );
+ }
 -- 
 2.55.0
 

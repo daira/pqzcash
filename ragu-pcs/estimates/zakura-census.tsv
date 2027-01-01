@@ -1,0 +1,323 @@
+hash	levels	statement	notes	region	regions	bits	products	equations
+blake2s	32	plain	2	(after the gates)	0	1626185	1016	2424
+blake2s	32	plain	2	(lookups)	0	15634	0	10255
+blake2s	32	plain	2	(packed public cells)	0	0	0	0
+blake2s	32	plain	2	13 words range check	2	0	0	0
+blake2s	32	plain	2	BLAKE2s-256 recovery leaf	2	0	0	0
+blake2s	32	plain	2	BLAKE2s-256 recovery root	2	0	0	0
+blake2s	32	plain	2	Sinsemilla Q	5	0	0	0
+blake2s	32	plain	2	Sinsemilla additions	5	806866	4172	2194
+blake2s	32	plain	2	Sinsemilla symbol	487	9724	0	487
+blake2s	32	plain	2	ZIP 2005 BLAKE2b	4	19396	0	68
+blake2s	32	plain	2	ZIP 2005 ask and nk PRFs	1	0	0	0
+blake2s	32	plain	2	ZIP 2005 external rivk PRF	1	0	0	0
+blake2s	32	plain	2	add input for domain ConstantLength<2>	2	765	0	3
+blake2s	32	plain	2	bind canonical base field limbs	19	0	0	3
+blake2s	32	plain	2	bind nonzero input root to anchor	2	832	6	9
+blake2s	32	plain	2	bits of canonical limbs	31	652	0	152
+blake2s	32	plain	2	blind Sinsemilla commitment	6	4080	30	20
+blake2s	32	plain	2	c = a + b	2	0	0	0
+blake2s	32	plain	2	complete point addition	11	5643	1122	123
+blake2s	32	plain	2	incomplete fixed-base addition	558	284580	2232	1116
+blake2s	32	plain	2	initial state for domain ConstantLength<2>	2	0	0	0
+blake2s	32	plain	2	integer equality	47	32919	0	178
+blake2s	32	plain	2	load private	2	0	0	0
+blake2s	32	plain	2	maximum base limbs	23	0	0	0
+blake2s	32	plain	2	modulus minus one limbs	12	0	0	0
+blake2s	32	plain	2	mux	2	1024	4	2
+blake2s	32	plain	2	nonzero value	5	1275	5	5
+blake2s	32	plain	2	overflow check	2	1020	10	6
+blake2s	32	plain	2	pack canonical limbs into pallas::Base	7	0	0	5
+blake2s	32	plain	2	permute state	2	69105	3172	268
+blake2s	32	plain	2	range-check base words	23	5952	0	92
+blake2s	32	plain	2	range-checked carries	47	15812	0	236
+blake2s	32	plain	2	range-checked limbs	78	97842	0	324
+blake2s	32	plain	2	rivk PRF	1	2768	0	12
+blake2s	32	plain	2	s = alpha + k_254 ⋅ 2^130	2	0	0	0
+blake2s	32	plain	2	select fixed-base window	576	296062	12644	1152
+blake2s	32	plain	2	signed balance range	1	7652	217	31
+blake2s	32	plain	2	sum join-split values	1	1283	0	3
+blake2s	32	plain	2	unsigned note value	4	30863	868	124
+blake2s	32	plain	2	variable-base scalar mul	2	451244	12004	2530
+blake2s	32	plain	2	witness nonidentity point	2	1020	4	2
+blake2s	32	plain	2	witness point	4	2040	16	8
+blake2s	32	plain	5	(after the gates)	0	3758465	2540	3960
+blake2s	32	plain	5	(lookups)	0	37630	0	24027
+blake2s	32	plain	5	(packed public cells)	0	0	0	0
+blake2s	32	plain	5	13 words range check	5	0	0	0
+blake2s	32	plain	5	BLAKE2s-256 recovery leaf	5	0	0	0
+blake2s	32	plain	5	BLAKE2s-256 recovery root	5	0	0	0
+blake2s	32	plain	5	Sinsemilla Q	11	0	0	0
+blake2s	32	plain	5	Sinsemilla additions	11	1890328	9770	5140
+blake2s	32	plain	5	Sinsemilla symbol	1141	22780	0	1141
+blake2s	32	plain	5	ZIP 2005 BLAKE2b	10	50012	0	170
+blake2s	32	plain	5	ZIP 2005 ask and nk PRFs	1	0	0	0
+blake2s	32	plain	5	ZIP 2005 external rivk PRF	1	0	0	0
+blake2s	32	plain	5	add input for domain ConstantLength<2>	5	2295	0	9
+blake2s	32	plain	5	bind canonical base field limbs	46	0	0	6
+blake2s	32	plain	5	bind nonzero input root to anchor	5	1696	15	18
+blake2s	32	plain	5	bits of canonical limbs	70	1627	0	350
+blake2s	32	plain	5	blind Sinsemilla commitment	12	8670	60	41
+blake2s	32	plain	5	c = a + b	5	0	0	0
+blake2s	32	plain	5	complete point addition	23	11799	2346	258
+blake2s	32	plain	5	incomplete fixed-base addition	1116	569160	4464	2232
+blake2s	32	plain	5	initial state for domain ConstantLength<2>	5	0	0	0
+blake2s	32	plain	5	integer equality	104	70428	0	391
+blake2s	32	plain	5	load private	5	0	0	0
+blake2s	32	plain	5	maximum base limbs	56	0	0	0
+blake2s	32	plain	5	modulus minus one limbs	24	0	0	0
+blake2s	32	plain	5	mux	5	1795	10	5
+blake2s	32	plain	5	nonzero value	8	2040	8	8
+blake2s	32	plain	5	overflow check	5	2550	25	15
+blake2s	32	plain	5	pack canonical limbs into pallas::Base	16	0	0	11
+blake2s	32	plain	5	permute state	5	172380	7930	670
+blake2s	32	plain	5	range-check base words	56	14496	0	224
+blake2s	32	plain	5	range-checked carries	104	34304	0	512
+blake2s	32	plain	5	range-checked limbs	174	215847	0	720
+blake2s	32	plain	5	rivk PRF	1	2768	0	12
+blake2s	32	plain	5	s = alpha + k_254 ⋅ 2^130	5	0	0	0
+blake2s	32	plain	5	select fixed-base window	1152	592123	25274	2304
+blake2s	32	plain	5	signed balance range	1	7652	217	31
+blake2s	32	plain	5	sum join-split values	1	2821	0	3
+blake2s	32	plain	5	unsigned note value	10	76775	2170	310
+blake2s	32	plain	5	variable-base scalar mul	5	1128110	30010	6325
+blake2s	32	plain	5	witness nonidentity point	5	2550	10	5
+blake2s	32	plain	5	witness point	10	5100	40	20
+blake2s	32	plain	7	(after the gates)	0	5179985	3556	4984
+blake2s	32	plain	7	(lookups)	0	52294	0	33209
+blake2s	32	plain	7	(packed public cells)	0	0	0	0
+blake2s	32	plain	7	13 words range check	7	0	0	0
+blake2s	32	plain	7	BLAKE2s-256 recovery leaf	7	0	0	0
+blake2s	32	plain	7	BLAKE2s-256 recovery root	7	0	0	0
+blake2s	32	plain	7	Sinsemilla Q	15	0	0	0
+blake2s	32	plain	7	Sinsemilla additions	15	2612636	13502	7104
+blake2s	32	plain	7	Sinsemilla symbol	1577	31484	0	1577
+blake2s	32	plain	7	ZIP 2005 BLAKE2b	14	70428	0	238
+blake2s	32	plain	7	ZIP 2005 ask and nk PRFs	1	0	0	0
+blake2s	32	plain	7	ZIP 2005 external rivk PRF	1	0	0	0
+blake2s	32	plain	7	add input for domain ConstantLength<2>	7	3315	0	13
+blake2s	32	plain	7	bind canonical base field limbs	64	0	0	8
+blake2s	32	plain	7	bind nonzero input root to anchor	7	2272	21	24
+blake2s	32	plain	7	bits of canonical limbs	96	2277	0	482
+blake2s	32	plain	7	blind Sinsemilla commitment	16	11730	80	55
+blake2s	32	plain	7	c = a + b	7	0	0	0
+blake2s	32	plain	7	complete point addition	31	15903	3162	348
+blake2s	32	plain	7	incomplete fixed-base addition	1488	758880	5952	2976
+blake2s	32	plain	7	initial state for domain ConstantLength<2>	7	0	0	0
+blake2s	32	plain	7	integer equality	142	95434	0	533
+blake2s	32	plain	7	load private	7	0	0	0
+blake2s	32	plain	7	maximum base limbs	78	0	0	0
+blake2s	32	plain	7	modulus minus one limbs	32	0	0	0
+blake2s	32	plain	7	mux	7	2309	14	7
+blake2s	32	plain	7	nonzero value	10	2550	10	10
+blake2s	32	plain	7	overflow check	7	3570	35	21
+blake2s	32	plain	7	pack canonical limbs into pallas::Base	22	0	0	15
+blake2s	32	plain	7	permute state	7	241230	11102	938
+blake2s	32	plain	7	range-check base words	78	20192	0	312
+blake2s	32	plain	7	range-checked carries	142	46632	0	696
+blake2s	32	plain	7	range-checked limbs	238	294517	0	984
+blake2s	32	plain	7	rivk PRF	1	2768	0	12
+blake2s	32	plain	7	s = alpha + k_254 ⋅ 2^130	7	0	0	0
+blake2s	32	plain	7	select fixed-base window	1536	789497	33694	3072
+blake2s	32	plain	7	signed balance range	1	7652	217	31
+blake2s	32	plain	7	sum join-split values	1	3586	0	3
+blake2s	32	plain	7	unsigned note value	14	107638	3038	434
+blake2s	32	plain	7	variable-base scalar mul	7	1579354	42014	8855
+blake2s	32	plain	7	witness nonidentity point	7	3570	14	7
+blake2s	32	plain	7	witness point	14	7140	56	28
+blake2s	32	ijs-with-bonsai-lite	2	(after the gates)	0	5553465	1016	2427
+blake2s	32	ijs-with-bonsai-lite	2	(lookups)	0	15634	0	10254
+blake2s	32	ijs-with-bonsai-lite	2	(packed public cells)	0	0	0	0
+blake2s	32	ijs-with-bonsai-lite	2	13 words range check	2	0	0	0
+blake2s	32	ijs-with-bonsai-lite	2	BLAKE2s-256 recovery leaf	2	0	0	0
+blake2s	32	ijs-with-bonsai-lite	2	BLAKE2s-256 recovery root	2	0	0	0
+blake2s	32	ijs-with-bonsai-lite	2	Bonsai signature check	1	0	0	0
+blake2s	32	ijs-with-bonsai-lite	2	Sinsemilla Q	5	0	0	0
+blake2s	32	ijs-with-bonsai-lite	2	Sinsemilla additions	5	806866	4172	2194
+blake2s	32	ijs-with-bonsai-lite	2	Sinsemilla symbol	487	9724	0	487
+blake2s	32	ijs-with-bonsai-lite	2	ZIP 2005 BLAKE2b	4	17368	0	68
+blake2s	32	ijs-with-bonsai-lite	2	ZIP 2005 ask and nk PRFs	1	0	0	0
+blake2s	32	ijs-with-bonsai-lite	2	ZIP 2005 external rivk PRF	1	0	0	0
+blake2s	32	ijs-with-bonsai-lite	2	add input for domain ConstantLength<2>	2	765	0	3
+blake2s	32	ijs-with-bonsai-lite	2	bind canonical base field limbs	18	0	0	2
+blake2s	32	ijs-with-bonsai-lite	2	bind nonzero input root to anchor	2	832	6	9
+blake2s	32	ijs-with-bonsai-lite	2	bits of canonical limbs	31	652	0	152
+blake2s	32	ijs-with-bonsai-lite	2	blind Sinsemilla commitment	6	4080	30	20
+blake2s	32	ijs-with-bonsai-lite	2	c = a + b	2	0	0	0
+blake2s	32	ijs-with-bonsai-lite	2	complete point addition	11	5388	1122	123
+blake2s	32	ijs-with-bonsai-lite	2	incomplete fixed-base addition	558	284580	2232	1116
+blake2s	32	ijs-with-bonsai-lite	2	initial state for domain ConstantLength<2>	2	0	0	0
+blake2s	32	ijs-with-bonsai-lite	2	integer equality	50	32411	0	183
+blake2s	32	ijs-with-bonsai-lite	2	load private	2	0	0	0
+blake2s	32	ijs-with-bonsai-lite	2	maximum base limbs	24	0	0	0
+blake2s	32	ijs-with-bonsai-lite	2	modulus minus one limbs	13	0	0	0
+blake2s	32	ijs-with-bonsai-lite	2	mux	8	6149	16	8
+blake2s	32	ijs-with-bonsai-lite	2	nonzero value	5	1275	5	5
+blake2s	32	ijs-with-bonsai-lite	2	overflow check	2	1020	10	6
+blake2s	32	ijs-with-bonsai-lite	2	pack canonical limbs into pallas::Base	9	0	0	5
+blake2s	32	ijs-with-bonsai-lite	2	permute state	2	69105	3172	268
+blake2s	32	ijs-with-bonsai-lite	2	range-check base words	22	6712	0	88
+blake2s	32	ijs-with-bonsai-lite	2	range-checked carries	50	16884	0	252
+blake2s	32	ijs-with-bonsai-lite	2	range-checked limbs	84	105786	0	349
+blake2s	32	ijs-with-bonsai-lite	2	rivk PRF	2	1496	0	24
+blake2s	32	ijs-with-bonsai-lite	2	s = alpha + k_254 ⋅ 2^130	2	0	0	0
+blake2s	32	ijs-with-bonsai-lite	2	select fixed-base window	576	296062	12644	1152
+blake2s	32	ijs-with-bonsai-lite	2	signed balance range	1	7652	217	31
+blake2s	32	ijs-with-bonsai-lite	2	sum join-split values	1	1283	0	3
+blake2s	32	ijs-with-bonsai-lite	2	unsigned note value	4	30863	868	124
+blake2s	32	ijs-with-bonsai-lite	2	variable-base scalar mul	2	451244	12004	2530
+blake2s	32	ijs-with-bonsai-lite	2	witness nonidentity point	2	1020	4	2
+blake2s	32	ijs-with-bonsai-lite	2	witness point	4	2040	16	8
+blake2s	32	ijs-with-bonsai-lite	5	(after the gates)	0	7711375	2540	3799
+blake2s	32	ijs-with-bonsai-lite	5	(lookups)	0	37630	0	24028
+blake2s	32	ijs-with-bonsai-lite	5	(packed public cells)	0	0	0	0
+blake2s	32	ijs-with-bonsai-lite	5	13 words range check	5	0	0	0
+blake2s	32	ijs-with-bonsai-lite	5	BLAKE2s-256 recovery leaf	5	0	0	0
+blake2s	32	ijs-with-bonsai-lite	5	BLAKE2s-256 recovery root	5	0	0	0
+blake2s	32	ijs-with-bonsai-lite	5	Bonsai signature check	1	0	0	0
+blake2s	32	ijs-with-bonsai-lite	5	Sinsemilla Q	11	0	0	0
+blake2s	32	ijs-with-bonsai-lite	5	Sinsemilla additions	11	1890328	9770	5140
+blake2s	32	ijs-with-bonsai-lite	5	Sinsemilla symbol	1141	22780	0	1141
+blake2s	32	ijs-with-bonsai-lite	5	ZIP 2005 BLAKE2b	10	47984	0	170
+blake2s	32	ijs-with-bonsai-lite	5	ZIP 2005 ask and nk PRFs	1	0	0	0
+blake2s	32	ijs-with-bonsai-lite	5	ZIP 2005 external rivk PRF	1	0	0	0
+blake2s	32	ijs-with-bonsai-lite	5	add input for domain ConstantLength<2>	5	2295	0	9
+blake2s	32	ijs-with-bonsai-lite	5	bind canonical base field limbs	45	0	0	5
+blake2s	32	ijs-with-bonsai-lite	5	bind nonzero input root to anchor	5	1696	15	18
+blake2s	32	ijs-with-bonsai-lite	5	bits of canonical limbs	70	1627	0	350
+blake2s	32	ijs-with-bonsai-lite	5	blind Sinsemilla commitment	12	8670	60	41
+blake2s	32	ijs-with-bonsai-lite	5	c = a + b	5	0	0	0
+blake2s	32	ijs-with-bonsai-lite	5	complete point addition	23	11544	2346	258
+blake2s	32	ijs-with-bonsai-lite	5	incomplete fixed-base addition	1116	569160	4464	2232
+blake2s	32	ijs-with-bonsai-lite	5	initial state for domain ConstantLength<2>	5	0	0	0
+blake2s	32	ijs-with-bonsai-lite	5	integer equality	107	69920	0	396
+blake2s	32	ijs-with-bonsai-lite	5	load private	5	0	0	0
+blake2s	32	ijs-with-bonsai-lite	5	maximum base limbs	57	0	0	0
+blake2s	32	ijs-with-bonsai-lite	5	modulus minus one limbs	25	0	0	0
+blake2s	32	ijs-with-bonsai-lite	5	mux	11	6920	22	11
+blake2s	32	ijs-with-bonsai-lite	5	nonzero value	8	2040	8	8
+blake2s	32	ijs-with-bonsai-lite	5	overflow check	5	2550	25	15
+blake2s	32	ijs-with-bonsai-lite	5	pack canonical limbs into pallas::Base	18	0	0	11
+blake2s	32	ijs-with-bonsai-lite	5	permute state	5	172380	7930	670
+blake2s	32	ijs-with-bonsai-lite	5	range-check base words	55	15256	0	220
+blake2s	32	ijs-with-bonsai-lite	5	range-checked carries	107	35376	0	528
+blake2s	32	ijs-with-bonsai-lite	5	range-checked limbs	180	223791	0	745
+blake2s	32	ijs-with-bonsai-lite	5	rivk PRF	2	1496	0	24
+blake2s	32	ijs-with-bonsai-lite	5	s = alpha + k_254 ⋅ 2^130	5	0	0	0
+blake2s	32	ijs-with-bonsai-lite	5	select fixed-base window	1152	592123	25274	2304
+blake2s	32	ijs-with-bonsai-lite	5	signed balance range	1	7652	217	31
+blake2s	32	ijs-with-bonsai-lite	5	sum join-split values	1	2821	0	3
+blake2s	32	ijs-with-bonsai-lite	5	unsigned note value	10	76775	2170	310
+blake2s	32	ijs-with-bonsai-lite	5	variable-base scalar mul	5	1128110	30010	6325
+blake2s	32	ijs-with-bonsai-lite	5	witness nonidentity point	5	2550	10	5
+blake2s	32	ijs-with-bonsai-lite	5	witness point	10	5100	40	20
+blake2s	32	ijs-with-bonsai-lite	7	(after the gates)	0	9107265	3556	4987
+blake2s	32	ijs-with-bonsai-lite	7	(lookups)	0	52294	0	33210
+blake2s	32	ijs-with-bonsai-lite	7	(packed public cells)	0	0	0	0
+blake2s	32	ijs-with-bonsai-lite	7	13 words range check	7	0	0	0
+blake2s	32	ijs-with-bonsai-lite	7	BLAKE2s-256 recovery leaf	7	0	0	0
+blake2s	32	ijs-with-bonsai-lite	7	BLAKE2s-256 recovery root	7	0	0	0
+blake2s	32	ijs-with-bonsai-lite	7	Bonsai signature check	1	0	0	0
+blake2s	32	ijs-with-bonsai-lite	7	Sinsemilla Q	15	0	0	0
+blake2s	32	ijs-with-bonsai-lite	7	Sinsemilla additions	15	2612636	13502	7104
+blake2s	32	ijs-with-bonsai-lite	7	Sinsemilla symbol	1577	31484	0	1577
+blake2s	32	ijs-with-bonsai-lite	7	ZIP 2005 BLAKE2b	14	68400	0	238
+blake2s	32	ijs-with-bonsai-lite	7	ZIP 2005 ask and nk PRFs	1	0	0	0
+blake2s	32	ijs-with-bonsai-lite	7	ZIP 2005 external rivk PRF	1	0	0	0
+blake2s	32	ijs-with-bonsai-lite	7	add input for domain ConstantLength<2>	7	3315	0	13
+blake2s	32	ijs-with-bonsai-lite	7	bind canonical base field limbs	63	0	0	7
+blake2s	32	ijs-with-bonsai-lite	7	bind nonzero input root to anchor	7	2272	21	24
+blake2s	32	ijs-with-bonsai-lite	7	bits of canonical limbs	96	2277	0	482
+blake2s	32	ijs-with-bonsai-lite	7	blind Sinsemilla commitment	16	11730	80	55
+blake2s	32	ijs-with-bonsai-lite	7	c = a + b	7	0	0	0
+blake2s	32	ijs-with-bonsai-lite	7	complete point addition	31	15648	3162	348
+blake2s	32	ijs-with-bonsai-lite	7	incomplete fixed-base addition	1488	758880	5952	2976
+blake2s	32	ijs-with-bonsai-lite	7	initial state for domain ConstantLength<2>	7	0	0	0
+blake2s	32	ijs-with-bonsai-lite	7	integer equality	145	94926	0	538
+blake2s	32	ijs-with-bonsai-lite	7	load private	7	0	0	0
+blake2s	32	ijs-with-bonsai-lite	7	maximum base limbs	79	0	0	0
+blake2s	32	ijs-with-bonsai-lite	7	modulus minus one limbs	33	0	0	0
+blake2s	32	ijs-with-bonsai-lite	7	mux	13	7434	26	13
+blake2s	32	ijs-with-bonsai-lite	7	nonzero value	10	2550	10	10
+blake2s	32	ijs-with-bonsai-lite	7	overflow check	7	3570	35	21
+blake2s	32	ijs-with-bonsai-lite	7	pack canonical limbs into pallas::Base	24	0	0	15
+blake2s	32	ijs-with-bonsai-lite	7	permute state	7	241230	11102	938
+blake2s	32	ijs-with-bonsai-lite	7	range-check base words	77	20952	0	308
+blake2s	32	ijs-with-bonsai-lite	7	range-checked carries	145	47704	0	712
+blake2s	32	ijs-with-bonsai-lite	7	range-checked limbs	244	302461	0	1009
+blake2s	32	ijs-with-bonsai-lite	7	rivk PRF	2	1496	0	24
+blake2s	32	ijs-with-bonsai-lite	7	s = alpha + k_254 ⋅ 2^130	7	0	0	0
+blake2s	32	ijs-with-bonsai-lite	7	select fixed-base window	1536	789497	33694	3072
+blake2s	32	ijs-with-bonsai-lite	7	signed balance range	1	7652	217	31
+blake2s	32	ijs-with-bonsai-lite	7	sum join-split values	1	3586	0	3
+blake2s	32	ijs-with-bonsai-lite	7	unsigned note value	14	107638	3038	434
+blake2s	32	ijs-with-bonsai-lite	7	variable-base scalar mul	7	1579354	42014	8855
+blake2s	32	ijs-with-bonsai-lite	7	witness nonidentity point	7	3570	14	7
+blake2s	32	ijs-with-bonsai-lite	7	witness point	14	7140	56	28
+blake2s	32	orchard-recovery	2	(after the gates)	0	2168435	3048	29042
+blake2s	32	orchard-recovery	2	(lookups)	0	17872	0	5702
+blake2s	32	orchard-recovery	2	(packed public cells)	0	0	0	0
+blake2s	32	orchard-recovery	2	13 words range check	4	0	0	0
+blake2s	32	orchard-recovery	2	BLAKE2s-256 recovery root	2	0	0	0
+blake2s	32	orchard-recovery	2	Orchard recovery fields	2	0	0	0
+blake2s	32	orchard-recovery	2	Orchard recovery words	2	0	0	0
+blake2s	32	orchard-recovery	2	Sinsemilla Q	3	0	0	0
+blake2s	32	orchard-recovery	2	Sinsemilla additions	3	445712	2306	1212
+blake2s	32	orchard-recovery	2	Sinsemilla symbol	269	5372	0	269
+blake2s	32	orchard-recovery	2	ZIP 2005 ask and nk PRFs	1	0	0	0
+blake2s	32	orchard-recovery	2	ZIP 2005 external rivk PRF	1	0	0	0
+blake2s	32	orchard-recovery	2	add input for domain ConstantLength<2>	2	765	0	3
+blake2s	32	orchard-recovery	2	bind canonical base field limbs	17	0	0	1
+blake2s	32	orchard-recovery	2	bind nonzero input root to anchor	2	832	6	9
+blake2s	32	orchard-recovery	2	bits of canonical limbs	31	772	0	82
+blake2s	32	orchard-recovery	2	blind Sinsemilla commitment	4	2550	20	12
+blake2s	32	orchard-recovery	2	c = a + b	2	0	0	0
+blake2s	32	orchard-recovery	2	complete point addition	11	4623	1122	121
+blake2s	32	orchard-recovery	2	incomplete fixed-base addition	434	221340	1736	868
+blake2s	32	orchard-recovery	2	initial state for domain ConstantLength<2>	2	0	0	0
+blake2s	32	orchard-recovery	2	integer equality	41	27054	0	150
+blake2s	32	orchard-recovery	2	load private	4	0	0	0
+blake2s	32	orchard-recovery	2	maximum base limbs	17	0	0	0
+blake2s	32	orchard-recovery	2	modulus minus one limbs	12	0	0	0
+blake2s	32	orchard-recovery	2	mux	6	5616	12	8
+blake2s	32	orchard-recovery	2	nonzero value	3	765	3	3
+blake2s	32	orchard-recovery	2	overflow check	4	2550	20	14
+blake2s	32	orchard-recovery	2	pack canonical limbs into pallas::Base	7	0	0	1
+blake2s	32	orchard-recovery	2	permute state	2	68595	3172	268
+blake2s	32	orchard-recovery	2	range-check base words	17	4352	0	68
+blake2s	32	orchard-recovery	2	range-checked carries	41	14204	0	212
+blake2s	32	orchard-recovery	2	range-checked limbs	70	81713	0	292
+blake2s	32	orchard-recovery	2	rivk PRF	1	2768	0	12
+blake2s	32	orchard-recovery	2	s = alpha + k_254 ⋅ 2^130	4	0	0	0
+blake2s	32	orchard-recovery	2	select fixed-base window	448	230270	9828	896
+blake2s	32	orchard-recovery	2	signed balance range	1	7652	217	31
+blake2s	32	orchard-recovery	2	simplified SWU point	4	13268	84	32
+blake2s	32	orchard-recovery	2	sum join-split values	1	512	0	4
+blake2s	32	orchard-recovery	2	unsigned note value	2	15304	434	62
+blake2s	32	orchard-recovery	2	variable-base scalar mul	4	899430	24008	5060
+blake2s	32	orchard-recovery	2	whether a value is zero	2	510	4	4
+blake2s	32	orchard-recovery	2	witness nonidentity point	4	1020	8	4
+blake2s	32	sapling-recovery	2	(after the gates)	0	1805129	0	23801
+blake2s	32	sapling-recovery	2	(lookups)	0	0	0	0
+blake2s	32	sapling-recovery	2	(packed public cells)	0	0	0	0
+blake2s	32	sapling-recovery	2	BLAKE2s-256 recovery root	2	0	0	0
+blake2s	32	sapling-recovery	2	Sapling recovery conditions	1	0	0	0
+blake2s	32	sapling-recovery	2	Sapling recovery coordinate	32	0	0	0
+blake2s	32	sapling-recovery	2	Sapling recovery fixed base digits	5	0	0	0
+blake2s	32	sapling-recovery	2	Sapling recovery nullifier	2	0	0	0
+blake2s	32	sapling-recovery	2	Sapling recovery pre-quantum spend limit	1	0	0	0
+blake2s	32	sapling-recovery	2	Sapling recovery variable base digits	2	0	0	0
+blake2s	32	sapling-recovery	2	Sapling recovery words	6	0	0	0
+blake2s	32	sapling-recovery	2	bind nonzero input root to anchor	2	896	6	9
+blake2s	32	sapling-recovery	2	foreign congruence	6238	4073475	84833	18714
+blake2s	32	sapling-recovery	2	foreign constant	3	0	0	0
+blake2s	32	sapling-recovery	2	foreign quotient	6238	0	0	0
+blake2s	32	sapling-recovery	2	foreign value	7958	0	0	0
+blake2s	32	sapling-recovery	2	integer equality	6	7656	0	30
+blake2s	32	sapling-recovery	2	modulus minus one limbs	3	0	0	0
+blake2s	32	sapling-recovery	2	range-checked carries	6	2412	0	36
+blake2s	32	sapling-recovery	2	range-checked limbs	9	10149	0	39
+blake2s	32	sapling-recovery	2	select a point	582	518001	45360	8148
+blake2s	32	sapling-recovery	2	signed balance range	1	23462	93	93
+blake2s	32	sapling-recovery	2	sum join-split values	1	574	0	3
+blake2s	32	sapling-recovery	2	unsigned note value	2	46924	186	186

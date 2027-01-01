@@ -6,6 +6,7 @@
   - [The PCS Frontier](proof-systems/pcs-frontier.md)
   - [Hinoki](proof-systems/hinoki.md)
     - [Hinoki's Arithmetization](proof-systems/hinoki/arithmetization.md)
+    - [Hinoki's Measurements and Estimates](proof-systems/hinoki/measurements.md)
     - [Hinoki's Protocol](proof-systems/hinoki/protocol.md)
       - [Key Generation and Witness Synthesis](proof-systems/hinoki/protocol/key-generation.md)
       - [Packing and Commitment](proof-systems/hinoki/protocol/packing.md)
@@ -37,6 +38,7 @@
   - [Shielded Protocol](interim-pq-protocol/shielded.md)
     - [Commitment Tree Rehashing](interim-pq-protocol/shielded/commitment-tree-hash.md) <!-- todo -->
     - [The IronwoodJoinSplit](interim-pq-protocol/shielded/ironwood-joinsplit.md)
+    - [Bonsai Lite](interim-pq-protocol/shielded/bonsai-lite.md)
     - [The OrchardRecovery Statement](interim-pq-protocol/shielded/orchard-recovery.md) <!-- todo -->
     - [The SaplingRecovery Statement](interim-pq-protocol/shielded/sapling-recovery.md) <!-- todo -->
     - [The SproutRecovery Statement](interim-pq-protocol/shielded/sprout-recovery.md) <!-- todo -->

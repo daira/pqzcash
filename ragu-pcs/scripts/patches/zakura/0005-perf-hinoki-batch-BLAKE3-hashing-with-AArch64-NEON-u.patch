@@ -1,7 +1,7 @@
-From 31f07ed7209e2bc9c8a90a294840551c170a79e3 Mon Sep 17 00:00:00 2001
+From bfdd4bfaea71eaf0ccb3e9df582aa69a567e9564 Mon Sep 17 00:00:00 2001
 From: Daira-Emma Hopwood <daira@jacaranda.org>
 Date: Sat, 26 Dec 2026 20:06:03 +0000
-Subject: [PATCH 05/10] perf(hinoki): batch BLAKE3 hashing with AArch64 NEON
+Subject: [PATCH 05/13] perf(hinoki): batch BLAKE3 hashing with AArch64 NEON
  under the flag
 
 Under `--cfg hinoki_hash="blake3"` the commitment's rows and Merkle
@@ -28,7 +28,7 @@ Co-Authored-By: Claude Mythos 5.2 <noreply@anthropic.com>
  create mode 100644 crates/hinoki/src/transcript/blake3_neon.rs
 
 diff --git a/crates/hinoki/src/pcs/commitment.rs b/crates/hinoki/src/pcs/commitment.rs
-index 16116ba1..02290c9a 100644
+index fcdb0930..ea79c697 100644
 --- a/crates/hinoki/src/pcs/commitment.rs
 +++ b/crates/hinoki/src/pcs/commitment.rs
 @@ -17,11 +17,10 @@ use crate::{
@@ -45,7 +45,7 @@ index 16116ba1..02290c9a 100644
  
      pub(super) fn enabled() -> bool {
          true
-@@ -680,8 +679,7 @@ fn hash_salted_leaves(codeword: &[F], salts: &[Seed], lanes: usize, leaves: &mut
+@@ -821,8 +820,7 @@ fn hash_leaves(codeword: &[F], salts: Option<&[Seed]>, lanes: usize, leaves: &mu
          all(
              target_arch = "aarch64",
              target_feature = "neon",
@@ -55,7 +55,7 @@ index 16116ba1..02290c9a 100644
          ),
          all(
              target_arch = "x86_64",
-@@ -715,8 +713,7 @@ fn hash_salted_leaves(codeword: &[F], salts: &[Seed], lanes: usize, leaves: &mut
+@@ -861,8 +859,7 @@ fn hash_leaves(codeword: &[F], salts: Option<&[Seed]>, lanes: usize, leaves: &mu
      all(
          target_arch = "aarch64",
          target_feature = "neon",
@@ -65,7 +65,7 @@ index 16116ba1..02290c9a 100644
      ),
      all(
          target_arch = "x86_64",
-@@ -732,8 +729,7 @@ const fn padded_leaf_bytes(lanes: usize) -> usize {
+@@ -878,8 +875,7 @@ const fn padded_leaf_bytes(salt: usize, lanes: usize) -> usize {
      all(
          target_arch = "aarch64",
          target_feature = "neon",
@@ -75,7 +75,7 @@ index 16116ba1..02290c9a 100644
      ),
      all(
          target_arch = "x86_64",
-@@ -785,8 +781,7 @@ fn hash_parents(children: &[Hash]) -> Vec<Hash> {
+@@ -935,8 +931,7 @@ fn hash_parents(children: &[Hash]) -> Vec<Hash> {
          all(
              target_arch = "aarch64",
              target_feature = "neon",
@@ -86,10 +86,10 @@ index 16116ba1..02290c9a 100644
          all(
              target_arch = "x86_64",
 diff --git a/crates/hinoki/src/proof/reductions/sumcheck.rs b/crates/hinoki/src/proof/reductions/sumcheck.rs
-index 51448c76..006ad4ef 100644
+index b84ded4c..2abca588 100644
 --- a/crates/hinoki/src/proof/reductions/sumcheck.rs
 +++ b/crates/hinoki/src/proof/reductions/sumcheck.rs
-@@ -75,11 +75,10 @@ fn first_nonce(seed: &[u8; 32]) -> Option<u64> {
+@@ -79,11 +79,10 @@ fn first_nonce(seed: &[u8; 32]) -> Option<u64> {
  #[cfg(all(
      target_arch = "aarch64",
      target_feature = "neon",
@@ -103,7 +103,7 @@ index 51448c76..006ad4ef 100644
  }
  
  #[cfg(not(any(
-@@ -92,8 +91,7 @@ fn first_nonce(seed: &[u8; 32]) -> Option<u64> {
+@@ -96,8 +95,7 @@ fn first_nonce(seed: &[u8; 32]) -> Option<u64> {
      all(
          target_arch = "aarch64",
          target_feature = "neon",
@@ -114,10 +114,10 @@ index 51448c76..006ad4ef 100644
  )))]
  fn first_nonce(_: &[u8; 32]) -> Option<u64> {
 diff --git a/crates/hinoki/src/suite/blake3.rs b/crates/hinoki/src/suite/blake3.rs
-index 57c7b133..4a8f5750 100644
+index c4c351a6..5ba4b1df 100644
 --- a/crates/hinoki/src/suite/blake3.rs
 +++ b/crates/hinoki/src/suite/blake3.rs
-@@ -94,9 +94,36 @@ pub(super) fn stream_block(root: &[u8; OUTBYTES], index: u32) -> [u8; STREAM_BLO
+@@ -100,9 +100,36 @@ pub(super) fn stream_block(root: &[u8; OUTBYTES], index: u32) -> [u8; STREAM_BLO
  }
  
  /// Write the whole batches of output blocks that `out` has room for, from
@@ -763,10 +763,10 @@ index 00000000..793b9e5c
 +    }
 +}
 diff --git a/crates/hinoki/src/transcript/mod.rs b/crates/hinoki/src/transcript/mod.rs
-index 57ad2cf2..93d051fe 100644
+index 179b225f..61f5504c 100644
 --- a/crates/hinoki/src/transcript/mod.rs
 +++ b/crates/hinoki/src/transcript/mod.rs
-@@ -15,6 +15,29 @@ const FIELDS_PER_BATCH: usize = 512;
+@@ -18,6 +18,29 @@ const FIELDS_PER_BATCH: usize = 512;
      not(hinoki_hash = "blake3")
  ))]
  pub(crate) mod blake2s_neon;
@@ -796,7 +796,7 @@ index 57ad2cf2..93d051fe 100644
  
  // AVX2 is detected at runtime, which needs `std`.
  #[cfg(all(
-@@ -111,11 +134,10 @@ impl Blake2sTranscript {
+@@ -118,11 +141,10 @@ impl Blake2sTranscript {
          #[cfg(all(
              target_arch = "aarch64",
              target_feature = "neon",

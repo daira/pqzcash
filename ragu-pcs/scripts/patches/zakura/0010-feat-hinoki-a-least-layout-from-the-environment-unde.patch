@@ -1,0 +1,39 @@
+From 712e65bc015988822e65d0207757f8761b3d23ed Mon Sep 17 00:00:00 2001
+From: Daira-Emma Hopwood <daira@jacaranda.org>
+Date: Thu, 31 Dec 2026 02:24:58 +0000
+Subject: [PATCH 10/13] feat(hinoki): a least layout from the environment under
+ the sizes flag
+
+Under `--cfg ironwood_sizes`, the environment variable
+HINOKI_MIN_PACKED_LOG sets a least layout for an opening policy, as the
+base-2 logarithm of its packed words. It is for proving one statement
+at its own layout and at a larger one, to measure what a layout costs
+by itself.
+
+Without the flag, or without the variable, a layout is the least that
+holds the data and the pads, as before.
+
+Co-Authored-By: Claude Mythos 5.2 <noreply@anthropic.com>
+---
+ crates/hinoki/src/pcs/beep/mod.rs | 5 +++++
+ 1 file changed, 5 insertions(+)
+
+diff --git a/crates/hinoki/src/pcs/beep/mod.rs b/crates/hinoki/src/pcs/beep/mod.rs
+index 654978fe..8c021493 100644
+--- a/crates/hinoki/src/pcs/beep/mod.rs
++++ b/crates/hinoki/src/pcs/beep/mod.rs
+@@ -104,6 +104,11 @@ impl Policy {
+     ) -> Option<Self> {
+         let packed_log =
+             packed_log.max(ceil_log2(data_words.checked_add(compact_mask::PAD_WORDS)?));
++        // To measure what a layout costs: a least layout from the environment.
++        #[cfg(all(feature = "std", ironwood_sizes))]
++        let packed_log = std::env::var("HINOKI_MIN_PACKED_LOG").map_or(packed_log, |least| {
++            packed_log.max(least.parse().expect("HINOKI_MIN_PACKED_LOG is a number"))
++        });
+         let [first, second] = inverse_rate_logs;
+         if !(10..=18).contains(&packed_log)
+             || !(4..=7).contains(&first)
+-- 
+2.55.0
+

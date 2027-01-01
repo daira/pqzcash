@@ -310,13 +310,17 @@ and the sum over rounds from its `commit ... samples N` lines.
 
 ## Hinoki
 
-These instructions reproduce the PCS study in [Hinoki's Measurements and
-Estimates](../../../ragu-pcs/hinoki-measurements.md). The model records the Orchard and Halo 2
-revisions for the baseline (`HINOKI`), the masked profiles (`HINOKI_HYBRID_REVISIONS`), and two
-cross-checks (`HINOKI_EARLIER` and `HINOKI_REPLAY`). The [Bonsai payment
-measurements](hinoki/protocol/performance.md) come from a separate run in Zakura Common.
+These instructions reproduce the model's figures of Hinoki. The configurations of the [PCS
+frontier](pcs-frontier.md#hinoki) are measured in Zakura Common, by the section on the Zakura
+repository. Every other section is of earlier builds. The frontier does not plot those builds. The
+model still reads their tables, for Tanuki's estimates and for the rate of a bit sum-check. It
+records their Orchard and Halo 2 revisions for the baseline (`HINOKI`), the masked profiles
+(`HINOKI_HYBRID_REVISIONS`), and two cross-checks (`HINOKI_EARLIER` and `HINOKI_REPLAY`). [Hinoki's
+Measurements and Estimates](../../../ragu-pcs/hinoki-measurements.md) has the study's measurements
+in Zakura Common. The [Bonsai payment measurements](hinoki/protocol/performance.md) come from a
+separate run there.
 
-### The revision of the configurations
+### The baseline's revision
 
 The patches for this revision are
 [`scripts/patches/orchard/0005-*`](../../../ragu-pcs/scripts/patches/orchard/), which builds against
@@ -327,8 +331,8 @@ synthesis apart from proving, time the verifier's stages, and record what each g
 adds to the relation. None changes what is proved. Apply them to side-by-side `halo2` and `orchard`
 clones at the revisions recorded in `HINOKI`.
 
-- **The profiles' table** (`HINOKI_VARIANTS`, from which `HINOKI` and the measured configurations
-  are read) is [`estimates/hinoki-variants.tsv`](../../../ragu-pcs/estimates/hinoki-variants.tsv),
+- **The profiles' table** (`HINOKI_VARIANTS`, from which `HINOKI` and the measured profiles are
+  read) is [`estimates/hinoki-variants.tsv`](../../../ragu-pcs/estimates/hinoki-variants.tsv),
   written by [`scripts/hinoki-variants.sh`](../../../ragu-pcs/scripts/hinoki-variants.sh) through
   [`scripts/hinoki-variants.py`](../../../ragu-pcs/scripts/hinoki-variants.py) and
   [`scripts/hinoki-stages.py`](../../../ragu-pcs/scripts/hinoki-stages.py). For each of twelve
@@ -456,45 +460,76 @@ The first settings were run twice, and the table's `repeat_ms` is the second run
 ### The statements' sizes and times in the Zakura repository
 
 This comparison uses a clone of [Zakura Common](https://github.com/zakura-core/common) at
-`ZAKURA_REVISION` in the model, with the ten patches from
-[`scripts/patches/zakura/`](../../../ragu-pcs/scripts/patches/zakura/) applied in order. The patches
-add three compiler flags. One hashes the prover's messages and the statements' trees with BLAKE3,
-with vector code that mirrors the repository's own for BLAKE2s. One gives the join-split's tree 30
-levels. One compiles join-splits of other sizes, and prints what an opening occupies. With none of
-the flags set, the circuits and their keys are the repository's own.
+`ZAKURA_REVISION` in the model, with the thirteen patches of
+[`scripts/patches/zakura/`](../../../ragu-pcs/scripts/patches/zakura/) applied in order. Its
+circuits include a statement that the repository calls its payment statement, which is an
+IronwoodJoinSplit with Bonsai Lite auth: either its spending key or a Bonsai Lite signature
+authorizes it. The patches add three compiler flags. One hashes the prover's messages and the
+statements' trees with BLAKE3, with vector code that mirrors the repository's own for BLAKE2s. One
+gives the join-split's tree 30 levels. One compiles join-splits of other sizes, prints what an
+opening occupies and a relation's counts by kind, by region, and by hash call, and takes an opening
+profile and a least layout from the environment. With none of the flags set, the circuits and their
+keys are the repository's own.
 
 - **The sizes** are [`estimates/zakura-sizes.tsv`](../../../ragu-pcs/estimates/zakura-sizes.tsv),
   written by [`scripts/zakura-sizes.sh`](../../../ragu-pcs/scripts/zakura-sizes.sh) through
   [`scripts/zakura-sizes.py`](../../../ragu-pcs/scripts/zakura-sizes.py). It compiles a key for a
   statement of each number of notes, for each of the two hashes and the two depths. It makes one
-  proof with each key, which it verifies. Nothing is timed. The statements are the
-  IronwoodJoinSplit, the repository's payment statement, and the latter with the option to derive
-  its keys from a spending key. As counted, the last has both sets of keys and not the selection
-  between them, so it is what such a statement occupies before that selection.
+  proof with each key, which it verifies. Nothing is timed. The statements are the IronwoodJoinSplit
+  and the one with Bonsai Lite auth, each under its own opening profile, and the second under two
+  other profiles as well.
 - **The map of the opening's policy** is
   [`estimates/zakura-policy-map.tsv`](../../../ragu-pcs/estimates/zakura-policy-map.tsv), by the
   same script. A test prints the most occupied words that the prover's constructor of a policy
   accepts, for each packed length and each of ten opening profiles.
+- **A statement's relation by kind** is
+  [`estimates/zakura-relation-counts.tsv`](../../../ragu-pcs/estimates/zakura-relation-counts.tsv),
+  by the same script. It has the eight statements that the benchmarks time with the repository's own
+  hash and depth, and it takes the binaries of the variant `blake2s-32`.
+- **The census of those statements by region** is
+  [`estimates/zakura-census.tsv`](../../../ragu-pcs/estimates/zakura-census.tsv), from the same
+  runs. A row is what the regions of one name add to a statement's relation, and a statement's rows
+  sum to its relation's counts.
+- **The hash calls of those statements** are
+  [`estimates/zakura-hash-calls.tsv`](../../../ragu-pcs/estimates/zakura-hash-calls.tsv), from the
+  same runs. A row is the calls of one kind on messages of one length, with the bits of the binary
+  relation that they add, or each compression by itself.
 
 ```
 scripts/zakura-sizes.sh build CLONE
 scripts/zakura-sizes.sh count CLONE DIRECTORY
 scripts/zakura-sizes.sh table DIRECTORY > estimates/zakura-sizes.tsv
 scripts/zakura-sizes.sh map CLONE > estimates/zakura-policy-map.tsv
+scripts/zakura-sizes.sh relation CLONE RELATION
+scripts/zakura-sizes.sh relation-table RELATION > estimates/zakura-relation-counts.tsv
+scripts/zakura-sizes.sh census-table RELATION > estimates/zakura-census.tsv
+scripts/zakura-sizes.sh hash-table RELATION > estimates/zakura-hash-calls.tsv
 ```
 
 `build` and `count` take the variants to do after their other arguments, so that the four can run
 side by side.
 
 - **The times with each hash and each depth** are
-  [`estimates/zakura-bench.tsv`](../../../ragu-pcs/estimates/zakura-bench.tsv), and **the times of
-  the statement with Bonsai Lite auth alone** beside the plain one of its size are
-  [`estimates/zakura-ijs-bonsai-lite-only-bench.tsv`](../../../ragu-pcs/estimates/zakura-ijs-bonsai-lite-only-bench.tsv).
-  Both are written by [`scripts/zakura-bench.sh`](../../../ragu-pcs/scripts/zakura-bench.sh) through
-  [`scripts/zakura-bench.py`](../../../ragu-pcs/scripts/zakura-bench.py). Each table is four rounds
-  of 50 measured proofs for each of its benchmarks, on one worker, with the rounds in alternating
-  order. These builds do not set the flag for other sizes, so the repository's own variant is
-  checked against the key digests that the repository pins.
+  [`estimates/zakura-bench.tsv`](../../../ragu-pcs/estimates/zakura-bench.tsv).
+- **The times of the statement with Bonsai Lite auth** beside the plain one of its size, at 2, 5,
+  and 7 notes, are
+  [`estimates/zakura-ijs-with-bonsai-lite-bench.tsv`](../../../ragu-pcs/estimates/zakura-ijs-with-bonsai-lite-bench.tsv).
+- **The times of a statement at larger layouts than its own**, and under the other statement's
+  second fold, are
+  [`estimates/zakura-layout-bench.tsv`](../../../ragu-pcs/estimates/zakura-layout-bench.tsv).
+- **Synthesis apart from proving**, for each statement that the first two tables time with the
+  repository's own hash and depth, is
+  [`estimates/zakura-synthesis.tsv`](../../../ragu-pcs/estimates/zakura-synthesis.tsv).
+
+All four are written by [`scripts/zakura-bench.sh`](../../../ragu-pcs/scripts/zakura-bench.sh)
+through [`scripts/zakura-bench.py`](../../../ragu-pcs/scripts/zakura-bench.py). A table is rounds of
+50 measured proofs for each of its benchmarks, on one worker, with the rounds in alternating order.
+The builds of the first two tables' statements at 2 and 5 notes do not set the flag for other sizes.
+So the repository's own variant is checked against the key digests that the repository pins. The
+statements at 7 notes and the larger layouts need that flag, and take the binaries of
+`scripts/zakura-sizes.sh build CLONE blake2s-32`. The table of synthesis is from runs of their own
+with the prover's trace on. The trace has a line before a proof's synthesis and one after it, each
+with the time of day, and the table has the time between the two.
 
 ```
 scripts/zakura-bench.sh build CLONE
@@ -503,18 +538,30 @@ scripts/zakura-bench.sh run CLONE HASHES 2 hashes reverse 50
 scripts/zakura-bench.sh run CLONE HASHES 3 hashes forward 50
 scripts/zakura-bench.sh run CLONE HASHES 4 hashes reverse 50
 scripts/zakura-bench.sh table HASHES > estimates/zakura-bench.tsv
-scripts/zakura-bench.sh run CLONE AUTH 1 ijs_bonsai_lite_only forward 50
-scripts/zakura-bench.sh run CLONE AUTH 2 ijs_bonsai_lite_only reverse 50
-scripts/zakura-bench.sh run CLONE AUTH 3 ijs_bonsai_lite_only forward 50
-scripts/zakura-bench.sh run CLONE AUTH 4 ijs_bonsai_lite_only reverse 50
-scripts/zakura-bench.sh table AUTH > estimates/zakura-ijs-bonsai-lite-only-bench.tsv
+scripts/zakura-bench.sh run CLONE AUTH 1 ijs-with-bonsai-lite forward 50
+scripts/zakura-bench.sh run CLONE AUTH 2 ijs-with-bonsai-lite reverse 50
+scripts/zakura-bench.sh run CLONE AUTH 3 ijs-with-bonsai-lite forward 50
+scripts/zakura-bench.sh run CLONE AUTH 4 ijs-with-bonsai-lite reverse 50
+scripts/zakura-bench.sh run CLONE AUTH 1 seven-notes forward 50
+scripts/zakura-bench.sh run CLONE AUTH 2 seven-notes reverse 50
+scripts/zakura-bench.sh run CLONE AUTH 3 seven-notes forward 50
+scripts/zakura-bench.sh run CLONE AUTH 4 seven-notes reverse 50
+scripts/zakura-bench.sh table AUTH > estimates/zakura-ijs-with-bonsai-lite-bench.tsv
+scripts/zakura-bench.sh run CLONE LAYOUT 1 layout-up forward 50
+scripts/zakura-bench.sh run CLONE LAYOUT 2 layout-up reverse 50
+scripts/zakura-bench.sh run CLONE LAYOUT 3 layout-up forward 50
+scripts/zakura-bench.sh table LAYOUT > estimates/zakura-layout-bench.tsv
+scripts/zakura-bench.sh run CLONE SYNTHESIS 1 synthesis forward 50
+scripts/zakura-bench.sh run CLONE SYNTHESIS 2 synthesis reverse 50
+scripts/zakura-bench.sh synthesis-table SYNTHESIS > estimates/zakura-synthesis.tsv
 ```
 
-The rounds of the two tables were run before the last patches were written: the hashes' with `0001`
-to `0005` applied, and the other table's with `0001` to `0006`. The later patches leave what these
-builds prove as it was, and with no flag set the keys still match the pinned digests. The rounds
-were taken by an earlier form of the script with the same settings, and each table is the script's
-from their outputs.
+The rounds of the first two tables were run with the patches `0001` to `0009` applied, before the
+tenth was written. The tenth changes nothing unless its variable is set in the environment. The last
+three were written after every round of the first three tables. They only count and print. The
+rounds at 7 notes were run after the four rounds of the other two sizes, and not among them. The
+third table is of three rounds. A fourth began as the machine woke from sleep, ran up to 6% fast,
+and was left out. The table of synthesis is of two rounds. They were run with every patch applied.
 
 ### The earlier measurement
 

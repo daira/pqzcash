@@ -1,7 +1,7 @@
-From 542323a82125768ab537e878e62146b3b19dd589 Mon Sep 17 00:00:00 2001
+From 2957bdd7ad37ee762b86d4d4188d059a6e08f728 Mon Sep 17 00:00:00 2001
 From: Daira-Emma Hopwood <daira@jacaranda.org>
 Date: Sat, 26 Dec 2026 23:41:15 +0000
-Subject: [PATCH 09/10] feat(hinoki): an opening policy's sizes and limits
+Subject: [PATCH 09/13] feat(hinoki): an opening policy's sizes and limits
  under the sizes flag
 
 Under `--cfg ironwood_sizes`, a policy prints a line when HINOKI_COUNT
@@ -23,10 +23,10 @@ Co-Authored-By: Claude Mythos 5.2 <noreply@anthropic.com>
  2 files changed, 81 insertions(+), 1 deletion(-)
 
 diff --git a/crates/hinoki/Cargo.toml b/crates/hinoki/Cargo.toml
-index deb109be..af6d737d 100644
+index 4299a66f..371425c9 100644
 --- a/crates/hinoki/Cargo.toml
 +++ b/crates/hinoki/Cargo.toml
-@@ -69,4 +69,8 @@ unstable-temporary-products = []
+@@ -75,4 +75,8 @@ unstable-temporary-products = []
  [lints.rust.unexpected_cfgs]
  level = "warn"
  priority = 0
@@ -37,10 +37,10 @@ index deb109be..af6d737d 100644
 +    'cfg(ironwood_sizes)',
 +]
 diff --git a/crates/hinoki/src/pcs/beep/mod.rs b/crates/hinoki/src/pcs/beep/mod.rs
-index 7e5bbaa3..f8ff691e 100644
+index 9fc1a8d5..654978fe 100644
 --- a/crates/hinoki/src/pcs/beep/mod.rs
 +++ b/crates/hinoki/src/pcs/beep/mod.rs
-@@ -133,6 +133,23 @@ impl Policy {
+@@ -149,6 +149,23 @@ impl Policy {
          {
              return None;
          }
@@ -64,7 +64,7 @@ index 7e5bbaa3..f8ff691e 100644
          Some(policy)
      }
  
-@@ -1078,6 +1095,65 @@ pub(super) fn verify(policy: &Policy, claim: PackedClaim<'_>, proof: &[u8]) -> b
+@@ -1384,6 +1401,65 @@ pub(super) fn verify(policy: &Policy, claim: PackedClaim<'_>, proof: &[u8]) -> b
  mod tests {
      use super::*;
  
