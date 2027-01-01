@@ -164,11 +164,11 @@ are not personalized.
 A *Merkle path* of depth $d$ is a sequence $\mathsf{path}_{0..d-1}$, with one entry for each layer
 of hashes. An entry is a value of type $\mathsf{MerkleRehashNode^{pool}}$.
 
-Let $\mathsf{node}_0$ be a leaf at position $\mathsf{pos}$, where $\mathsf{pos} < 2^d$. A path gives
-a node $\mathsf{node}_l$ on each layer above it. The entry $\mathsf{path}_l$ is the sibling of
-$\mathsf{node}_l$, or $[\,]$ if $\mathsf{node}_l$ has no sibling. That is the root of the subtree
-beside $\mathsf{node}_l$'s in either case. At layer $0$ the sibling is a leaf, which has the type of
-a hash.
+Let $\mathsf{node}_0$ be a leaf at position $\mathsf{pos}$, where $\mathsf{pos} < 2^d$. We first
+compute the ancestor node $\mathsf{node}_l$ on each layer above it. The path entry $\mathsf{path}_l$
+is the sibling of $\mathsf{node}_l$, or $[\,]$ if $\mathsf{node}_l$ has no sibling. That is the root
+of the subtree beside $\mathsf{node}_l$'s in either case. At layer $0$ the sibling is a leaf, which
+has the type of a hash.
 
 Let $\mathsf{leftpos}_l = \lfloor \mathsf{pos} / 2^{l+1} \rfloor \cdot 2^{l+1}$. This is the
 position of the leftmost descendant leaf of the parent of $\mathsf{node}_l$.
