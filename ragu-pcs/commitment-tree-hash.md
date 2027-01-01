@@ -27,11 +27,11 @@ that is the root of its static tree.
 
 A rehashed tree is well defined at the end of each earlier block as well, but a full node has no
 index of those roots. Computing one would take $O(n)$ hashes for the $n$ leaves, and up to
-$\mathsf{MerkleRehashDepth^{pool}}$ more for each earlier block. A full node also need not have kept
-the earlier note commitments, or what else the leaves of the Sapling and Orchard pools' rehashed
-trees hold: each note's ephemeral key and the first 52 bytes of its ciphertext, and for an Orchard
-note its $\text{ρ}$, the nullifier that the note's action revealed. Without those, it could not
-compute the index at all. The index could be downloaded, but it would be undesirable to need that.
+$\MerkleRehashDepth{pool}$ more for each earlier block. A full node also need not have kept the
+earlier note commitments, or what else the leaves of the Sapling and Orchard pools' rehashed trees
+hold: each note's ephemeral key and the first 52 bytes of its ciphertext, and for an Orchard note
+its $\text{ρ}$, the nullifier that the note's action revealed. Without those, it could not compute
+the index at all. The index could be downloaded, but it would be undesirable to need that.
 
 The Merkle tree hash is BLAKE2s-256, at every security level. BLAKE2s and BLAKE3 have the same round
 function, but BLAKE2s has 10 rounds to BLAKE3's 7, which provides more of a hedge against advances
@@ -89,30 +89,30 @@ it is only that the tree is no weaker than its leaves.
 The hash of a proof's transcript is not affected: it is still chosen by the security level, so the
 proof system is the same for these statements as for any other.
 
-Define
-$\mathsf{MerkleRehashNode^{pool}} = \mathbb{B}^{{\kern-0.1em\tiny\mathbb{Y}}[32]} \cup \{[\,]\}$. A
-hash is 32 bytes. The empty byte sequence $[\,]$ is the root of an empty subtree, as defined below.
+Define $\MerkleRehashNode{pool} = \mathbb{B}^{{\kern-0.1em\tiny\mathbb{Y}}[32]} \cup \{\emptyseq\}$.
+A hash is 32 bytes. The empty byte sequence $\emptyseq$ is the root of an empty subtree, as defined
+below.
 
 A leaf is 32 bytes as a hash is. What a leaf holds is chosen by the
 pool-specific statement. It is a note commitment for the Sprout pool, and a hash for each of the
 other pools.
 
-We assume that $\mathsf{MerkleRehashDepth^{pool}} \leq 32$ for all pools, and so a 32-bit position
-is sufficient to address all leaves.
+We assume that $\MerkleRehashDepth{pool} \leq 32$ for all pools, and so a 32-bit position is
+sufficient to address all leaves.
 
 For each pool that is closed to note creation, we assume that
-$\{ 0\,..\,2^{\mathsf{MerkleRehashDepth^{pool}}}-1 \}$ covers the positions used until the pool was
-closed. For the Sapling and Orchard pools, that is at the activation of the interim PQ shielded
-protocol if it is not earlier. The Ironwood pool is not closed, and its rehashed tree has the depth
-of its original tree.
+$\{ 0\,..\,2^{\MerkleRehashDepth{pool}}-1 \}$ covers the positions used until the pool was closed.
+For the Sapling and Orchard pools, that is at the activation of the interim PQ shielded protocol if
+it is not earlier. The Ironwood pool is not closed, and its rehashed tree has the depth of its
+original tree.
 
 It is used as follows:
 
 $$
 \begin{array}{l}
-\mathsf{MerkleRehash^{pool}}(l, \mathsf{pos}, \mathsf{input}) = \\
+\MerkleRehash{pool}(l, \pos, \mathsf{input}) = \\
 \qquad \textsf{BLAKE2s-256}\big(\texttt{“ZM”} \;||\; \mathsf{poolletter} \;||\; [l] \;||\;
-  \mathsf{I2LEOSP}_{32}(\mathsf{pos}),\; \mathsf{input}\big)
+  \mathsf{I2LEOSP}_{32}(\pos),\; \mathsf{input}\big)
 \end{array}
 $$
 
@@ -124,13 +124,13 @@ where:
 * $\mathsf{poolletter}$ is one byte, the US-ASCII encoding of a letter for the pool: $\texttt{“T”}$
   for Sprout, $\texttt{“S”}$ for Sapling, $\texttt{“O”}$ for Orchard, and $\texttt{“I”}$ for
   Ironwood.
-* $l$ is the height of the hash layer, counting from $0$ for the bottom layer of hashes that
-  take leaves as input, up to $\mathsf{MerkleRehashDepth^{pool}} - 1$ for the root hash.
-* $\mathsf{pos}$ is the zero-based position of the node's leftmost descendant leaf.
+* $l$ is the height of the hash layer, counting from $0$ for the bottom layer of hashes that take
+  leaves as input, up to $\MerkleRehashDepth{pool} - 1$ for the root hash.
+* $\pos$ is the zero-based position of the node's leftmost descendant leaf.
 * $\mathsf{input}$ is the concatenation of the roots of the node's left and right subtrees. The root
   of a subtree that is one leaf is the leaf. The root of an empty subtree is defined to be the empty
-  byte sequence, $[\,]$. A tree fills from the left, so a node's right subtree may be empty where
-  its left one is not, and then $\mathsf{input}$ is the left subtree's root alone. So one rule
+  byte sequence, $\emptyseq$. A tree fills from the left, so a node's right subtree may be empty
+  where its left one is not, and then $\mathsf{input}$ is the left subtree's root alone. So one rule
   covers a node with a right child and a node without one, and the two are separated by the length
   of $\mathsf{input}$. An empty subtree is not hashed: its root is the empty byte sequence, and not
   a hash of it. The root of a completely empty tree is the empty byte sequence as well. That case
@@ -149,10 +149,9 @@ We also define the constant $\textsf{LEAF\_TAG} = \mathtt{0xFF}$, which is disti
 $l$ at a nonleaf node. This may be used as the $l$ input to $\mathsf{MerkleRehash}$ in order
 to compress leaf nodes if needed.
 
-Note: $l$ is not the layer number as defined in §3.8 ‘Note Commitment Trees’, which counts
-from $0$ at the root. It is $\mathsf{MerkleRehashDepth^{pool}} - 1 - \mathsf{layer}$, which is
-the same encoding convention used in Sapling, Orchard, and Ironwood's original note commitment
-trees.
+Note: $l$ is not the layer number as defined in §3.8 ‘Note Commitment Trees’, which counts from $0$
+at the root. It is $\MerkleRehashDepth{pool} - 1 - \mathsf{layer}$, which is the same encoding
+convention used in Sapling, Orchard, and Ironwood's original note commitment trees.
 
 The other uses of BLAKE2s in Zcash do not have a personalization that begins with $\texttt{“ZM”}$.
 In the Sapling protocol each personalization begins with $\texttt{“Zcash”}$. A Bonsai signature
@@ -162,44 +161,42 @@ are not personalized.
 ## Merkle paths
 
 A *Merkle path* of depth $d$ is a sequence $\mathsf{path}_{0..d-1}$, with one entry for each layer
-of hashes. An entry is a value of type $\mathsf{MerkleRehashNode^{pool}}$.
+of hashes. An entry is a value of type $\MerkleRehashNode{pool}$.
 
-Let $\mathsf{node}_0$ be a leaf at position $\mathsf{pos}$, where $\mathsf{pos} < 2^d$. We first
-compute the ancestor node $\mathsf{node}_l$ on each layer above it. The path entry $\mathsf{path}_l$
-is the sibling of $\mathsf{node}_l$, or $[\,]$ if $\mathsf{node}_l$ has no sibling. That is the root
-of the subtree beside $\mathsf{node}_l$'s in either case. At layer $0$ the sibling is a leaf, which
-has the type of a hash.
+Let $\node_0$ be a leaf at position $\pos$, where $\pos < 2^d$. We first compute the ancestor node
+$\node_l$ on each layer above it. The path entry $\mathsf{path}_l$ is the sibling of $\node_l$, or
+$\emptyseq$ if $\node_l$ has no sibling. That is the root of the subtree beside $\node_l$'s in
+either case. At layer $0$ the sibling is a leaf, which has the type of a hash.
 
-Let $\mathsf{leftpos}_l = \lfloor \mathsf{pos} / 2^{l+1} \rfloor \cdot 2^{l+1}$. This is the
-position of the leftmost descendant leaf of the parent of $\mathsf{node}_l$.
+Let $\leftpos_l = \lfloor \pos / 2^{l+1} \rfloor \cdot 2^{l+1}$. This is the position of the
+leftmost descendant leaf of the parent of $\node_l$.
 
-Let $\mathsf{place}_l = \lfloor \mathsf{pos} / 2^l \rfloor \bmod 2$, i.e. bit $l$ of $\mathsf{pos}$,
-counting from the least significant. This says whether $\mathsf{node}_l$ is a left child or a right
-child.
+Let $\place_l = \lfloor \pos / 2^l \rfloor \bmod 2$, i.e. bit $l$ of $\pos$, counting from the least
+significant. This says whether $\node_l$ is a left child or a right child.
 
-Then $\mathsf{node}_{l+1}$ is:
+Then $\node_{l+1}$ is:
 
-* $\mathsf{MerkleRehash^{pool}}(l, \mathsf{leftpos}_l, \mathsf{node}_l \,||\, \mathsf{path}_l)$, if
-  $\mathsf{node}_l \neq \bot$ and $\mathsf{place}_l = 0$;
-* $\mathsf{MerkleRehash^{pool}}(l, \mathsf{leftpos}_l, \mathsf{path}_l \,||\, \mathsf{node}_l)$, if
-  $\mathsf{node}_l \neq \bot$ and $\mathsf{place}_l = 1$ and $\mathsf{path}_l \neq [\,]$;
+* $\MerkleRehash{pool}(l, \leftpos_l, \node_l \,||\, \mathsf{path}_l)$, if $\node_l \neq \bot$ and
+  $\place_l = 0$;
+* $\MerkleRehash{pool}(l, \leftpos_l, \mathsf{path}_l \,||\, \node_l)$, if $\node_l \neq \bot$ and
+  $\place_l = 1$ and $\mathsf{path}_l \neq \emptyseq$;
 * $\bot$, otherwise.
 
 A left child is hashed by one rule, whether or not it has a sibling. A right child always has a
 sibling, so a path that gives a right child an empty one is not a path of any tree. If that
-constraint fails at any layer, the $\bot$ propagates to give $\mathsf{node}_d = \bot$, which cannot
-match $\mathsf{rt}$.
+constraint fails at any layer, the $\bot$ propagates to give $\node_d = \bot$, which cannot match
+$\mathsf{rt}$.
 
-$(\mathsf{path}, \mathsf{pos})$ is a *valid Merkle path of depth $d$ from $\mathsf{node}_0$ to
-$\mathsf{rt}$* when $\mathsf{node}_d = \mathsf{rt}$.
+$(\mathsf{path}, \pos)$ is a *valid Merkle path of depth $d$ from $\node_0$ to $\mathsf{rt}$* when
+$\node_d = \mathsf{rt}$.
 
 The tree of a pool that is closed to note creation does not take any more leaves. So the position of
-its last leaf is a constant, $\mathsf{MerkleRehashLast^{pool}}$, and a recovery statement's
-positions are at most that.
+its last leaf is a constant, $\MerkleRehashLast{pool}$, and a recovery statement's positions are at
+most that.
 
-Which entries are empty follows from $\mathsf{pos}$ and the position of the tree's last leaf,
+Which entries are empty follows from $\pos$ and the position of the tree's last leaf,
 $\mathsf{last}$. On the last leaf's own path, the entry of layer $l$ is empty exactly when bit $l$
-of $\mathsf{last}$ is $0$. For another leaf, let $k$ be the highest bit at which $\mathsf{pos}$ and
+of $\mathsf{last}$ is $0$. For another leaf, let $k$ be the highest bit at which $\pos$ and
 $\mathsf{last}$ differ. Above layer $k$ the two positions have the same bits, and the entry of a
 layer is empty exactly when that bit is $0$. At layer $k$ and below, every node on the path has a
 sibling.

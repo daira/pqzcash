@@ -23,8 +23,8 @@ its ephemeral key, and the first 52 bytes of its ciphertext:
 
 $$
 \begin{array}{l}
-\mathsf{MerkleLeafHash^{Orchard}}(\mathsf{pos}, \mathsf{cm}, \text{ρ}, \mathsf{ephemeralKey}, \mathsf{C}) = \\
-\qquad \mathsf{MerkleRehash^{Orchard}}(\textsf{LEAF\_TAG}, \mathsf{pos},\; \mathsf{cm} \;||\; \mathsf{I2LEOSP}_{256}(\text{ρ}) \;||\; \mathsf{ephemeralKey} \;||\; \mathsf{C})
+\MerkleLeafHash{Orchard}(\pos, \mathsf{cm}, \text{ρ}, \mathsf{ephemeralKey}, \mathsf{C}) = \\
+\qquad \MerkleRehash{Orchard}(\textsf{LEAF\_TAG}, \pos,\; \mathsf{cm} \;||\; \mathsf{I2LEOSP}_{256}(\text{ρ}) \;||\; \mathsf{ephemeralKey} \;||\; \mathsf{C})
 \end{array}
 $$
 
@@ -55,19 +55,19 @@ $\mathsf{H^{esk,Orchard}_{rseed}}$, and $\mathsf{Derive\_rcm^{Orchard}_{rseed}}$
 2005 defines or imports. Inputs are indexed by $i \in \{0, 1\}$. The statement does not have any
 outputs. The value that it takes out of the pool is public. Where that value goes into the Ironwood
 pool, an IronwoodJoinSplit in the same transaction [makes the notes that receive
-it](interim-shielded.md#recovering-into-the-ironwood-pool). $\mathsf{MerkleRehashNode^{Orchard}}$ is
-the type of the rehashed tree's hashes and $\mathsf{MerkleRehashDepth^{Orchard}}$ its depth. The
-commitment tree's page [defines a valid Merkle path](commitment-tree-hash.md#merkle-paths) in that
-tree. An entry of a path is the empty byte sequence $[\,]$ where the node on the path has no
-sibling. $\mathsf{MerkleRehashLast^{Orchard}}$ is the position of that tree's last leaf, which is a
-constant, since the tree does not take any more notes. $\mathsf{ChaCha20Block}_{\mathsf{K}}(c)$ is
-the ChaCha20 block of key $\mathsf{K}$, an all-zero nonce, and counter $c$.
+it](interim-shielded.md#recovering-into-the-ironwood-pool). $\MerkleRehashNode{Orchard}$ is the type
+of the rehashed tree's hashes and $\MerkleRehashDepth{Orchard}$ its depth. The commitment tree's
+page [defines a valid Merkle path](commitment-tree-hash.md#merkle-paths) in that tree. An entry of a
+path is the empty byte sequence $\emptyseq$ where the node on the path has no sibling.
+$\MerkleRehashLast{Orchard}$ is the position of that tree's last leaf, which is a constant, since
+the tree does not take any more notes. $\mathsf{ChaCha20Block}_{\mathsf{K}}(c)$ is the ChaCha20
+block of key $\mathsf{K}$, an all-zero nonce, and counter $c$.
 
 A valid instance of an OrchardRecovery statement assures that given a primary input:
 
 $$
 \begin{array}{rl}
-  ( \mathsf{rt^{rehashed}} \!\!\!\!&{\small ⦂}\; \mathsf{MerkleRehashNode^{Orchard}}, \\
+  ( \mathsf{rt^{rehashed}} \!\!\!\!&{\small ⦂}\; \MerkleRehashNode{Orchard}, \\
     \mathsf{nf}^{\mathsf{old}}_{0..1} \!\!\!\!&{\small ⦂}\; \mathbb{F}_{q_{\mathbb{P}}}^{[2]}, \\
     \mathsf{v}^{\textit{OrchardPoolBalance}} \!\!\!\!&{\small ⦂}\; \{ -2^{63}\,..\,2^{63}-1 \}, \\
     \mathsf{SigHash} \!\!\!\!&{\small ⦂}\; \mathsf{MessageHash} )
@@ -79,8 +79,8 @@ the prover knows an auxiliary input:
 $$
 \begin{array}{rl}
   ( \mathsf{sk} \!\!\!\!&{\small ⦂}\; \mathbb{B}^{[\ell_{\mathsf{sk}}]}, \\
-    \mathsf{path}_{0..1} \!\!\!\!&{\small ⦂}\; \big(\mathsf{MerkleRehashNode^{Orchard}}^{[\mathsf{MerkleRehashDepth^{Orchard}}]}\big)^{[2]}, \\
-    \mathsf{pos}_{0..1} \!\!\!\!&{\small ⦂}\; \{ 0\,..\,\mathsf{MerkleRehashLast^{Orchard}} \}^{[2]}, \\
+    \mathsf{path}_{0..1} \!\!\!\!&{\small ⦂}\; \big(\MerkleRehashNode{Orchard}^{[\MerkleRehashDepth{Orchard}]}\big)^{[2]}, \\
+    \pos_{0..1} \!\!\!\!&{\small ⦂}\; \{ 0\,..\,\MerkleRehashLast{Orchard} \}^{[2]}, \\
     \mathsf{internal}_{0..1} \!\!\!\!&{\small ⦂}\; \mathbb{B}^{[2]}, \\
     \mathsf{epk}_{0..1} \!\!\!\!&{\small ⦂}\; {\mathbb{P}^*}^{[2]}, \\
     \mathsf{C}_{0..1} \!\!\!\!&{\small ⦂}\; \big(\mathbb{B}^{{\kern-0.1em\tiny\mathbb{Y}}[52]}\big)^{[2]}, \\
@@ -128,8 +128,8 @@ $$
 \wedge\; \text{let } \mathsf{rcm}^{\mathsf{old}}_i = \mathsf{Derive\_rcm^{Orchard}_{rseed^{old}_\mathit{i}}}\big(\mathtt{0x02}, \mathsf{repr}_{\mathbb{P}}(\mathsf{g_d}^{\mathsf{old}}_i), \mathsf{repr}_{\mathbb{P}}(\mathsf{pk_d}^{\mathsf{old}}_i), \mathsf{v}^{\mathsf{old}}_i, \underline{\text{ρ}}^{\mathsf{old}}_i, \text{ψ}^{\mathsf{old}}_i\big) \\
 \wedge\; \text{let } \mathsf{cm}^{\mathsf{old}}_i = \mathsf{NoteCommit^{Orchard}_{rcm^{old}_\mathit{i}}}\big(\mathsf{repr}_{\mathbb{P}}(\mathsf{g_d}^{\mathsf{old}}_i), \mathsf{repr}_{\mathbb{P}}(\mathsf{pk_d}^{\mathsf{old}}_i), \mathsf{v}^{\mathsf{old}}_i, \text{ρ}^{\mathsf{old}}_i, \text{ψ}^{\mathsf{old}}_i\big) \\
 \wedge\; \mathsf{cm}^{\mathsf{old}}_i \neq \bot \\
-\wedge\; \text{let } \mathsf{leaf}_i = \mathsf{MerkleLeafHash^{Orchard}}\big(\mathsf{pos}_i, \mathsf{Extract}_{\mathbb{P}}(\mathsf{cm}^{\mathsf{old}}_i), \text{ρ}^{\mathsf{old}}_i, \mathsf{repr}_{\mathbb{P}}(\mathsf{epk}_i), \mathsf{C}_i\big) \\
-\wedge\; \big(\, \mathsf{v}^{\mathsf{old}}_i = 0 \;\vee\; (\mathsf{path}_i, \mathsf{pos}_i) \textsf{ is a valid Merkle path of depth } \mathsf{MerkleRehashDepth^{Orchard}} \\
+\wedge\; \text{let } \mathsf{leaf}_i = \MerkleLeafHash{Orchard}\big(\pos_i, \mathsf{Extract}_{\mathbb{P}}(\mathsf{cm}^{\mathsf{old}}_i), \text{ρ}^{\mathsf{old}}_i, \mathsf{repr}_{\mathbb{P}}(\mathsf{epk}_i), \mathsf{C}_i\big) \\
+\wedge\; \big(\, \mathsf{v}^{\mathsf{old}}_i = 0 \;\vee\; (\mathsf{path}_i, \pos_i) \textsf{ is a valid Merkle path of depth } \MerkleRehashDepth{Orchard} \\
 \qquad\qquad \textsf{from } \mathsf{leaf}_i \textsf{ to } \mathsf{rt^{rehashed}} \,\big) \\
 \wedge\; \mathsf{nf}^{\mathsf{old}}_i = \begin{cases}
   \mathsf{DeriveNullifier_{nk}}(\text{ρ}^{\mathsf{old}}_i, \text{ψ}^{\mathsf{old}}_i, \mathsf{cm}^{\mathsf{old}}_i), &\text{if } \mathsf{v}^{\mathsf{old}}_i \neq 0 \\
@@ -211,13 +211,13 @@ The first diagram is of one input. It starts from $\mathsf{nk}$ and the two inco
 which the second diagram derives. A label on a line into a conditional value is the condition under
 which the line applies. An input's $\text{ρ}$ is an auxiliary input, since it is not in the note's
 ciphertext, and the leaf's hash takes it. The $\mathsf{Orchard}$ superscripts on
-$\mathsf{H^{\text{ψ},Orchard}}$, $\mathsf{Derive\_rcm^{Orchard}}$, and
-$\mathsf{MerkleLeafHash^{Orchard}}$ are omitted. $\mathsf{Derive\_rcm^{Orchard}}$ is drawn with
-$\mathsf{rseed}$ and $\text{ρ}$ alone. Its lead byte is not drawn, since it is always
-$\mathtt{0x02}$, which the statement checks of the plaintext. With that lead byte it does not use
-its other arguments. The diagram is of an input of value other than zero. An input of value zero
-reveals $\mathsf{Extract}_{\mathbb{P}}\big([\text{ψ}]\, \mathcal{K}^{\mathsf{Orchard}}\big)$ in
-place of a nullifier, and its path is not checked.
+$\mathsf{H^{\text{ψ},Orchard}}$, $\mathsf{Derive\_rcm^{Orchard}}$, and $\MerkleLeafHash{Orchard}$
+are omitted. $\mathsf{Derive\_rcm^{Orchard}}$ is drawn with $\mathsf{rseed}$ and $\text{ρ}$ alone.
+Its lead byte is not drawn, since it is always $\mathtt{0x02}$, which the statement checks of the
+plaintext. With that lead byte it does not use its other arguments. The diagram is of an input of
+value other than zero. An input of value zero reveals
+$\mathsf{Extract}_{\mathbb{P}}\big([\text{ψ}]\, \mathcal{K}^{\mathsf{Orchard}}\big)$ in place of a
+nullifier, and its path is not checked.
 
 ```mermaid
 graph BT
@@ -414,8 +414,8 @@ graph BT
   the whole note.
 - **The path.** An input of value zero does not need a path, as in the IronwoodJoinSplit, so that a
   statement does not show how many notes it spends. An input's position is at most
-  $\mathsf{MerkleRehashLast^{Orchard}}$. A valid path already gives that, so the bound only adds
-  something for an input of value zero. The argument does not need it.
+  $\MerkleRehashLast{Orchard}$. A valid path already gives that, so the bound only adds something
+  for an input of value zero. The argument does not need it.
 - **An input of value zero** is not pinned by a leaf, so its $\text{ρ}$, its $\mathsf{rseed}$, and
   its address are the spender's to choose. If it revealed $\mathsf{DeriveNullifier}$'s output, that
   would be a point with two parts: one made from the key and the address, and one made from
