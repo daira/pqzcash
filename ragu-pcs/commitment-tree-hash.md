@@ -33,13 +33,13 @@ trees hold: each note's ephemeral key and the first 52 bytes of its ciphertext,
 note its $\text{ρ}$, the nullifier that the note's action revealed. Without those, it could not
 compute the index at all. The index could be downloaded, but it would be undesirable to need that.
 
-The Merkle tree hash is BLAKE2s-256, at every security level. It is chosen as a hedge against
-advances in cryptanalysis. BLAKE2s and BLAKE3 have the same round function, and BLAKE2s has ten
-rounds where BLAKE3 has seven. Recent attacks break up to three rounds: a full collision for BLAKE3
-reduced to three rounds has been computed [\[Goldzweig2026\]](#ref-goldzweig2026). So BLAKE3 would
-be cheaper to prove in a circuit, and BLAKE2s has the larger security margin. The personalization
-of BLAKE2s takes no additional compression, which allows unique addressing of each hash. It is only
-8 bytes, which requires a compact encoding of the level and position into the personalization.
+The Merkle tree hash is BLAKE2s-256, at every security level. BLAKE2s and BLAKE3 have the same round
+function, but BLAKE2s has 10 rounds to BLAKE3's 7, which provides more of a hedge against advances
+in cryptanalysis. Recent attacks break up to three rounds: a full collision for BLAKE3 reduced to
+three rounds has been computed [\[Goldzweig2026\]](#ref-goldzweig2026). So BLAKE3 would be cheaper
+to prove in a circuit, and BLAKE2s has the larger security margin. The personalization of BLAKE2s
+takes no additional compression, which allows unique addressing of each hash. It is only 8 bytes,
+which requires a compact encoding of the level and position into the personalization.
 
 A hash with a longer digest, such as BLAKE2b-384, was considered for the higher security levels and
 is not used. The reason is different for the trees of the pools that are closed and for the tree
@@ -125,8 +125,7 @@ where:
   for Sprout, $\texttt{“S”}$ for Sapling, $\texttt{“O”}$ for Orchard, and $\texttt{“I”}$ for
   Ironwood.
 * $l$ is the height of the hash layer, counting from $0$ for the bottom layer of hashes that
-  take leaves as input, up to $\mathsf{MerkleRehashDepth^{pool}} - 1$ for the root hash. $[l]$ is
-  the one byte that holds it.
+  take leaves as input, up to $\mathsf{MerkleRehashDepth^{pool}} - 1$ for the root hash.
 * $\mathsf{pos}$ is the zero-based position of the node's leftmost descendant leaf.
 * $\mathsf{input}$ is the concatenation of the roots of the node's left and right subtrees. The root
   of a subtree that is one leaf is the leaf. The root of an empty subtree is defined to be the empty
